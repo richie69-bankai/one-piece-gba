@@ -25,8 +25,10 @@ jobs:
           apt-get update
           apt-get install -y python3
 
-      - name: Create asset folders if missing
-        run: mkdir -p src include graphics audio dmg_audio
+      - name: Generate GBA pixel assets
+        run: |
+          mkdir -p src include graphics audio dmg_audio
+          python3 tools/gen_assets.py
 
       - name: Compile GBA ROM
         run: make -j$(nproc)
