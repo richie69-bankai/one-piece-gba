@@ -125,6 +125,12 @@ namespace
             bar[i].set_tiles(bn::sprite_items::ui_bar.tiles_item(), (i < filled) ? fill_tile : 0);
         }
     }
+
+    void clear_fade(bn::sprite_ptr& spr)
+    {
+        bn::sprite_palette_ptr pal = spr.palette();
+        pal.set_fade_intensity(0);
+    }
 }
 
 int main()
@@ -198,7 +204,7 @@ int main()
         meat_icons.push_back(m);
     }
 
-    bn::vector<bn::sprite_ptr, 48> static_text;
+    bn::vector<bn::sprite_ptr, 64> static_text;
     bn::vector<bn::sprite_ptr, 24> banner_text;
 
     auto set_hud_visible = [&](bool vis) {
@@ -333,9 +339,9 @@ int main()
         clear_projs();
 
         player_spr.set_item(char_sprite_item(current_char), 0);
-        player_spr.palette().set_fade_intensity(0);
+        clear_fade(player_spr);
         player_spr.set_visible(true);
-        boss_spr.palette().set_fade_intensity(0);
+        clear_fade(boss_spr);
         boss_spr.set_visible(true);
         set_hud_visible(true);
         refresh_battle_labels();
@@ -469,7 +475,7 @@ int main()
                 player_spr.set_position(0, 14);
                 player_spr.set_horizontal_flip(false);
                 player_spr.set_item(char_sprite_item(current_char), 0);
-                player_spr.palette().set_fade_intensity(0);
+                clear_fade(player_spr);
 
                 static_text.clear();
                 banner_text.clear();
