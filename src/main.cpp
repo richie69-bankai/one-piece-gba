@@ -51,6 +51,7 @@
 #include "bn_sprite_items_arlong_sea_r.h"
 
 #include "bn_regular_bg_items_bg_foosha.h"
+#include "bn_regular_bg_items_bg_foosha_fg.h"
 #include "bn_regular_bg_items_bg_shells_town.h"
 #include "bn_regular_bg_items_bg_orange_town.h"
 #include "bn_regular_bg_items_bg_syrup_village.h"
@@ -297,6 +298,53 @@ namespace
         cam.set_position(cx, cy);
     }
 
+    // VBlank 4bpp Multi-Bank Palette Cycling for Sword of Mana Overhauled Islands (128-color 8-bank palette):
+    //   Bank 1 (17..22): Animated turquoise ocean wave shimmer cycle
+    //   Bank 1 (23..24): Animated shoreline surf foam toggle
+    //   Bank 5 (91..94): Emissive warm streetlamp & lit tavern window glow pulse
+    void animate_mana_island_palette(bn::bg_palette_ptr& pal, int tick)
+    {
+        if(pal.colors_count() < 96) return;
+
+        // 1. Ocean Wave Shimmer (4 smooth phases, 14 frames/step)
+        if((tick % 14) == 0)
+        {
+            static constexpr bn::color ocean_phases[4][6] = {
+                { bn::color(3, 9, 17), bn::color(4, 13, 21), bn::color(5, 17, 24), bn::color(8, 22, 27), bn::color(16, 27, 29), bn::color(28, 31, 31) },
+                { bn::color(3, 10, 18), bn::color(5, 14, 22), bn::color(6, 18, 25), bn::color(11, 24, 28), bn::color(21, 29, 30), bn::color(25, 30, 31) },
+                { bn::color(4, 11, 19), bn::color(5, 15, 23), bn::color(5, 17, 24), bn::color(9, 23, 27), bn::color(17, 27, 29), bn::color(30, 31, 31) },
+                { bn::color(3, 9, 17), bn::color(4, 12, 20), bn::color(6, 18, 25), bn::color(7, 21, 26), bn::color(14, 25, 28), bn::color(26, 30, 31) }
+            };
+            int p = (tick / 14) & 3;
+            for(int i = 0; i < 6; ++i)
+            {
+                pal.set_color(17 + i, ocean_phases[p][i]);
+            }
+        }
+
+        // 2. Shoreline Surf Foam Toggle (every 28 frames)
+        if((tick % 28) == 0)
+        {
+            bool swap = ((tick / 28) & 1) != 0;
+            pal.set_color(23, swap ? bn::color(29, 31, 30) : bn::color(21, 29, 30));
+            pal.set_color(24, swap ? bn::color(23, 29, 30) : bn::color(31, 31, 30));
+        }
+
+        // 3. Emissive Warm Streetlamp & Tavern Window Glow Pulse (every 12 frames)
+        if((tick % 12) == 0)
+        {
+            int g = (tick / 12) & 3;
+            static constexpr bn::color glow_91[4] = { bn::color(29, 19, 5), bn::color(30, 20, 6), bn::color(31, 21, 7), bn::color(30, 20, 6) };
+            static constexpr bn::color glow_92[4] = { bn::color(31, 24, 8), bn::color(31, 25, 10), bn::color(31, 26, 12), bn::color(31, 25, 10) };
+            static constexpr bn::color glow_93[4] = { bn::color(31, 28, 14), bn::color(31, 29, 16), bn::color(31, 27, 13), bn::color(31, 29, 15) };
+            static constexpr bn::color glow_94[4] = { bn::color(31, 31, 24), bn::color(31, 31, 27), bn::color(31, 30, 22), bn::color(31, 31, 26) };
+            pal.set_color(91, glow_91[g]);
+            pal.set_color(92, glow_92[g]);
+            pal.set_color(93, glow_93[g]);
+            pal.set_color(94, glow_94[g]);
+        }
+    }
+
     // VBlank 8bpp Palette Cycling for all 6 East Blue Islands (slots 96..107):
     //   96..101 : Animated ocean wave shimmer cycle
     //  102..103 : Animated shoreline surf foam toggle
@@ -476,6 +524,11 @@ namespace
         bg.set_priority(3);
         bn::bg_palette_ptr bg_pal = bg.palette();
 
+        // Priority 1 Walk-Behind Overhang Layer (shares identical 128-color 4bpp palette with bg_foosha!)
+        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_foosha_fg.create_bg(0, 0);
+        bg_fg.set_camera(cam);
+        bg_fg.set_priority(1);
+
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
         ui_bg.set_priority(0);
         ui_bg.set_visible(false); // Hidden during free roam -> pops up only when talking!
@@ -568,7 +621,7 @@ namespace
         {
             bn::core::update();
             ++tick;
-            animate_island_palette(bg_pal, tick);
+            animate_mana_island_palette(bg_pal, tick);
             if(talk_cooldown > 0) --talk_cooldown;
 
             boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4);
