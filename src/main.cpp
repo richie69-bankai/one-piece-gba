@@ -37,6 +37,8 @@
 #include "bn_sprite_items_sea_king_br.h"
 #include "bn_sprite_items_ui_fx.h"
 #include "bn_sprite_items_port_landmarks.h"
+#include "bn_sprite_items_foosha_sea_l.h"
+#include "bn_sprite_items_foosha_sea_r.h"
 #include "bn_sprite_items_shells_sea_l.h"
 #include "bn_sprite_items_shells_sea_r.h"
 #include "bn_sprite_items_orange_sea_l.h"
@@ -339,6 +341,24 @@ namespace
             pal.set_color(105, glow_105[g]);
             pal.set_color(106, glow_106[g]);
             pal.set_color(107, glow_107[g]);
+        }
+    }
+
+    // VBlank 8bpp Ocean Shimmer & Rolling Wave Animation for TPS Sea Exploration (slots 96..101)
+    void animate_sea_ocean_palette(bn::bg_palette_ptr& pal, int tick)
+    {
+        if(pal.colors_count() < 102) return;
+        if((tick % 8) != 0) return;
+        static constexpr bn::color sea_phases[4][6] = {
+            { bn::color(2, 8, 17), bn::color(3, 12, 21), bn::color(4, 16, 24), bn::color(7, 20, 27), bn::color(15, 26, 29), bn::color(28, 31, 31) },
+            { bn::color(2, 9, 18), bn::color(4, 13, 22), bn::color(6, 18, 26), bn::color(11, 23, 28), bn::color(21, 28, 30), bn::color(25, 30, 31) },
+            { bn::color(3, 10, 19), bn::color(4, 14, 23), bn::color(5, 17, 25), bn::color(9, 22, 28), bn::color(18, 27, 30), bn::color(31, 31, 31) },
+            { bn::color(2, 8, 17), bn::color(3, 11, 20), bn::color(4, 15, 23), bn::color(6, 19, 26), bn::color(13, 24, 28), bn::color(26, 30, 31) }
+        };
+        int p = (tick / 8) & 3;
+        for(int i = 0; i < 6; ++i)
+        {
+            pal.set_color(96 + i, sea_phases[p][i]);
         }
     }
 
@@ -700,7 +720,7 @@ namespace
                     update_camera_512(cam, cx, cy, boat.x(), boat.y());
                 }
                 prog.spawn_sea_at_shells = false;
-                set_sea_spawn_near_island(prog, 0, 145, 206); // Spawn off Foosha coast facing WSW toward Alvida & Shells!
+                set_sea_spawn_near_island(prog, 0, 165, 160); // Spawn off Foosha coast facing SE into open sea!
                 fade_out();
                 return prog.sea_king_cleared ? GameState::EAST_BLUE_SAILING : GameState::SEA_KING_MINIGAME;
             }
@@ -964,8 +984,8 @@ namespace
     {
         if(!prog.sea_pos_init)
         {
-            if(prog.spawn_sea_at_shells) set_sea_spawn_near_island(prog, 2, 145, 198);
-            else set_sea_spawn_near_island(prog, 0, 145, 206);
+            if(prog.spawn_sea_at_shells) set_sea_spawn_near_island(prog, 2, 165, 160);
+            else set_sea_spawn_near_island(prog, 0, 165, 160);
         }
 
         bn::bg_palettes::set_transparent_color(bn::colors::black);
@@ -985,7 +1005,7 @@ namespace
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_bars.create_bg(0, 0);
         ui_bg.set_priority(0);
 
-        // All TPS sprites on bg_priority(1) with strictly FIXED sort layers (only 9 layers total!)
+        // All TPS sprites on bg_priority(1) with strictly FIXED sort layers
         bn::sprite_ptr boat = bn::sprite_items::boat_tps.create_sprite(0, 34, 0);
         boat.set_bg_priority(1);
         boat.set_z_order(-40);
@@ -998,10 +1018,21 @@ namespace
         stern_wake.set_bg_priority(1);
         stern_wake.set_z_order(-35);
 
-        // 6 Perspective Ocean Wave Crests sharing 1 fixed sort layer (z=10)
-        bn::vector<bn::sprite_ptr, 6> waves;
-        const int wave_lanes[6] = {-82, -32, 28, 80, -56, 54};
-        for(int i = 0; i < 6; ++i)
+        // Dual Bow Spray Foam Crests flanking the dinghy when sailing/boosting!
+        bn::sprite_ptr bow_spray_l = bn::sprite_items::ui_fx.create_sprite(-14, 46, UI_WAVE_CREST);
+        bow_spray_l.set_bg_priority(1);
+        bow_spray_l.set_z_order(-36);
+        bow_spray_l.set_visible(false);
+
+        bn::sprite_ptr bow_spray_r = bn::sprite_items::ui_fx.create_sprite(14, 46, UI_WAVE_CREST);
+        bow_spray_r.set_bg_priority(1);
+        bow_spray_r.set_z_order(-36);
+        bow_spray_r.set_visible(false);
+
+        // 8 Perspective Ocean Wave Crests sharing 1 fixed sort layer (z=10)
+        bn::vector<bn::sprite_ptr, 8> waves;
+        const int wave_lanes[8] = {-92, -46, -12, 34, 78, -68, 16, 94};
+        for(int i = 0; i < 8; ++i)
         {
             bn::sprite_ptr w = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_WAVE_CREST);
             w.set_bg_priority(1);
@@ -1009,7 +1040,7 @@ namespace
             waves.push_back(w);
         }
 
-        // Up to 2 distant/approaching Islands (sorted closest->farthest: z=30, 40) + Docking Pier (z=20)
+        // Up to 2 distant/approaching Islands (sorted closest->farthest: z=30, 40)
         bn::vector<bn::sprite_ptr, 2> vis_islands;
         for(int i = 0; i < 2; ++i)
         {
@@ -1019,16 +1050,39 @@ namespace
             s.set_visible(false);
             vis_islands.push_back(s);
         }
-        // Reusable 128x64 Panoramic Anime Sea Silhouette Pair for Shells / Orange / Syrup / Baratie / Arlong!
-        bn::sprite_ptr pano_l = bn::sprite_items::shells_sea_l.create_sprite(0, -14, 0);
-        pano_l.set_bg_priority(1);
-        pano_l.set_z_order(30);
-        pano_l.set_visible(false);
-        bn::sprite_ptr pano_r = bn::sprite_items::shells_sea_r.create_sprite(0, -14, 0);
-        pano_r.set_bg_priority(1);
-        pano_r.set_z_order(30);
-        pano_r.set_visible(false);
-        int pano_loaded_idx = 2;
+
+        // TWO 128x64 Panoramic Anime Sea Silhouette Pairs (z=30 and z=40) so ALL 6 East Blue islands
+        // render in full panoramic anime detail even when two islands are in view simultaneously!
+        bn::sprite_ptr pano0_l = bn::sprite_items::foosha_sea_l.create_sprite(0, -14, 0);
+        pano0_l.set_bg_priority(1);
+        pano0_l.set_z_order(30);
+        pano0_l.set_visible(false);
+        bn::sprite_ptr pano0_r = bn::sprite_items::foosha_sea_r.create_sprite(0, -14, 0);
+        pano0_r.set_bg_priority(1);
+        pano0_r.set_z_order(30);
+        pano0_r.set_visible(false);
+        int pano0_loaded = 0;
+
+        bn::sprite_ptr pano1_l = bn::sprite_items::shells_sea_l.create_sprite(0, -14, 0);
+        pano1_l.set_bg_priority(1);
+        pano1_l.set_z_order(40);
+        pano1_l.set_visible(false);
+        bn::sprite_ptr pano1_r = bn::sprite_items::shells_sea_r.create_sprite(0, -14, 0);
+        pano1_r.set_bg_priority(1);
+        pano1_r.set_z_order(40);
+        pano1_r.set_visible(false);
+        int pano1_loaded = 2;
+
+        auto load_east_blue_pano = [](int idx, bn::sprite_ptr& sl, bn::sprite_ptr& sr, int& loaded_idx) {
+            if(idx == loaded_idx) return;
+            loaded_idx = idx;
+            if(idx == 0)      { sl.set_item(bn::sprite_items::foosha_sea_l, 0);  sr.set_item(bn::sprite_items::foosha_sea_r, 0); }
+            else if(idx == 2) { sl.set_item(bn::sprite_items::shells_sea_l, 0);  sr.set_item(bn::sprite_items::shells_sea_r, 0); }
+            else if(idx == 3) { sl.set_item(bn::sprite_items::orange_sea_l, 0);  sr.set_item(bn::sprite_items::orange_sea_r, 0); }
+            else if(idx == 4) { sl.set_item(bn::sprite_items::syrup_sea_l, 0);   sr.set_item(bn::sprite_items::syrup_sea_r, 0); }
+            else if(idx == 5) { sl.set_item(bn::sprite_items::baratie_sea_l, 0); sr.set_item(bn::sprite_items::baratie_sea_r, 0); }
+            else              { sl.set_item(bn::sprite_items::arlong_sea_l, 0);  sr.set_item(bn::sprite_items::arlong_sea_r, 0); }
+        };
 
         // Floating Log Pose Horizon Indicator pointing toward your locked destination!
         bn::sprite_ptr log_marker = bn::sprite_items::ui_fx.create_sprite(0, -36, UI_PIN_GOLD);
@@ -1069,6 +1123,7 @@ namespace
         {
             bn::core::update();
             ++tick;
+            animate_sea_ocean_palette(sky_pal, tick);
             if(msg_timer > 0) --msg_timer;
 
             // Open the Real Canonical One Piece World Map anytime with SELECT!
@@ -1122,15 +1177,15 @@ namespace
             }
             else
             {
-                // Physical Island Coastline Collision (stops boat cleanly at harbor instead of sailing through!)
-                constexpr int ISLAND_COLL_R = 88;
+                // Smooth Tangential Island Coastline Collision (stops boat at harbor & glides smoothly along coast!)
+                constexpr int ISLAND_COLL_R = 92;
                 int nx_i = next_x.integer();
                 int nz_i = next_z.integer();
                 for(int i = 0; i < ISLAND_COUNT; ++i)
                 {
                     int cdx = wrap_dx(WORLD_ISLANDS[i].x, nx_i);
                     int cdz = nz_i - WORLD_ISLANDS[i].z;
-                    if(cdx > -96 && cdx < 96 && cdz > -96 && cdz < 96)
+                    if(cdx > -104 && cdx < 104 && cdz > -104 && cdz < 104)
                     {
                         int cdist = isqrt_i(cdx * cdx + cdz * cdz);
                         if(cdist < ISLAND_COLL_R)
@@ -1141,10 +1196,11 @@ namespace
                                 bn::fixed(WORLD_ISLANDS[i].z + (cdz * ISLAND_COLL_R) / cdist),
                                 bn::fixed(WORLD_Z_MIN), bn::fixed(WORLD_Z_MAX)
                             );
-                            if(speed > bn::fixed(0.35))
+                            // Damp only inward velocity component so coastal steering glides smoothly
+                            int inward = -(fwd_x * cdx + fwd_z * cdz) / cdist;
+                            if(inward > 96 && speed > bn::fixed(0.45))
                             {
-                                speed = bn::fixed(0.15);
-                                bump_shake = 4;
+                                speed = bn::fixed(0.35);
                             }
                             break;
                         }
@@ -1166,10 +1222,11 @@ namespace
 
             wave_scroll += (speed > bn::fixed(0.2)) ? speed * bn::fixed(0.65) : bn::fixed(0.22);
 
-            // 2. Smooth 360-Deg Sky Panorama + Continuous Seamless Red Line Cliff Wall (BG2!)
+            // 2. Smooth 360-Deg Sky Panorama + Parallax Scrolling Ocean + Red Line Cliff Wall (BG2!)
             bn::fixed shake_ox = (bump_shake > 0) ? ((bump_shake & 1) ? 3 : -3) : 0;
             if(bump_shake > 0) --bump_shake;
             sky.set_x(bn::fixed(-prog.sea_yaw) + shake_ox);
+            ocean_bg.set_x(bn::fixed(-(prog.sea_yaw * 2)) + shake_ox);
 
             // Compute distance to nearest Red Line cliff face (edge is 320m from meridian center)
             int rl_center_dx = nearest_red_line_dx(px_i);
@@ -1198,7 +1255,7 @@ namespace
                 red_line_bg.set_visible(false);
             }
 
-            // 3. TPS Boat Banking + Luffy Leaning + Trailing Wake + Perspective Waves
+            // 3. TPS Boat Banking + Luffy Leaning + Trailing Wake + Bow Spray + Perspective Waves
             int bob = (tick / 12) % 2;
             bn::fixed bank_angle = (turn_step < 0) ? bn::fixed(8) : ((turn_step > 0) ? bn::fixed(-8) : bn::fixed(0));
             boat.set_position(0, 34 + bob);
@@ -1209,17 +1266,30 @@ namespace
             set_tilt(luffy, bank_angle / 2);
             apply_breath(luffy, tick, 0);
 
+            bool moving_fast = (speed > bn::fixed(0.35));
             stern_wake.set_visible(speed > bn::fixed(0.25));
             stern_wake.set_position(-turn_step * 2, 54 + (tick % 3));
-            stern_wake.set_scale(bn::fixed(1.1) + ((tick / 4) % 2) * bn::fixed(0.25), bn::fixed(1.0));
+            stern_wake.set_scale(bn::fixed(1.15) + ((tick / 4) % 2) * bn::fixed(0.25), bn::fixed(1.0));
 
-            for(int i = 0; i < 6; ++i)
+            bow_spray_l.set_visible(moving_fast);
+            bow_spray_r.set_visible(moving_fast);
+            if(moving_fast)
             {
-                int raw_p = ((wave_scroll * 2).integer() + i * 17) % 100;
+                int sp_bob = (tick / 5) % 2;
+                bn::fixed sp_sc = boosting ? bn::fixed(0.95) : bn::fixed(0.70);
+                bow_spray_l.set_position(-13 - sp_bob * 2, 47 + sp_bob);
+                bow_spray_l.set_scale(sp_sc, sp_sc);
+                bow_spray_r.set_position(13 + sp_bob * 2, 47 + sp_bob);
+                bow_spray_r.set_scale(sp_sc, sp_sc);
+            }
+
+            for(int i = 0; i < 8; ++i)
+            {
+                int raw_p = ((wave_scroll * 2).integer() + i * 13) % 100;
                 if(raw_p < 0) raw_p += 100;
                 bn::fixed d = bn::fixed(raw_p) / 100;
                 bn::fixed d2 = d * d;
-                bn::fixed wy = bn::fixed(-2) + d2 * 56;
+                bn::fixed wy = bn::fixed(4) + d2 * 52;
                 bn::fixed wx = bn::fixed(wave_lanes[i]) * (bn::fixed(0.35) + d * bn::fixed(0.95)) - turn_step * 3;
                 bn::fixed sc = bn::fixed(0.35) + d * bn::fixed(0.95);
                 waves[i].set_position(clamp_fx(wx, bn::fixed(-118), bn::fixed(118)), wy);
@@ -1242,9 +1312,11 @@ namespace
 
                 int dist = isqrt_i(dx * dx + dz * dz);
                 int depth = (dx * fwd_x + dz * fwd_z) >> 8;
+                int lat = (dx * right_x + dz * right_z) >> 8;
+                int abs_lat = (lat < 0) ? -lat : lat;
 
-                // Only trigger A:DOCK when approaching/facing the island (< 150m & ahead) or moored right beside quay (< 102m)
-                if(((dist < 150 && depth > -10) || dist < 102) && dist < dock_dist)
+                // Trigger A:DOCK ONLY when the island is ahead in your forward visual cone!
+                if(dist < 150 && depth > 40 && abs_lat <= depth + 36 && dist < dock_dist)
                 {
                     dock_dist = dist;
                     dock_idx = i;
@@ -1252,7 +1324,6 @@ namespace
 
                 if(depth <= 24 || depth >= 820) continue;
 
-                int lat = (dx * right_x + dz * right_z) >> 8;
                 int sx = (lat * 140) / (depth + 36);
                 if(sx < -144 || sx > 144) continue;
 
@@ -1274,9 +1345,10 @@ namespace
                 }
             }
 
-            pano_l.set_visible(false);
-            pano_r.set_visible(false);
-            bool pano_used = false;
+            pano0_l.set_visible(false);
+            pano0_r.set_visible(false);
+            pano1_l.set_visible(false);
+            pano1_r.set_visible(false);
             for(int slot = 0; slot < 2; ++slot)
             {
                 if(near_idx[slot] >= 0)
@@ -1287,31 +1359,35 @@ namespace
                     bn::fixed t2 = t * t;
                     bn::fixed sc = bn::fixed(0.30) + t2 * bn::fixed(0.95);
                     // Anchor waterline (sprite center + 29px) FLUSH on water horizon (+2) -> foreground (+20)!
-                    // Eliminates floating distant islands in the sky!
                     bn::fixed y_base = bn::fixed(2) + t2 * 18;
                     bn::fixed sy = y_base - bn::fixed(29) * sc;
 
-                    bool is_pano = (!pano_used) && (idx >= 2 && idx <= 6);
-                    if(is_pano)
+                    bool is_east_blue_pano = (idx == 0) || (idx >= 2 && idx <= 6);
+                    if(is_east_blue_pano)
                     {
-                        pano_used = true;
                         vis_islands[slot].set_visible(false);
-                        if(idx != pano_loaded_idx)
+                        // 31.0 * sc overlaps the center seam by 1px so GBA affine scaling never shows a vertical gap!
+                        bn::fixed half_w = bn::fixed(31.0) * sc;
+                        if(slot == 0)
                         {
-                            pano_loaded_idx = idx;
-                            if(idx == 2)      { pano_l.set_item(bn::sprite_items::shells_sea_l, 0);  pano_r.set_item(bn::sprite_items::shells_sea_r, 0); }
-                            else if(idx == 3) { pano_l.set_item(bn::sprite_items::orange_sea_l, 0);  pano_r.set_item(bn::sprite_items::orange_sea_r, 0); }
-                            else if(idx == 4) { pano_l.set_item(bn::sprite_items::syrup_sea_l, 0);   pano_r.set_item(bn::sprite_items::syrup_sea_r, 0); }
-                            else if(idx == 5) { pano_l.set_item(bn::sprite_items::baratie_sea_l, 0); pano_r.set_item(bn::sprite_items::baratie_sea_r, 0); }
-                            else              { pano_l.set_item(bn::sprite_items::arlong_sea_l, 0);  pano_r.set_item(bn::sprite_items::arlong_sea_r, 0); }
+                            load_east_blue_pano(idx, pano0_l, pano0_r, pano0_loaded);
+                            pano0_l.set_visible(true);
+                            pano0_l.set_position(bn::fixed(near_sx[slot]) - half_w, sy);
+                            pano0_l.set_scale(sc, sc);
+                            pano0_r.set_visible(true);
+                            pano0_r.set_position(bn::fixed(near_sx[slot]) + half_w, sy);
+                            pano0_r.set_scale(sc, sc);
                         }
-                        bn::fixed half_w = bn::fixed(31.5) * sc;
-                        pano_l.set_visible(true);
-                        pano_l.set_position(bn::fixed(near_sx[slot]) - half_w, sy);
-                        pano_l.set_scale(sc, sc);
-                        pano_r.set_visible(true);
-                        pano_r.set_position(bn::fixed(near_sx[slot]) + half_w, sy);
-                        pano_r.set_scale(sc, sc);
+                        else
+                        {
+                            load_east_blue_pano(idx, pano1_l, pano1_r, pano1_loaded);
+                            pano1_l.set_visible(true);
+                            pano1_l.set_position(bn::fixed(near_sx[slot]) - half_w, sy);
+                            pano1_l.set_scale(sc, sc);
+                            pano1_r.set_visible(true);
+                            pano1_r.set_position(bn::fixed(near_sx[slot]) + half_w, sy);
+                            pano1_r.set_scale(sc, sc);
+                        }
                     }
                     else
                     {
@@ -1406,7 +1482,7 @@ namespace
                     }
                     else
                     {
-                        set_sea_spawn_near_island(prog, 8, -150, 48); // East Blue side!
+                        set_sea_spawn_near_island(prog, 8, -165, 48); // East Blue side!
                         prog.log_pose_idx = 2;
                     }
                     speed = 0;
@@ -1600,7 +1676,10 @@ namespace
             if(bn::keypad::r_pressed())
             {
                 prog.log_pose_idx = sel;
-                set_sea_spawn_near_island(prog, sel, 220, 0); // Spawns 220m South facing North straight at the island!
+                // Avoid dropping player into the Calm Belt when fast-sailing to Reverse Mountain or Amazon Lily
+                if(sel == 8) set_sea_spawn_near_island(prog, sel, -220, 128);
+                else if(sel == 20) set_sea_spawn_near_island(prog, sel, 140, 0);
+                else set_sea_spawn_near_island(prog, sel, 220, 0);
                 fade_out(6);
                 return GameState::EAST_BLUE_SAILING;
             }
@@ -1642,7 +1721,7 @@ namespace
         luffy.set_horizontal_flip(true); // Facing NW along Harbor Boulevard into Shells Town!
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         // Moored dinghy bobbing right beside the SE Wooden Harbor Pier tip!
-        bn::sprite_ptr boat = bn::sprite_items::boat_battle.create_sprite(158, 198, 0);
+        bn::sprite_ptr boat = bn::sprite_items::boat_battle.create_sprite(184, 214, 0);
         bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
         dust.set_visible(false);
 
@@ -1705,7 +1784,7 @@ namespace
             if(dialog_cooldown > 0) --dialog_cooldown;
 
             boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4);
-            boat.set_y(198 + ((tick / 18) % 2));
+            boat.set_y(214 + ((tick / 18) % 2));
             set_tilt(boat, ((tick / 16) % 2 == 0) ? bn::fixed(3) : bn::fixed(-3));
 
             if(dust_t > 0)
@@ -1778,7 +1857,7 @@ namespace
                 show_hud("BOARDING DINGHY...", "Sailing into East Blue!", false);
                 wait_frames(26);
                 prog.spawn_sea_at_shells = true;
-                set_sea_spawn_near_island(prog, 2, 145, 198);
+                set_sea_spawn_near_island(prog, 2, 165, 160);
                 fade_out();
                 return GameState::EAST_BLUE_SAILING;
             }
@@ -1959,7 +2038,7 @@ namespace
             {
                 show_hud("BOARDING DINGHY...", "Sailing into East Blue!", false);
                 wait_frames(26);
-                set_sea_spawn_near_island(prog, 3, 145, 198);
+                set_sea_spawn_near_island(prog, 3, 165, 160);
                 fade_out();
                 return GameState::EAST_BLUE_SAILING;
             }
@@ -2138,7 +2217,7 @@ namespace
             {
                 show_hud("BOARDING DINGHY...", "Sailing into East Blue!", false);
                 wait_frames(26);
-                set_sea_spawn_near_island(prog, 4, 145, 198);
+                set_sea_spawn_near_island(prog, 4, 165, 160);
                 fade_out();
                 return GameState::EAST_BLUE_SAILING;
             }
@@ -2227,9 +2306,9 @@ namespace
         };
         const LandmarkInfo landmarks[4] = {
             {    0,  112, "BARATIE MAIN DECK:", "Zeff & Sanji's sea cafe!"},
-            { -288,   16, "WEST BATTLE FIN:",   "Don Krieg's raid arena!"},
-            {  288,   16, "EAST BATTLE FIN:",   "Zoro vs Mihawk duel deck!"},
-            { -128,  -96, "SABAGASHIRA PROW:",  "Giant sculpted fish bow!"}
+            { -352,    0, "WEST BATTLE FIN:",   "Don Krieg's raid arena!"},
+            {  352,    0, "EAST BATTLE FIN:",   "Zoro vs Mihawk duel deck!"},
+            {    0, -136, "SABAGASHIRA PROW:",  "Giant sculpted fish bow!"}
         };
 
         fade_in();
@@ -2317,7 +2396,7 @@ namespace
             {
                 show_hud("BOARDING DINGHY...", "Sailing into East Blue!", false);
                 wait_frames(26);
-                set_sea_spawn_near_island(prog, 5, 145, 198);
+                set_sea_spawn_near_island(prog, 5, 165, 160);
                 fade_out();
                 return GameState::EAST_BLUE_SAILING;
             }
@@ -2497,7 +2576,7 @@ namespace
             {
                 show_hud("BOARDING DINGHY...", "Sailing into East Blue!", false);
                 wait_frames(26);
-                set_sea_spawn_near_island(prog, 6, 145, 198);
+                set_sea_spawn_near_island(prog, 6, 165, 160);
                 fade_out();
                 return GameState::EAST_BLUE_SAILING;
             }
@@ -3212,7 +3291,7 @@ namespace
             if(bn::keypad::b_pressed())
             {
                 prog.spawn_sea_at_shells = true;
-                set_sea_spawn_near_island(prog, 2, 145, 198); // Spawn off Shells Town Harbor facing West!
+                set_sea_spawn_near_island(prog, 2, 165, 160); // Spawn off Shells Town Harbor facing West!
                 fade_out();
                 return GameState::EAST_BLUE_SAILING;
             }
