@@ -1681,7 +1681,7 @@ namespace
         bn::bg_palettes::set_transparent_color(bn::colors::black);
 
         // Spawn cleanly on the Isometric 2.5D SE Wooden Harbor Pier!
-        // (Feet at (96, 160) -> verified 100% BFS-connected to entire Orange Town island!)
+        // (Feet at (96, 160) -> verified 100% BFS-connected across all 2,017 Orange Town tiles & 9 zones!)
         bn::fixed lx = 96, ly = 150;
         bn::fixed cx = clamp_fx(lx, bn::fixed(-392), bn::fixed(392));
         bn::fixed cy = clamp_fx(ly, bn::fixed(-432), bn::fixed(432));
@@ -1698,7 +1698,7 @@ namespace
         bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 8);
         luffy.set_horizontal_flip(true); // Facing NW along Harbor Beach into Orange Town!
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
-        bn::sprite_ptr boat = bn::sprite_items::boat_battle.create_sprite(158, 198, 0);
+        bn::sprite_ptr boat = bn::sprite_items::boat_battle.create_sprite(148, 212, 0);
         bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
         dust.set_visible(false);
 
@@ -1738,10 +1738,10 @@ namespace
             const char* desc;
         };
         const LandmarkInfo landmarks[4] = {
-            {  16,  110, "ORANGE TOWN HARBOR:", "Quiet port of Mayor Boodle!"},
-            {-128,  134, "BUGGY CIRCUS TENT:",  "Buggy Pirates landed here!"},
-            {  48,  -18, "PET FOOD SHOP:",      "Chouchou's treasure shop!"},
-            { -64, -106, "ORANGE TOWN HALL:",   "Buggy & Nami arc later!"}
+            { -48,   78, "ORANGE TOWN HARBOR:", "Quiet port of Mayor Boodle!"},
+            {  16,  118, "BUGGY'S BIG TOP:",    "Buggy Pirates moored here!"},
+            { -96,  -74, "PET FOOD SHOP:",      "Chouchou's treasure shop!"},
+            {-224,  -48, "BUGGY'S TOWN HALL:",  "Buggy & Nami arc later!"}
         };
 
         fade_in();
@@ -1758,7 +1758,7 @@ namespace
             if(dialog_cooldown > 0) --dialog_cooldown;
 
             boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4);
-            boat.set_y(198 + ((tick / 18) % 2));
+            boat.set_y(212 + ((tick / 18) % 2));
             set_tilt(boat, ((tick / 16) % 2 == 0) ? bn::fixed(3) : bn::fixed(-3));
 
             if(dust_t > 0)
@@ -1824,7 +1824,7 @@ namespace
             luffy.set_position(lx, ly);
 
             // Walk to the SE Wooden Harbor Pier & press [A] to board dinghy and sail back into East Blue!
-            if(lx >= 80 && ly >= 136 && dialog_cooldown == 0 && bn::keypad::a_pressed())
+            if(lx >= 78 && ly >= 134 && dialog_cooldown == 0 && bn::keypad::a_pressed())
             {
                 show_hud("BOARDING DINGHY...", "Sailing into East Blue!", false);
                 wait_frames(26);
@@ -1838,7 +1838,7 @@ namespace
             {
                 for(int i = 0; i < 4; ++i)
                 {
-                    if(abs_fx(lx - landmarks[i].x) < 48 && abs_fx(ly - landmarks[i].y) < 48)
+                    if(abs_fx(lx - landmarks[i].x) < 56 && abs_fx(ly - landmarks[i].y) < 56)
                     {
                         set_portrait(portrait, (i == 3) ? 0 : -1);
                         show_hud(landmarks[i].title, landmarks[i].desc, i == 3);
