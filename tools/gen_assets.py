@@ -4519,190 +4519,829 @@ def build_iso_arlong_park_1536(_legacy_pal=None):
     return rows
 
 
-def build_iso_boss_arena(pal):
-    pat = Image.new("RGB", (32, 16), pal[49])
-    pd = ImageDraw.Draw(pat)
-    pd.point([(4, 3), (19, 11), (27, 4), (11, 13)], fill=pal[48])
-    pd.point([(14, 6), (29, 12), (7, 10), (22, 2)], fill=pal[50])
-    pd.line([(6, 4), (8, 4)], fill=pal[48]); pd.line([(21, 12), (23, 12)], fill=pal[50])
+def make_mana_boss_arena_palette():
+    """8-Bank (128-color) Sword of Mana 4bpp Palette for Captain Morgan's 153rd Marine Base Arena.
+    Shared bit-for-bit by bg_shells (Prio 3) and bg_shells_fg (Prio 1) -> 8 BG palette banks.
+    Bank 0 (0..15):   Sunlit compacted Marine sandstone courtyard, perimeter flags & cool violet shadows
+    Bank 1 (16..31):  Outer fortress flagstones, manicured grass verge & wildflowers
+    Bank 2 (32..47):  Sculpted Marine white limestone fortress walls, arches & lavender-slate shading
+    Bank 3 (48..63):  Marine cerulean watchtower roof tiles, seagull banners & golden trim
+    Bank 4 (64..79):  Weathered oak execution cross, timber dais, supply crates & iron bands
+    Bank 5 (80..95):  Iron fortress wall braziers / lanterns (slots 91..94 = live animated embers!)
+    Bank 6 (96..111): Shimmering East Blue harbor sea beyond the SE fortress balustrade
+    Bank 7 (112..127): Trimmed Marine courtyard cypress hedges & sunlit dark-teal foliage
+    """
+    pal = []
+    # Bank 0: Sandstone Courtyard & Violet-Ochre Cast Shadows
+    pal.extend([
+        TRANS_KEY,
+        (72, 54, 72),    # 1 deep violet-slate shadow outline
+        (114, 92, 98),   # 2 cool cast shadow dark (wall / cross shadow)
+        (146, 124, 114), # 3 cool cast shadow mid
+        (178, 156, 126), # 4 warm shaded sandstone
+        (202, 178, 134), # 5 mid courtyard compacted sand
+        (220, 196, 146), # 6 sunlit golden sandstone base
+        (236, 214, 162), # 7 bright sunlit sand highlight
+        (246, 230, 184), # 8 crisp sun-bleached grain
+        (134, 126, 128), # 9 arena ring flagstone shadow
+        (166, 158, 152), # 10 arena ring flagstone mid
+        (198, 190, 178), # 11 arena ring flagstone sunlit
+        (226, 218, 204), # 12 arena ring bevel rim
+        (82, 118, 66),   # 13 moss tuft dark
+        (124, 166, 78),  # 14 moss tuft sunlit
+        (164, 132, 92),  # 15 warm ochre pebble speckle
+    ])
+    # Bank 1: Outer Fortress Stone & Manicured Grass Verge
+    pal.extend([
+        TRANS_KEY,
+        (26, 48, 44),    # 17 deep teal-green outline
+        (36, 76, 54),    # 18 shadowed turf
+        (56, 112, 62),   # 19 lush mid meadow grass
+        (86, 148, 68),   # 20 sunlit grass blade
+        (128, 182, 74),  # 21 bright lime grass tip
+        (174, 208, 92),  # 22 golden-green sunlit accent
+        (68, 66, 86),    # 23 outer flagstone groove
+        (104, 102, 120), # 24 outer stone shadow
+        (140, 138, 150), # 25 outer stone mid
+        (178, 176, 182), # 26 outer stone light
+        (214, 210, 208), # 27 outer stone sunlit bevel
+        (238, 188, 72),  # 28 wildflower marigold
+        (248, 240, 218), # 29 wildflower daisy white
+        (214, 92, 96),   # 30 wildflower rose
+        (164, 142, 110), # 31 soil verge blend
+    ])
+    # Bank 2: Marine White Limestone Fortress Walls & Battlements
+    pal.extend([
+        TRANS_KEY,
+        (54, 52, 76),    # 33 crisp plum-indigo architectural outline
+        (84, 86, 112),   # 34 deep recessed alcove / base AO
+        (116, 120, 146), # 35 shadowed limestone dark
+        (148, 152, 174), # 36 shadowed limestone mid (east/south face)
+        (178, 182, 198), # 37 cool neutral wall stone
+        (206, 208, 216), # 38 sunlit limestone base
+        (228, 228, 232), # 39 bright white Marine plaster
+        (246, 244, 238), # 40 warm ivory sunlit coping
+        (254, 252, 244), # 41 specular coping highlight
+        (96, 104, 136),  # 42 mortar line cool slate
+        (194, 176, 138), # 43 sandstone base plinth blend
+        (218, 198, 150), # 44 courtyard sand seam
+        (46, 84, 136),   # 45 Marine navy stripe accent
+        (78, 132, 186),  # 46 Marine cerulean trim
+        (224, 184, 86),  # 47 brass wall emblem rivet
+    ])
+    # Bank 3: Marine Cerulean Roofs, Seagull Banners & Gold Trim
+    pal.extend([
+        TRANS_KEY,
+        (24, 34, 62),    # 49 deep marine indigo outline
+        (32, 54, 98),    # 50 shadowed roof tile dark
+        (44, 78, 134),   # 51 deep marine cobalt
+        (58, 108, 172),  # 52 rich Marine cerulean body
+        (84, 144, 206),  # 53 sunlit cerulean tile
+        (124, 180, 228), # 54 bright roof ridge highlight
+        (176, 214, 242), # 55 crisp specular tile glaze
+        (232, 236, 242), # 56 Marine seagull emblem white
+        (252, 252, 250), # 57 crisp emblem highlight
+        (128, 92, 34),   # 58 antique brass shadow
+        (178, 134, 48),  # 59 golden banner trim mid
+        (228, 186, 76),  # 60 bright gold fringe / finial
+        (252, 228, 132), # 61 specular gold glint
+        (146, 150, 172), # 62 limestone wall behind banner
+        (206, 208, 216), # 63 sunlit wall behind banner
+    ])
+    # Bank 4: Weathered Oak Execution Cross, Dais & Crates
+    pal.extend([
+        TRANS_KEY,
+        (48, 30, 28),    # 65 deep umber wood outline
+        (78, 48, 36),    # 66 dark weathered oak shadow
+        (110, 70, 44),   # 67 mid walnut plank
+        (144, 96, 56),   # 68 warm cedar woodgrain
+        (178, 126, 74),  # 69 sunlit oak highlight
+        (210, 160, 102), # 70 bright bevel edge
+        (72, 74, 88),    # 71 iron strap / lashing dark
+        (118, 122, 138), # 72 iron strap mid
+        (168, 172, 186), # 73 iron bolt highlight
+        (194, 174, 136), # 74 rope lashing warm tan
+        (228, 210, 168), # 75 rope highlight
+        (114, 92, 98),   # 76 cast cross shadow on sand
+        (202, 178, 134), # 77 courtyard sand around base
+        (220, 196, 146), # 78 sunlit sand around base
+        (146, 136, 126), # 79 stone plinth base
+    ])
+    # Bank 5: Iron Wall Braziers & Live Animated Torches (91..94 = emissive pulse!)
+    pal.extend([
+        TRANS_KEY,
+        (42, 36, 50),    # 81 wrought-iron dark outline
+        (68, 66, 82),    # 82 iron bowl shadow
+        (102, 102, 118), # 83 iron bowl mid
+        (146, 148, 162), # 84 iron highlight
+        (148, 152, 174), # 85 limestone wall shadow behind torch
+        (206, 208, 216), # 86 limestone wall lit behind torch
+        (182, 116, 62),  # 87 warm wall torchlight glow outer
+        (224, 158, 86),  # 88 warm wall torchlight glow inner
+        (132, 46, 24),   # 89 deep coal ember base
+        (184, 72, 26),   # 90 hot ember ring
+        (226, 118, 34),  # 91 ANIMATED flame outer orange
+        (248, 168, 48),  # 92 ANIMATED flame mid amber
+        (255, 216, 98),  # 93 ANIMATED flame inner gold
+        (255, 248, 198), # 94 ANIMATED flame core ivory
+        (220, 196, 146), # 95 sand blend
+    ])
+    # Bank 6: Shimmering East Blue Harbor Sea (SE perimeter glimpse)
+    pal.extend([
+        TRANS_KEY,
+        (16, 52, 108),   # 97 deep sea shadow
+        (24, 78, 146),   # 98 rich cobalt sea
+        (36, 112, 180),  # 99 mid cerulean water
+        (56, 148, 206),  # 100 sunlit turquoise sea
+        (94, 186, 224),  # 101 shallow coastal aqua
+        (148, 216, 238), # 102 sparkling foam glint
+        (228, 244, 248), # 103 crisp whitecap
+        (18, 64, 126),   # 104 wave trough
+        (46, 130, 194),  # 105 wave swell
+        (78, 168, 216),  # 106 wave crest
+        (124, 202, 232), # 107 sunlit ripple
+        (114, 118, 142), # 108 seawall stone shadow
+        (166, 168, 182), # 109 seawall stone mid
+        (210, 210, 214), # 110 seawall stone light
+        (68, 56, 48),    # 111 seawall base moss/wood
+    ])
+    # Bank 7: Trimmed Marine Courtyard Cypress Hedges & Foliage
+    pal.extend([
+        TRANS_KEY,
+        (18, 44, 48),    # 113 deep pine-teal outline
+        (26, 68, 58),    # 114 shadowed foliage deep
+        (40, 102, 66),   # 115 rich cypress mid-dark
+        (64, 136, 70),   # 116 mid emerald leaf cluster
+        (96, 170, 74),   # 117 sunlit leaf cluster
+        (140, 198, 84),  # 118 bright sunlit leaf crown
+        (188, 222, 108), # 119 top golden-lime rim
+        (78, 54, 40),    # 120 hedge trunk / planter soil
+        (118, 86, 56),   # 121 planter rim dark
+        (158, 126, 86),  # 122 planter rim light
+        (148, 152, 174), # 123 wall stone behind foliage
+        (206, 208, 216), # 124 lit wall behind foliage
+        (114, 92, 98),   # 125 ground shadow
+        (202, 178, 134), # 126 courtyard sand
+        (244, 196, 86),  # 127 golden hedge blossom accent
+    ])
+    assert len(pal) == 128
+    return pal
 
-    img = Image.new("RGB", (512, 512), pal[49])
-    for y in range(0, 512, 16):
-        for x in range(0, 512, 32):
-            img.paste(pat, (x, y))
 
+def build_iso_boss_arena(pal=None):
+    """Sword of Mana Dual-Layer 4bpp Captain Morgan 153rd Marine Base Boss Arena (512x512).
+    Exports bg_shells (Prio 3 ground/walls/lower cross) + bg_shells_fg (Prio 1 walk-behind tower roof,
+    upper battlements, banners, glowing torches & upper execution crossbar) sharing one 8-bank palette.
+    Preserves exact COLL_SHELLS_ARENA playable courtyard (u in 3..14, v in 3..14)!
+    """
+    mpal = make_mana_boss_arena_palette()
+    W, H = 512, 512
+    img = Image.new("RGB", (W, H), mpal[20])       # Lush outer grass base
+    fg = Image.new("RGB", (W, H), TRANS_KEY)       # Transparent walk-behind overhang layer
+    lock_bg = Image.new("L", (W, H), 0)
+    lock_fg = Image.new("L", (W, H), 0)
     d = ImageDraw.Draw(img)
+    dfg = ImageDraw.Draw(fg)
+    dl_bg = ImageDraw.Draw(lock_bg)
+    dl_fg = ImageDraw.Draw(lock_fg)
+
     coll = Image.new("L", (64, 64), 255)
     ox, oy = 256, 64
 
+    # 1. Painterly Outer Grass & Harbor Sea Backdrop (fills entire 512x512 canvas)
+    # Lush stippled Sword of Mana grass tile (16x16 repeating -> low tile count!)
+    grass_tile = Image.new("RGB", (16, 16), mpal[19])
+    gd = ImageDraw.Draw(grass_tile)
+    for px, py, ci in [
+        (2, 2, 20), (3, 1, 21), (10, 3, 18), (11, 4, 18),
+        (5, 7, 20), (6, 6, 21), (13, 8, 20), (14, 7, 22),
+        (1, 11, 18), (8, 12, 20), (9, 11, 21), (12, 14, 18),
+        (4, 14, 20), (7, 3, 22),
+    ]:
+        gd.point([(px, py)], fill=mpal[ci])
+    for y in range(0, H, 16):
+        for x in range(0, W, 16):
+            img.paste(grass_tile, (x, y))
+    dl_bg.rectangle([0, 0, W - 1, H - 1], fill=2)  # Bank 1
+
+    # Glimpse of shimmering East Blue harbor sea in the far SE corner (u+v >= 28)
+    sea_tile = Image.new("RGB", (16, 16), mpal[99])
+    sd = ImageDraw.Draw(sea_tile)
+    sd.line([(1, 3), (6, 3)], fill=mpal[101])
+    sd.point([(3, 2)], fill=mpal[102])
+    sd.line([(8, 10), (14, 10)], fill=mpal[100])
+    sd.line([(10, 11), (13, 11)], fill=mpal[98])
+    sd.line([(2, 14), (7, 14)], fill=mpal[98])
+    for u in range(0, 28):
+        for v in range(0, 28):
+            if u >= 17 or v >= 17:
+                cx, cy = iso_to_px(u, v, ox, oy)
+                if -24 <= cx <= W + 24 and -16 <= cy <= H + 16:
+                    pts = [(cx, cy - 8), (cx + 16, cy), (cx, cy + 8), (cx - 16, cy)]
+                    is_seawall = (u == 17 and v <= 17) or (v == 17 and u <= 17)
+                    if is_seawall:
+                        d.polygon(pts, fill=mpal[109], outline=mpal[108])
+                        d.line([(cx - 12, cy), (cx, cy - 6), (cx + 12, cy)], fill=mpal[110])
+                    else:
+                        # Smooth coastal-to-deep East Blue harbor water (no checkerboard!)
+                        sea_depth = max(u - 17, v - 17)
+                        base_sea = mpal[100] if sea_depth <= 2 else (mpal[99] if sea_depth <= 5 else mpal[98])
+                        d.polygon(pts, fill=base_sea)
+                        if sea_depth == 1:
+                            # Crisp coastal foam hugging the fortress seawall
+                            d.line([(cx - 8, cy - 2), (cx + 8, cy - 2)], fill=mpal[102])
+                            d.point([(cx - 2, cy - 3), (cx + 3, cy - 3)], fill=mpal[103])
+                        elif ((u * 3 + v * 5) % 3) == 0:
+                            d.line([(cx - 6, cy), (cx + 5, cy)], fill=mpal[101])
+                            d.point([(cx - 1, cy - 1)], fill=mpal[102])
+                        elif ((u * 3 + v * 5) % 3) == 1:
+                            d.line([(cx - 5, cy + 2), (cx + 4, cy + 2)], fill=mpal[97])
+                    dl_bg.polygon(pts, fill=7)  # Bank 6
+
+    # Outer Marine Courtyard Stone Walkway bordering the fortress (u in 0..16, v in 0..16)
+    for u in range(0, 17):
+        for v in range(0, 17):
+            if 3 <= u <= 14 and 3 <= v <= 14:
+                continue
+            cx, cy = iso_to_px(u, v, ox, oy)
+            pts = [(cx, cy - 8), (cx + 16, cy), (cx, cy + 8), (cx - 16, cy)]
+            is_outer_ring = (u in (0, 15, 16) or v in (0, 15, 16))
+            if is_outer_ring:
+                col_f = mpal[25] if ((u + v) & 1) == 0 else mpal[26]
+                d.polygon(pts, fill=col_f, outline=mpal[24])
+                d.line([(cx - 11, cy - 1), (cx, cy - 6), (cx + 11, cy - 1)], fill=mpal[27])
+                dl_bg.polygon(pts, fill=2)  # Bank 1
+
+    # 2. Inner Playable Marine Execution Courtyard (u in 3..14, v in 3..14 — EXACT collision preserved!)
     for u in range(3, 15):
         for v in range(3, 15):
             cx, cy = iso_to_px(u, v, ox, oy)
+            pts = [(cx, cy - 8), (cx + 16, cy), (cx, cy + 8), (cx - 16, cy)]
             is_ring = (u == 3 or u == 14 or v == 3 or v == 14)
-            draw_iso_diamond(d, cx, cy, pal[50] if is_ring else pal[49], edge=None)
+            is_center_medallion = (7 <= u <= 10 and 7 <= v <= 10)
+            if is_ring:
+                # Sculpted Marine perimeter flagstones framing the battle ring
+                base_c = mpal[11] if ((u + v) & 1) == 0 else mpal[10]
+                d.polygon(pts, fill=base_c, outline=mpal[9])
+                d.line([(cx - 12, cy - 1), (cx, cy - 7), (cx + 12, cy - 1)], fill=mpal[12])
+                if ((u * 7 + v * 3) % 5) == 0:
+                    d.point([(cx - 5, cy + 2), (cx - 4, cy + 2)], fill=mpal[13])
+                    d.point([(cx - 4, cy + 1)], fill=mpal[14])
+            else:
+                # Sunlit Sword of Mana golden-sandstone arena floor with organic pebbles & subtle grain
+                h_seed = (u * 37 + v * 17) & 7
+                base_c = mpal[6] if (h_seed < 5) else mpal[5]
+                d.polygon(pts, fill=base_c)
+                if is_center_medallion and (u in (7, 10) or v in (7, 10)):
+                    # Subtle ceremonial inlaid stone border in the center of the arena
+                    d.line([(cx - 10, cy), (cx, cy - 5), (cx + 10, cy)], fill=mpal[7])
+                if h_seed in (0, 3):
+                    d.point([(cx - 4, cy - 1), (cx + 5, cy + 2)], fill=mpal[7])
+                    d.point([(cx - 3, cy + 2), (cx + 3, cy - 2)], fill=mpal[15])
+                elif h_seed in (2, 6):
+                    d.line([(cx - 6, cy + 1), (cx - 4, cy + 1)], fill=mpal[4])
+                    d.point([(cx + 6, cy - 1)], fill=mpal[8])
+                elif h_seed == 5:
+                    d.point([(cx, cy + 3), (cx + 1, cy + 3)], fill=mpal[15])
+            dl_bg.polygon(pts, fill=1)  # Bank 0
             mark_iso_coll(coll, u, v, 1, 1, 0, ox, oy)
 
-    draw_iso_prism(d, 1, 1, 2, 2, 42, pal[61], pal[54], pal[56], pal[79], ox, oy)
-    draw_iso_prism(d, 3, 1, 12, 2, 28, pal[54], pal[54], pal[56], pal[79], ox, oy)
-    draw_iso_prism(d, 1, 3, 2, 12, 28, pal[54], pal[54], pal[56], pal[79], ox, oy)
+    # Cool violet-ochre cast shadows falling SE from the NW & NE Marine fortress walls onto the courtyard!
+    for u in range(3, 15):
+        cx, cy = iso_to_px(u, 3, ox, oy)
+        sh_pts = [(cx, cy - 8), (cx + 16, cy), (cx + 10, cy + 5), (cx - 10, cy - 3)]
+        d.polygon(sh_pts, fill=mpal[3])
+        d.line([(cx - 14, cy - 1), (cx, cy - 8), (cx + 14, cy - 1)], fill=mpal[2])
+    for v in range(3, 15):
+        cx, cy = iso_to_px(3, v, ox, oy)
+        sh_pts = [(cx - 16, cy), (cx, cy - 8), (cx + 4, cy - 5), (cx - 12, cy + 3)]
+        d.polygon(sh_pts, fill=mpal[3])
+
+    # Helper: Draw sculpted Sword of Mana Marine Limestone Wall Prism (lower on BG, parapet on FG!)
+    def draw_marine_wall(u0, v0, du, dv, h_px, fg_split_y=14):
+        nx, ny = iso_to_px(u0, v0, ox, oy)
+        ex, ey = iso_to_px(u0 + du, v0, ox, oy)
+        sx, sy = iso_to_px(u0 + du, v0 + dv, ox, oy)
+        wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
+        # Draw full base masonry onto BG (Bank 2)
+        top_poly = [(nx, ny - h_px), (ex, ey - h_px), (sx, sy - h_px), (wx, wy - h_px)]
+        left_poly = [(wx, wy - h_px), (sx, sy - h_px), (sx, sy), (wx, wy)]
+        right_poly = [(sx, sy - h_px), (ex, ey - h_px), (ex, ey), (sx, sy)]
+        d.polygon(left_poly, fill=mpal[38], outline=mpal[33])
+        d.polygon(right_poly, fill=mpal[36], outline=mpal[33])
+        d.polygon(top_poly, fill=mpal[40], outline=mpal[33])
+        # Sunlit top bevel & cool mortar courses
+        d.line([(wx + 1, wy - h_px), (sx, sy - h_px - 1), (ex - 1, ey - h_px)], fill=mpal[41])
+        # Base AO shadow band + Marine navy-blue trim stripe
+        for k in range(1, h_px // 7):
+            yy = k * 7
+            d.line([(wx + 1, wy - yy), (sx - 1, sy - yy)], fill=mpal[37])
+            d.line([(sx + 1, sy - yy), (ex - 1, ey - yy)], fill=mpal[35])
+        # Iconic Marine blue stripe along upper third of fortress wall
+        st_y = h_px - 6
+        d.line([(wx + 1, wy - st_y), (sx - 1, sy - st_y)], fill=mpal[46], width=2)
+        d.line([(sx + 1, sy - st_y), (ex - 1, ey - st_y)], fill=mpal[45], width=2)
+        # Base AO shadow against floor
+        d.line([(wx, wy), (sx, sy), (ex, ey)], fill=mpal[34], width=2)
+        # Vertical ashlar joint lines & recessed fortress alcoves on long walls
+        if du >= 4:
+            for step in range(2, du, 2):
+                px_m, py_m = iso_to_px(u0 + step, v0 + dv, ox, oy)
+                d.line([(px_m, py_m - h_px + 2), (px_m, py_m - 1)], fill=mpal[42])
+            for step in range(2, du, 3):
+                ax, ay = iso_to_px(u0 + step, v0 + dv, ox, oy)
+                d.polygon([(ax - 4, ay - 2), (ax + 4, ay + 2), (ax + 4, ay - 9), (ax - 4, ay - 13)], fill=mpal[34], outline=mpal[33])
+        if dv >= 4:
+            for step in range(2, dv, 2):
+                px_m, py_m = iso_to_px(u0 + du, v0 + step, ox, oy)
+                d.line([(px_m, py_m - h_px + 2), (px_m, py_m - 1)], fill=mpal[34])
+            for step in range(2, dv, 3):
+                ax, ay = iso_to_px(u0 + du, v0 + step, ox, oy)
+                d.polygon([(ax - 4, ay + 2), (ax + 4, ay - 2), (ax + 4, ay - 13), (ax - 4, ay - 9)], fill=mpal[34], outline=mpal[33])
+        # Crenellation merlons along top parapet (painted on BOTH BG and FG upper cap for depth)
+        dl_bg.polygon(left_poly, fill=3)
+        dl_bg.polygon(right_poly, fill=3)
+        dl_bg.polygon(top_poly, fill=3)
+
+        # Put upper battlement parapet cap on FG layer so characters walking right against wall feel depth
+        if fg_split_y > 0:
+            fg_top = [(nx, ny - h_px), (ex, ey - h_px), (sx, sy - h_px), (wx, wy - h_px)]
+            fg_l = [(wx, wy - h_px), (sx, sy - h_px), (sx, sy - h_px + fg_split_y), (wx, wy - h_px + fg_split_y)]
+            fg_r = [(sx, sy - h_px), (ex, ey - h_px), (ex, ey - h_px + fg_split_y), (sx, sy - h_px + fg_split_y)]
+            dfg.polygon(fg_l, fill=mpal[38], outline=mpal[33])
+            dfg.polygon(fg_r, fill=mpal[36], outline=mpal[33])
+            dfg.polygon(fg_top, fill=mpal[40], outline=mpal[33])
+            dfg.line([(wx + 1, wy - h_px), (sx, sy - h_px - 1), (ex - 1, ey - h_px)], fill=mpal[41])
+            dfg.line([(wx + 1, wy - h_px + 6), (sx - 1, sy - h_px + 6)], fill=mpal[46], width=2)
+            dfg.line([(sx + 1, sy - h_px + 6), (ex - 1, ey - h_px + 6)], fill=mpal[45], width=2)
+            dl_fg.polygon(fg_l, fill=3)
+            dl_fg.polygon(fg_r, fill=3)
+            dl_fg.polygon(fg_top, fill=3)
+
+    # 3. Sculpted 153rd Marine Base Fortress Walls + Corner Watchtower
+    # NE Wing Wall (u=3..15, v=1..3) and NW Wing Wall (u=1..3, v=3..15)
+    draw_marine_wall(3, 1, 12, 2, 30, fg_split_y=10)
+    draw_marine_wall(1, 3, 2, 12, 30, fg_split_y=10)
+
+    # Towering North Corner Marine Watchtower (u=1..3, v=1..3, height=44) with Cerulean Pagoda Roof on FG!
+    draw_marine_wall(1, 1, 2, 2, 42, fg_split_y=0)
+    tnx, tny = iso_to_px(1, 1, ox, oy)
+    tex, tey = iso_to_px(3, 1, ox, oy)
+    tsx, tsy = iso_to_px(3, 3, ox, oy)
+    twx, twy = iso_to_px(1, 3, ox, oy)
+    peak_x, peak_y = tsx, (tny + tsy) // 2 - 64
+    # Cerulean Watchtower Roof (Bank 3) on FG layer!
+    roof_l = [(twx - 4, twy - 40), (tsx, tsy - 40), (peak_x, peak_y)]
+    roof_r = [(tsx, tsy - 40), (tex + 4, tey - 40), (peak_x, peak_y)]
+    roof_n = [(tnx, tny - 42), (tex + 4, tey - 40), (peak_x, peak_y), (twx - 4, twy - 40)]
+    dfg.polygon(roof_n, fill=mpal[52], outline=mpal[49])
+    dfg.polygon(roof_l, fill=mpal[53], outline=mpal[49])
+    dfg.polygon(roof_r, fill=mpal[51], outline=mpal[49])
+    # Shingle tile ribs & sunlit ridge gleam
+    for t in (0.25, 0.5, 0.75):
+        lx_t = int(twx - 4 + (peak_x - (twx - 4)) * t)
+        ly_t = int(twy - 40 + (peak_y - (twy - 40)) * t)
+        sx_t = int(tsx + (peak_x - tsx) * t)
+        sy_t = int(tsy - 40 + (peak_y - (tsy - 40)) * t)
+        rx_t = int(tex + 4 + (peak_x - (tex + 4)) * t)
+        ry_t = int(tey - 40 + (peak_y - (tey - 40)) * t)
+        dfg.line([(lx_t, ly_t), (sx_t, sy_t)], fill=mpal[54])
+        dfg.line([(sx_t, sy_t), (rx_t, ry_t)], fill=mpal[50])
+    dfg.line([(tsx, tsy - 40), (peak_x, peak_y)], fill=mpal[55])
+    # Golden Marine Finial & Fluttering Pennant at Watchtower Peak
+    dfg.line([(peak_x, peak_y), (peak_x, peak_y - 14)], fill=mpal[59], width=2)
+    dfg.ellipse([peak_x - 2, peak_y - 16, peak_x + 2, peak_y - 12], fill=mpal[61], outline=mpal[58])
+    dfg.polygon([(peak_x + 1, peak_y - 13), (peak_x + 16, peak_y - 10), (peak_x + 12, peak_y - 6), (peak_x + 1, peak_y - 7)], fill=mpal[56], outline=mpal[49])
+    dfg.line([(peak_x + 3, peak_y - 10), (peak_x + 11, peak_y - 9)], fill=mpal[52])
+    dl_fg.polygon(roof_n, fill=4)
+    dl_fg.polygon(roof_l, fill=4)
+    dl_fg.polygon(roof_r, fill=4)
+    dl_fg.rectangle([peak_x - 3, peak_y - 18, peak_x + 18, peak_y + 2], fill=4)  # Bank 3
+
+    # 4. Hanging Marine Seagull Banners (Bank 3) along NE & NW Fortress Walls
     for bu in (6, 11):
         bx, by = iso_to_px(bu, 3, ox, oy)
-        d.polygon([(bx - 8, by - 24), (bx + 8, by - 16), (bx + 8, by - 3), (bx - 8, by - 11)], fill=pal[61], outline=pal[63])
-        d.ellipse([bx - 3, by - 17, bx + 3, by - 11], fill=pal[64])
+        b_pts = [(bx - 9, by - 26), (bx + 9, by - 17), (bx + 9, by - 2), (bx, by - 4), (bx - 9, by - 11)]
+        d.polygon(b_pts, fill=mpal[52], outline=mpal[49])
+        d.line([(bx - 8, by - 25), (bx + 8, by - 17)], fill=mpal[60], width=2)
+        d.line([(bx - 8, by - 12), (bx, by - 5), (bx + 8, by - 3)], fill=mpal[60])
+        # Crisp white Marine seagull emblem
+        d.line([(bx - 4, by - 16), (bx, by - 14), (bx + 4, by - 12)], fill=mpal[57], width=2)
+        d.ellipse([bx - 2, by - 17, bx + 2, by - 13], fill=mpal[56])
+        dl_bg.polygon([(bx - 10, by - 28), (bx + 10, by - 18), (bx + 10, by), (bx - 10, by - 10)], fill=4)  # Bank 3
+    for bv in (6, 11):
+        bx, by = iso_to_px(3, bv, ox, oy)
+        b_pts = [(bx - 9, by - 17), (bx + 9, by - 26), (bx + 9, by - 11), (bx, by - 4), (bx - 9, by - 2)]
+        d.polygon(b_pts, fill=mpal[51], outline=mpal[49])
+        d.line([(bx - 8, by - 17), (bx + 8, by - 25)], fill=mpal[59], width=2)
+        d.line([(bx - 4, by - 14), (bx, by - 12), (bx + 4, by - 16)], fill=mpal[57], width=2)
+        d.ellipse([bx - 2, by - 16, bx + 2, by - 12], fill=mpal[56])
+        dl_bg.polygon([(bx - 10, by - 18), (bx + 10, by - 28), (bx + 10, by - 10), (bx - 10, by)], fill=4)  # Bank 3
 
+    # 5. Live Animated Iron Wall Braziers (Bank 5, slots 91..94 animate in VBlank!)
+    for tx_u, tx_v in ((4, 3), (8, 3), (13, 3), (3, 8), (3, 13)):
+        fx, fy = iso_to_px(tx_u, tx_v, ox, oy)
+        # Warm glow halo on wall (BG)
+        d.ellipse([fx - 7, fy - 24, fx + 7, fy - 12], fill=mpal[87])
+        d.ellipse([fx - 4, fy - 22, fx + 4, fy - 14], fill=mpal[88])
+        # Wrought-iron brazier bracket & bowl
+        d.rectangle([fx - 3, fy - 15, fx + 3, fy - 10], fill=mpal[82], outline=mpal[81])
+        d.line([(fx - 2, fy - 14), (fx + 2, fy - 14)], fill=mpal[84])
+        # Layered animated flame on BG + upper tip on FG
+        d.polygon([(fx - 3, fy - 15), (fx + 3, fy - 15), (fx + 1, fy - 22), (fx - 1, fy - 21)], fill=mpal[91])
+        d.polygon([(fx - 2, fy - 15), (fx + 2, fy - 15), (fx, fy - 20)], fill=mpal[92])
+        d.point([(fx, fy - 17), (fx, fy - 16)], fill=mpal[94])
+        d.point([(fx - 1, fy - 16), (fx + 1, fy - 16)], fill=mpal[93])
+        dl_bg.rectangle([fx - 8, fy - 25, fx + 8, fy - 9], fill=6)  # Bank 5
+
+    # 6. Zoro's Iconic Weathered Oak Execution Cross at (u=5, v=5) — Lower Post BG + Upper Crossbar FG!
     px, py = iso_to_px(5, 5, ox, oy)
-    d.polygon([(px, py + 4), (px + 26, py + 12), (px + 30, py + 9), (px + 6, py + 1)], fill=pal[52])
-    d.rectangle([px - 3, py - 24, px + 3, py + 4], fill=pal[35], outline=pal[39])
-    d.rectangle([px - 14, py - 18, px + 14, py - 13], fill=pal[35], outline=pal[39])
+    # Cast shadow on sunlit sand (Bank 4 includes matching shadow & sand blends!)
+    d.polygon([(px - 2, py + 5), (px + 28, py + 14), (px + 33, py + 10), (px + 4, py + 1)], fill=mpal[76])
+    d.polygon([(px + 12, py + 2), (px + 26, py + 7), (px + 22, py + 11), (px + 8, py + 6)], fill=mpal[76])
+    # Raised stone-and-timber dais base + lower vertical post (BG, Bank 4)
+    d.polygon([(px, py - 2), (px + 10, py + 3), (px, py + 8), (px - 10, py + 3)], fill=mpal[79], outline=mpal[65])
+    d.rectangle([px - 4, py - 14, px + 4, py + 4], fill=mpal[68], outline=mpal[65])
+    d.line([(px - 3, py - 13), (px - 3, py + 3)], fill=mpal[69])
+    d.line([(px + 3, py - 13), (px + 3, py + 3)], fill=mpal[66])
+    # Rope coils around lower post
+    for ry in (py - 8, py - 6, py - 4):
+        d.line([(px - 4, ry), (px + 4, ry)], fill=mpal[74])
+        d.point([(px - 2, ry), (px, ry)], fill=mpal[75])
+    dl_bg.rectangle([px - 12, py - 16, px + 34, py + 16], fill=5)  # Bank 4
 
-    save_bg_8bpp("bg_shells", img, pal, allow_transparent=False, max_tiles=520)
+    # Upper Execution Post & Crossbeam on FG (Prio 1) -> Luffy & Morgan walk behind the top crossbar!
+    dfg.rectangle([px - 4, py - 30, px + 4, py - 12], fill=mpal[68], outline=mpal[65])
+    dfg.line([(px - 3, py - 29), (px - 3, py - 13)], fill=mpal[70])
+    dfg.line([(px + 3, py - 29), (px + 3, py - 13)], fill=mpal[66])
+    dfg.rectangle([px - 16, py - 23, px + 16, py - 16], fill=mpal[68], outline=mpal[65])
+    dfg.line([(px - 15, py - 22), (px + 15, py - 22)], fill=mpal[70])
+    dfg.line([(px - 15, py - 17), (px + 15, py - 17)], fill=mpal[66])
+    # Rope lashings at the cross intersection & iron bolts at arm tips
+    dfg.line([(px - 4, py - 23), (px + 4, py - 16)], fill=mpal[74], width=2)
+    dfg.line([(px + 4, py - 23), (px - 4, py - 16)], fill=mpal[75], width=1)
+    for bx_r in (px - 13, px + 13):
+        dfg.line([(bx_r, py - 23), (bx_r, py - 16)], fill=mpal[71], width=2)
+        dfg.point([(bx_r, py - 21)], fill=mpal[73])
+    dl_fg.rectangle([px - 18, py - 32, px + 18, py - 11], fill=5)  # Bank 4
+
+    # 7. Decorative Courtyard Cypress Hedges & Supply Crates OUTSIDE Walkable Arena (u/v == 15..16)
+    for hu, hv in ((4, 15), (9, 15), (14, 15), (15, 4), (15, 9), (15, 14)):
+        hx, hy = iso_to_px(hu, hv, ox, oy)
+        # Cast shadow + base foliage on BG (Bank 7)
+        d.ellipse([hx - 10, hy - 2, hx + 12, hy + 7], fill=mpal[125])
+        d.ellipse([hx - 10, hy - 12, hx + 10, hy + 2], fill=mpal[115], outline=mpal[113])
+        d.ellipse([hx - 8, hy - 14, hx + 7, hy - 2], fill=mpal[116])
+        d.ellipse([hx - 6, hy - 15, hx + 4, hy - 6], fill=mpal[117])
+        d.point([(hx - 3, hy - 12), (hx + 1, hy - 11), (hx - 1, hy - 14)], fill=mpal[118])
+        dl_bg.ellipse([hx - 10, hy - 15, hx + 10, hy + 6], fill=8)  # Bank 7
+        # Sunlit top foliage crown on FG (Prio 1 walk-behind overhang along SE perimeter!)
+        dfg.ellipse([hx - 8, hy - 17, hx + 8, hy - 6], fill=mpal[116], outline=mpal[113])
+        dfg.ellipse([hx - 6, hy - 18, hx + 5, hy - 9], fill=mpal[117])
+        dfg.ellipse([hx - 4, hy - 18, hx + 2, hy - 13], fill=mpal[118])
+        dfg.point([(hx - 2, hy - 16), (hx + 2, hy - 13)], fill=mpal[127])
+        dl_fg.rectangle([hx - 10, hy - 20, hx + 10, hy - 4], fill=8)  # Bank 7
+
+    # Decorative Marine Supply Crates tucked outside the SE courtyard corners (u=6,v=15 and u=15,v=6)
+    for cu, cv in ((6, 15), (15, 6)):
+        cx, cy = iso_to_px(cu, cv, ox, oy)
+        d.polygon([(cx - 8, cy - 10), (cx, cy - 6), (cx, cy + 4), (cx - 8, cy)], fill=mpal[68], outline=mpal[65])
+        d.polygon([(cx, cy - 6), (cx + 8, cy - 10), (cx + 8, cy), (cx, cy + 4)], fill=mpal[66], outline=mpal[65])
+        d.polygon([(cx, cy - 14), (cx + 8, cy - 10), (cx, cy - 6), (cx - 8, cy - 10)], fill=mpal[69], outline=mpal[65])
+        d.line([(cx - 7, cy - 1), (cx - 1, cy - 5)], fill=mpal[71])
+        d.line([(cx + 1, cy - 5), (cx + 7, cy - 1)], fill=mpal[71])
+        dl_bg.rectangle([cx - 10, cy - 16, cx + 10, cy + 6], fill=5)  # Bank 4
+
+    save_bg_4bpp_multibank("bg_shells", img, mpal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=600)
+    save_bg_4bpp_multibank("bg_shells_fg", fg, mpal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=260)
     return pack_coll_64(coll)
 
 
-def build_tps_sailing_bgs(pal):
-    # 1. RICH ONE PIECE ANIME CUMULONIMBUS SKY PANORAMA (256x256, <= 220 tiles)
-    sky = Image.new("RGB", (256, 256), pal[67])
+def make_mana_sailing_palette():
+    """Shared 4-Bank (64-color) Sword of Mana 4bpp Palette for ALL Sailing & Sea King layers:
+    bg_sailing_sky (Prio 3), bg_red_line (Prio 2), bg_tps_ocean (Prio 1), bg_sailing_sea (Prio 2).
+    Because all 4 share this exact 64-color palette, Butano merges them into ONE 4-bank VRAM palette!
+    - Bank 0 (0..15):  Painterly Azure Sky, Golden Sun Halo & Sword of Mana Cumulonimbus Clouds
+    - Bank 1 (16..31): Animated Grand Line Ocean (indices 17..22 = 6-step rolling wave-crest cycle!)
+    - Bank 2 (32..47): Towering Painterly Red Line Crimson Sandstone Cliffs & Mid-Cliff Mist
+    - Bank 3 (48..63): Dramatic Storm/Sunlit Horizon Accents & Golden Sea-Spray Highlights
+    """
+    pal = []
+    # Bank 0: Azure Sky, Golden Sun & Cumulonimbus Clouds
+    pal.extend([
+        TRANS_KEY,
+        (30, 74, 154),   # 1 deep zenith cobalt
+        (46, 108, 194),  # 2 rich cerulean mid-sky
+        (72, 144, 218),  # 3 vibrant tropical azure
+        (114, 180, 234), # 4 lower azure sky
+        (164, 214, 244), # 5 horizon sea-mist blue
+        (216, 240, 250), # 6 horizon pearl mist
+        (106, 130, 176), # 7 cloud cool lavender-slate underbelly shadow
+        (146, 168, 206), # 8 cloud mid cool shadow
+        (194, 208, 232), # 9 cloud soft grey-blue body
+        (234, 238, 246), # 10 cloud sunlit ivory
+        (254, 248, 224), # 11 cloud warm cream sunlit rim
+        (254, 232, 158), # 12 sun outer golden halo
+        (255, 248, 200), # 13 sun inner warm glow
+        (255, 255, 246), # 14 sun core dazzling white-gold
+        (46, 56, 84),    # 15 soaring seagull silhouette slate
+    ])
+    # Bank 1: Animated Turquoise-to-Abyssal Grand Line Ocean (17..22 = LIVE 6-STEP ROLLING CREST!)
+    pal.extend([
+        TRANS_KEY,
+        (14, 58, 128),   # 17 ANIM wave slot 0 (deep foreground trough)
+        (22, 86, 162),   # 18 ANIM wave slot 1 (rolling dark swell)
+        (34, 122, 194),  # 19 ANIM wave slot 2 (mid-ocean body)
+        (56, 160, 216),  # 20 ANIM wave slot 3 (sunlit turquoise crest)
+        (124, 214, 236), # 21 ANIM wave slot 4 (sparkling aqua foam edge)
+        (246, 252, 255), # 22 ANIM wave slot 5 (blinding sunlit whitecap)
+        (10, 40, 96),    # 23 abyssal foreground base
+        (18, 70, 142),   # 24 deep indigo swell base
+        (28, 104, 178),  # 25 mid cerulean swell base
+        (44, 142, 206),  # 26 sunlit turquoise mid-far base
+        (84, 186, 226),  # 27 far shimmering aqua
+        (216, 240, 250), # 28 horizon pearl mist (seamless match to Bank 0 slot 6!)
+        (238, 248, 252), # 29 crisp sunlit wave foam
+        (14, 48, 108),   # 30 deep trough underline
+        (252, 236, 178), # 31 warm golden sunpath horizon sparkle!
+    ])
+    # Bank 2: Towering Painterly Red Line Continent Cliffs & Cloud Ribbons
+    pal.extend([
+        TRANS_KEY,
+        (58, 22, 34),    # 33 deep canyon fissure plum outline
+        (92, 34, 42),    # 34 dark burgundy-crimson shadowed face
+        (128, 48, 44),   # 35 deep terracotta cliff body
+        (164, 68, 50),   # 36 rich Red Line crimson sandstone
+        (196, 94, 62),   # 37 sunlit burnt-sienna mesa ridge
+        (226, 126, 80),  # 38 warm ochre-peach cliff highlight
+        (246, 168, 110), # 39 sun-kissed mesa rim highlight
+        (110, 44, 58),   # 40 cool purple-red vertical cliff shadow
+        (144, 60, 58),   # 41 stratified sandstone band dark
+        (184, 86, 66),   # 42 stratified sandstone band mid
+        (214, 120, 86),  # 43 stratified sandstone band light
+        (168, 184, 214), # 44 mid-cliff drifting mist shadow
+        (218, 228, 242), # 45 mid-cliff cloud ribbon mid
+        (248, 250, 254), # 46 mid-cliff sunlit cloud edge
+        (96, 82, 112),   # 47 far atmospheric haze cliff base
+    ])
+    # Bank 3: Sunlit Horizon Accents & Dramatic Sea-Spray Highlights
+    pal.extend([
+        TRANS_KEY,
+        (16, 54, 112),   # 49 deep ocean shadow
+        (26, 84, 154),   # 50 mid ocean swell
+        (42, 124, 192),  # 51 bright cerulean wave
+        (68, 166, 218),  # 52 sunlit turquoise crest
+        (116, 206, 234), # 53 sparkling aqua foam
+        (182, 232, 246), # 54 sea spray light
+        (242, 250, 254), # 55 whitecap foam
+        (184, 198, 224), # 56 soft horizon cloud
+        (224, 232, 244), # 57 sunlit horizon cloud
+        (252, 240, 194), # 58 warm sunbeam haze
+        (254, 222, 134), # 59 warm golden sunbeam
+        (248, 186, 88),  # 60 rich golden glint
+        (10, 38, 86),    # 61 abyssal wave trough
+        (54, 98, 152),   # 62 cool slate reflection
+        (255, 255, 248), # 63 specular highlight
+    ])
+    assert len(pal) == 64
+    return pal
+
+
+def build_tps_sailing_bgs(pal=None):
+    """Build all 4 Sword of Mana 4bpp Multi-Palette Sailing & Sea King Backgrounds:
+    bg_sailing_sky (256x256), bg_tps_ocean (256x256), bg_red_line (256x256), bg_sailing_sea (512x256).
+    All 4 share make_mana_sailing_palette() -> ONE 4-bank VRAM palette!
+    """
+    spal = make_mana_sailing_palette()
+
+    # -------------------------------------------------------------------------
+    # 1. SWORD OF MANA CUMULONIMBUS SKY PANORAMA (256x256, 4bpp, <= 240 tiles)
+    # -------------------------------------------------------------------------
+    sky = Image.new("RGB", (256, 256), spal[1])
+    lock_sky = Image.new("L", (256, 256), 1)  # Bank 0 for y=0..127
     d = ImageDraw.Draw(sky)
+    dl_sky = ImageDraw.Draw(lock_sky)
 
-    # Smooth 8x8 dithered atmospheric sky gradient (zenith -> horizon mist)
-    d.rectangle([0, 0, 255, 63], fill=pal[67])
-    for y in range(64, 72):
-        for x in range(256):
-            d.point([(x, y)], fill=pal[68] if ((x + y) & 1) else pal[67])
-    d.rectangle([0, 72, 255, 95], fill=pal[68])
-    for y in range(96, 104):
-        for x in range(256):
-            d.point([(x, y)], fill=pal[69] if ((x + y) & 1) else pal[68])
-    d.rectangle([0, 104, 255, 119], fill=pal[69])
-    d.rectangle([0, 120, 255, 129], fill=pal[70])
-    d.line([(0, 129), (255, 129)], fill=pal[71])
+    # Smooth Bayer-dithered atmospheric zenith-to-horizon sky gradient (y=0..127)
+    sky_bands = [
+        (0, 44, 1),
+        (44, 52, (1, 2)),
+        (52, 74, 2),
+        (74, 82, (2, 3)),
+        (82, 100, 3),
+        (100, 108, (3, 4)),
+        (108, 118, 4),
+        (118, 124, (4, 5)),
+        (124, 128, 5),
+    ]
+    for y0, y1, spec in sky_bands:
+        if isinstance(spec, int):
+            d.rectangle([0, y0, 255, y1 - 1], fill=spal[spec])
+        else:
+            c0, c1 = spec
+            for y in range(y0, y1):
+                for x in range(256):
+                    # Smooth 2x2 ordered dither transition
+                    phase = (y - y0) / max(1, (y1 - y0))
+                    bayer = ((((x & 1) ^ (y & 1)) * 2) + (y & 1)) / 4.0
+                    d.point([(x, y)], fill=spal[c1 if phase > bayer else c0])
 
-    # Radiant Grand Line Sun with Concentric Atmospheric Halo in open sky (x=134, y=68)
+    # Radiant Grand Line Sun with Warm Golden Concentric Halo (x=134, y=68)
     sx, sy = 134, 68
-    d.ellipse([sx - 24, sy - 24, sx + 24, sy + 24], fill=pal[68])
-    d.ellipse([sx - 18, sy - 18, sx + 18, sy + 18], fill=pal[69])
-    d.ellipse([sx - 13, sy - 13, sx + 13, sy + 13], fill=pal[70])
-    d.ellipse([sx - 9, sy - 9, sx + 9, sy + 9], fill=pal[66])
-    d.ellipse([sx - 6, sy - 6, sx + 6, sy + 6], fill=pal[80])
+    d.ellipse([sx - 26, sy - 26, sx + 26, sy + 26], fill=spal[3])
+    d.ellipse([sx - 20, sy - 20, sx + 20, sy + 20], fill=spal[4])
+    d.ellipse([sx - 15, sy - 15, sx + 15, sy + 15], fill=spal[5])
+    d.ellipse([sx - 11, sy - 11, sx + 11, sy + 11], fill=spal[12])
+    d.ellipse([sx - 8, sy - 8, sx + 8, sy + 8], fill=spal[13])
+    d.ellipse([sx - 5, sy - 5, sx + 5, sy + 5], fill=spal[14])
 
-    # Towering One Piece Anime Cumulonimbus Cloud Banks across the 360-deg horizon
-    def draw_cumulonimbus(puffs_shadow, puffs_mid, puffs_lit, puffs_rim):
-        for cx, cy, rx, ry in puffs_shadow:
-            d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=pal[73])
+    # Painterly Sword of Mana Cumulonimbus Cloud Banks (cool lavender underbelly -> warm cream crown!)
+    def draw_cumulonimbus(puffs_deep, puffs_sh, puffs_mid, puffs_lit, puffs_rim):
+        for cx, cy, rx, ry in puffs_deep:
+            d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=spal[7])
+        for cx, cy, rx, ry in puffs_sh:
+            d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=spal[8])
         for cx, cy, rx, ry in puffs_mid:
-            d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=pal[72])
+            d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=spal[9])
         for cx, cy, rx, ry in puffs_lit:
-            d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=pal[71])
+            d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=spal[10])
         for cx, cy, rx, ry in puffs_rim:
-            d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=pal[66])
+            d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=spal[11])
 
     # Towering Cloud Pillar 1 (West/NW, x=54)
     draw_cumulonimbus(
-        [(26, 114, 22, 10), (54, 112, 28, 12), (82, 115, 20, 9), (52, 94, 22, 14)],
-        [(24, 110, 20, 9),  (53, 107, 26, 11), (80, 111, 18, 8), (52, 88, 20, 14), (42, 72, 14, 11), (62, 74, 13, 10)],
-        [(22, 107, 17, 7),  (51, 103, 22, 9),  (78, 108, 15, 6), (51, 83, 17, 11), (42, 68, 12, 9),  (61, 70, 11, 8), (52, 58, 11, 8)],
-        [(54, 55, 7, 5),    (64, 67, 7, 5),    (55, 79, 10, 6)]
+        [(26, 118, 22, 8), (54, 116, 28, 10), (82, 118, 20, 8)],
+        [(25, 114, 21, 9), (54, 111, 27, 11), (81, 114, 19, 8), (52, 95, 22, 13)],
+        [(24, 110, 19, 8), (53, 106, 25, 10), (80, 111, 17, 7), (52, 88, 20, 13), (42, 73, 14, 11), (63, 75, 13, 10)],
+        [(23, 107, 16, 6), (52, 102, 21, 8),  (78, 108, 14, 5), (52, 83, 17, 10), (42, 69, 12, 9),  (62, 71, 11, 8), (52, 59, 11, 8)],
+        [(54, 56, 8, 5),   (64, 68, 7, 5),    (56, 79, 10, 6),  (44, 65, 6, 4)]
     )
 
     # Towering Cloud Pillar 2 (East/SE, x=204)
     draw_cumulonimbus(
-        [(174, 115, 20, 9), (204, 112, 26, 11), (230, 116, 18, 8), (206, 95, 20, 13)],
-        [(174, 111, 18, 8), (204, 107, 24, 10), (230, 112, 16, 7), (206, 89, 18, 12), (197, 75, 13, 10), (215, 77, 12, 9)],
-        [(175, 108, 15, 6), (204, 103, 20, 8),  (229, 109, 13, 5), (206, 84, 15, 10), (197, 71, 11, 8),  (214, 73, 10, 7), (205, 62, 10, 7)],
-        [(203, 59, 6, 4),   (195, 69, 6, 4),    (201, 80, 9, 5)]
+        [(174, 118, 20, 8), (204, 116, 26, 10), (230, 119, 18, 7)],
+        [(174, 114, 19, 8), (204, 111, 25, 10), (230, 115, 17, 7), (206, 95, 20, 12)],
+        [(174, 110, 17, 7), (204, 106, 23, 9),  (230, 112, 15, 6), (206, 89, 18, 11), (197, 75, 13, 10), (215, 77, 12, 9)],
+        [(175, 107, 14, 5), (204, 102, 19, 7),  (229, 109, 12, 5), (206, 84, 15, 9),  (197, 71, 11, 8),  (214, 73, 10, 7), (205, 62, 10, 7)],
+        [(202, 59, 7, 4),   (194, 69, 6, 4),    (200, 80, 9, 5)]
     )
 
-    # Distant Soaring Seagull / News Coo Silhouettes (below top HUD strip!)
-    for bx, by in [(98, 60), (108, 55), (117, 62), (164, 56)]:
-        d.line([(bx - 4, by + 1), (bx - 1, by - 1), (bx, by)], fill=pal[79], width=1)
-        d.line([(bx, by), (bx + 1, by - 1), (bx + 4, by + 1)], fill=pal[79], width=1)
+    # Low Distant Horizon Cloud Shelf (y=118..126) tying the 360-deg panorama seamlessly!
+    for hx in (4, 112, 152, 248):
+        d.ellipse([hx - 14, 117, hx + 14, 125], fill=spal[9])
+        d.ellipse([hx - 11, 115, hx + 11, 122], fill=spal[10])
+        d.ellipse([hx - 7, 114, hx + 7, 119], fill=spal[11])
 
-    for y0, y1, ci in [(130, 144, 25), (144, 162, 26), (162, 186, 27), (186, 216, 28), (216, 255, 29)]:
-        d.rectangle([0, y0, 255, y1], fill=pal[ci])
-    d.line([(0, 130), (255, 130)], fill=pal[24])
-    save_bg_8bpp("bg_sailing_sky", sky, pal, allow_transparent=False, max_tiles=220)
+    # Crisp Distant Soaring Seagull / News Coo Silhouettes
+    for bx, by in [(98, 60), (108, 55), (117, 62), (164, 56), (173, 61)]:
+        d.line([(bx - 4, by + 1), (bx - 1, by - 1), (bx, by)], fill=spal[15], width=1)
+        d.line([(bx, by), (bx + 1, by - 1), (bx + 4, by + 1)], fill=spal[15], width=1)
 
-    # 2. TEXTURED, PERSPECTIVE, ANIMATED-PALETTE OCEAN LAYER (256x256, <= 48 tiles!)
-    # Uses animated palette slots 96..101 + 27..28 so the whole ocean shimmers and scrolls!
+    # Seamlessly transition tile row y=128..255 into Bank 1 (y=128..129 = horizon pearl mist spal[28], y=130..255 = ocean!)
+    dl_sky.rectangle([0, 128, 255, 255], fill=2)  # Bank 1 cleanly from exact tile boundary y=128!
+    d.rectangle([0, 128, 255, 129], fill=spal[28])
+    for y0, y1, ci in [(130, 144, 27), (144, 162, 26), (162, 186, 25), (186, 216, 24), (216, 255, 23)]:
+        d.rectangle([0, y0, 255, y1], fill=spal[ci])
+    d.line([(0, 130), (255, 130)], fill=spal[29])
+    # Warm golden sunpath reflection shimmering on the horizon right beneath the sun (x=134)!
+    for sy_g, half_w in ((131, 16), (133, 13), (135, 10), (137, 7)):
+        d.line([(sx - half_w, sy_g), (sx + half_w, sy_g)], fill=spal[31])
+        d.line([(sx - half_w // 2, sy_g), (sx + half_w // 2, sy_g)], fill=spal[29])
+
+    save_bg_4bpp_multibank("bg_sailing_sky", sky, spal, bank_lock_img=lock_sky, allow_transparent=False, max_tiles=240)
+
+    # -------------------------------------------------------------------------
+    # 2. ANIMATED PERSPECTIVE GRAND LINE OCEAN (256x256, 4bpp Bank 1, <= 96 tiles!)
+    # Uses LIVE animated palette slots 17..22 so the whole ocean shimmers & rolls!
+    # -------------------------------------------------------------------------
     ocean = Image.new("RGB", (256, 256), TRANS_KEY)
+    lock_oc = Image.new("L", (256, 256), 2)  # Pure Bank 1!
     do = ImageDraw.Draw(ocean)
 
-    # Sparkling horizon rim (y=130..132)
-    do.line([(0, 130), (255, 130)], fill=pal[101])
-    do.line([(0, 131), (255, 131)], fill=pal[100])
+    # Sparkling sunlit horizon rim (y=130..132, 100% opaque -> zero magenta pinholes!)
+    do.rectangle([0, 130, 255, 132], fill=spal[20])
+    do.line([(0, 130), (255, 130)], fill=spal[22])
+    do.line([(0, 131), (255, 131)], fill=spal[21])
     for x in range(0, 256, 8):
-        do.line([(x + 1, 132), (x + 6, 132)], fill=pal[99])
+        do.line([(x + 1, 132), (x + 5, 132)], fill=spal[21])
 
-    # Band 1: Far Sunlit Turquoise Horizon Shimmer (y=133..145, delicate staggered glints!)
-    do.rectangle([0, 133, 255, 145], fill=pal[99])
+    # Band 1: Far Sunlit Turquoise Horizon Shimmer (y=133..145)
+    do.rectangle([0, 133, 255, 145], fill=spal[20])
     for y in range(134, 145, 4):
         for x in range(0, 256, 8):
-            ox = (x + ((y >> 2) & 1) * 4) & 255
-            do.line([(ox + 1, y), (ox + 5, y)], fill=pal[100])
-            do.point([(ox + 3, y)], fill=pal[101])
-            do.line([(ox, y + 2), (ox + 6, y + 2)], fill=pal[98])
+            ox_w = (x + ((y >> 2) & 1) * 4) & 255
+            do.line([(ox_w + 1, y), (ox_w + 5, y)], fill=spal[21])
+            do.point([(ox_w + 3, y)], fill=spal[22])
+            do.line([(ox_w, y + 2), (ox_w + 6, y + 2)], fill=spal[19])
 
     # Band 2: Mid-Far Sparkling Azure Swells (y=146..165)
-    do.rectangle([0, 146, 255, 165], fill=pal[98])
+    do.rectangle([0, 146, 255, 165], fill=spal[19])
     for y in range(147, 165, 4):
         for x in range(0, 256, 16):
-            ox = (x + ((y >> 2) & 1) * 8) & 255
-            do.line([(ox + 2, y), (ox + 12, y)], fill=pal[99])
-            do.line([(ox + 4, y - 1), (ox + 9, y - 1)], fill=pal[100])
-            do.line([(ox + 1, y + 2), (ox + 13, y + 2)], fill=pal[97])
+            ox_w = (x + ((y >> 2) & 1) * 8) & 255
+            do.line([(ox_w + 2, y), (ox_w + 12, y)], fill=spal[20])
+            do.line([(ox_w + 4, y - 1), (ox_w + 9, y - 1)], fill=spal[21])
+            do.point([(ox_w + 6, y - 1)], fill=spal[22])
+            do.line([(ox_w + 1, y + 2), (ox_w + 13, y + 2)], fill=spal[18])
 
-    # Band 3: Mid Ocean Rolling Waves (y=166..193)
-    do.rectangle([0, 166, 255, 193], fill=pal[27])
+    # Band 3: Mid Ocean Rolling Sword of Mana Waves (y=166..193)
+    do.rectangle([0, 166, 255, 193], fill=spal[25])
     for y in range(168, 193, 8):
         for x in range(0, 256, 32):
-            ox = (x + ((y >> 3) & 1) * 16) & 255
-            do.line([(ox + 3, y), (ox + 25, y)], fill=pal[98], width=2)
-            do.line([(ox + 6, y - 1), (ox + 20, y - 1)], fill=pal[99], width=1)
-            do.line([(ox + 10, y - 2), (ox + 15, y - 2)], fill=pal[100], width=1)
-            do.line([(ox + 2, y + 3), (ox + 27, y + 3)], fill=pal[97], width=1)
+            ox_w = (x + ((y >> 3) & 1) * 16) & 255
+            do.line([(ox_w + 2, y), (ox_w + 26, y)], fill=spal[19], width=2)
+            do.line([(ox_w + 5, y - 1), (ox_w + 21, y - 1)], fill=spal[20], width=1)
+            do.line([(ox_w + 9, y - 2), (ox_w + 16, y - 2)], fill=spal[21], width=1)
+            do.point([(ox_w + 12, y - 2)], fill=spal[22])
+            do.line([(ox_w + 1, y + 3), (ox_w + 28, y + 3)], fill=spal[18], width=1)
+            do.line([(ox_w + 4, y + 4), (ox_w + 22, y + 4)], fill=spal[30], width=1)
 
     # Band 4: Foreground Deep Grand Line Swells (y=194..255)
-    do.rectangle([0, 194, 255, 255], fill=pal[28])
+    do.rectangle([0, 194, 255, 255], fill=spal[24])
     for y in range(197, 255, 8):
         for x in range(0, 256, 32):
-            ox = (x + ((y >> 3) & 1) * 16) & 255
-            do.line([(ox + 2, y), (ox + 28, y)], fill=pal[27], width=2)
-            do.line([(ox + 5, y - 1), (ox + 23, y - 1)], fill=pal[98], width=1)
-            do.line([(ox + 9, y - 2), (ox + 17, y - 2)], fill=pal[99], width=1)
-            do.line([(ox + 1, y + 3), (ox + 29, y + 3)], fill=pal[96], width=1)
+            ox_w = (x + ((y >> 3) & 1) * 16) & 255
+            do.line([(ox_w + 2, y), (ox_w + 28, y)], fill=spal[25], width=2)
+            do.line([(ox_w + 5, y - 1), (ox_w + 23, y - 1)], fill=spal[19], width=1)
+            do.line([(ox_w + 9, y - 2), (ox_w + 17, y - 2)], fill=spal[20], width=1)
+            do.line([(ox_w + 11, y - 3), (ox_w + 15, y - 3)], fill=spal[21], width=1)
+            do.line([(ox_w + 1, y + 3), (ox_w + 29, y + 3)], fill=spal[17], width=1)
+            do.line([(ox_w + 3, y + 4), (ox_w + 25, y + 4)], fill=spal[23], width=1)
 
-    save_bg_8bpp("bg_tps_ocean", ocean, pal, allow_transparent=True, max_tiles=48)
+    save_bg_4bpp_multibank("bg_tps_ocean", ocean, spal, bank_lock_img=lock_oc, allow_transparent=True, max_tiles=96)
 
+    # -------------------------------------------------------------------------
+    # 3. TOWERING PAINTERLY RED LINE CONTINENT CLIFF WALL (256x256, 4bpp Bank 2)
+    # -------------------------------------------------------------------------
     rl_half = Image.new("RGB", (128, 256), TRANS_KEY)
     dr = ImageDraw.Draw(rl_half)
-    ridge = [(0, 78), (16, 70), (36, 76), (60, 64), (84, 74), (108, 68), (127, 78), (127, 255), (0, 255)]
-    dr.polygon(ridge, fill=pal[42])
-    dr.line(ridge[:7], fill=pal[79], width=2)
-    for rx, rw, ry, col_i in [(16, 14, 70, 88), (30, 6, 74, 44), (60, 18, 64, 88), (78, 8, 70, 44), (108, 12, 68, 88)]:
-        dr.rectangle([rx, ry, rx + rw, 255], fill=pal[col_i])
-        dr.line([(rx, ry), (rx, 255)], fill=pal[41])
-    for ty in (96, 120, 148):
-        dr.line([(0, ty), (127, ty)], fill=pal[43], width=1)
-    for cx, cy in ((28, 88), (94, 84)):
-        dr.ellipse([cx - 18, cy - 4, cx + 18, cy + 4], fill=pal[71])
-        dr.ellipse([cx - 14, cy - 1, cx + 14, cy + 5], fill=pal[72])
-    rl = Image.new("RGB", (256, 256), TRANS_KEY)
-    rl.paste(rl_half, (0, 0)); rl.paste(rl_half, (128, 0))
-    save_bg_8bpp("bg_red_line", rl, pal, allow_transparent=True, max_tiles=180)
+    # Dramatic jagged Red Line skyline silhouette
+    ridge = [
+        (0, 78), (12, 68), (24, 72), (38, 62), (52, 66), (66, 58),
+        (82, 68), (96, 62), (112, 70), (127, 78), (127, 255), (0, 255)
+    ]
+    dr.polygon(ridge, fill=spal[36])
+    # Sunlit mesa top-rim highlight & dark canyon silhouette line
+    dr.line(ridge[:10], fill=spal[33], width=2)
+    dr.line([(x, y + 2) for x, y in ridge[:10]], fill=spal[39], width=2)
+    dr.line([(x, y + 4) for x, y in ridge[:10]], fill=spal[38], width=1)
 
+    # Sculpted Vertical Cliff Buttresses (sunlit burnt-sienna left face + cool purple-crimson shadowed right face!)
+    buttresses = [
+        (8, 18, 68, 37, 34),
+        (34, 20, 62, 38, 40),
+        (60, 22, 58, 37, 34),
+        (90, 18, 62, 38, 40),
+        (110, 14, 70, 37, 34),
+    ]
+    for bx, bw, by, lit_c, sh_c in buttresses:
+        mid_x = bx + (bw * 3) // 5
+        dr.polygon([(bx, by + 4), (mid_x, by + 1), (mid_x, 255), (bx, 255)], fill=spal[lit_c])
+        dr.polygon([(mid_x, by + 1), (bx + bw, by + 6), (bx + bw, 255), (mid_x, 255)], fill=spal[sh_c])
+        dr.line([(bx, by + 4), (bx, 255)], fill=spal[39])
+        dr.line([(mid_x, by + 1), (mid_x, 255)], fill=spal[33])
+
+    # Stratified Grand Line Geological Sandstone Bands across the sheer cliff face
+    for ty, c_hi, c_lo in [(92, 43, 41), (110, 42, 35), (128, 43, 41), (148, 42, 34), (172, 41, 33)]:
+        dr.line([(0, ty), (127, ty)], fill=spal[c_hi], width=2)
+        dr.line([(0, ty + 2), (127, ty + 2)], fill=spal[c_lo], width=1)
+
+    # Atmospheric mist band hugging the base of the Red Line & drifting mid-cliff cloud ribbons!
+    for cx, cy, rx in ((28, 88, 22), (94, 84, 20), (62, 118, 24)):
+        dr.ellipse([cx - rx, cy - 3, cx + rx, cy + 5], fill=spal[44])
+        dr.ellipse([cx - rx + 3, cy - 4, cx + rx - 3, cy + 3], fill=spal[45])
+        dr.ellipse([cx - rx + 7, cy - 5, cx + rx - 7, cy + 1], fill=spal[46])
+
+    rl = Image.new("RGB", (256, 256), TRANS_KEY)
+    rl.paste(rl_half, (0, 0))
+    rl.paste(rl_half, (128, 0))
+    lock_rl = Image.new("L", (256, 256), 3)  # Pure Bank 2!
+    save_bg_4bpp_multibank("bg_red_line", rl, spal, bank_lock_img=lock_rl, allow_transparent=True, max_tiles=180)
+
+    # -------------------------------------------------------------------------
+    # 4. LORD OF THE COAST BATTLE SEA LAYER (512x256, 4bpp Bank 1 -> LIVE ANIMATED!)
+    # -------------------------------------------------------------------------
     sea = Image.new("RGB", (512, 256), TRANS_KEY)
+    lock_sea = Image.new("L", (512, 256), 2)  # Pure Bank 1!
     ds = ImageDraw.Draw(sea)
-    for y0, y1, ci in [(132, 146, 26), (146, 166, 27), (166, 192, 28), (192, 224, 29), (224, 255, 30)]:
-        ds.rectangle([0, y0, 511, y1], fill=pal[ci])
-    ds.line([(0, 132), (511, 132)], fill=pal[24])
-    for y, wlen, step in [(138, 10, 32), (154, 14, 32), (174, 20, 64), (198, 28, 64), (228, 36, 64)]:
+
+    for y0, y1, ci in [(132, 146, 20), (146, 166, 26), (166, 192, 25), (192, 224, 24), (224, 255, 23)]:
+        ds.rectangle([0, y0, 511, y1], fill=spal[ci])
+    ds.line([(0, 132), (511, 132)], fill=spal[22])
+    ds.line([(0, 133), (511, 133)], fill=spal[21])
+
+    # Layered rolling wave crests using animated slots 17..22 so Sea King battle ocean shimmers!
+    for y, wlen, step in [(138, 12, 32), (154, 16, 32), (174, 22, 64), (198, 30, 64), (226, 38, 64)]:
         for x in range(0, 512, step):
             ox_w = (x + ((y // 8) % 2) * (step // 2)) % 512
             if ox_w + wlen < 512:
-                ds.line([(ox_w, y), (ox_w + wlen, y)], fill=pal[25], width=2)
-                ds.line([(ox_w + 2, y - 1), (ox_w + wlen - 3, y - 1)], fill=pal[23], width=1)
-                ds.line([(ox_w + 3, y + 3), (ox_w + wlen, y + 3)], fill=pal[31], width=1)
-    save_bg_8bpp("bg_sailing_sea", sea, pal, allow_transparent=True, max_tiles=160)
+                ds.line([(ox_w, y), (ox_w + wlen, y)], fill=spal[20], width=2)
+                ds.line([(ox_w + 3, y - 1), (ox_w + wlen - 4, y - 1)], fill=spal[21], width=1)
+                ds.line([(ox_w + 6, y - 2), (ox_w + wlen - 8, y - 2)], fill=spal[22], width=1)
+                ds.line([(ox_w + 2, y + 3), (ox_w + wlen + 1, y + 3)], fill=spal[18], width=1)
+                ds.line([(ox_w + 4, y + 4), (ox_w + wlen - 2, y + 4)], fill=spal[30], width=1)
+
+    save_bg_4bpp_multibank("bg_sailing_sea", sea, spal, bank_lock_img=lock_sea, allow_transparent=True, max_tiles=160)
 
 
 def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, shells_arena_64):
@@ -4803,64 +5442,258 @@ def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, ba
         f.write(header)
 
 
-def build_world_sea_chart_bg(pal):
-    img = Image.new("RGB", (256, 256), pal[63])
+def make_mana_chart_palette():
+    """4-Bank (64-color) Sword of Mana Antique Brass & Nautical Atlas Palette for bg_world_map.
+    - Bank 0 (0..15):  Carved oak backdrop, twilight-slate HUD plates & antique brass map bezel
+    - Bank 1 (16..31): Painterly Four Blues, Paradise, New World, Calm Belt & rhumb lines
+    - Bank 2 (32..47): Sculpted Crimson Red Line Continents, Reverse Mountain X-Canal & Brass Gates
+    - Bank 3 (48..63): Hand-drawn emerald/olive island archipelagos with coastal sand & ocean blends
+    """
+    pal = []
+    # Bank 0: Twilight Slate HUD Plates, Carved Oak Backdrop & Antique Brass Frame
+    pal.extend([
+        TRANS_KEY,
+        (22, 18, 28),    # 1 deepest midnight-plum ink outline
+        (36, 32, 52),    # 2 HUD plate upper twilight slate
+        (48, 44, 70),    # 3 HUD plate lower slate
+        (66, 62, 92),    # 4 HUD plate inner bevel
+        (60, 42, 34),    # 5 dark carved oak backdrop
+        (82, 58, 42),    # 6 warm mahogany panel base
+        (106, 76, 52),   # 7 sunlit oak grain stripe
+        (134, 96, 40),   # 8 antique brass shadow
+        (178, 134, 52),  # 9 antique brass mid
+        (224, 184, 82),  # 10 bright gold trim
+        (252, 232, 146), # 11 brass corner rivet specular
+        (24, 68, 126),   # 12 ocean border blend dark (West/South/New World edge)
+        (42, 114, 174),  # 13 ocean border blend mid (East/North/Paradise edge)
+        (146, 54, 48),   # 14 Red Line border blend crimson
+        (166, 200, 178), # 15 Calm Belt border blend sage
+    ])
+    # Bank 1: Painterly Four Blues, Grand Line, New World, Calm Belt & Etched Nautical Lines
+    pal.extend([
+        TRANS_KEY,
+        (18, 46, 98),    # 17 New World stormy abyssal indigo
+        (26, 64, 124),   # 18 West/South Blue deep cerulean
+        (34, 84, 146),   # 19 West/South Blue mid-wave
+        (42, 108, 170),  # 20 East/North Blue bright cerulean
+        (58, 134, 192),  # 21 East/North Blue sunlit wave
+        (44, 142, 186),  # 22 Paradise tropical teal-cyan
+        (74, 174, 210),  # 23 Paradise sunlit current highlight
+        (36, 86, 132),   # 24 subtle nautical rhumb grid line (West/New World)
+        (76, 152, 204),  # 25 subtle nautical rhumb grid line (East/Paradise)
+        (114, 158, 152), # 26 Calm Belt misty sage-teal dark
+        (146, 188, 174), # 27 Calm Belt misty seafoam mid
+        (186, 216, 200), # 28 Calm Belt boundary shimmer line
+        (216, 234, 224), # 29 Equator / Grand Line compass glint
+        (178, 134, 52),  # 30 antique brass bezel edge blend
+        (224, 184, 82),  # 31 gold compass rose highlight
+    ])
+    # Bank 2: Sculpted Crimson Red Line Continents & Reverse Mountain X-Canal
+    pal.extend([
+        TRANS_KEY,
+        (54, 20, 32),    # 33 deep cliff plum outline
+        (96, 36, 42),    # 34 shadowed crimson cliff face
+        (138, 52, 46),   # 35 Red Line deep terracotta body
+        (176, 74, 54),   # 36 Red Line sunlit crimson slope
+        (212, 108, 68),  # 37 sunlit mesa ridge spine
+        (242, 154, 96),  # 38 peak ridge highlight
+        (44, 138, 184),  # 39 Reverse Mountain canal water mid
+        (106, 200, 228), # 40 Reverse Mountain surging foam stream
+        (216, 244, 250), # 41 canal sunlit crest
+        (178, 134, 52),  # 42 brass gate ring shadow
+        (232, 192, 86),  # 43 brass gate emblem gold
+        (252, 234, 154), # 44 brass gate glint
+        (26, 64, 124),   # 45 West ocean coastline blend
+        (42, 108, 170),  # 46 East ocean coastline blend
+        (146, 188, 174), # 47 Calm Belt seam blend
+    ])
+    # Bank 3: Hand-Drawn Emerald/Olive Archipelagos + Coastal Sand + Ocean Surround
+    pal.extend([
+        TRANS_KEY,
+        (24, 56, 48),    # 49 island dark forest outline
+        (38, 86, 54),    # 50 deep emerald highland shadow
+        (60, 122, 62),   # 51 rich island jungle green
+        (92, 158, 70),   # 52 sunlit highland plateau
+        (138, 190, 84),  # 53 bright hilltop highlight
+        (208, 184, 124), # 54 warm coastal sand beach rim
+        (236, 218, 162), # 55 sunlit beach highlight
+        (18, 46, 98),    # 56 ocean shadow drop under island
+        (26, 64, 124),   # 57 West/South Blue water surround
+        (42, 108, 170),  # 58 East/North Blue water surround
+        (44, 142, 186),  # 59 Paradise water surround
+        (76, 152, 204),  # 60 subtle wave/grid blend
+        (146, 188, 174), # 61 Calm Belt blend
+        (178, 134, 52),  # 62 brass bezel blend
+        (224, 184, 82),  # 63 gold detail
+    ])
+    assert len(pal) == 64
+    return pal
+
+
+def build_world_sea_chart_bg(pal=None):
+    """Sword of Mana Antique Brass & Nautical Cartographer's World Sea Chart (256x256, 4bpp).
+    Preserves exact canonical map frame [20..236, 74..182] and HUD plates [10..245, 49..70] / [185..206]
+    so all 32 WORLD_ISLANDS sprite pins and cursor align pixel-perfectly!
+    """
+    cpal = make_mana_chart_palette()
+    img = Image.new("RGB", (256, 256), cpal[5])
+    lock = Image.new("L", (256, 256), 0)  # Smart auto-bank + explicit locks on interior regions
     d = ImageDraw.Draw(img)
-    def draw_plate(x0, y0, x1, y1):
-        d.rectangle([x0, y0, x1, y1], fill=pal[79])
-        d.rectangle([x0 + 1, y0 + 1, x1 - 1, y1 - 1], fill=pal[64])
-        d.rectangle([x0 + 2, y0 + 2, x1 - 2, y1 - 2], fill=pal[63])
+    dl = ImageDraw.Draw(lock)
 
-    draw_plate(10, 49, 245, 70)
-    draw_plate(10, 185, 245, 206)
+    # 1. Carved Mahogany Cartographer's Desk Backdrop with Subtle Horizontal Woodgrain
+    for y in range(0, 256):
+        c_row = cpal[6] if ((y >> 2) & 1) == 0 else cpal[5]
+        d.line([(0, y), (255, y)], fill=c_row)
+        if (y % 11) == 0:
+            d.line([(0, y), (255, y)], fill=cpal[7])
 
+    # Sword of Mana Framed Twilight-Slate HUD Plates (matching Step 1 bg_ui_bars aesthetic!)
+    def draw_mana_plate(x0, y0, x1, y1):
+        d.rectangle([x0, y0, x1, y1], fill=cpal[1])
+        d.rectangle([x0 + 1, y0 + 1, x1 - 1, y1 - 1], fill=cpal[9])
+        d.line([(x0 + 1, y0 + 1), (x1 - 1, y0 + 1)], fill=cpal[10])
+        d.line([(x0 + 1, y0 + 1), (x0 + 1, y1 - 1)], fill=cpal[10])
+        d.line([(x0 + 1, y1 - 1), (x1 - 1, y1 - 1)], fill=cpal[8])
+        d.rectangle([x0 + 2, y0 + 2, x1 - 2, y1 - 2], fill=cpal[2])
+        mid_y = (y0 + y1) // 2
+        d.rectangle([x0 + 2, mid_y, x1 - 2, y1 - 2], fill=cpal[3])
+        d.line([(x0 + 3, y0 + 3), (x1 - 3, y0 + 3)], fill=cpal[4])
+        # Brass corner rivets
+        for rx, ry in ((x0 + 3, y0 + 3), (x1 - 3, y0 + 3), (x0 + 3, y1 - 3), (x1 - 3, y1 - 3)):
+            d.rectangle([rx - 1, ry - 1, rx + 1, ry + 1], fill=cpal[10])
+            d.point([(rx - 1, ry - 1)], fill=cpal[11])
+
+    draw_mana_plate(10, 49, 245, 70)
+    draw_mana_plate(10, 185, 245, 206)
+
+    # 2. Canonical Globe Map Frame [20..236, 74..182] with Double Antique-Brass Bezel
     mx0, my0, mx1, my1 = 20, 74, 236, 182
-    d.rectangle([mx0 - 2, my0 - 2, mx1 + 2, my1 + 2], fill=pal[79])
-    d.rectangle([mx0 - 1, my0 - 1, mx1 + 1, my1 + 1], fill=pal[64])
-    d.rectangle([mx0, my0, 128, my1], fill=pal[28])
-    d.rectangle([128, my0, mx1, my1], fill=pal[27])
-    d.rectangle([mx0, 115, 128, 141], fill=pal[29])
-    d.rectangle([128, 115, mx1, 141], fill=pal[26])
-    for cy0, cy1 in ((109, 115), (141, 147)):
-        d.rectangle([mx0, cy0, mx1, cy1], fill=pal[74])
-        d.line([(mx0, cy0), (mx1, cy0)], fill=pal[24])
-        d.line([(mx0, cy1), (mx1, cy1)], fill=pal[24])
-    d.line([(mx0, 128), (mx1, 128)], fill=pal[25])
+    d.rectangle([mx0 - 4, my0 - 4, mx1 + 4, my1 + 4], fill=cpal[1])
+    d.rectangle([mx0 - 3, my0 - 3, mx1 + 3, my1 + 3], fill=cpal[8])
+    d.rectangle([mx0 - 2, my0 - 2, mx1 + 2, my1 + 2], fill=cpal[10])
+    d.rectangle([mx0 - 1, my0 - 1, mx1 + 1, my1 + 1], fill=cpal[1])
+    # Corner brass brackets
+    for cx, cy in ((mx0 - 3, my0 - 3), (mx1 + 1, my0 - 3), (mx0 - 3, my1 + 1), (mx1 + 1, my1 + 1)):
+        d.rectangle([cx, cy, cx + 2, cy + 2], fill=cpal[11])
 
+    # 3. Four Blues, Paradise, New World & Calm Belts (Bank 1 interior)
+    d.rectangle([mx0, my0, 128, my1], fill=cpal[18])        # West & South Blue
+    d.rectangle([128, my0, mx1, my1], fill=cpal[20])        # East & North Blue
+    d.rectangle([mx0, 115, 128, 141], fill=cpal[17])        # New World (stormy indigo)
+    d.rectangle([128, 115, mx1, 141], fill=cpal[22])        # Paradise (tropical teal-cyan)
+
+    # Subtle painterly wave-etch horizontal stippling across the seas
+    for y in range(my0 + 4, my1 - 2, 6):
+        if 108 <= y <= 116 or 140 <= y <= 148:
+            continue
+        for x in range(mx0 + 10, mx1 - 10, 14):
+            ox_s = x + ((y // 6) & 1) * 7
+            if ox_s + 5 < mx1 - 8:
+                if ox_s < 120:
+                    c_w = cpal[19] if (y < 115 or y > 141) else cpal[24]
+                elif ox_s > 136:
+                    c_w = cpal[21] if (y < 115 or y > 141) else cpal[23]
+                else:
+                    continue
+                d.line([(ox_s, y), (ox_s + 4, y)], fill=c_w)
+
+    # Subtle Nautical Latitude/Longitude Rhumb Lines
+    for gx in range(36, mx1, 24):
+        if 116 <= gx <= 140:
+            continue
+        gc = cpal[24] if gx < 128 else cpal[25]
+        for gy in range(my0 + 2, my1 - 1, 3):
+            if not (109 <= gy <= 115 or 141 <= gy <= 147):
+                d.point([(gx, gy)], fill=gc)
+    for gy in (92, 164):
+        for gx in range(mx0 + 9, mx1 - 9, 3):
+            if not (118 <= gx <= 138):
+                d.point([(gx, gy)], fill=cpal[24] if gx < 128 else cpal[25])
+
+    # Calm Belts (y=109..115 and y=141..147) — misty sage-teal flat sea bands
+    for cy0, cy1 in ((109, 115), (141, 147)):
+        d.rectangle([mx0, cy0, mx1, cy1], fill=cpal[27])
+        d.line([(mx0, cy0), (mx1, cy0)], fill=cpal[28])
+        d.line([(mx0, cy1), (mx1, cy1)], fill=cpal[28])
+        d.line([(mx0, (cy0 + cy1) // 2), (mx1, (cy0 + cy1) // 2)], fill=cpal[26])
+
+    # Grand Line Equatorial Compass Line (y=128)
+    for gx in range(mx0 + 9, mx1 - 9, 2):
+        d.point([(gx, 128)], fill=cpal[29] if ((gx >> 1) & 1) else cpal[23])
+
+    # Antique 8-Point Cartographer's Compass Rose etched in SW open sea (x=36, y=166)
+    crx, cry = 36, 166
+    d.ellipse([crx - 7, cry - 7, crx + 7, cry + 7], outline=cpal[30])
+    d.line([(crx - 9, cry), (crx + 9, cry)], fill=cpal[31])
+    d.line([(crx, cry - 9), (crx, cry + 9)], fill=cpal[31])
+    d.line([(crx - 5, cry - 5), (crx + 5, cry + 5)], fill=cpal[30])
+    d.line([(crx - 5, cry + 5), (crx + 5, cry - 5)], fill=cpal[30])
+    d.rectangle([crx - 1, cry - 1, crx + 1, cry + 1], fill=cpal[29])
+
+    # Lock interior ocean region to Bank 1 (overridden below by Red Line Bank 2 & Islands Bank 3!)
+    dl.rectangle([mx0 + 4, my0 + 4, mx1 - 4, my1 - 4], fill=2)  # Bank 1
+
+    # 4. Sculpted Craggy Crimson Red Line Continents & Reverse Mountain (Bank 2)
     center_rl = [
         (120, my0), (136, my0), (138, 86), (133, 98), (136, 110),
         (134, 128), (137, 146), (133, 160), (137, 172), (135, my1),
         (121, my1), (119, 170), (123, 156), (120, 144), (122, 128),
         (119, 112), (123, 96), (118, 84)
     ]
-    d.polygon(center_rl, fill=pal[88], outline=pal[79])
-    d.line([(127, my0 + 2), (127, my1 - 2)], fill=pal[42], width=4)
+    d.polygon(center_rl, fill=cpal[35], outline=cpal[33])
+    # Sculpted western shadow slope + sunlit eastern ridge spine
+    d.line([(123, my0 + 2), (122, 128), (123, my1 - 2)], fill=cpal[34], width=3)
+    d.line([(129, my0 + 2), (128, 128), (129, my1 - 2)], fill=cpal[36], width=4)
+    d.line([(128, my0 + 2), (128, my1 - 2)], fill=cpal[37], width=2)
+    for ry in range(my0 + 6, my1 - 4, 10):
+        d.point([(128, ry), (129, ry + 1)], fill=cpal[38])
 
     left_rl = [(mx0, my0), (mx0 + 7, my0), (mx0 + 9, 96), (mx0 + 6, 116), (mx0 + 8, 138), (mx0 + 6, 162), (mx0 + 8, my1), (mx0, my1)]
     right_rl = [(mx1, my0), (mx1 - 7, my0), (mx1 - 9, 96), (mx1 - 6, 116), (mx1 - 8, 138), (mx1 - 6, 162), (mx1 - 8, my1), (mx1, my1)]
-    d.polygon(left_rl, fill=pal[88], outline=pal[79])
-    d.polygon(right_rl, fill=pal[88], outline=pal[79])
+    d.polygon(left_rl, fill=cpal[35], outline=cpal[33])
+    d.polygon(right_rl, fill=cpal[35], outline=cpal[33])
+    d.line([(mx0 + 3, my0 + 2), (mx0 + 3, my1 - 2)], fill=cpal[37], width=2)
+    d.line([(mx1 - 3, my0 + 2), (mx1 - 3, my1 - 2)], fill=cpal[37], width=2)
 
-    d.line([(118, 108), (138, 148)], fill=pal[24], width=3)
-    d.line([(138, 108), (118, 148)], fill=pal[24], width=3)
-    d.line([(118, 108), (138, 148)], fill=pal[25], width=1)
-    d.line([(138, 108), (118, 148)], fill=pal[25], width=1)
-    d.line([(128, 128), (140, 128)], fill=pal[24], width=3)
-    d.ellipse([125, 125, 131, 131], fill=pal[64], outline=pal[79])
-    d.rectangle([mx0, 125, mx0 + 8, 131], fill=pal[64], outline=pal[79])
-    d.rectangle([mx1 - 8, 125, mx1, 131], fill=pal[64], outline=pal[79])
+    # Iconic Reverse Mountain Glowing X-Canal + Twin Cape Exit + Brass Summit Seal
+    d.line([(118, 108), (138, 148)], fill=cpal[39], width=3)
+    d.line([(138, 108), (118, 148)], fill=cpal[39], width=3)
+    d.line([(118, 108), (138, 148)], fill=cpal[40], width=1)
+    d.line([(138, 108), (118, 148)], fill=cpal[40], width=1)
+    d.line([(128, 128), (140, 128)], fill=cpal[40], width=3)
+    d.line([(129, 128), (139, 128)], fill=cpal[41], width=1)
+    d.ellipse([125, 125, 131, 131], fill=cpal[43], outline=cpal[33])
+    d.point([(127, 127)], fill=cpal[44])
+    # Sabaody / Fish-Man Island Pass Gates on outer Red Line meridian
+    d.rectangle([mx0, 125, mx0 + 8, 131], fill=cpal[43], outline=cpal[33])
+    d.rectangle([mx0 + 1, 126, mx0 + 6, 129], fill=cpal[44])
+    d.rectangle([mx1 - 8, 125, mx1, 131], fill=cpal[43], outline=cpal[33])
+    d.rectangle([mx1 - 6, 126, mx1 - 1, 129], fill=cpal[44])
 
+    dl.rectangle([116, my0 + 4, 140, my1 - 4], fill=3)  # Bank 2 on center Red Line!
+    dl.rectangle([mx0, my0 + 6, mx0 + 9, my1 - 6], fill=3)  # Bank 2 on left outer Red Line!
+    dl.rectangle([mx1 - 9, my0 + 6, mx1, my1 - 6], fill=3)  # Bank 2 on right outer Red Line!
+
+    # 5. Hand-Drawn Emerald & Sand Island Archipelagos (Bank 3)
     blobs = [
         (48, 86, 8, 4), (78, 92, 10, 5), (102, 84, 7, 4), (62, 102, 6, 3),
         (158, 92, 7, 4), (184, 86, 9, 4), (208, 84, 8, 4), (170, 103, 6, 3),
-        (46, 162, 10, 6), (76, 166, 8, 4), (102, 158, 7, 4),
-        (154, 164, 11, 7), (188, 168, 9, 5), (212, 158, 7, 4),
+        (56, 160, 10, 5), (82, 166, 8, 4), (104, 158, 7, 4),
+        (154, 164, 11, 6), (188, 168, 9, 5), (212, 158, 7, 4),
     ]
     for bx, by, rx, ry in blobs:
-        d.ellipse([bx - rx, by - ry, bx + rx, by + ry], fill=pal[4], outline=pal[7])
-        d.ellipse([bx - rx + 2, by - ry + 1, bx + rx - 2, by + ry - 1], fill=pal[2])
+        # Subtle sea-depth drop shadow
+        d.ellipse([bx - rx + 1, by - ry + 2, bx + rx + 1, by + ry + 2], fill=cpal[56])
+        # Sandy coastal beach rim
+        d.ellipse([bx - rx, by - ry, bx + rx, by + ry], fill=cpal[54], outline=cpal[49])
+        # Lush emerald island jungle & sunlit hilltop
+        d.ellipse([bx - rx + 1, by - ry + 1, bx + rx - 1, by + ry - 1], fill=cpal[51])
+        d.ellipse([bx - rx + 2, by - ry + 1, bx + rx - 3, by + ry - 2], fill=cpal[52])
+        d.point([(bx - 1, by - 1), (bx, by - 1)], fill=cpal[53])
+        dl.rectangle([bx - rx - 1, max(80, by - ry - 1), bx + rx + 1, min(175, by + ry + 2)], fill=4)  # Bank 3!
 
-    save_bg_8bpp("bg_world_map", img, pal, allow_transparent=False, max_tiles=420)
+    save_bg_4bpp_multibank("bg_world_map", img, cpal, bank_lock_img=lock, allow_transparent=False, max_tiles=440)
 
 
 def write_world_registry_header():
@@ -5044,7 +5877,7 @@ def main():
     build_tps_sailing_bgs(iso_pal)
     build_world_sea_chart_bg(iso_pal)
     write_world_registry_header()
-    print("[DONE] All 6 East Blue Sword of Mana Dual-Layer 4bpp Islands + Overhangs Verified!")
+    print("[DONE] ALL Worlds, Sailing, Sea Chart & Morgan Boss Arena 100% Sword of Mana 4bpp Verified!")
 
 
 if __name__ == "__main__":
