@@ -42,6 +42,7 @@
 
 #include "bn_regular_bg_items_bg_foosha.h"
 #include "bn_regular_bg_items_bg_shells_town.h"
+#include "bn_regular_bg_items_bg_orange_town.h"
 #include "bn_regular_bg_items_bg_shells.h"
 #include "bn_regular_bg_items_bg_sailing_sky.h"
 #include "bn_regular_bg_items_bg_sailing_sea.h"
@@ -62,6 +63,7 @@ namespace
         EAST_BLUE_SAILING,
         WORLD_SEA_CHART,
         SHELLS_TOWN_EXPLORE,
+        ORANGE_TOWN_EXPLORE,
         SHELLS_TOWN_MORGAN,
         VICTORY_SCREEN
     };
@@ -1205,7 +1207,7 @@ namespace
                         vis_islands[slot].set_position(near_sx[slot], sy);
                         vis_islands[slot].set_scale(sc, sc);
 
-                        if(slot == 0 && depth < 260 && WORLD_ISLANDS[idx].town_id == 1)
+                        if(slot == 0 && depth < 260 && (WORLD_ISLANDS[idx].town_id == 1 || WORLD_ISLANDS[idx].town_id == 3))
                         {
                             dock_pier.set_visible(true);
                             dock_pier.set_position(near_sx[slot], sy + bn::fixed(26) * sc);
@@ -1256,6 +1258,13 @@ namespace
                     wait_frames(22);
                     fade_out();
                     return GameState::SHELLS_TOWN_EXPLORE;
+                }
+                else if(isl.town_id == 3)
+                {
+                    set_sea_hud("DOCKING AT ORANGE TOWN!", "Buggy Pirates Harbor...");
+                    wait_frames(22);
+                    fade_out();
+                    return GameState::ORANGE_TOWN_EXPLORE;
                 }
                 else if(isl.town_id == 10) // Reverse Mountain (East Blue <-> Paradise Twin Cape!)
                 {
@@ -1364,7 +1373,7 @@ namespace
         {
             const IslandNode& isl = WORLD_ISLANDS[i];
             int frame = UI_PIN_CYAN;
-            if(isl.town_id == 1 || isl.town_id == 2 || isl.is_passage) frame = UI_PIN_GOLD;
+            if(isl.town_id == 1 || isl.town_id == 2 || isl.town_id == 3 || isl.is_passage) frame = UI_PIN_GOLD;
             else if(i == 27 || i == 19) frame = UI_PIN_RED; // Wano Country & Marineford!
             bn::sprite_ptr p = bn::sprite_items::ui_fx.create_sprite(to_map_x(isl.x), to_map_y(isl.z), frame);
             p.set_bg_priority(2);
@@ -1401,7 +1410,7 @@ namespace
 
             char bot_l[48];
             int bp = append_str(bot_l, 0, "A:Pose R:Sail ");
-            append_str(bot_l, bp, (isl.town_id == 1 || isl.town_id == 2) ? "[LIVE TOWN]" : isl.arc);
+            append_str(bot_l, bp, (isl.town_id == 1 || isl.town_id == 2 || isl.town_id == 3) ? "[LIVE TOWN]" : isl.arc);
 
             hud.clear();
             text_gen.set_center_alignment();
@@ -1653,6 +1662,186 @@ namespace
                     {
                         set_portrait(portrait, (i == 2) ? 0 : -1);
                         show_hud(landmarks[i].title, landmarks[i].desc, i == 2);
+                        dialog_open = true;
+                        dialog_cooldown = 14;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    // =========================================================================
+    // ACT 4B: FULL 1024x1024 ISOMETRIC 2.5D ORANGE TOWN EXPLORATION!
+    // - SE Wooden Harbor Pier & Golden Beach -> Buggy's Circus Tent ->
+    //   Central Town Square -> Chouchou's Pet Food Shop -> Buggy's HQ Mansion!
+    // =========================================================================
+    GameState run_orange_town_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog)
+    {
+        bn::bg_palettes::set_transparent_color(bn::colors::black);
+
+        // Spawn cleanly on the Isometric 2.5D SE Wooden Harbor Pier!
+        // (Feet at (96, 160) -> verified 100% BFS-connected to entire Orange Town island!)
+        bn::fixed lx = 96, ly = 150;
+        bn::fixed cx = clamp_fx(lx, bn::fixed(-392), bn::fixed(392));
+        bn::fixed cy = clamp_fx(ly, bn::fixed(-432), bn::fixed(432));
+        bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
+
+        bn::regular_bg_ptr bg = bn::regular_bg_items::bg_orange_town.create_bg(0, 0);
+        bg.set_camera(cam);
+        bg.set_priority(3);
+
+        bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
+        ui_bg.set_priority(0);
+        ui_bg.set_visible(false);
+
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 8);
+        luffy.set_horizontal_flip(true); // Facing NW along Harbor Beach into Orange Town!
+        bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
+        bn::sprite_ptr boat = bn::sprite_items::boat_battle.create_sprite(158, 198, 0);
+        bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
+        dust.set_visible(false);
+
+        bn::sprite_ptr* w_sprs[4] = {&luffy, &luffy_sh, &boat, &dust};
+        for(int i = 0; i < 4; ++i)
+        {
+            w_sprs[i]->set_camera(cam);
+            w_sprs[i]->set_bg_priority(2);
+        }
+        boat.set_z_order(-40);
+
+        bn::sprite_ptr portrait = bn::sprite_items::port_luffy.create_sprite(-96, 57, 0);
+        portrait.set_visible(false);
+        portrait.set_bg_priority(0);
+        portrait.set_z_order(-450);
+
+        bn::vector<bn::sprite_ptr, 64> hud;
+        auto show_hud = [&](const char* l1, const char* l2, bool with_port) {
+            ui_bg.set_visible(true);
+            hud.clear();
+            text_gen.set_left_alignment();
+            int tx = with_port ? -74 : -106;
+            text_gen.generate(tx, 50, l1, hud);
+            text_gen.generate(tx, 64, l2, hud);
+        };
+        auto hide_hud = [&]() {
+            hud.clear();
+            portrait.set_visible(false);
+            ui_bg.set_visible(false);
+        };
+
+        struct LandmarkInfo
+        {
+            int x;
+            int y;
+            const char* title;
+            const char* desc;
+        };
+        const LandmarkInfo landmarks[4] = {
+            {  16,  110, "ORANGE TOWN HARBOR:", "Quiet port of Mayor Boodle!"},
+            {-128,  134, "BUGGY CIRCUS TENT:",  "Buggy Pirates landed here!"},
+            {  48,  -18, "PET FOOD SHOP:",      "Chouchou's treasure shop!"},
+            { -64, -106, "ORANGE TOWN HALL:",   "Buggy & Nami arc later!"}
+        };
+
+        fade_in();
+
+        Facing dir = Facing::LEFT;
+        int walk_t = 0, walk_s = 0, tick = 0, dust_t = 0;
+        int dialog_cooldown = 0;
+        bool dialog_open = false;
+
+        while(true)
+        {
+            bn::core::update();
+            ++tick;
+            if(dialog_cooldown > 0) --dialog_cooldown;
+
+            boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4);
+            boat.set_y(198 + ((tick / 18) % 2));
+            set_tilt(boat, ((tick / 16) % 2 == 0) ? bn::fixed(3) : bn::fixed(-3));
+
+            if(dust_t > 0)
+            {
+                --dust_t;
+                dust.set_item(bn::sprite_items::ui_fx, (dust_t > 4) ? UI_DUST_SM : UI_DUST_LG);
+                if(dust_t == 0) dust.set_visible(false);
+            }
+
+            luffy.set_z_order(-(ly.integer() + 14));
+            luffy_sh.set_position(lx, ly + 13);
+            luffy_sh.set_z_order(200);
+
+            bn::fixed look_x = (dir == Facing::RIGHT) ? 16 : (dir == Facing::LEFT ? -16 : 0);
+            bn::fixed look_y = (dir == Facing::DOWN) ? 20 : (dir == Facing::UP ? -8 : 8);
+            update_camera_1024(cam, cx, cy, lx + look_x, ly + look_y);
+
+            if(dialog_open)
+            {
+                apply_breath(luffy, tick, 0);
+                if(dialog_cooldown == 0 && (bn::keypad::a_pressed() || bn::keypad::b_pressed()))
+                {
+                    dialog_open = false;
+                    dialog_cooldown = 14;
+                    hide_hud();
+                }
+                continue;
+            }
+
+            bn::fixed dx = 0, dy = 0;
+            if(bn::keypad::left_held()) { dx = bn::fixed(-1.8); dir = Facing::LEFT; }
+            else if(bn::keypad::right_held()) { dx = bn::fixed(1.8); dir = Facing::RIGHT; }
+            if(bn::keypad::up_held()) { dy = bn::fixed(-1.8); dir = Facing::UP; }
+            else if(bn::keypad::down_held()) { dy = bn::fixed(1.8); dir = Facing::DOWN; }
+
+            if(dx != 0 || dy != 0)
+            {
+                bn::fixed nx = lx + dx;
+                if(map_box_walkable_1024(COLL_ORANGE_TOWN_1024, nx.integer(), (ly + 10).integer(), 5, 4)) lx = nx;
+                bn::fixed ny = ly + dy;
+                if(map_box_walkable_1024(COLL_ORANGE_TOWN_1024, lx.integer(), (ny + 10).integer(), 5, 4)) ly = ny;
+                if(++walk_t >= TICKS_PER_WALK_FRAME)
+                {
+                    walk_t = 0;
+                    walk_s = (walk_s + 1) & 3;
+                    if(walk_s == 0 || walk_s == 2)
+                    {
+                        dust.set_visible(true);
+                        dust.set_position(lx - dx * 3, ly + 12);
+                        dust.set_z_order(200);
+                        dust_t = 9;
+                    }
+                }
+                set_luffy_walk(luffy, dir, WALK_SEQ[walk_s]);
+                luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04));
+            }
+            else
+            {
+                walk_t = 0; walk_s = 0;
+                set_luffy_walk(luffy, dir, 0);
+                apply_breath(luffy, tick, 0);
+            }
+            luffy.set_position(lx, ly);
+
+            // Walk to the SE Wooden Harbor Pier & press [A] to board dinghy and sail back into East Blue!
+            if(lx >= 80 && ly >= 136 && dialog_cooldown == 0 && bn::keypad::a_pressed())
+            {
+                show_hud("BOARDING DINGHY...", "Sailing into East Blue!", false);
+                wait_frames(26);
+                set_sea_spawn_near_island(prog, 3, 145, 198); // Spawn off Orange Town Harbor facing West!
+                fade_out();
+                return GameState::EAST_BLUE_SAILING;
+            }
+
+            // Inspect Orange Town landmarks with [A]
+            if(dialog_cooldown == 0 && bn::keypad::a_pressed())
+            {
+                for(int i = 0; i < 4; ++i)
+                {
+                    if(abs_fx(lx - landmarks[i].x) < 48 && abs_fx(ly - landmarks[i].y) < 48)
+                    {
+                        set_portrait(portrait, (i == 3) ? 0 : -1);
+                        show_hud(landmarks[i].title, landmarks[i].desc, i == 3);
                         dialog_open = true;
                         dialog_cooldown = 14;
                         break;
@@ -2393,6 +2582,9 @@ int main()
                 break;
             case GameState::SHELLS_TOWN_EXPLORE:
                 state = run_shells_town_explore(text_gen, prog);
+                break;
+            case GameState::ORANGE_TOWN_EXPLORE:
+                state = run_orange_town_explore(text_gen, prog);
                 break;
             case GameState::SHELLS_TOWN_MORGAN:
                 state = run_shells_town_morgan(text_gen, stats, prog);
