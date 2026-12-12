@@ -2417,23 +2417,23 @@ def make_mana_foosha_palette():
         (248, 248, 192), # 94 ANIM bright lantern core B
         (160, 56, 56),   # 95 warm terracotta trim
 
-        # --- Bank 6 (96..111): Painterly Sword of Mana Tree Canopies & Bark ---
+        # --- Bank 6 (96..111): Sword of Mana Sunlit Yellow-Green Meadow Oaks & Gnarled Bark ---
         TRANS_KEY,
-        (24, 40, 48),    #  97 deep teal-indigo foliage ink
-        (32, 64, 56),    #  98 deep canopy underside shadow
-        (40, 96, 64),    #  99 shaded leaf cluster dark
-        (56, 136, 64),   # 100 rich forest emerald midtone
-        (96, 168, 72),   # 101 exact meadow grass + sunlit leafy green!
-        (144, 208, 80),  # 102 bright spring foliage cluster
-        (200, 232, 112), # 103 warm sunlit yellow-green crown
-        (72, 48, 40),    # 104 deep tree bark shadow
-        (120, 80, 56),   # 105 mid tree trunk bark
-        (168, 120, 72),  # 106 sunlit bark highlight
-        (72, 112, 88),   # 107 cool ground shadow under canopy
-        (240, 128, 104), # 108 tree fruit / blossom accent
-        (248, 216, 96),  # 109 sunlit blossom highlight
-        (232, 208, 152), # 110 exact golden sand root edge
-        (184, 176, 160), # 111 exact cobble root edge
+        (16, 56, 72),    #  97 #103848 deep forest-teal outer outline & canopy void
+        (24, 104, 88),   #  98 #186858 cool forest-teal shadow crevices
+        (56, 160, 80),   #  99 #38A050 shaded emerald leaf body
+        (104, 200, 80),  # 100 #68C850 vibrant spring/emerald midtone
+        (184, 232, 88),  # 101 #B8E858 warm sunlit yellow-green leaf cluster
+        (232, 248, 104), # 102 #E8F868 warm lemon-lime crown highlight dabs
+        (48, 24, 32),    # 103 #301820 deep plum-brown bark outline & root fissures
+        (80, 40, 48),    # 104 #502830 deep plum-brown bark shadow
+        (168, 96, 88),   # 105 #A86058 warm chestnut bark midtone
+        (232, 184, 136), # 106 #E8B888 warm ochre sunlit bark ridges & root tops
+        (32, 72, 80),    # 107 cool dark-teal/indigo ground AO shadow core
+        (56, 112, 80),   # 108 feathered cool ground shadow on meadow grass
+        (96, 168, 72),   # 109 exact Foosha meadow grass match (zero halo!)
+        (136, 192, 80),  # 110 exact Foosha sunlit grass blade match
+        (248, 136, 120), # 111 warm coral meadow blossom accent
 
         # --- Bank 7 (112..127): Tavern Awnings, Signboards, Flowerboxes & Crates ---
         TRANS_KEY,
@@ -2452,8 +2452,26 @@ def make_mana_foosha_palette():
         (248, 128, 136), # 125 rose-pink flowerbox petals
         (248, 208, 72),  # 126 marigold flowerbox petals
         (184, 176, 160), # 127 exact cobble ground blend!
+
+        # --- Bank 8 (128..143): Foosha Sunlit Golden-Olive Cliffside Oak Sub-Palette (0 Extra Tiles!) ---
+        TRANS_KEY,
+        (24, 56, 64),    # 129 deep olive-teal outline
+        (40, 96, 72),    # 130 shaded olive-teal crevice
+        (80, 144, 64),   # 131 rich warm meadow-olive shade
+        (128, 192, 64),  # 132 sunlit golden-spring midtone
+        (200, 232, 80),  # 133 bright warm chartreuse cluster
+        (248, 248, 120), # 134 dazzling warm sunlight crown dab
+        (48, 24, 32),    # 135 #301820 deep plum-brown bark outline
+        (80, 40, 48),    # 136 #502830 deep plum-brown bark shadow
+        (168, 96, 88),   # 137 #A86058 warm chestnut bark mid
+        (232, 184, 136), # 138 #E8B888 warm ochre sunlit bark ridge
+        (32, 72, 80),    # 139 cool dark-teal ground AO core
+        (56, 112, 80),   # 140 feathered cool ground shadow
+        (96, 168, 72),   # 141 exact Foosha meadow grass match
+        (136, 192, 80),  # 142 exact Foosha sunlit grass match
+        (248, 216, 96),  # 143 warm golden blossom accent
     ]
-    assert len(pal) == 128
+    assert len(pal) == 144
     return pal
 
 
@@ -3046,55 +3064,31 @@ def build_iso_foosha(_legacy_iso_pal=None):
     draw_mana_lamp(10, 11)
 
     # --------------------------------------------------------------------------
-    # 9. PAINTERLY SWORD OF MANA LAYERED TREES & BLOOMING SHRUBS (Walk-Behind Canopies!)
+    # 9. SWORD OF MANA MODULAR MEADOW OAKS, HERO CLIFFSIDE OAKS & LEAFY SHRUBS!
+    #    16x16 meadow-phase aligned -> massive 4bpp tile deduplication + H-flip reuse!
     # --------------------------------------------------------------------------
-    def draw_mana_tree(u, v, with_blossoms=False):
-        cx, cy = iso_to_px(u, v, ox, oy)
-        d.ellipse([cx - 13, cy - 3, cx + 17, cy + 8], fill=pal[107])
-        d.polygon([(cx - 5, cy + 4), (cx - 3, cy - 12), (cx + 3, cy - 12), (cx + 5, cy + 4)], fill=pal[105], outline=pal[97])
-        d.line([(cx - 2, cy - 10), (cx - 3, cy + 3)], fill=pal[106], width=2)
-        d.line([(cx + 2, cy - 10), (cx + 3, cy + 3)], fill=pal[104], width=2)
-        dl_bg.rectangle([cx - 5, cy - 12, cx + 5, cy + 4], fill=7)
-
-        for ox_p, oy_p, rx, ry in [(-10, -18, 10, 8), (10, -17, 10, 8), (0, -24, 14, 11), (0, -14, 13, 8)]:
-            dfg.ellipse([cx + ox_p - rx, cy + oy_p - ry, cx + ox_p + rx, cy + oy_p + ry], fill=pal[98], outline=pal[97])
-        for ox_p, oy_p, rx, ry in [(-10, -20, 9, 7), (9, -19, 9, 7), (0, -26, 13, 10), (-4, -16, 10, 6), (5, -16, 9, 6)]:
-            dfg.ellipse([cx + ox_p - rx, cy + oy_p - ry, cx + ox_p + rx, cy + oy_p + ry], fill=pal[99])
-        for ox_p, oy_p, rx, ry in [(-9, -22, 8, 6), (8, -22, 7, 5), (-1, -28, 11, 8), (-3, -19, 8, 5), (5, -19, 6, 4)]:
-            dfg.ellipse([cx + ox_p - rx, cy + oy_p - ry, cx + ox_p + rx, cy + oy_p + ry], fill=pal[100])
-        for ox_p, oy_p, rx, ry in [(-9, -24, 6, 4), (-2, -30, 9, 6), (5, -26, 5, 4), (-5, -21, 5, 3)]:
-            dfg.ellipse([cx + ox_p - rx, cy + oy_p - ry, cx + ox_p + rx, cy + oy_p + ry], fill=pal[101])
-        for ox_p, oy_p, rx, ry in [(-9, -26, 4, 3), (-3, -32, 6, 4), (3, -28, 3, 2)]:
-            dfg.ellipse([cx + ox_p - rx, cy + oy_p - ry, cx + ox_p + rx, cy + oy_p + ry], fill=pal[102])
-        dfg.ellipse([cx - 7, cy - 34, cx - 1, cy - 30], fill=pal[103])
-        dfg.ellipse([cx - 12, cy - 28, cx - 8, cy - 25], fill=pal[103])
-        if with_blossoms:
-            for fx, fy in [(-8, -22), (3, -25), (-2, -18), (8, -19)]:
-                dfg.rectangle([cx + fx, cy + fy, cx + fx + 1, cy + fy + 1], fill=pal[108])
-                dfg.point([(cx + fx, cy + fy)], fill=pal[109])
-        dl_fg.rectangle([cx - 22, cy - 38, cx + 22, cy - 4], fill=7)
-        fsd.ellipse([cx - 6, cy - 5, cx + 6, cy + 5], fill=255)
-
-    def draw_mana_bush(u, v):
-        cx, cy = iso_to_px(u, v, ox, oy)
-        d.ellipse([cx - 9, cy - 1, cx + 11, cy + 6], fill=pal[107])
-        d.ellipse([cx - 9, cy - 9, cx + 9, cy + 3], fill=pal[98], outline=pal[97])
-        d.ellipse([cx - 8, cy - 10, cx + 7, cy + 1], fill=pal[100])
-        d.ellipse([cx - 6, cy - 10, cx + 3, cy - 3], fill=pal[102])
-        d.point([(cx - 4, cy - 8), (cx + 2, cy - 5)], fill=pal[108])
-        fsd.ellipse([cx - 7, cy - 5, cx + 7, cy + 3], fill=255)
-
-    # Carefully spaced perimeter trees (ZERO roof overlap with Windmill, Partys Bar, or East Cottage!)
-    tree_coords = [
-        (0, 3, True), (1, 6, True), (1, 9, False), (1, 12, True),
-        (7, 0, True), (13, 2, False), (15, 4, True),
-        (16, 8, False), (15, 11, True), (12, 12, False)
+    # (u, v, kind, bank_idx, flip_x, blossoms)
+    foosha_trees = [
+        (0,  3, "hero_oak", 6, False, False),  # NW ancient meadow hero oak
+        (7,  0, "oak",      8, True,  False),  # Northern sunlit golden-olive oak
+        (13, 2, "hero_oak", 8, True,  False),  # NE cliffside gnarled hero oak
+        (1,  6, "oak",      6, False, False),  # West lane oak
+        (15, 4, "oak",      6, True,  False),  # East ridge oak
+        (1,  9, "oak",      8, True,  False),  # SW cliffside golden-olive oak
+        (16, 8, "oak",      6, False, False),  # Far-east hillside oak
+        (1, 12, "oak",      6, False, False),  # Beachfront bluff oak
+        (15,11, "oak",      8, True,  False),  # SE cliffside golden-olive oak
+        (12,12, "oak",      6, True,  False),  # East beach edge oak
     ]
-    for tu, tv, bl in sorted(tree_coords, key=lambda t: (t[0] + t[1], t[0])):
-        draw_mana_tree(tu, tv, with_blossoms=bl)
+    for tu, tv, kind, b_idx, flp, bl in sorted(foosha_trees, key=lambda t: (t[0] + t[1], t[0])):
+        stamp_mana_foliage(
+            img, fg, lock_bg, lock_fg, fsd, tu, tv, pal, ox, oy,
+            kind=kind, bank_idx=b_idx, flip_x=flp, fruit=bl, snap_x=16, snap_y=16
+        )
 
-    for bu, bv in [(2, 7), (12, 4), (4, 12), (11, 12)]:
-        draw_mana_bush(bu, bv)
+    for idx_b, (bu, bv) in enumerate([(2, 7), (12, 4), (4, 12), (11, 12)]):
+        mana_bush(img, lock_bg, fsd, bu, bv, pal, ox, oy, bank_idx=(6 if idx_b % 2 == 0 else 8),
+                  flip_x=(idx_b % 2 == 1), blossoms=True, snap_x=16, snap_y=16)
 
     sil_64 = downsample_solid_mask(f_sil, 64, 64, threshold=12)
     cpx = coll.load(); spx = sil_64.load()
@@ -3103,8 +3097,8 @@ def build_iso_foosha(_legacy_iso_pal=None):
             if spx[xx, yy] > 0:
                 cpx[xx, yy] = 255
 
-    save_bg_4bpp_multibank("bg_foosha", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=650)
-    save_bg_4bpp_multibank("bg_foosha_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=360)
+    save_bg_4bpp_multibank("bg_foosha", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=490)
+    save_bg_4bpp_multibank("bg_foosha_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=490)
 
     rows = pack_coll_64(coll)
     verify_bfs_walkability("Foosha Village", rows, 64, -16, -78, [
@@ -3328,27 +3322,69 @@ def make_mana_island_palette(theme):
         (184, 56, 56),   # 95 crimson accent (lacquer / Marine / Baratie trim)
     ]
 
-    # Bank 6 (96..111): Painterly Sword of Mana Tree Canopies, Palms, Tangerines & Bark
-    fruit_a, fruit_b = ((240, 112, 24), (248, 184, 48)) if theme == "arlong" else ((240, 128, 104), (248, 216, 96))
-    seam_6_g = (88, 168, 64) if theme == "arlong" else (96, 168, 72)
-    bank6 = [
-        TRANS_KEY,
-        (24, 40, 48),    #  97 deep teal-indigo foliage ink
-        (32, 64, 56),    #  98 deep canopy underside shadow
-        (40, 96, 64),    #  99 shaded leaf cluster dark
-        (56, 136, 64),   # 100 rich forest emerald midtone
-        seam_6_g,        # 101 exact grass + sunlit leafy green
-        (144, 208, 80),  # 102 bright spring foliage cluster
-        (200, 232, 112), # 103 warm sunlit yellow-green crown
-        (72, 48, 40),    # 104 deep tree bark shadow
-        (120, 80, 56),   # 105 mid tree trunk bark
-        (168, 120, 72),  # 106 sunlit bark highlight
-        (72, 112, 88),   # 107 cool ground shadow under canopy
-        fruit_a,         # 108 tangerine / blossom base
-        fruit_b,         # 109 tangerine / blossom highlight
-        (232, 208, 152), # 110 exact golden sand blend (for beach palms!)
-        (184, 176, 160), # 111 exact cobble blend
-    ]
+    # Bank 6 (96..111): Primary Sword of Mana Hue-Shifted Foliage + Gnarled Bark + Ground AO Shadow
+    # Shared exact slot map (1..6=Foliage, 7..10=Bark/Planter, 11..12=Ground AO, 13..14=Terrain Blend, 15=Accent)
+    if theme == "arlong":
+        # High-contrast Twilight Emerald & Deep Teal Tropical Broadleaf/Palms
+        bank6 = [
+            TRANS_KEY,
+            (16, 40, 64),    #  97 deep twilight indigo-teal outline
+            (16, 80, 88),    #  98 deep tropical teal shadow pocket
+            (32, 136, 96),   #  99 twilight emerald-teal shaded leaf
+            (64, 184, 96),   # 100 vibrant tropical emerald midtone
+            (144, 224, 96),  # 101 bright sunlit lime-emerald cluster
+            (224, 248, 112), # 102 warm lemon-lime crown highlight dab
+            (48, 24, 32),    # 103 #301820 deep plum-brown bark outline
+            (80, 40, 48),    # 104 #502830 deep plum-brown bark shadow
+            (168, 96, 88),   # 105 #A86058 warm chestnut bark mid
+            (232, 184, 136), # 106 #E8B888 warm ochre sunlit bark ridge
+            (24, 64, 72),    # 107 cool dark-teal ground AO core
+            (48, 104, 72),   # 108 feathered cool ground shadow
+            (88, 168, 64),   # 109 exact Arlong tropical grass match
+            (232, 208, 152), # 110 exact Arlong golden sand match (beach palms!)
+            (240, 112, 24),  # 111 glowing Cocoyashi citrus tangerine!
+        ]
+    elif theme == "baratie":
+        # Lush Tropical Potted Deck Palms (Terracotta & Antique-Brass Planter on Teak Deck!)
+        bank6 = [
+            TRANS_KEY,
+            (16, 56, 72),    #  97 #103848 deep forest-teal outline
+            (24, 104, 88),   #  98 #186858 deep teal frond shadow
+            (56, 160, 80),   #  99 #38A050 shaded emerald palm blade
+            (104, 200, 80),  # 100 #68C850 vibrant emerald palm mid
+            (184, 232, 88),  # 101 #B8E858 sunlit spring-lime spine
+            (232, 248, 104), # 102 #E8F868 warm lemon-lime frond highlight
+            (48, 24, 32),    # 103 #301820 planter dark outline & soil
+            (104, 48, 48),   # 104 terracotta planter shaded side
+            (176, 88, 64),   # 105 terracotta planter sunlit side
+            (232, 184, 112), # 106 antique-brass / sunlit oak planter rim
+            (72, 48, 64),    # 107 cool plum-indigo deck shadow core
+            (120, 80, 64),   # 108 feathered shadow on teak planks
+            (200, 144, 88),  # 109 exact Baratie teak plank match!
+            (160, 104, 64),  # 110 exact Baratie shaded plank seam
+            (248, 232, 128), # 111 brass gleam accent
+        ]
+    else:
+        # Shells Town, Orange Town, Syrup Village: Core Sword of Mana Hue-Shifted Lush Foliage Ramp!
+        seam_14 = (232, 208, 152) if theme == "orange" else ((200, 160, 104) if theme == "syrup" else (184, 176, 160))
+        bank6 = [
+            TRANS_KEY,
+            (16, 56, 72),    #  97 #103848 deep forest-teal outer outline
+            (24, 104, 88),   #  98 #186858 cool forest-teal shadow pocket
+            (56, 160, 80),   #  99 #38A050 shaded emerald leaf body
+            (104, 200, 80),  # 100 #68C850 vibrant spring/emerald midtone
+            (184, 232, 88),  # 101 #B8E858 warm sunlit leaf cluster
+            (232, 248, 104), # 102 #E8F868 warm lemon-lime crown highlight dab
+            (48, 24, 32),    # 103 #301820 deep plum-brown bark outline
+            (80, 40, 48),    # 104 #502830 deep plum-brown bark crevice
+            (168, 96, 88),   # 105 #A86058 warm chestnut bark mid
+            (232, 184, 136), # 106 #E8B888 warm ochre sunlit bark ridge
+            (32, 72, 80),    # 107 cool dark-teal/indigo ground AO core
+            (56, 112, 80),   # 108 feathered cool ground shadow on grass
+            (96, 168, 72),   # 109 exact meadow grass match (zero halo!)
+            seam_14,         # 110 exact secondary terrain match (sand / dirt / cobble)
+            (248, 144, 112), # 111 warm blossom/fruit accent
+        ]
 
     # Bank 7 (112..127): Hero Accents (Crimson/Cream Awnings, Circus Tent, Brass Dome, Fish Prow, Pagoda Lacquer!)
     seam_7_a = (88, 168, 64) if theme == "arlong" else ((56, 160, 160) if theme == "baratie" else (96, 168, 72))
@@ -3372,8 +3408,110 @@ def make_mana_island_palette(theme):
         seam_7_b,        # 127 exact cobble/slate/marble blend
     ]
 
-    pal = bank0 + bank1 + bank2 + bank3 + bank4 + bank5 + bank6 + bank7
-    assert len(pal) == 128
+    # Bank 8 (128..143): Island-Specific Secondary Foliage Sub-Palette (EXACT Slot Map -> ZERO Extra Tiles!)
+    if theme == "orange":
+        # Warm Autumn-Gold & Burnt-Orange Accent Trees!
+        bank8 = [
+            TRANS_KEY,
+            (56, 24, 48),    # 129 deep plum-burgundy autumn outline
+            (112, 40, 48),   # 130 deep burnt-crimson shadow pocket
+            (176, 72, 40),   # 131 rich burnt-orange leaf shade
+            (224, 120, 40),  # 132 vibrant autumn orange midtone
+            (248, 184, 56),  # 133 warm sunlit autumn-gold cluster
+            (248, 232, 120), # 134 bright golden-amber crown dab
+            (48, 24, 32),    # 135 #301820 deep plum-brown bark outline
+            (80, 40, 48),    # 136 #502830 deep plum-brown bark shadow
+            (168, 96, 88),   # 137 #A86058 warm chestnut bark mid
+            (232, 184, 136), # 138 #E8B888 warm ochre sunlit bark ridge
+            (32, 72, 80),    # 139 cool dark-teal ground AO core
+            (56, 112, 80),   # 140 feathered cool ground shadow
+            (96, 168, 72),   # 141 exact Orange Town grass match
+            (232, 208, 152), # 142 exact Orange Town golden sand match
+            (248, 240, 176), # 143 warm sunlight petal glint
+        ]
+    elif theme == "syrup":
+        # Deep Shaded Woodland Forest-Teal Canopy Tier (for dense multi-tier forest overlap!)
+        bank8 = [
+            TRANS_KEY,
+            (16, 40, 64),    # 129 deep forest-indigo outline
+            (24, 80, 80),    # 130 deep pine-teal shadow pocket
+            (40, 128, 72),   # 131 dense woodland emerald shadow
+            (72, 176, 72),   # 132 rich forest midtone
+            (144, 216, 80),  # 133 sunlit upper forest cluster
+            (208, 240, 96),  # 134 warm chartreuse leaf highlight
+            (48, 24, 32),    # 135 #301820 deep plum-brown bark outline
+            (80, 40, 48),    # 136 #502830 deep plum-brown bark shadow
+            (168, 96, 88),   # 137 #A86058 warm chestnut bark mid
+            (232, 184, 136), # 138 #E8B888 warm ochre sunlit bark ridge
+            (32, 72, 80),    # 139 cool dark-teal ground AO core
+            (56, 112, 80),   # 140 feathered cool ground shadow
+            (96, 168, 72),   # 141 exact Syrup grass match
+            (200, 160, 104), # 142 exact Syrup dirt match
+            (248, 208, 88),  # 143 golden forest blossom
+        ]
+    elif theme == "shells":
+        # Crisp Marine Courtyard Greenery (Trimmed Cypress Hedges & Limestone Courtyard Seam!)
+        bank8 = [
+            TRANS_KEY,
+            (16, 48, 64),    # 129 crisp marine-pine outline
+            (24, 96, 80),    # 130 deep pine-teal shadow
+            (48, 144, 72),   # 131 sculpted cypress emerald shade
+            (88, 184, 72),   # 132 sunlit courtyard boxwood mid
+            (160, 224, 80),  # 133 bright sunlit trimmed crest
+            (224, 248, 104), # 134 lemon-lime crown highlight
+            (48, 24, 32),    # 135 #301820 planter/bark outline
+            (80, 40, 48),    # 136 #502830 shaded wood planter
+            (168, 96, 88),   # 137 #A86058 warm cedar planter
+            (232, 184, 136), # 138 #E8B888 sunlit planter rim
+            (96, 96, 128),   # 139 cool indigo-slate shadow on marble/cobble!
+            (144, 144, 160), # 140 feathered shadow on stone courtyard
+            (216, 224, 232), # 141 exact Marine marble plaza match!
+            (184, 176, 160), # 142 exact Shells Town cobblestone match!
+            (248, 208, 88),  # 143 golden Marine trim accent
+        ]
+    elif theme == "baratie":
+        # Baratie Dining-Terrace Potted Palms (Exact Marble Terrace Ground Blend!)
+        bank8 = [
+            TRANS_KEY,
+            (16, 56, 72),    # 129 #103848 deep forest-teal outline
+            (24, 104, 88),   # 130 #186858 deep teal frond shadow
+            (56, 160, 80),   # 131 #38A050 shaded emerald palm blade
+            (104, 200, 80),  # 132 #68C850 vibrant emerald palm mid
+            (184, 232, 88),  # 133 #B8E858 sunlit spring-lime spine
+            (232, 248, 104), # 134 #E8F868 warm lemon-lime frond highlight
+            (48, 24, 32),    # 135 planter outline
+            (104, 48, 48),   # 136 terracotta shade
+            (176, 88, 64),   # 137 terracotta lit
+            (232, 184, 112), # 138 brass planter rim
+            (96, 104, 136),  # 139 cool indigo shadow on marble!
+            (168, 184, 200), # 140 feathered marble shadow
+            (232, 240, 240), # 141 exact sunlit Baratie marble match!
+            (208, 216, 224), # 142 exact mid Baratie marble match!
+            (248, 232, 128), # 143 brass gleam
+        ]
+    else:
+        # Arlong Park Bank 8: Cocoyashi Tangerine Orchard Trees (Vibrant Twilight-Emerald + Glowing Citrus!)
+        bank8 = [
+            TRANS_KEY,
+            (16, 48, 64),    # 129 deep orchard-teal outline
+            (24, 96, 80),    # 130 deep orchard shadow pocket
+            (48, 152, 80),   # 131 rich citrus-leaf shaded emerald
+            (96, 192, 80),   # 132 sunlit tropical orchard green
+            (176, 232, 88),  # 133 bright warm leaf cluster
+            (232, 248, 104), # 134 lemon-lime sunlit leaf dab
+            (48, 24, 32),    # 135 #301820 deep plum-brown bark outline
+            (80, 40, 48),    # 136 #502830 deep plum-brown bark shadow
+            (168, 96, 88),   # 137 #A86058 warm chestnut bark mid
+            (232, 184, 136), # 138 #E8B888 warm ochre sunlit bark ridge
+            (24, 64, 72),    # 139 cool dark-teal ground AO core
+            (48, 104, 72),   # 140 feathered cool ground shadow
+            (88, 168, 64),   # 141 exact Arlong grass match
+            (232, 208, 152), # 142 exact Arlong sand match
+            (248, 128, 24),  # 143 glowing Bell-mere tangerine fruit!
+        ]
+
+    pal = bank0 + bank1 + bank2 + bank3 + bank4 + bank5 + bank6 + bank7 + bank8
+    assert len(pal) == 144
     return pal
 
 
@@ -3717,48 +3855,491 @@ def mana_warehouse(d, dfg, dl_bg, dl_fg, cd, u0, v0, pal, ox, oy, roof_bank=4):
     mark_iso_prism_solid_px(cd, u0, v0, du, dv, 10, ox, oy, roof_pitch=0, top_margin=0)
 
 
-def mana_tree(d, dfg, dl_bg, dl_fg, cd, u, v, pal, ox, oy, fruit=False):
-    """Painterly Sword of Mana Tree (gnarled trunk Prio 3, lush walk-behind multi-puff canopy Prio 1!)."""
+# ==============================================================================
+# SWORD OF MANA / MAGICAL VACATION MODULAR 8x8-ALIGNED FOLIAGE STAMP ENGINE
+#   - Zero plain circles or per-pixel noise: sculpted 3D scalloped leaf mounds
+#   - Consistent upper-left warm key lighting on EVERY individual leaf mound
+#   - Gnarled curved trunks, vertical bark ridges, chunky flaring roots & AO pools
+#   - Strict 8x8 tile-grid alignment + 16x8/16x16 grass-phase lock + H-flip reuse
+#   - Bank 6 & Bank 8 share identical local slots (0..15) -> ZERO VRAM tile bloat!
+# ==============================================================================
+_MANA_FOLIAGE_STAMPS_CACHE = None
+
+
+def _sculpt_leaf_mound(grid, w, h, mx, my, rx, ry, lobes, phase, light_boost=0.0, droop=0.14):
+    """Paint one organic, scalloped 3D leaf mound with per-mound upper-left warm key lighting
+    and painterly 2-3px leaf dabs (NO smooth circles, NO random speckle dithering)."""
+    import math
+    # 1. Cast deep forest-teal shadow pocket onto already-painted mounds directly below/right
+    for y in range(max(0, int(my - ry - 2)), min(h, int(my + ry + 5))):
+        for x in range(max(0, int(mx - rx - 2)), min(w, int(mx + rx + 4))):
+            dx = (x - (mx + 1.0)) / (rx * 1.02)
+            dy = (y - (my + 2.2)) / (ry * 0.98)
+            ang = math.atan2(dy, dx)
+            scallop = 1.0 + 0.13 * math.cos(lobes * ang + phase) + 0.06 * math.sin((lobes + 2) * ang - phase)
+            if dx * dx + dy * dy <= scallop * scallop:
+                if grid[y][x] in (3, 4, 5, 6):
+                    grid[y][x] = 2
+                elif grid[y][x] == 2 and dy > 0.35:
+                    grid[y][x] = 1
+
+    # 2. Paint sculpted scalloped mound with oriented 2-3px sunlit leaf-cluster dabs
+    for y in range(max(0, int(my - ry - 3)), min(h, int(my + ry + 4))):
+        for x in range(max(0, int(mx - rx - 3)), min(w, int(mx + rx + 3))):
+            dx = (x - mx) / rx
+            dy = (y - my) / ry
+            ang = math.atan2(dy, dx)
+            scallop = 1.0 + 0.15 * math.cos(lobes * ang + phase) + 0.07 * math.sin((lobes * 2 - 1) * ang + 0.5)
+            if dy > 0.2:
+                scallop += droop * max(0.0, math.cos(ang * (lobes + 2) + phase))
+            r2 = (dx * dx + dy * dy) / (scallop * scallop)
+            if r2 > 1.0:
+                continue
+
+            lit = (-0.64 * dx - 0.77 * dy) + light_boost
+            gx = (x + (y >> 1)) % 4
+            gy = (y + (x >> 2)) % 4
+            dab_hi = (gx in (0, 1) and gy in (0, 1)) or (gx == 2 and gy == 1)
+            dab_sh = (gx == 3 and gy in (2, 3)) or (gx == 2 and gy == 3)
+            if dab_hi:
+                lit += 0.24
+            elif dab_sh:
+                lit -= 0.22
+
+            if dy > 0.58 and r2 > 0.55:
+                val = 2
+            elif lit > 0.62 and r2 < 0.88:
+                val = 6
+            elif lit > 0.28:
+                val = 5
+            elif lit > -0.10:
+                val = 4
+            elif lit > -0.45:
+                val = 3
+            else:
+                val = 2
+            grid[y][x] = val
+
+
+def _apply_foliage_selout(grid, w, h):
+    """Apply hue-shifted soft outer outline (cool forest-teal underside/right, emerald top-left)."""
+    edges = []
+    for y in range(h):
+        for x in range(w):
+            v = grid[y][x]
+            if v in (1, 2, 3, 4, 5, 6):
+                empty_u = (y == 0 or grid[y - 1][x] == 0)
+                empty_d = (y == h - 1 or grid[y + 1][x] == 0)
+                empty_l = (x == 0 or grid[y][x - 1] == 0)
+                empty_r = (x == w - 1 or grid[y][x + 1] == 0)
+                if empty_u or empty_d or empty_l or empty_r:
+                    if empty_d or empty_r:
+                        edges.append((x, y, 1))
+                    elif v in (5, 6):
+                        edges.append((x, y, 3))
+                    else:
+                        edges.append((x, y, 2))
+    for x, y, nv in edges:
+        grid[y][x] = nv
+
+
+def _sculpt_gnarled_trunk(bg_grid, fg_grid, w, bg_h, fg_h, cx, trunk_w, bend_dir=1, hero=False):
+    """Sculpt a thick, curved, gnarled trunk with vertical sunlit bark ridges, plum-brown fissures,
+    chunky flaring roots, lower-crown peeking branches & a scalloped cool-teal AO ground shadow pool."""
+    import math
+    sh_cx = cx + (3 if hero else 2)
+    sh_cy = bg_h - (7 if hero else 6)
+    sh_rx = (19 if hero else 13)
+    sh_ry = (6.5 if hero else 5.2)
+    for y in range(max(0, int(sh_cy - sh_ry - 2)), bg_h):
+        for x in range(max(0, int(sh_cx - sh_rx - 2)), min(w, int(sh_cx + sh_rx + 2))):
+            dx = (x - sh_cx) / sh_rx
+            dy = (y - sh_cy) / sh_ry
+            ang = math.atan2(dy, dx)
+            sc = 1.0 + 0.12 * math.cos(7 * ang + 0.4)
+            r2 = (dx * dx + dy * dy) / (sc * sc)
+            if r2 <= 0.62:
+                bg_grid[y][x] = 11
+            elif r2 <= 1.0:
+                bg_grid[y][x] = 12
+
+    root_y = bg_h - (8 if hero else 7)
+    for y in range(0, root_y + 5):
+        t = y / max(1.0, float(root_y))
+        curve = bend_dir * math.sin(t * math.pi * 1.15) * (2.4 if hero else 1.5)
+        flare = (t * t * t) * (5.2 if hero else 3.4) + max(0.0, (0.25 - t)) * (4.0 if hero else 2.5)
+        hw = trunk_w * 0.5 + flare
+        xc = cx + curve
+        x0 = max(1, int(round(xc - hw)))
+        x1 = min(w - 2, int(round(xc + hw)))
+        for x in range(x0, x1 + 1):
+            u = (x - xc) / max(1.0, hw)
+            if y > root_y + 1 and abs(u) < 0.22:
+                continue
+            if x == x0 or x == x1:
+                v = 7
+            else:
+                ridge_phase = int(round((x - curve * 0.7) + (y * 0.12))) % 3
+                if u < -0.35:
+                    v = 10 if ridge_phase != 2 else 9
+                elif u < 0.12:
+                    v = 9 if ridge_phase != 0 else 8
+                elif u < 0.58:
+                    v = 8 if ridge_phase != 1 else 9
+                else:
+                    v = 8 if u < 0.82 else 7
+                if y < 3 and v in (9, 10):
+                    v = 8
+            bg_grid[y][x] = v
+
+    root_specs = (
+        [(-1, 13, 3), (-0.45, 7, 4), (0.35, 8, 4), (1, 13, 3)] if hero
+        else [(-1, 9, 3), (0.0, 5, 4), (1, 9, 3)]
+    )
+    for r_dir, r_len, r_drop in root_specs:
+        for step in range(r_len):
+            frac = step / max(1.0, float(r_len - 1))
+            rx = int(round(cx + r_dir * (trunk_w * 0.35 + step * 0.92)))
+            ry = int(round(root_y + frac * r_drop + math.sin(frac * math.pi) * 0.8))
+            thick = 2 if frac < 0.65 else 1
+            for dy in range(-1, thick + 1):
+                yy = ry + dy
+                if 0 <= yy < bg_h and 0 <= rx < w:
+                    if dy == -1:
+                        bg_grid[yy][rx] = 10 if r_dir <= 0 else 9
+                    elif dy == 0:
+                        bg_grid[yy][rx] = 9 if r_dir <= 0 else 8
+                    elif dy == 1:
+                        bg_grid[yy][rx] = 8
+                    else:
+                        bg_grid[yy][rx] = 7
+
+    # Warm chestnut forked bough glimpses tucked under the lower FG canopy
+    bough_base_y = fg_h - 1
+    boughs = [(-1, 9, 7), (1, 9, 6)] if hero else [(-1, 6, 4), (1, 6, 4)]
+    for b_dir, b_len, b_rise in boughs:
+        for step in range(b_len):
+            frac = step / max(1.0, float(b_len - 1))
+            bx = int(round(cx + b_dir * (2 + step * 0.9)))
+            by = int(round(bough_base_y - 3 - frac * b_rise))
+            if 0 <= by < fg_h and 0 <= bx < w:
+                if fg_grid[by][bx] in (0, 1, 2):
+                    fg_grid[by][bx] = 9 if b_dir < 0 else 8
+                    if by + 1 < fg_h and fg_grid[by + 1][bx] in (0, 1, 2):
+                        fg_grid[by + 1][bx] = 7
+                    if by - 1 >= 0 and b_dir < 0 and frac < 0.55 and fg_grid[by - 1][bx] in (0, 1, 2):
+                        fg_grid[by - 1][bx] = 10
+
+
+def _sculpt_palm_frond_blade(grid, w, h, hx, hy, dx_end, dy_end, lift, max_thick, lit_bias):
+    """Paint a lush, solid, arching tropical palm frond with serrated drooping leaflets."""
+    import math
+    steps = 28
+    for s in range(steps + 1):
+        t = s / float(steps)
+        sx = hx + dx_end * t
+        sy = hy + dy_end * t - math.sin(t * math.pi) * lift
+        env = math.sin(t * math.pi)
+        serrate = 0.72 + 0.38 * abs(math.sin(t * math.pi * 6.5))
+        thick = max(1, int(round(max_thick * (0.25 + 0.85 * env) * serrate)))
+        ix = int(round(sx))
+        iy = int(round(sy))
+        for dy in range(0, thick + 1):
+            yy = iy + dy
+            if 0 <= ix < w and 0 <= yy < h:
+                if dy == 0:
+                    v = 6 if (lit_bias > 0.1 and t < 0.72) else (5 if lit_bias >= -0.05 else 4)
+                elif dy == 1:
+                    v = 5 if (lit_bias > 0.05 and t < 0.80) else (4 if lit_bias >= -0.1 else 3)
+                elif dy < thick:
+                    v = 4 if lit_bias > 0 else 3
+                else:
+                    v = 2
+                grid[yy][ix] = v
+
+
+def _get_mana_foliage_stamps():
+    """Build and cache all 6 deterministic 8x8-tile-aligned Sword of Mana foliage stamps once."""
+    global _MANA_FOLIAGE_STAMPS_CACHE
+    if _MANA_FOLIAGE_STAMPS_CACHE is not None:
+        return _MANA_FOLIAGE_STAMPS_CACHE
+    import math
+
+    stamps = {}
+
+    # 1. Standard Oak (32x48 = 4x6 tiles; FG=32x32 top 4 rows, BG=32x24 bottom 3 rows, 8px overlap)
+    w, fg_h, bg_h = 32, 32, 24
+    fg = [[0] * w for _ in range(fg_h)]
+    bg = [[0] * w for _ in range(bg_h)]
+    _sculpt_leaf_mound(fg, w, fg_h, 16.0, 23.0, 12.5, 6.2, lobes=7, phase=0.2, light_boost=-0.22, droop=0.18)
+    _sculpt_leaf_mound(fg, w, fg_h,  8.5, 17.5,  7.6, 6.6, lobes=6, phase=1.1, light_boost=0.05,  droop=0.14)
+    _sculpt_leaf_mound(fg, w, fg_h, 23.5, 18.0,  7.4, 6.4, lobes=6, phase=2.3, light_boost=-0.12, droop=0.14)
+    _sculpt_leaf_mound(fg, w, fg_h, 20.5, 10.5,  8.2, 6.5, lobes=7, phase=0.7, light_boost=-0.04, droop=0.10)
+    _sculpt_leaf_mound(fg, w, fg_h, 12.5,  9.5,  8.6, 6.8, lobes=7, phase=1.9, light_boost=0.16,  droop=0.10)
+    _sculpt_leaf_mound(fg, w, fg_h, 16.0, 16.5,  8.5, 6.0, lobes=6, phase=2.8, light_boost=0.06,  droop=0.16)
+    _apply_foliage_selout(fg, w, fg_h)
+    _sculpt_gnarled_trunk(bg, fg, w, bg_h, fg_h, cx=15.5, trunk_w=7.5, bend_dir=1, hero=False)
+    stamps["oak"] = {
+        "w": 32, "h": 48, "fg": fg, "bg": bg, "fg_dy": 0, "bg_dy": 24,
+        "trunk_cx": 16, "trunk_cy": 41, "coll_rx": 5, "coll_ry": 4,
+        "fruit_pts": [(9, 13), (20, 12), (14, 21), (22, 20), (8, 22)],
+    }
+
+    # 2. Hero Gnarled / Cliffside Oak (48x64 = 6x8 tiles; FG=48x48, BG=48x24, 8px overlap)
+    w, fg_h, bg_h = 48, 48, 24
+    fg = [[0] * w for _ in range(fg_h)]
+    bg = [[0] * w for _ in range(bg_h)]
+    _sculpt_leaf_mound(fg, w, fg_h, 24.0, 35.5, 19.0, 8.2, lobes=9, phase=0.3, light_boost=-0.24, droop=0.22)
+    _sculpt_leaf_mound(fg, w, fg_h, 11.5, 27.5, 10.8, 8.8, lobes=7, phase=1.2, light_boost=0.04,  droop=0.16)
+    _sculpt_leaf_mound(fg, w, fg_h, 36.5, 28.0, 10.5, 8.6, lobes=7, phase=2.4, light_boost=-0.14, droop=0.16)
+    _sculpt_leaf_mound(fg, w, fg_h, 31.0, 16.5, 12.0, 9.2, lobes=8, phase=0.8, light_boost=-0.04, droop=0.12)
+    _sculpt_leaf_mound(fg, w, fg_h, 17.5, 14.0, 12.6, 9.8, lobes=8, phase=2.0, light_boost=0.18,  droop=0.10)
+    _sculpt_leaf_mound(fg, w, fg_h, 23.5, 25.0, 12.8, 8.6, lobes=7, phase=2.9, light_boost=0.08,  droop=0.18)
+    _apply_foliage_selout(fg, w, fg_h)
+    _sculpt_gnarled_trunk(bg, fg, w, bg_h, fg_h, cx=23.5, trunk_w=10.0, bend_dir=-1, hero=True)
+    stamps["hero_oak"] = {
+        "w": 48, "h": 64, "fg": fg, "bg": bg, "fg_dy": 0, "bg_dy": 40,
+        "trunk_cx": 24, "trunk_cy": 56, "coll_rx": 7, "coll_ry": 5,
+        "fruit_pts": [(14, 17), (31, 18), (11, 29), (24, 28), (35, 30), (19, 36)],
+    }
+
+    # 3. Tropical Coastal Palm (32x48 = 4x6 tiles; FG=32x32, BG=32x24, seamless trunk continuity!)
+    w, fg_h, bg_h = 32, 32, 24
+    fg = [[0] * w for _ in range(fg_h)]
+    bg = [[0] * w for _ in range(bg_h)]
+    sh_cx, sh_cy = 18.0, 18.5
+    for y in range(13, 24):
+        for x in range(3, 31):
+            dx = (x - sh_cx) / 12.5
+            dy = (y - sh_cy) / 4.6
+            ang = math.atan2(dy, dx)
+            star = 0.82 + 0.24 * math.cos(5 * ang + 0.4)
+            r2 = (dx * dx + dy * dy) / (star * star)
+            if r2 <= 0.55:
+                bg[y][x] = 11
+            elif r2 <= 1.0:
+                bg[y][x] = 12
+
+    def _draw_palm_trunk(grid, y0, y1, g_off):
+        for y in range(y0, y1):
+            gy = g_off + y  # Global y in 14..43 across full 32x48 stamp!
+            t = max(0.0, min(1.0, (gy - 14.0) / 29.0))
+            xc = 15.5 + math.sin(t * math.pi * 0.92) * 2.8
+            hw = 1.6 + t * 1.4 + max(0.0, t - 0.78) * 9.0
+            rb = gy % 3
+            x0 = max(1, int(round(xc - hw)))
+            x1 = min(w - 2, int(round(xc + hw)))
+            for x in range(x0, x1 + 1):
+                if x == x0 or x == x1:
+                    v = 7
+                elif rb == 0:
+                    v = 8 if x > xc - 0.5 else 9
+                elif x < xc - 0.2:
+                    v = 10 if rb == 1 else 9
+                else:
+                    v = 9 if rb == 1 else 8
+                grid[y][x] = v
+
+    # FG covers global y=0..31; BG covers global y=24..47 -> exact seamless overlap on y=24..31!
+    _draw_palm_trunk(bg, 0, 20, 24)
+    _draw_palm_trunk(fg, 14, 32, 0)
+    hx, hy = 15.5, 13.0
+    _sculpt_palm_frond_blade(fg, w, fg_h, hx, hy, -12.5, -5.0, 5.5, 3.8,  0.22)
+    _sculpt_palm_frond_blade(fg, w, fg_h, hx, hy,  12.5, -4.5, 5.2, 3.6,  0.00)
+    _sculpt_palm_frond_blade(fg, w, fg_h, hx, hy, -14.0,  6.5, 7.5, 4.4,  0.14)
+    _sculpt_palm_frond_blade(fg, w, fg_h, hx, hy,  14.0,  6.5, 7.0, 4.4, -0.14)
+    _sculpt_palm_frond_blade(fg, w, fg_h, hx, hy,  -8.5, 11.5, 5.2, 4.2,  0.10)
+    _sculpt_palm_frond_blade(fg, w, fg_h, hx, hy,   9.0, 11.5, 4.8, 4.2, -0.10)
+    _apply_foliage_selout(fg, w, fg_h)
+    for cx_c, cy_c in ((13, 15), (17, 15), (15, 16)):
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                if abs(dx) + abs(dy) <= 1:
+                    fg[cy_c + dy][cx_c + dx] = 10 if (dx < 0 or dy < 0) else (9 if dx == 0 and dy == 0 else 7)
+    stamps["palm"] = {
+        "w": 32, "h": 48, "fg": fg, "bg": bg, "fg_dy": 0, "bg_dy": 24,
+        "trunk_cx": 16, "trunk_cy": 41, "coll_rx": 5, "coll_ry": 4,
+        "fruit_pts": [],
+    }
+
+    # 4. Potted Deck Palm (24x32 = 3x4 tiles; FG=24x16 fanned fronds, BG=24x16 terracotta/brass planter)
+    w, fg_h, bg_h = 24, 16, 16
+    fg = [[0] * w for _ in range(fg_h)]
+    bg = [[0] * w for _ in range(bg_h)]
+    for y in range(10, 16):
+        for x in range(4, 22):
+            dx = (x - 13.0) / 8.5
+            dy = (y - 12.6) / 3.0
+            if dx * dx + dy * dy <= 1.0:
+                bg[y][x] = 11 if dx * dx + dy * dy <= 0.52 else 12
+    for y in range(2, 14):
+        t = (y - 2) / 11.0
+        hw = 5.6 - t * 1.6
+        x0 = int(round(11.5 - hw))
+        x1 = int(round(11.5 + hw))
+        for x in range(x0, x1 + 1):
+            if x == x0 or x == x1 or y == 13:
+                bg[y][x] = 7
+            elif y in (2, 3):
+                bg[y][x] = 10 if x < 13 else 9
+            elif y == 4:
+                bg[y][x] = 7
+            else:
+                bg[y][x] = 10 if x < x0 + 3 else (9 if x < 13 else 8)
+    for x in range(7, 16):
+        bg[1][x] = 7
+    bg[0][10] = 3; bg[0][11] = 4; bg[0][12] = 3; bg[0][13] = 2
+    hx, hy = 11.5, 13.5
+    _sculpt_palm_frond_blade(fg, w, fg_h, hx, hy, -9.5, -2.0, 5.2, 3.2,  0.20)
+    _sculpt_palm_frond_blade(fg, w, fg_h, hx, hy,  9.5, -2.0, 5.0, 3.2, -0.10)
+    _sculpt_palm_frond_blade(fg, w, fg_h, hx, hy, -7.5, -8.5, 4.2, 3.2,  0.24)
+    _sculpt_palm_frond_blade(fg, w, fg_h, hx, hy,  7.5, -8.0, 4.0, 3.0,  0.00)
+    _sculpt_palm_frond_blade(fg, w, fg_h, hx, hy, -2.5, -9.5, 2.2, 2.8,  0.26)
+    _sculpt_palm_frond_blade(fg, w, fg_h, hx, hy,  3.0, -9.0, 2.0, 2.6,  0.05)
+    _apply_foliage_selout(fg, w, fg_h)
+    stamps["potted_palm"] = {
+        "w": 24, "h": 32, "fg": fg, "bg": bg, "fg_dy": 0, "bg_dy": 16,
+        "trunk_cx": 12, "trunk_cy": 26, "coll_rx": 5, "coll_ry": 4,
+        "fruit_pts": [],
+    }
+
+    # 5. Trimmed Courtyard Cypress / Greenery (16x24 = 2x3 tiles; FG=16x16, BG=16x16, 8px overlap)
+    w, fg_h, bg_h = 16, 16, 16
+    fg = [[0] * w for _ in range(fg_h)]
+    bg = [[0] * w for _ in range(bg_h)]
+    for y in range(10, 16):
+        for x in range(1, 16):
+            dx = (x - 8.5) / 7.2
+            dy = (y - 12.6) / 2.8
+            if dx * dx + dy * dy <= 1.0:
+                bg[y][x] = 11 if dx * dx + dy * dy <= 0.55 else 12
+    for y in range(7, 13):
+        for x in range(5, 11):
+            bg[y][x] = 7 if (x in (5, 10) or y == 12) else (10 if x == 6 else (9 if x < 9 else 8))
+    _sculpt_leaf_mound(fg, w, fg_h, 8.0, 11.2, 6.2, 4.2, lobes=6, phase=0.5, light_boost=-0.08, droop=0.12)
+    _sculpt_leaf_mound(fg, w, fg_h, 7.6,  6.8, 5.2, 4.4, lobes=6, phase=1.7, light_boost=0.14,  droop=0.10)
+    _sculpt_leaf_mound(fg, w, fg_h, 7.2,  3.6, 3.4, 3.0, lobes=5, phase=0.9, light_boost=0.22,  droop=0.08)
+    _apply_foliage_selout(fg, w, fg_h)
+    stamps["hedge"] = {
+        "w": 16, "h": 24, "fg": fg, "bg": bg, "fg_dy": 0, "bg_dy": 8,
+        "trunk_cx": 8, "trunk_cy": 19, "coll_rx": 5, "coll_ry": 4,
+        "fruit_pts": [],
+    }
+
+    # 6. Scalloped Leafy Meadow Shrub (24x16 = 3x2 tiles; BG only)
+    w, h = 24, 16
+    bg = [[0] * w for _ in range(h)]
+    for y in range(10, 16):
+        for x in range(3, 23):
+            dx = (x - 13.0) / 9.5
+            dy = (y - 12.8) / 2.8
+            if dx * dx + dy * dy <= 1.0:
+                bg[y][x] = 11 if dx * dx + dy * dy <= 0.55 else 12
+    _sculpt_leaf_mound(bg, w, h,  7.5, 8.5, 5.8, 4.6, lobes=6, phase=0.8, light_boost=0.06, droop=0.10)
+    _sculpt_leaf_mound(bg, w, h, 16.0, 8.8, 5.6, 4.4, lobes=6, phase=2.0, light_boost=-0.10, droop=0.10)
+    _sculpt_leaf_mound(bg, w, h, 11.5, 6.2, 6.4, 4.8, lobes=6, phase=1.4, light_boost=0.16, droop=0.12)
+    _apply_foliage_selout(bg, w, h)
+    stamps["shrub"] = {
+        "w": 24, "h": 16, "fg": None, "bg": bg, "fg_dy": 0, "bg_dy": 0,
+        "trunk_cx": 12, "trunk_cy": 11, "coll_rx": 6, "coll_ry": 4,
+        "fruit_pts": [(7, 6), (14, 5), (11, 9)],
+    }
+
+    _MANA_FOLIAGE_STAMPS_CACHE = stamps
+    return stamps
+
+
+def stamp_mana_foliage(img, fg_img, lock_bg, lock_fg, cd, u, v, pal, ox, oy,
+                       kind="oak", bank_idx=6, flip_x=False, fruit=False,
+                       snap_x=16, snap_y=8, lock_bg_tiles=True):
+    """Stamp an 8x8 tile-grid-aligned Sword of Mana foliage asset onto BG (trunk/roots/AO)
+    and FG (walk-behind overhanging canopy) with strict narrow trunk-base collision only!"""
+    st = _get_mana_foliage_stamps()[kind]
+    W, H = img.size
     cx, cy = iso_to_px(u, v, ox, oy)
-    d.ellipse([cx - 12, cy - 3, cx + 16, cy + 8], fill=pal[107])
-    d.polygon([(cx - 4, cy + 4), (cx - 3, cy - 12), (cx + 3, cy - 12), (cx + 4, cy + 4)], fill=pal[105], outline=pal[97])
-    d.line([(cx - 2, cy - 10), (cx - 2, cy + 3)], fill=pal[106], width=2)
-    d.line([(cx + 2, cy - 10), (cx + 2, cy + 3)], fill=pal[104], width=1)
+    sw, sh = st["w"], st["h"]
 
-    for ox_p, oy_p, rx, ry in [(-10, -18, 10, 8), (10, -17, 10, 8), (0, -24, 14, 11), (0, -14, 13, 8)]:
-        dfg.ellipse([cx + ox_p - rx, cy + oy_p - ry, cx + ox_p + rx, cy + oy_p + ry], fill=pal[98], outline=pal[97])
-    for ox_p, oy_p, rx, ry in [(-10, -20, 9, 7), (9, -19, 9, 7), (0, -26, 13, 10), (-4, -16, 10, 6), (5, -16, 9, 6)]:
-        dfg.ellipse([cx + ox_p - rx, cy + oy_p - ry, cx + ox_p + rx, cy + oy_p + ry], fill=pal[99])
-    for ox_p, oy_p, rx, ry in [(-9, -22, 8, 6), (8, -22, 7, 5), (-1, -28, 11, 8), (-3, -19, 8, 5), (5, -19, 6, 4)]:
-        dfg.ellipse([cx + ox_p - rx, cy + oy_p - ry, cx + ox_p + rx, cy + oy_p + ry], fill=pal[100])
-    for ox_p, oy_p, rx, ry in [(-9, -24, 6, 4), (-2, -30, 9, 6), (5, -26, 5, 4), (-5, -21, 5, 3)]:
-        dfg.ellipse([cx + ox_p - rx, cy + oy_p - ry, cx + ox_p + rx, cy + oy_p + ry], fill=pal[101])
-    for ox_p, oy_p, rx, ry in [(-9, -26, 4, 3), (-3, -32, 6, 4), (3, -28, 3, 2)]:
-        dfg.ellipse([cx + ox_p - rx, cy + oy_p - ry, cx + ox_p + rx, cy + oy_p + ry], fill=pal[102])
-    dfg.ellipse([cx - 7, cy - 34, cx - 1, cy - 30], fill=pal[103])
-    if fruit:
-        for fx, fy in [(-8, -22), (3, -25), (-2, -17), (7, -19), (-5, -15)]:
-            dfg.rectangle([cx + fx, cy + fy, cx + fx + 2, cy + fy + 2], fill=pal[108])
-            dfg.point([(cx + fx, cy + fy)], fill=pal[109])
-    dl_fg.rectangle([cx - 22, cy - 38, cx + 22, cy - 4], fill=7)
-    cd.ellipse([cx - 6, cy - 5, cx + 6, cy + 5], fill=255)
+    # Snap top-left corner cleanly to the GBA 8x8 tile grid (and 16x8 / 16x16 terrain phase!)
+    raw_x0 = cx - st["trunk_cx"]
+    raw_y0 = cy - st["trunk_cy"]
+    x0 = int(round(raw_x0 / float(snap_x))) * snap_x
+    y0 = int(round(raw_y0 / float(snap_y))) * snap_y
+
+    base_col = bank_idx * 16
+    lock_val = bank_idx + 1
+    bg_px = img.load()
+    lb_px = lock_bg.load()
+
+    def blit_matrix(mat, dst_px, dst_lock_px, off_y, do_lock, fruit_pts, do_flip):
+        mh = len(mat)
+        mw = len(mat[0])
+        touched_tiles = set()
+        for ry in range(mh):
+            yy = y0 + off_y + ry
+            if yy < 0 or yy >= H:
+                continue
+            row = mat[ry]
+            for rx in range(mw):
+                val = row[mw - 1 - rx] if do_flip else row[rx]
+                if val == 0:
+                    continue
+                xx = x0 + rx
+                if xx < 0 or xx >= W:
+                    continue
+                dst_px[xx, yy] = pal[base_col + val]
+                touched_tiles.add((xx >> 3, yy >> 3))
+        if fruit and fruit_pts:
+            for fx, fy in fruit_pts:
+                px_x = (mw - 1 - fx) if do_flip else fx
+                xx = x0 + px_x
+                yy = y0 + off_y + fy
+                if 1 <= xx < W - 1 and 1 <= yy < H - 1:
+                    dst_px[xx, yy] = pal[base_col + 15]
+                    dst_px[xx + 1, yy] = pal[base_col + 15]
+                    dst_px[xx, yy + 1] = pal[base_col + 15]
+                    dst_px[xx + 1, yy + 1] = pal[base_col + 15]
+                    dst_px[xx, yy] = pal[base_col + 6]
+        if do_lock and dst_lock_px is not None:
+            for tx, ty in touched_tiles:
+                tx0, ty0 = tx << 3, ty << 3
+                for dy in range(8):
+                    for dx in range(8):
+                        dst_lock_px[tx0 + dx, ty0 + dy] = lock_val
+
+    # 1. Grounded BG layer: unflipped gnarled trunk/roots/AO -> 100% 16x8 grass-phase tile reuse!
+    blit_matrix(st["bg"], bg_px, lb_px, st["bg_dy"], lock_bg_tiles,
+                st["fruit_pts"] if st["fg"] is None else [], False)
+
+    # 2. Walk-behind FG overhang layer: H-flipped lush multi-mound canopy / arching palm fronds!
+    if st["fg"] is not None and fg_img is not None:
+        blit_matrix(st["fg"], fg_img.load(), lock_fg.load(), st["fg_dy"], True, st["fruit_pts"], flip_x)
+
+    # 3. Narrow trunk-base collision ONLY (100% walk-behind treetop overhang, zero BFS disruption!)
+    tcx = x0 + st["trunk_cx"]
+    tcy = y0 + st["trunk_cy"]
+    cd.ellipse([tcx - st["coll_rx"], tcy - st["coll_ry"], tcx + st["coll_rx"], tcy + st["coll_ry"]], fill=255)
 
 
-def mana_palm(d, dfg, dl_bg, dl_fg, cd, u, v, pal, ox, oy):
-    """Tropical Beach Palm (trunk Prio 3, arched layered palm fronds Prio 1 walk-behind!)."""
-    cx, cy = iso_to_px(u, v, ox, oy)
-    d.ellipse([cx - 4, cy - 1, cx + 16, cy + 6], fill=pal[107])
-    d.rectangle([cx - 3, cy - 18, cx + 2, cy + 3], fill=pal[105], outline=pal[97])
-    for ry in range(cy - 16, cy + 2, 4):
-        d.line([(cx - 2, ry), (cx + 1, ry)], fill=pal[104])
-    top_y = cy - 20
-    dfg.rectangle([cx - 2, top_y, cx + 2, cy - 14], fill=pal[105], outline=pal[97])
-    for fdx, fdy in [(-18, 5), (18, 5), (-14, -8), (14, -8), (0, -12)]:
-        dfg.line([(cx, top_y), (cx + fdx, top_y + fdy)], fill=pal[98], width=6)
-        dfg.line([(cx, top_y), (cx + fdx, top_y + fdy)], fill=pal[100], width=3)
-        dfg.line([(cx, top_y - 1), (cx + fdx, top_y + fdy - 1)], fill=pal[102], width=1)
-    dl_fg.rectangle([cx - 22, top_y - 16, cx + 22, top_y + 10], fill=7)
-    cd.ellipse([cx - 5, cy - 4, cx + 5, cy + 4], fill=255)
+def mana_tree(d, dfg, dl_bg, dl_fg, cd, u, v, pal, ox, oy, fruit=False,
+              img=None, fg_img=None, lock_bg=None, lock_fg=None,
+              kind="oak", bank_idx=6, flip_x=False, snap_x=16, snap_y=8):
+    """Painterly Sword of Mana Modular Tree (strictly 8x8 tile-aligned, walk-behind FG canopy)."""
+    stamp_mana_foliage(
+        img, fg_img, lock_bg, lock_fg, cd, u, v, pal, ox, oy,
+        kind=kind, bank_idx=bank_idx, flip_x=flip_x, fruit=fruit,
+        snap_x=snap_x, snap_y=snap_y, lock_bg_tiles=True
+    )
+
+
+def mana_palm(d, dfg, dl_bg, dl_fg, cd, u, v, pal, ox, oy,
+              img=None, fg_img=None, lock_bg=None, lock_fg=None,
+              bank_idx=6, flip_x=False, snap_x=16, snap_y=8):
+    """Magical Vacation / Sword of Mana Tropical Coastal Palm (8x8 tile-aligned, walk-behind fronds)."""
+    stamp_mana_foliage(
+        img, fg_img, lock_bg, lock_fg, cd, u, v, pal, ox, oy,
+        kind="palm", bank_idx=bank_idx, flip_x=flip_x, fruit=False,
+        snap_x=snap_x, snap_y=snap_y, lock_bg_tiles=True
+    )
 
 
 def mana_lamp(d, dfg, dl_bg, dl_fg, cd, u, v, pal, ox, oy):
@@ -3794,14 +4375,12 @@ def scatter_mana_wildflowers(d, cell_kinds, pal, ox, oy, mod_step=19):
             d.rectangle([cx + 3, cy + 1, cx + 4, cy + 2], fill=pal[13])
 
 
-def mana_bush(d, cd, u, v, pal, ox, oy):
-    cx, cy = iso_to_px(u, v, ox, oy)
-    d.ellipse([cx - 9, cy - 1, cx + 11, cy + 6], fill=pal[107])
-    d.ellipse([cx - 9, cy - 9, cx + 9, cy + 3], fill=pal[98], outline=pal[97])
-    d.ellipse([cx - 8, cy - 10, cx + 7, cy + 1], fill=pal[100])
-    d.ellipse([cx - 6, cy - 10, cx + 3, cy - 3], fill=pal[102])
-    d.point([(cx - 4, cy - 8), (cx + 2, cy - 5)], fill=pal[108])
-    cd.ellipse([cx - 7, cy - 5, cx + 7, cy + 3], fill=255)
+def mana_bush(img, lock_bg, cd, u, v, pal, ox, oy, bank_idx=6, flip_x=False, blossoms=True, snap_x=16, snap_y=8):
+    stamp_mana_foliage(
+        img, None, lock_bg, None, cd, u, v, pal, ox, oy,
+        kind="shrub", bank_idx=bank_idx, flip_x=flip_x, fruit=blossoms,
+        snap_x=snap_x, snap_y=snap_y, lock_bg_tiles=True
+    )
 
 
 # ==============================================================================
@@ -3990,17 +4569,33 @@ def build_iso_shells_town(_legacy_pal=None):
 
     for lu, lv in [(30, 35), (30, 40)]:
         objs.append((lu + lv + 1, lambda lu=lu, lv=lv: mana_lamp(d, dfg, dl_bg, dl_fg, cd, lu, lv, pal, ox, oy)))
-    for tu, tv in [(37, 18), (40, 22), (38, 24), (21, 43)]:
+    # Crisp Sunlit Coastal Oaks + Hero Coastal Oak on Eastern Hills & Southern Lawn
+    shells_oaks = [
+        (37, 18, "hero_oak", 6, False),
+        (40, 22, "oak",      6, True),
+        (38, 24, "oak",      6, False),
+        (21, 43, "hero_oak", 6, True),
+        (12, 34, "oak",      6, False),
+        (36, 43, "oak",      6, True),
+    ]
+    for tu, tv, knd, b_idx, flp in shells_oaks:
         if (tu, tv) in land:
-            objs.append((tu + tv, lambda tu=tu, tv=tv: mana_tree(d, dfg, dl_bg, dl_fg, cd, tu, tv, pal, ox, oy, fruit=True)))
+            objs.append((tu + tv, lambda tu=tu, tv=tv, knd=knd, b_idx=b_idx, flp=flp:
+                         stamp_mana_foliage(img, fg, lock_bg, lock_fg, cd, tu, tv, pal, ox, oy,
+                                            kind=knd, bank_idx=b_idx, flip_x=flp, snap_x=16, snap_y=8)))
+    # Trimmed Marine Courtyard Greenery flanking the Marine Base Plaza & Town Boulevard (Bank 8 marble/cobble seam!)
+    for idx_h, (hu, hv) in enumerate([(27, 25), (33, 25), (27, 28), (33, 28)]):
+        objs.append((hu + hv + 1, lambda hu=hu, hv=hv, idx_h=idx_h:
+                     stamp_mana_foliage(img, fg, lock_bg, lock_fg, cd, hu, hv, pal, ox, oy,
+                                        kind="hedge", bank_idx=8, flip_x=(idx_h % 2 == 1), snap_x=16, snap_y=8)))
 
     objs.sort(key=lambda item: item[0])
     for _, fn in objs:
         fn()
     mark_ground_px(40, 35, 6, 3, 0)
 
-    save_bg_4bpp_multibank("bg_shells_town", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=650)
-    save_bg_4bpp_multibank("bg_shells_town_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=380)
+    save_bg_4bpp_multibank("bg_shells_town", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=490)
+    save_bg_4bpp_multibank("bg_shells_town_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=490)
     coll_128 = downsample_solid_mask(solid_px, 128, 128, threshold=10)
     rows = pack_coll_128(coll_128)
     verify_bfs_walkability("Shells Town", rows, 128, 96, 160, [
@@ -4121,10 +4716,18 @@ def build_iso_orange_town_1536(_legacy_pal=None):
         mark_iso_prism_solid_px(cd, u0, v0, du, dv, h_hull, ox, oy, roof_pitch=0, top_margin=0)
 
     objs = []
-    for tu, tv in [(27, 22), (32, 21), (37, 21), (42, 21), (47, 21), (51, 22),
-                   (21, 28), (21, 35), (21, 42), (21, 49), (59, 31), (60, 34)]:
+    # Vibrant Spring-Emerald Trees (Bank 6) paired with Warm Autumn-Gold/Burnt-Orange Accent Trees (Bank 8 -> 0 Extra Tiles!)
+    orange_trees = [
+        (27, 22, "oak",      6, False), (32, 21, "hero_oak", 8, False), (37, 21, "oak",      6, True),
+        (42, 21, "oak",      8, True),  (47, 21, "hero_oak", 6, True),  (51, 22, "oak",      8, False),
+        (21, 28, "oak",      8, False), (21, 35, "hero_oak", 6, False), (21, 42, "oak",      8, True),
+        (21, 49, "oak",      6, False), (59, 31, "oak",      8, False), (60, 34, "oak",      6, True),
+    ]
+    for tu, tv, knd, b_idx, flp in orange_trees:
         if (tu, tv) in land:
-            objs.append((tu + tv, lambda tu=tu, tv=tv: mana_tree(d, dfg, dl_bg, dl_fg, cd, tu, tv, pal, ox, oy, fruit=False)))
+            objs.append((tu + tv, lambda tu=tu, tv=tv, knd=knd, b_idx=b_idx, flp=flp:
+                         stamp_mana_foliage(img, fg, lock_bg, lock_fg, cd, tu, tv, pal, ox, oy,
+                                            kind=knd, bank_idx=b_idx, flip_x=flp, snap_x=16, snap_y=8)))
 
     for hu, hv, kind in [
         (29, 28, "townhouse"), (34, 28, "cottage"),   (39, 28, "townhouse"),
@@ -4149,17 +4752,19 @@ def build_iso_orange_town_1536(_legacy_pal=None):
 
     for lu, lv in [(35, 42), (41, 44), (37, 44), (48, 45)]:
         objs.append((lu + lv + 1, lambda lu=lu, lv=lv: mana_lamp(d, dfg, dl_bg, dl_fg, cd, lu, lv, pal, ox, oy)))
-    for pu, pv in [(34, 60), (39, 60), (45, 59)]:
+    for idx_p, (pu, pv) in enumerate([(34, 60), (39, 60), (45, 59)]):
         if (pu, pv) in land:
-            objs.append((pu + pv, lambda pu=pu, pv=pv: mana_palm(d, dfg, dl_bg, dl_fg, cd, pu, pv, pal, ox, oy)))
+            objs.append((pu + pv, lambda pu=pu, pv=pv, idx_p=idx_p:
+                         stamp_mana_foliage(img, fg, lock_bg, lock_fg, cd, pu, pv, pal, ox, oy,
+                                            kind="palm", bank_idx=6, flip_x=(idx_p % 2 == 1), snap_x=16, snap_y=8)))
 
     objs.sort(key=lambda item: item[0])
     for _, fn in objs:
         fn()
     mark_ground_px(51, 48, 17, 3, 0)
 
-    save_bg_4bpp_multibank("bg_orange_town", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=650)
-    save_bg_4bpp_multibank("bg_orange_town_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=380)
+    save_bg_4bpp_multibank("bg_orange_town", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=490)
+    save_bg_4bpp_multibank("bg_orange_town_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=490)
     coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=10)
     rows = pack_coll_192(coll_192)
     verify_bfs_walkability("Orange Town 1536", rows, 192, 256, 200, [
@@ -4236,7 +4841,7 @@ def build_iso_syrup_village_1536(_legacy_pal=None):
         for v in range(64, 68):
             cell_kinds[(u, v)] = "plank"
     paint_mana_terrain_layer(img, lock_bg, cell_kinds, pal, ox, oy, "syrup")
-    scatter_mana_wildflowers(d, cell_kinds, pal, ox, oy, mod_step=17)
+    scatter_mana_wildflowers(d, cell_kinds, pal, ox, oy, mod_step=61)
     mark_ground_px(62, 62, 6, 6, 0)
 
     def draw_ravine_cliff_mana(u0, v0, du, dv, h_px=40):
@@ -4314,9 +4919,25 @@ def build_iso_syrup_village_1536(_legacy_pal=None):
 
     for lu, lv in [(48, 48), (50, 50), (44, 48)]:
         objs.append((lu + lv + 1, lambda lu=lu, lv=lv: mana_lamp(d, dfg, dl_bg, dl_fg, cd, lu, lv, pal, ox, oy)))
-    for tu, tv in [(24, 34), (24, 42), (24, 50), (44, 22), (52, 26), (58, 32), (61, 42)]:
+    # Dense, Overlapping Multi-Tier Forest Canopies (Bank 6 Sunlit + Bank 8 Deep Woodland Tier + Hero Oaks!)
+    # Strictly 16x8 grass-phase aligned -> lush woodland with minimal unique tiles!
+    syrup_forest = [
+        # Western multi-tier woodland slopes (back-tier deep Bank 8 + front-tier sunlit Bank 6)
+        (24, 34, "hero_oak", 8, False), (26, 38, "oak",      6, True),
+        (24, 42, "oak",      8, True),  (26, 46, "hero_oak", 6, False),
+        (25, 50, "oak",      8, False), (29, 48, "oak",      6, True),
+        # Northern cliff-hugging ridge behind Kaya's Estate
+        (44, 23, "hero_oak", 6, False), (48, 25, "oak",      8, True),
+        (52, 27, "hero_oak", 8, False), (55, 30, "oak",      6, True),
+        # Eastern forest hills & cliff edges
+        (58, 34, "oak",      8, False), (59, 39, "hero_oak", 6, True),
+        (60, 44, "oak",      8, True),  (59, 48, "oak",      6, False),
+    ]
+    for tu, tv, knd, b_idx, flp in syrup_forest:
         if (tu, tv) in land:
-            objs.append((tu + tv, lambda tu=tu, tv=tv: mana_tree(d, dfg, dl_bg, dl_fg, cd, tu, tv, pal, ox, oy, fruit=True)))
+            objs.append((tu + tv, lambda tu=tu, tv=tv, knd=knd, b_idx=b_idx, flp=flp:
+                         stamp_mana_foliage(img, fg, lock_bg, lock_fg, cd, tu, tv, pal, ox, oy,
+                                            kind=knd, bank_idx=b_idx, flip_x=flp, snap_x=16, snap_y=8)))
 
     objs.sort(key=lambda item: item[0])
     for _, fn in objs:
@@ -4325,8 +4946,8 @@ def build_iso_syrup_village_1536(_legacy_pal=None):
     mark_ground_px(62, 62, 6, 6, 0)
     mark_ground_px(41, 31, 3, 3, 0)
 
-    save_bg_4bpp_multibank("bg_syrup_village", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=650)
-    save_bg_4bpp_multibank("bg_syrup_village_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=380)
+    save_bg_4bpp_multibank("bg_syrup_village", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=490)
+    save_bg_4bpp_multibank("bg_syrup_village_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=490)
     coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=10)
     rows = pack_coll_192(coll_192)
     verify_bfs_walkability("Syrup Village 1536", rows, 192, 0, 320, [
@@ -4501,13 +5122,23 @@ def build_iso_baratie_1536(_legacy_pal=None):
     for lu, lv in [(42, 58), (48, 60), (42, 31), (48, 30)]:
         objs.append((lu + lv + 1, lambda lu=lu, lv=lv: mana_lamp(d, dfg, dl_bg, dl_fg, cd, lu, lv, pal, ox, oy)))
 
+    # Ornate Potted Tropical Deck Palms framing the Marble Dining Terrace (Bank 8) & Teak Battle Fins (Bank 6)!
+    baratie_pots = [
+        (39, 41, 8, False), (51, 41, 8, True), (39, 49, 8, True), (51, 49, 8, False),
+        (41, 61, 6, False), (49, 61, 6, True), (41, 29, 6, True), (49, 29, 6, False),
+    ]
+    for pu, pv, b_idx, flp in baratie_pots:
+        objs.append((pu + pv + 1, lambda pu=pu, pv=pv, b_idx=b_idx, flp=flp:
+                     stamp_mana_foliage(img, fg, lock_bg, lock_fg, cd, pu, pv, pal, ox, oy,
+                                        kind="potted_palm", bank_idx=b_idx, flip_x=flp, snap_x=16, snap_y=8)))
+
     objs.sort(key=lambda item: item[0])
     for _, fn in objs:
         fn()
     mark_ground_px(55, 44, 9, 3, 0)
 
-    save_bg_4bpp_multibank("bg_baratie", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=650)
-    save_bg_4bpp_multibank("bg_baratie_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=380)
+    save_bg_4bpp_multibank("bg_baratie", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=490)
+    save_bg_4bpp_multibank("bg_baratie_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=490)
     coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=10)
     rows = pack_coll_192(coll_192)
     verify_bfs_walkability("Baratie 1536", rows, 192, 272, 126, [
@@ -4709,12 +5340,26 @@ def build_iso_arlong_park_1536(_legacy_pal=None):
     ]
     for hu, hv in [(32, 47), (35, 57), (50, 47), (50, 57), (30, 57), (55, 47)]:
         objs.append((hu + hv + 4, lambda hu=hu, hv=hv: mana_cottage(d, dfg, dl_bg, dl_fg, cd, hu, hv, pal, ox, oy, 4, "wood")))
-    for tu, tv in [(24, 44), (24, 48), (24, 52), (28, 44), (28, 48), (56, 44), (59, 46)]:
+    # Bell-mere's Tangerine Orchard (Bank 8 glowing citrus!) + High-Contrast Twilight Emerald/Teal Jungle (Bank 6)!
+    # Strictly clear of Arlong Park's Shark-Tooth Gate (u=41..46, v=40..44) & all 5 BFS targets!
+    arlong_trees = [
+        (24, 44, "hero_oak", 8, False, True),  (24, 48, "oak",      8, True,  True),
+        (24, 52, "oak",      8, False, True),  (28, 44, "oak",      8, True,  True),
+        (28, 48, "oak",      8, False, True),  (22, 36, "hero_oak", 6, False, False),
+        (26, 30, "oak",      6, True,  False), (56, 44, "hero_oak", 6, True,  False),
+        (59, 46, "oak",      6, False, False), (58, 50, "oak",      6, True,  False),
+    ]
+    for tu, tv, knd, b_idx, flp, fr in arlong_trees:
         if (tu, tv) in land:
-            objs.append((tu + tv, lambda tu=tu, tv=tv: mana_tree(d, dfg, dl_bg, dl_fg, cd, tu, tv, pal, ox, oy, fruit=True)))
-    for pu, pv in [(34, 63), (48, 63)]:
+            objs.append((tu + tv, lambda tu=tu, tv=tv, knd=knd, b_idx=b_idx, flp=flp, fr=fr:
+                         stamp_mana_foliage(img, fg, lock_bg, lock_fg, cd, tu, tv, pal, ox, oy,
+                                            kind=knd, bank_idx=b_idx, flip_x=flp, fruit=fr, snap_x=16, snap_y=8)))
+    # Lush Tropical Twilight-Teal Coastal Palms lining Cocoyashi's Golden Beach!
+    for idx_p, (pu, pv) in enumerate([(34, 63), (38, 63), (48, 63), (52, 62)]):
         if (pu, pv) in land:
-            objs.append((pu + pv, lambda pu=pu, pv=pv: mana_palm(d, dfg, dl_bg, dl_fg, cd, pu, pv, pal, ox, oy)))
+            objs.append((pu + pv, lambda pu=pu, pv=pv, idx_p=idx_p:
+                         stamp_mana_foliage(img, fg, lock_bg, lock_fg, cd, pu, pv, pal, ox, oy,
+                                            kind="palm", bank_idx=6, flip_x=(idx_p % 2 == 1), snap_x=16, snap_y=8)))
     for lu, lv in [(37, 34), (51, 34), (51, 39)]:
         objs.append((lu + lv + 1, lambda lu=lu, lv=lv: mana_lamp(d, dfg, dl_bg, dl_fg, cd, lu, lv, pal, ox, oy)))
 
@@ -4725,8 +5370,8 @@ def build_iso_arlong_park_1536(_legacy_pal=None):
     mark_ground_px(42, 40, 4, 5, 0)
     mark_ground_px(42, 31, 5, 3, 0)
 
-    save_bg_4bpp_multibank("bg_arlong_park", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=650)
-    save_bg_4bpp_multibank("bg_arlong_park_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=380)
+    save_bg_4bpp_multibank("bg_arlong_park", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=490)
+    save_bg_4bpp_multibank("bg_arlong_park_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=490)
     coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=10)
     rows = pack_coll_192(coll_192)
     verify_bfs_walkability("Arlong Park 1536", rows, 192, -336, 152, [
