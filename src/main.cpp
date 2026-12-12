@@ -63,6 +63,7 @@
 #include "bn_regular_bg_items_bg_arlong_park.h"
 #include "bn_regular_bg_items_bg_arlong_park_fg.h"
 #include "bn_regular_bg_items_bg_shells.h"
+#include "bn_regular_bg_items_bg_shells_fg.h"
 #include "bn_regular_bg_items_bg_sailing_sky.h"
 #include "bn_regular_bg_items_bg_sailing_sea.h"
 #include "bn_regular_bg_items_bg_ui_dialog.h"
@@ -350,10 +351,10 @@ namespace
         }
     }
 
-    // VBlank 8bpp Traveling Wave-Crest Palette Cycle rolling from Horizon (101) -> Foreground (96)!
+    // VBlank 4bpp Multi-Bank Traveling Wave-Crest Palette Cycle rolling Horizon (22) -> Foreground (17) in Bank 1!
     void animate_sea_ocean_palette(bn::bg_palette_ptr& pal, int wave_phase)
     {
-        if(pal.colors_count() < 102) return;
+        if(pal.colors_count() < 23) return;
         // 6-step rolling crest pulse traveling horizon (index 5) -> deep foreground trough (index 0)
         static constexpr bn::color wave_roll[6][6] = {
             { bn::color(2, 8, 17),  bn::color(3, 12, 21), bn::color(4, 16, 24), bn::color(7, 20, 27),  bn::color(15, 26, 29), bn::color(31, 31, 31) },
@@ -367,7 +368,35 @@ namespace
         if(p < 0) p += 6;
         for(int i = 0; i < 6; ++i)
         {
-            pal.set_color(96 + i, wave_roll[p][i]);
+            pal.set_color(17 + i, wave_roll[p][i]);
+        }
+    }
+
+    // VBlank 4bpp Multi-Bank Animation for Captain Morgan's 153rd Marine Base Arena (128-color 8-bank palette):
+    //   Bank 5 (91..94): Live flickering iron wall brazier flames
+    //   Bank 6 (101..102): Shimmering East Blue harbor sea glints beyond SE seawall
+    void animate_boss_arena_palette(bn::bg_palette_ptr& pal, int tick)
+    {
+        if(pal.colors_count() < 104) return;
+
+        if((tick % 8) == 0)
+        {
+            int f = (tick / 8) & 3;
+            static constexpr bn::color flame_91[4] = { bn::color(28, 14, 4), bn::color(30, 16, 5), bn::color(29, 13, 3), bn::color(31, 17, 6) };
+            static constexpr bn::color flame_92[4] = { bn::color(31, 21, 6), bn::color(31, 23, 8), bn::color(30, 19, 5), bn::color(31, 24, 9) };
+            static constexpr bn::color flame_93[4] = { bn::color(31, 27, 12), bn::color(31, 29, 15), bn::color(31, 25, 10), bn::color(31, 28, 14) };
+            static constexpr bn::color flame_94[4] = { bn::color(31, 31, 24), bn::color(31, 31, 28), bn::color(31, 30, 21), bn::color(31, 31, 26) };
+            pal.set_color(91, flame_91[f]);
+            pal.set_color(92, flame_92[f]);
+            pal.set_color(93, flame_93[f]);
+            pal.set_color(94, flame_94[f]);
+        }
+
+        if((tick % 16) == 0)
+        {
+            bool glint = ((tick / 16) & 1) != 0;
+            pal.set_color(101, glint ? bn::color(15, 25, 29) : bn::color(11, 23, 28));
+            pal.set_color(102, glint ? bn::color(24, 29, 31) : bn::color(18, 27, 30));
         }
     }
 
@@ -749,6 +778,7 @@ namespace
         bn::bg_palettes::set_transparent_color(bn::colors::black);
         bn::regular_bg_ptr sky = bn::regular_bg_items::bg_sailing_sky.create_bg(0, 0);
         sky.set_priority(3);
+        bn::bg_palette_ptr sky_pal = sky.palette();
         bn::regular_bg_ptr sea = bn::regular_bg_items::bg_sailing_sea.create_bg(0, 0);
         sea.set_priority(2);
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_bars.create_bg(0, 0);
@@ -803,6 +833,7 @@ namespace
         for(int i = 0; i < 56; ++i)
         {
             bn::core::update();
+            if((i % 6) == 0) animate_sea_ocean_palette(sky_pal, i / 6);
             sea.set_x(sea.x() - bn::fixed(0.45));
             sea_king.set_frame((i / 14) % 4);
             sea_king.set_position(46, 22 - (i * 24) / 56);
@@ -835,6 +866,7 @@ namespace
 
             sea_x -= bn::fixed(0.45);
             sky.set_x(sea_x / 4);
+            if((tick % 6) == 0) animate_sea_ocean_palette(sky_pal, tick / 6);
             int bob = (tick / 14) % 2;
             boat.set_item(bn::sprite_items::boat_battle, (tick / 14) % 4);
             boat.set_y(26 + bob);
@@ -1004,7 +1036,7 @@ namespace
 
         bn::bg_palettes::set_transparent_color(bn::colors::black);
 
-        // 4 Hardware BG Layers (shared iso_pal -> tints Sky + Red Line + Ocean together per Sea Region!)
+        // 4 Hardware BG Layers (shared 4-bank 4bpp mana_sailing_pal -> tints Sky + Red Line + Ocean together!)
         bn::regular_bg_ptr sky = bn::regular_bg_items::bg_sailing_sky.create_bg(0, 0);
         sky.set_priority(3);
         bn::bg_palette_ptr sky_pal = sky.palette();
@@ -2689,6 +2721,12 @@ namespace
         bn::regular_bg_ptr bg = bn::regular_bg_items::bg_shells.create_bg(0, 0);
         bg.set_camera(cam);
         bg.set_priority(3);
+        bn::bg_palette_ptr bg_pal = bg.palette();
+
+        // Priority 1 Walk-Behind Overhang Layer (watchtower roof, upper battlements, execution crossbar & hedges!)
+        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_shells_fg.create_bg(0, 0);
+        bg_fg.set_camera(cam);
+        bg_fg.set_priority(1);
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_boss.create_bg(0, 0);
         ui_bg.set_priority(0);
@@ -2814,6 +2852,7 @@ namespace
             }
 
             ++tick;
+            animate_boss_arena_palette(bg_pal, tick);
             if(vfx_t > 0 && --vfx_t == 0) vfx.set_visible(false);
             if(l_inv > 0) --l_inv;
             if(l_cd > 0) --l_cd;
@@ -3309,6 +3348,9 @@ namespace
         bn::bg_palettes::set_transparent_color(bn::colors::black);
         bn::regular_bg_ptr bg = bn::regular_bg_items::bg_shells.create_bg(0, 0);
         bg.set_priority(3);
+        bn::bg_palette_ptr bg_pal = bg.palette();
+        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_shells_fg.create_bg(0, 0);
+        bg_fg.set_priority(1);
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_victory.create_bg(0, 0);
         ui_bg.set_priority(0);
 
@@ -3357,6 +3399,7 @@ namespace
         {
             bn::core::update();
             ++tick;
+            animate_boss_arena_palette(bg_pal, tick);
             star_l.set_y(-38 + ((tick / 14) % 2));
             star_r.set_y(-38 + ((tick / 14) % 2));
 
