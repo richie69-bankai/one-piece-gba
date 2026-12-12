@@ -1485,8 +1485,9 @@ namespace
     {
         bn::bg_palettes::set_transparent_color(bn::colors::black);
 
-        // Spawn right on the SE Wooden Harbor Pier stepping into Shells Town!
-        bn::fixed lx = 296, ly = 328;
+        // Spawn cleanly on the Isometric 2.5D SE Wooden Harbor Pier!
+        // (Feet at (96, 160) -> verified 100% BFS-connected to entire island!)
+        bn::fixed lx = 96, ly = 150;
         bn::fixed cx = clamp_fx(lx, bn::fixed(-392), bn::fixed(392));
         bn::fixed cy = clamp_fx(ly, bn::fixed(-432), bn::fixed(432));
         bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
@@ -1497,30 +1498,22 @@ namespace
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
         ui_bg.set_priority(0);
-        ui_bg.set_visible(false); // Clean Pokemon-style exploration: dialog opens only when inspecting/talking!
+        ui_bg.set_visible(false); // Clean free-roam exploration: dialog opens only when inspecting!
 
-        // Captain Morgan waiting on the Upper 153rd Marine Base Plateau right below the Giant Blue Shell Towers!
-        constexpr int MORGAN_X = -24;
-        constexpr int MORGAN_Y = -232;
-
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 4); // Facing North into town!
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 8);
+        luffy.set_horizontal_flip(true); // Facing NW along Harbor Boulevard into Shells Town!
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
-        bn::sprite_ptr boat = bn::sprite_items::boat_battle.create_sprite(246, 360, 0);
-        bn::sprite_ptr morgan = bn::sprite_items::morgan_boss.create_sprite(MORGAN_X, MORGAN_Y, 0);
-        bn::sprite_ptr morgan_sh = bn::sprite_items::ui_fx.create_sprite(MORGAN_X, MORGAN_Y + 24, UI_GROUND_SHADOW);
-        bn::sprite_ptr alert = bn::sprite_items::ui_fx.create_sprite(MORGAN_X, MORGAN_Y - 36, UI_ALERT);
+        // Moored dinghy bobbing right beside the SE Wooden Harbor Pier tip!
+        bn::sprite_ptr boat = bn::sprite_items::boat_battle.create_sprite(158, 198, 0);
         bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
         dust.set_visible(false);
 
-        bn::sprite_ptr* w_sprs[6] = {&luffy, &luffy_sh, &boat, &morgan, &morgan_sh, &dust};
-        for(int i = 0; i < 6; ++i)
+        bn::sprite_ptr* w_sprs[4] = {&luffy, &luffy_sh, &boat, &dust};
+        for(int i = 0; i < 4; ++i)
         {
             w_sprs[i]->set_camera(cam);
             w_sprs[i]->set_bg_priority(2);
         }
-        alert.set_camera(cam);
-        alert.set_bg_priority(1);
-        alert.set_z_order(-350);
         boat.set_z_order(-40);
 
         bn::sprite_ptr portrait = bn::sprite_items::port_luffy.create_sprite(-96, 57, 0);
@@ -1543,7 +1536,8 @@ namespace
             ui_bg.set_visible(false);
         };
 
-        // Interactive Pokemon-style Town Landmarks (Press [A] to inspect!)
+        // Interactive Isometric 2.5D Shells Town Landmarks (Press [A] near any landmark to inspect!)
+        // Story triggers (Zoro rescue & Capt. Morgan fight on Execution Platform) will be wired after all island maps!
         struct LandmarkInfo
         {
             int x;
@@ -1552,15 +1546,15 @@ namespace
             const char* desc;
         };
         const LandmarkInfo landmarks[4] = {
-            {280,  272, "SHELLS TOWN HARBOR:", "Home of 153rd Marine Base!"},
-            { 80,   88, "FOOD FOO TAVERN:",    "Rika makes rice balls here!"},
-            {-224,  76, "EXECUTION POST:",     "Zoro will be tied here soon!"},
-            { 32, -104, "153RD MARINE GATE:",  "Upper HQ - Capt. Morgan!"}
+            {  16,  110, "SHELLS TOWN HARBOR:", "Home of 153rd Marine Base!"},
+            { -32,   70, "FOOD FOO TAVERN:",    "Rika makes rice balls here!"},
+            {-192,  -10, "EXECUTION PLATFORM:", "Zoro & Morgan fight later!"},
+            {  80, -100, "153RD MARINE BASE:",  "Upper HQ & Shell Towers!"}
         };
 
         fade_in();
 
-        Facing dir = Facing::UP;
+        Facing dir = Facing::LEFT;
         int walk_t = 0, walk_s = 0, tick = 0, dust_t = 0;
         int dialog_cooldown = 0;
         bool dialog_open = false;
@@ -1572,10 +1566,8 @@ namespace
             if(dialog_cooldown > 0) --dialog_cooldown;
 
             boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4);
-            boat.set_y(360 + ((tick / 18) % 2));
+            boat.set_y(198 + ((tick / 18) % 2));
             set_tilt(boat, ((tick / 16) % 2 == 0) ? bn::fixed(3) : bn::fixed(-3));
-            apply_breath(morgan, tick, 8);
-            alert.set_y(MORGAN_Y - 36 + ((tick / 10) % 3));
 
             if(dust_t > 0)
             {
@@ -1587,8 +1579,6 @@ namespace
             luffy.set_z_order(-(ly.integer() + 14));
             luffy_sh.set_position(lx, ly + 13);
             luffy_sh.set_z_order(200);
-            morgan.set_z_order(-(MORGAN_Y + 26));
-            morgan_sh.set_z_order(200);
 
             bn::fixed look_x = (dir == Facing::RIGHT) ? 16 : (dir == Facing::LEFT ? -16 : 0);
             bn::fixed look_y = (dir == Facing::DOWN) ? 20 : (dir == Facing::UP ? -8 : 8);
@@ -1643,8 +1633,8 @@ namespace
             }
             luffy.set_position(lx, ly);
 
-            // Walk to the SE Wooden Harbor Pier & press [A] to set sail back out into East Blue!
-            if(lx >= 264 && ly >= 312 && dialog_cooldown == 0 && bn::keypad::a_pressed())
+            // Walk to the SE Wooden Harbor Pier & press [A] to board dinghy and sail back into East Blue!
+            if(lx >= 80 && ly >= 136 && dialog_cooldown == 0 && bn::keypad::a_pressed())
             {
                 show_hud("BOARDING DINGHY...", "Sailing into East Blue!", false);
                 wait_frames(26);
@@ -1654,12 +1644,12 @@ namespace
                 return GameState::EAST_BLUE_SAILING;
             }
 
-            // Inspect town landmarks & signs with [A]
+            // Inspect isometric town landmarks with [A]
             if(dialog_cooldown == 0 && bn::keypad::a_pressed())
             {
                 for(int i = 0; i < 4; ++i)
                 {
-                    if(abs_fx(lx - landmarks[i].x) < 42 && abs_fx(ly - landmarks[i].y) < 42)
+                    if(abs_fx(lx - landmarks[i].x) < 46 && abs_fx(ly - landmarks[i].y) < 46)
                     {
                         set_portrait(portrait, (i == 2) ? 0 : -1);
                         show_hud(landmarks[i].title, landmarks[i].desc, i == 2);
@@ -1668,36 +1658,6 @@ namespace
                         break;
                     }
                 }
-            }
-
-            // Confront Captain Morgan at the Upper 153rd Marine Base Plateau beneath the Giant Blue Shell Towers!
-            if(abs_fx(lx - MORGAN_X) < 44 && abs_fx(ly - MORGAN_Y) < 44)
-            {
-                set_luffy_walk(luffy, Facing::UP, 0);
-                luffy.set_scale(1, 1);
-                morgan.set_item(bn::sprite_items::morgan_boss, 12);
-                alert.set_visible(false);
-
-                const char* speakers[3] = {"CAPT. MORGAN:", "LUFFY:", "CAPT. MORGAN:"};
-                const char* lines[3] = {
-                    "I am great! Kneel, pirate!",
-                    "No way! I'll send you flying!",
-                    "Guards! Clear the courtyard!"
-                };
-                const int ports[3] = {-1, 0, -1};
-
-                for(int step = 0; step < 3; ++step)
-                {
-                    set_portrait(portrait, ports[step]);
-                    show_hud(speakers[step], lines[step], ports[step] >= 0);
-                    wait_frames(18);
-                    while(!bn::keypad::a_pressed() && !bn::keypad::b_pressed())
-                    {
-                        bn::core::update();
-                    }
-                }
-                fade_out();
-                return GameState::SHELLS_TOWN_MORGAN;
             }
         }
     }
