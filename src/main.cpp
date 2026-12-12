@@ -344,21 +344,24 @@ namespace
         }
     }
 
-    // VBlank 8bpp Ocean Shimmer & Rolling Wave Animation for TPS Sea Exploration (slots 96..101)
-    void animate_sea_ocean_palette(bn::bg_palette_ptr& pal, int tick)
+    // VBlank 8bpp Traveling Wave-Crest Palette Cycle rolling from Horizon (101) -> Foreground (96)!
+    void animate_sea_ocean_palette(bn::bg_palette_ptr& pal, int wave_phase)
     {
         if(pal.colors_count() < 102) return;
-        if((tick % 8) != 0) return;
-        static constexpr bn::color sea_phases[4][6] = {
-            { bn::color(2, 8, 17), bn::color(3, 12, 21), bn::color(4, 16, 24), bn::color(7, 20, 27), bn::color(15, 26, 29), bn::color(28, 31, 31) },
-            { bn::color(2, 9, 18), bn::color(4, 13, 22), bn::color(6, 18, 26), bn::color(11, 23, 28), bn::color(21, 28, 30), bn::color(25, 30, 31) },
-            { bn::color(3, 10, 19), bn::color(4, 14, 23), bn::color(5, 17, 25), bn::color(9, 22, 28), bn::color(18, 27, 30), bn::color(31, 31, 31) },
-            { bn::color(2, 8, 17), bn::color(3, 11, 20), bn::color(4, 15, 23), bn::color(6, 19, 26), bn::color(13, 24, 28), bn::color(26, 30, 31) }
+        // 6-step rolling crest pulse traveling horizon (index 5) -> deep foreground trough (index 0)
+        static constexpr bn::color wave_roll[6][6] = {
+            { bn::color(2, 8, 17),  bn::color(3, 12, 21), bn::color(4, 16, 24), bn::color(7, 20, 27),  bn::color(15, 26, 29), bn::color(31, 31, 31) },
+            { bn::color(2, 8, 17),  bn::color(3, 12, 21), bn::color(4, 16, 24), bn::color(8, 21, 28),  bn::color(23, 29, 31), bn::color(26, 30, 31) },
+            { bn::color(2, 8, 17),  bn::color(3, 12, 21), bn::color(5, 17, 25), bn::color(13, 25, 29), bn::color(18, 27, 30), bn::color(28, 31, 31) },
+            { bn::color(2, 9, 18),  bn::color(4, 13, 22), bn::color(8, 21, 27), bn::color(10, 23, 28), bn::color(15, 26, 29), bn::color(29, 31, 31) },
+            { bn::color(3, 10, 19), bn::color(6, 17, 25), bn::color(6, 18, 26), bn::color(7, 20, 27),  bn::color(15, 26, 29), bn::color(27, 30, 31) },
+            { bn::color(4, 14, 22), bn::color(4, 13, 22), bn::color(4, 16, 24), bn::color(7, 20, 27),  bn::color(16, 26, 29), bn::color(30, 31, 31) }
         };
-        int p = (tick / 8) & 3;
+        int p = wave_phase % 6;
+        if(p < 0) p += 6;
         for(int i = 0; i < 6; ++i)
         {
-            pal.set_color(96 + i, sea_phases[p][i]);
+            pal.set_color(96 + i, wave_roll[p][i]);
         }
     }
 
@@ -1106,7 +1109,11 @@ namespace
         };
 
         bn::fixed speed = 0;
+        bn::fixed turn_vel = 0;
+        bn::fixed yaw_fx = prog.sea_yaw;
+        bn::fixed boat_sway = 0;
         bn::fixed wave_scroll = 0;
+        int last_wave_phase = -1;
         int tick = 0;
         int bump_shake = 0;
         int last_reg_id = -1;
@@ -1123,7 +1130,6 @@ namespace
         {
             bn::core::update();
             ++tick;
-            animate_sea_ocean_palette(sky_pal, tick);
             if(msg_timer > 0) --msg_timer;
 
             // Open the Real Canonical One Piece World Map anytime with SELECT!
@@ -1133,11 +1139,25 @@ namespace
                 return GameState::WORLD_SEA_CHART;
             }
 
-            // 1. 360-Degree Steering & Vast-Ocean Speed Tuning (Hold [B] for Fast Sail Boost!)
-            int turn_step = 0;
-            if(bn::keypad::left_held()) turn_step = -2;
-            else if(bn::keypad::right_held()) turn_step = 2;
-            prog.sea_yaw = (prog.sea_yaw + turn_step) & 255;
+            // 1. Natural 360-Degree Steering Inertia & Vast-Ocean Speed Tuning (Hold [B] for Fast Sail Boost!)
+            if(bn::keypad::left_held())
+            {
+                turn_vel = clamp_fx(turn_vel - bn::fixed(0.24), bn::fixed(-2.2), bn::fixed(2.2));
+            }
+            else if(bn::keypad::right_held())
+            {
+                turn_vel = clamp_fx(turn_vel + bn::fixed(0.24), bn::fixed(-2.2), bn::fixed(2.2));
+            }
+            else
+            {
+                turn_vel = turn_vel * bn::fixed(0.84);
+                if(abs_fx(turn_vel) < bn::fixed(0.05)) turn_vel = 0;
+            }
+
+            yaw_fx += turn_vel;
+            if(yaw_fx < 0) yaw_fx += 256;
+            else if(yaw_fx >= 256) yaw_fx -= 256;
+            prog.sea_yaw = yaw_fx.integer() & 255;
 
             bool in_calm = is_calm_belt(prog.sea_z.integer());
             bool boosting = bn::keypad::b_held();
@@ -1221,12 +1241,23 @@ namespace
             }
 
             wave_scroll += (speed > bn::fixed(0.2)) ? speed * bn::fixed(0.65) : bn::fixed(0.22);
+            int cur_wave_phase = (wave_scroll / 3).integer();
+            if(cur_wave_phase != last_wave_phase)
+            {
+                last_wave_phase = cur_wave_phase;
+                animate_sea_ocean_palette(sky_pal, cur_wave_phase);
+            }
 
-            // 2. Smooth 360-Deg Sky Panorama + Parallax Scrolling Ocean + Red Line Cliff Wall (BG2!)
+            // Smooth lateral boat carving sway across the waves (+-18 px!)
+            bn::fixed sway_target = clamp_fx(turn_vel * bn::fixed(8.2), bn::fixed(-18), bn::fixed(18));
+            boat_sway += (sway_target - boat_sway) / 5;
+
+            // 2. Smooth 360-Deg Sky Panorama + Rolling Ocean Scroll (X & Y!) + Red Line Cliff Wall (BG2!)
             bn::fixed shake_ox = (bump_shake > 0) ? ((bump_shake & 1) ? 3 : -3) : 0;
             if(bump_shake > 0) --bump_shake;
-            sky.set_x(bn::fixed(-prog.sea_yaw) + shake_ox);
-            ocean_bg.set_x(bn::fixed(-(prog.sea_yaw * 2)) + shake_ox);
+            sky.set_x(-yaw_fx + shake_ox);
+            int ocean_y_roll = (wave_scroll * bn::fixed(0.75)).integer() & 7;
+            ocean_bg.set_position(-(yaw_fx * 2) - (boat_sway / 2) + shake_ox, bn::fixed(ocean_y_roll));
 
             // Compute distance to nearest Red Line cliff face (edge is 320m from meridian center)
             int rl_center_dx = nearest_red_line_dx(px_i);
@@ -1255,20 +1286,21 @@ namespace
                 red_line_bg.set_visible(false);
             }
 
-            // 3. TPS Boat Banking + Luffy Leaning + Trailing Wake + Bow Spray + Perspective Waves
+            // 3. Natural TPS Boat Carving Sway (+-18px) + +-12 deg Hull Banking + Luffy Counter-Lean!
             int bob = (tick / 12) % 2;
-            bn::fixed bank_angle = (turn_step < 0) ? bn::fixed(8) : ((turn_step > 0) ? bn::fixed(-8) : bn::fixed(0));
-            boat.set_position(0, 34 + bob);
+            bn::fixed bank_angle = clamp_fx(-turn_vel * bn::fixed(5.5), bn::fixed(-12), bn::fixed(12));
+            boat.set_position(boat_sway, 34 + bob);
             set_tilt(boat, bank_angle);
             boat.set_scale(bn::fixed(1.0) + (abs_fx(speed) / 60), bn::fixed(1.0) - (bob ? bn::fixed(0.03) : bn::fixed(0)));
 
-            luffy.set_position(turn_step, 18 + bob);
-            set_tilt(luffy, bank_angle / 2);
+            // Luffy counter-leans cleanly into the carving turn!
+            luffy.set_position(boat_sway + turn_vel * bn::fixed(1.8), 18 + bob);
+            set_tilt(luffy, bank_angle * bn::fixed(0.65));
             apply_breath(luffy, tick, 0);
 
             bool moving_fast = (speed > bn::fixed(0.35));
             stern_wake.set_visible(speed > bn::fixed(0.25));
-            stern_wake.set_position(-turn_step * 2, 54 + (tick % 3));
+            stern_wake.set_position(boat_sway - turn_vel * bn::fixed(2.5), 54 + (tick % 3));
             stern_wake.set_scale(bn::fixed(1.15) + ((tick / 4) % 2) * bn::fixed(0.25), bn::fixed(1.0));
 
             bow_spray_l.set_visible(moving_fast);
@@ -1277,9 +1309,9 @@ namespace
             {
                 int sp_bob = (tick / 5) % 2;
                 bn::fixed sp_sc = boosting ? bn::fixed(0.95) : bn::fixed(0.70);
-                bow_spray_l.set_position(-13 - sp_bob * 2, 47 + sp_bob);
+                bow_spray_l.set_position(boat_sway - 13 - sp_bob * 2, 47 + sp_bob);
                 bow_spray_l.set_scale(sp_sc, sp_sc);
-                bow_spray_r.set_position(13 + sp_bob * 2, 47 + sp_bob);
+                bow_spray_r.set_position(boat_sway + 13 + sp_bob * 2, 47 + sp_bob);
                 bow_spray_r.set_scale(sp_sc, sp_sc);
             }
 
@@ -1290,7 +1322,7 @@ namespace
                 bn::fixed d = bn::fixed(raw_p) / 100;
                 bn::fixed d2 = d * d;
                 bn::fixed wy = bn::fixed(4) + d2 * 52;
-                bn::fixed wx = bn::fixed(wave_lanes[i]) * (bn::fixed(0.35) + d * bn::fixed(0.95)) - turn_step * 3;
+                bn::fixed wx = bn::fixed(wave_lanes[i]) * (bn::fixed(0.35) + d * bn::fixed(0.95)) - turn_vel * 4;
                 bn::fixed sc = bn::fixed(0.35) + d * bn::fixed(0.95);
                 waves[i].set_position(clamp_fx(wx, bn::fixed(-118), bn::fixed(118)), wy);
                 waves[i].set_scale(sc, bn::fixed(0.55) + d * bn::fixed(0.5));
@@ -1486,6 +1518,9 @@ namespace
                         prog.log_pose_idx = 2;
                     }
                     speed = 0;
+                    turn_vel = 0;
+                    boat_sway = 0;
+                    yaw_fx = prog.sea_yaw;
                     fade_in(8);
                     continue;
                 }
@@ -1506,6 +1541,9 @@ namespace
                         prog.log_pose_idx = 15;
                     }
                     speed = 0;
+                    turn_vel = 0;
+                    boat_sway = 0;
+                    yaw_fx = prog.sea_yaw;
                     fade_in(8);
                     continue;
                 }
@@ -2125,9 +2163,10 @@ namespace
             const char* title;
             const char* desc;
         };
-        const LandmarkInfo landmarks[4] = {
+        const LandmarkInfo landmarks[5] = {
             {   0,  224, "SOUTH PIRATE SLOPE:", "Steep path to Syrup Village!"},
             {  48,   48, "SYRUP VILLAGE SQ.:",  "Home of Captain Usopp!"},
+            { 136, -136, "USOPP'S EAST HILL:",  "Captain Usopp's lookout post!"},
             { -16,  -80, "KAYA'S MANSION:",     "Kaya & Going Merry ahead!"},
             {   0, -352, "NORTH COVE BEACH:",   "Black Cat Pirates' shore!"}
         };
@@ -2224,12 +2263,13 @@ namespace
 
             if(dialog_cooldown == 0 && bn::keypad::a_pressed())
             {
-                for(int i = 0; i < 4; ++i)
+                for(int i = 0; i < 5; ++i)
                 {
                     if(abs_fx(lx - landmarks[i].x) < 56 && abs_fx(ly - landmarks[i].y) < 56)
                     {
-                        set_portrait(portrait, (i == 2) ? 0 : -1);
-                        show_hud(landmarks[i].title, landmarks[i].desc, i == 2);
+                        bool show_p = (i == 2 || i == 3);
+                        set_portrait(portrait, show_p ? 0 : -1);
+                        show_hud(landmarks[i].title, landmarks[i].desc, show_p);
                         dialog_open = true;
                         dialog_cooldown = 14;
                         break;
@@ -2248,8 +2288,8 @@ namespace
     {
         bn::bg_palettes::set_transparent_color(bn::colors::black);
 
-        // Spawn cleanly on South Boarding Gangplank (feet at (0, 272) -> BFS verified!)
-        bn::fixed lx = 0, ly = 262;
+        // Spawn cleanly on 2.5D Angled SE Boarding Gangplank (feet at (272, 126) -> BFS verified!)
+        bn::fixed lx = 272, ly = 116;
         bn::fixed cx = clamp_fx(lx, bn::fixed(-648), bn::fixed(648));
         bn::fixed cy = clamp_fx(ly, bn::fixed(-688), bn::fixed(688));
         bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
@@ -2263,9 +2303,10 @@ namespace
         ui_bg.set_priority(0);
         ui_bg.set_visible(false);
 
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 4);
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 8);
+        luffy.set_horizontal_flip(true);
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
-        bn::sprite_ptr boat = bn::sprite_items::boat_battle.create_sprite(-32, 344, 0);
+        bn::sprite_ptr boat = bn::sprite_items::boat_battle.create_sprite(328, 164, 0);
         bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
         dust.set_visible(false);
 
@@ -2305,15 +2346,15 @@ namespace
             const char* desc;
         };
         const LandmarkInfo landmarks[4] = {
-            {    0,  112, "BARATIE MAIN DECK:", "Zeff & Sanji's sea cafe!"},
-            { -352,    0, "WEST BATTLE FIN:",   "Don Krieg's raid arena!"},
-            {  352,    0, "EAST BATTLE FIN:",   "Zoro vs Mihawk duel deck!"},
-            {    0, -136, "SABAGASHIRA PROW:",  "Giant sculpted fish bow!"}
+            {   96,   48, "BARATIE MAIN DECK:", "Zeff & Sanji's sea cafe!"},
+            { -224,  112, "PORT BATTLE FIN:",   "Don Krieg's raid arena!"},
+            {  224, -112, "STARBOARD FIN:",     "Zoro vs Mihawk duel deck!"},
+            { -144,  -72, "SABAGASHIRA PROW:",  "Giant sculpted fish bow!"}
         };
 
         fade_in();
 
-        Facing dir = Facing::UP;
+        Facing dir = Facing::LEFT;
         int walk_t = 0, walk_s = 0, tick = 0, dust_t = 0;
         int dialog_cooldown = 0;
         bool dialog_open = false;
@@ -2326,7 +2367,7 @@ namespace
             if(dialog_cooldown > 0) --dialog_cooldown;
 
             boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4);
-            boat.set_y(344 + ((tick / 18) % 2));
+            boat.set_y(164 + ((tick / 18) % 2));
             set_tilt(boat, ((tick / 16) % 2 == 0) ? bn::fixed(3) : bn::fixed(-3));
 
             if(dust_t > 0)
@@ -2391,8 +2432,8 @@ namespace
             }
             luffy.set_position(lx, ly);
 
-            // Board dinghy at South Boarding Gangplank
-            if(abs_fx(lx) <= 44 && ly >= 246 && dialog_cooldown == 0 && bn::keypad::a_pressed())
+            // Board dinghy at SE Boarding Gangplank
+            if(lx >= 240 && ly >= 96 && dialog_cooldown == 0 && bn::keypad::a_pressed())
             {
                 show_hud("BOARDING DINGHY...", "Sailing into East Blue!", false);
                 wait_frames(26);
@@ -2488,7 +2529,7 @@ namespace
             {-320,  -80, "TANGERINE GROVE:",   "Bell-mere's citrus orchard!"},
             {  32,  -32, "ARLONG PARK GATE:",  "Walk to Arlong Park!"},
             {  16, -136, "POOLSIDE ARENA:",    "Arlong Pirates' stronghold!"},
-            { 208, -120, "5-TIER PAGODA:",     "Arlong's tower & chart room!"}
+            { 176, -104, "5-TIER PAGODA:",     "Arlong's tower & chart room!"}
         };
 
         fade_in();
@@ -3354,4 +3395,4 @@ int main()
         }
     }
 }
-// === END OF 6-ISLAND EAST BLUE 1536x1536 VISUAL REWORK MAIN.CPP ===
+// === END OF 6-ISLAND EAST BLUE 1536x1536 V4 MAIN.CPP ===
