@@ -1,32 +1,28 @@
-#---------------------------------------------------------------------------------------------------------------------
-​ONE PIECE GBA — Butano Engine Makefile
-​#---------------------------------------------------------------------------------------------------------------------
-TARGET      := one-piece-gba
-BUILD       := build
-LIBBUTANO   := butano/butano
-PYTHON      := python3
-SOURCES     := src
-INCLUDES    := include
+TARGET      :=  one-piece-gba
+BUILD       :=  build
+LIBBUTANO   :=  butano/butano
+PYTHON      :=  python3
+SOURCES     :=  src
+INCLUDES    :=  butano/common/include
 DATA        :=
-GRAPHICS    := graphics
+GRAPHICS    :=  graphics butano/common/graphics
 AUDIO       :=
 DMGAUDIO    :=
-ROMTITLE    := ONE PIECE
-ROMCODE     := OPGB
-USERFLAGS   := -O2
-USERCXXFLAGS := -Wno-unused-variable -Wno-unused-function
+ROMTITLE    :=  ONEPIECEGBA
+ROMCODE     :=  OPGB
+USERFLAGS   :=
+USERCXXFLAGS:=
 USERASFLAGS :=
 USERLDFLAGS :=
 USERLIBDIRS :=
 USERLIBS    :=
 DEFAULTLIBS :=
-STACKTRACE  := false
+STACKTRACE  :=
 USERBUILD   :=
 EXTTOOL     :=
-​#---------------------------------------------------------------------------------------------------------------------
-​Export absolute butano path and include master Butano rules
-​#---------------------------------------------------------------------------------------------------------------------
+
 ifndef LIBBUTANOABS
-export LIBBUTANOABS := (realpath(LIBBUTANO))
+	export LIBBUTANOABS := $(realpath $(LIBBUTANO))
 endif
-​include $(LIBBUTANOABS)/butano.mak
+
+include $(LIBBUTANOABS)/butano.mak
