@@ -994,6 +994,295 @@ def generate_shells_sea_128():
     print("[OK]   Generated 128x64 Panoramic Anime Shells Town Sea View (shells_sea_l + shells_sea_r)")
 
 
+def _save_sea_pano_pair(prefix, img, pal):
+    c2i = {c: i for i, c in enumerate(pal)}
+    px = img.load()
+    for suffix, x_off in (("_l", 0), ("_r", 64)):
+        qname = f"{prefix}{suffix}"
+        indices = [c2i[px[x_off + x, y]] for y in range(64) for x in range(64)]
+        write_bmp_4bpp(os.path.join(OUT_DIR, f"{qname}.bmp"), indices, 64, 64, pal)
+        with open(os.path.join(OUT_DIR, f"{qname}.json"), "w", encoding="utf-8") as jf:
+            json.dump({"type": "sprite", "height": 64, "bpp_mode": "bpp_4"}, jf, indent=4)
+
+
+def generate_east_blue_sea_panos_128():
+    """Generate 128x64 Panoramic Anime Sea Silhouettes for Baratie, Orange Town, Syrup Village & Arlong Park!"""
+
+    # --- 1. BARATIE SEA-GOING RESTAURANT SHIP (Exact Anime Ref: White Fish Head + Sage-Green Multi-Tier + Twin Masts & Striped Sails!) ---
+    b_pal = [
+        TRANS_KEY,       # 0 transparent
+        (248, 248, 248), # 1 bright white (fish head, sail stripes, BARATIE fascia, BT letters)
+        (204, 214, 224), # 2 silver-white shade
+        (248, 196, 48),  # 3 bright golden yellow (fish lips, yellow sail stripes, arch door, stern)
+        (216, 132, 32),  # 4 deep golden orange (fish lip shade, gill collar)
+        (212, 84, 52),   # 5 terracotta red-orange (left sloped roof, attic door)
+        (132, 54, 36),   # 6 mahogany hull brown
+        (116, 178, 152), # 7 sunlit sage-teal green (Baratie main walls & gable!)
+        (72, 134, 114),  # 8 mid sea-green (shaded walls & twin tall green masts!)
+        (42, 86, 78),    # 9 deep pine-teal
+        (128, 188, 226), # 10 arched sky-blue windows
+        (58, 62, 86),    # 11 dark iron railings & rigging shrouds
+        (188, 146, 94),  # 12 warm spar / deck wood
+        (168, 228, 248), # 13 waterline surf foam
+        (158, 44, 46),   # 14 crimson-brown BT flags
+        (24, 24, 36),    # 15 ink outline
+    ]
+    b_img = Image.new("RGB", (128, 64), TRANS_KEY)
+    d = ImageDraw.Draw(b_img)
+
+    # Right curved golden & wood stern
+    d.polygon([(102, 59), (102, 46), (118, 42), (122, 40), (123, 58)], fill=b_pal[6], outline=b_pal[15])
+    d.polygon([(102, 46), (116, 42), (122, 39), (123, 43), (116, 46), (102, 49)], fill=b_pal[3], outline=b_pal[15])
+    d.line([(104, 48), (119, 43)], fill=b_pal[4])
+    for sx in (110, 114, 118):
+        d.line([(sx, 45), (sx, 57)], fill=b_pal[4])
+
+    # Central multi-tier sage-green restaurant
+    d.rectangle([74, 22, 82, 28], fill=b_pal[8], outline=b_pal[15])
+    d.rectangle([75, 23, 81, 25], fill=b_pal[7])
+    d.polygon([(38, 40), (50, 27), (66, 26), (57, 40)], fill=b_pal[5], outline=b_pal[15])
+    for ry in (30, 34, 37):
+        d.line([(47 - (ry - 27), ry), (63 - (ry - 27) // 2, ry)], fill=b_pal[6])
+    d.polygon([(57, 39), (66, 26), (86, 26), (96, 39)], fill=b_pal[7], outline=b_pal[15])
+    d.line([(66, 27), (85, 27)], fill=b_pal[3], width=2)
+    d.line([(67, 30), (84, 30)], fill=b_pal[9], width=1)
+    d.rectangle([72, 32, 79, 39], fill=b_pal[5], outline=b_pal[15])
+    d.line([(72, 32), (79, 32)], fill=b_pal[3])
+    for wx in (63, 85):
+        d.rectangle([wx, 34, wx + 4, 39], fill=b_pal[10], outline=b_pal[15])
+    d.line([(57, 39), (66, 26), (86, 26), (96, 39)], fill=b_pal[6], width=2)
+
+    d.rectangle([38, 39, 100, 42], fill=b_pal[1], outline=b_pal[15])
+    for bx in range(44, 96, 4):
+        d.point([(bx, 40)], fill=b_pal[11])
+    d.rectangle([37, 42, 102, 50], fill=b_pal[7], outline=b_pal[15])
+    d.rectangle([38, 42, 60, 49], fill=b_pal[8])
+    for wx in (44, 54, 65, 76, 87, 95):
+        d.rectangle([wx, 44, wx + 4, 49], fill=b_pal[10], outline=b_pal[15])
+        d.point([(wx + 1, 45)], fill=b_pal[1])
+
+    d.rectangle([35, 50, 104, 59], fill=b_pal[7], outline=b_pal[15])
+    d.rectangle([36, 51, 56, 58], fill=b_pal[8])
+    for wx in (42, 52, 62, 92, 99):
+        d.rectangle([wx, 52, wx + 4, 57], fill=b_pal[10], outline=b_pal[15])
+        d.point([(wx + 1, 53)], fill=b_pal[1])
+
+    for ry in (49, 56):
+        d.line([(36, ry), (120, ry)], fill=b_pal[11], width=1)
+        d.line([(36, ry + 2), (120, ry + 2)], fill=b_pal[15], width=1)
+        for rx in range(38, 120, 4):
+            d.line([(rx, ry), (rx, ry + 2)], fill=b_pal[11])
+
+    d.rectangle([76, 51, 86, 59], fill=b_pal[3], outline=b_pal[15])
+    d.rectangle([78, 53, 84, 59], fill=b_pal[6], outline=b_pal[15])
+    d.line([(81, 53), (81, 59)], fill=b_pal[15])
+    d.rectangle([75, 59, 88, 61], fill=b_pal[15])
+
+    d.polygon([(34, 58), (122, 58), (118, 61), (38, 61)], fill=b_pal[6], outline=b_pal[15])
+    d.line([(36, 59), (120, 59)], fill=b_pal[5])
+
+    # Giant Left-Facing White Fish Head Prow (Sabagashira)
+    d.polygon([(12, 46), (26, 44), (34, 48), (36, 59), (14, 59)], fill=b_pal[1], outline=b_pal[15])
+    d.polygon([(15, 53), (33, 53), (35, 59), (15, 59)], fill=b_pal[2])
+    d.polygon([(27, 45), (31, 45), (36, 59), (32, 59)], fill=b_pal[3], outline=b_pal[15])
+    d.line([(30, 46), (34, 58)], fill=b_pal[4])
+    d.polygon([(4, 46), (12, 44), (19, 51), (20, 59), (4, 59), (2, 55)], fill=b_pal[3], outline=b_pal[15])
+    d.polygon([(5, 48), (13, 47), (18, 54), (17, 59), (6, 59)], fill=b_pal[4])
+    d.polygon([(5, 48), (12, 49), (16, 56), (14, 59), (7, 59), (4, 53)], fill=b_pal[15])
+    d.polygon([(6, 54), (12, 55), (14, 59), (7, 59)], fill=b_pal[6])
+    d.polygon([(2, 55), (10, 56), (13, 59), (4, 59)], fill=b_pal[3], outline=b_pal[15])
+    d.ellipse([18, 47, 24, 53], fill=b_pal[1], outline=b_pal[15])
+    d.ellipse([20, 49, 22, 51], fill=b_pal[15])
+
+    def draw_striped_furled_sail(x0, y0, x1, y1):
+        for s_i in range(3):
+            t0 = 0.06 + s_i * 0.30; t1 = t0 + 0.28
+            ax = int(x0 + (x1 - x0) * t0); ay = int(y0 + (y1 - y0) * t0)
+            bx = int(x0 + (x1 - x0) * t1); by = int(y0 + (y1 - y0) * t1)
+            mx = (ax + bx) // 2; my = (ay + by) // 2 + 6
+            d.polygon([(ax, ay + 1), (bx, by + 1), (bx - 1, by + 5), (mx, my + 2), (ax + 1, ay + 5)],
+                      fill=b_pal[1], outline=b_pal[15])
+            for sx in range(ax + 2, bx - 1, 4):
+                st = (sx - ax) / max(1, (bx - ax))
+                top_y = int(ay + (by - ay) * st) + 1
+                bot_y = top_y + (5 if 0.2 < st < 0.8 else 3)
+                d.rectangle([sx, top_y, min(bx - 1, sx + 1), bot_y], fill=b_pal[3])
+            d.line([(ax + 1, ay + 5), (mx, my + 2), (bx - 1, by + 5)], fill=b_pal[15])
+        d.line([(x0, y0), (x1, y1)], fill=b_pal[15], width=2)
+        d.line([(x0, y0), (x1, y1)], fill=b_pal[12], width=1)
+
+    d.line([(34, 24), (27, 46)], fill=b_pal[11], width=1)
+    d.line([(36, 24), (48, 52)], fill=b_pal[11], width=1)
+    for ry in range(28, 46, 4):
+        d.line([(31, ry), (39 + (ry - 28) // 3, ry)], fill=b_pal[11])
+    d.line([(101, 26), (95, 42)], fill=b_pal[11], width=1)
+    d.line([(104, 26), (114, 44)], fill=b_pal[11], width=1)
+    d.line([(105, 16), (116, 43)], fill=b_pal[14], width=2)
+    for ry in range(18, 42, 4):
+        rx_l = 105 + ((ry - 16) * 11) // 27
+        d.point([(rx_l, ry)], fill=b_pal[1])
+
+    # Fore Mast + Yellow/White Striped Sails + "BT" Flag
+    d.rectangle([34, 7, 36, 51], fill=b_pal[8], outline=b_pal[15])
+    d.line([(35, 8), (35, 50)], fill=b_pal[7])
+    draw_striped_furled_sail(13, 28, 58, 18)
+    draw_striped_furled_sail(20, 14, 52, 6)
+    d.ellipse([31, 21, 39, 25], fill=b_pal[6], outline=b_pal[15])
+    d.ellipse([32, 8, 38, 12], fill=b_pal[6], outline=b_pal[15])
+    d.line([(35, 1), (35, 8)], fill=b_pal[15])
+    d.polygon([(35, 1), (46, 2), (45, 7), (35, 7)], fill=b_pal[14], outline=b_pal[15])
+    d.line([(38, 3), (38, 5)], fill=b_pal[1]); d.line([(41, 3), (43, 3)], fill=b_pal[1]); d.line([(42, 3), (42, 5)], fill=b_pal[1])
+
+    # Aft Mast + Yellow/White Striped Sails + "BT" Flag
+    d.rectangle([101, 14, 103, 50], fill=b_pal[8], outline=b_pal[15])
+    d.line([(102, 15), (102, 49)], fill=b_pal[7])
+    draw_striped_furled_sail(87, 32, 123, 24)
+    draw_striped_furled_sail(85, 21, 121, 13)
+    d.ellipse([99, 27, 105, 30], fill=b_pal[6], outline=b_pal[15])
+    d.ellipse([99, 15, 105, 19], fill=b_pal[6], outline=b_pal[15])
+    d.line([(102, 9), (102, 15)], fill=b_pal[15])
+    d.polygon([(102, 9), (112, 10), (111, 14), (102, 14)], fill=b_pal[14], outline=b_pal[15])
+    d.line([(105, 11), (105, 12)], fill=b_pal[1]); d.line([(108, 11), (109, 11)], fill=b_pal[1])
+
+    d.rectangle([2, 60, 125, 62], fill=b_pal[13])
+    d.line([(6, 60), (121, 60)], fill=b_pal[1])
+    _save_sea_pano_pair("baratie_sea", b_img, b_pal)
+
+    # --- 2. ORANGE TOWN 128x64 PANORAMIC SEA VIEW ---
+    o_pal = [
+        TRANS_KEY, (246, 242, 232), (212, 202, 186), (220, 74, 52), (236, 134, 54),
+        (164, 50, 38), (46, 156, 156), (248, 208, 68), (106, 174, 78), (58, 124, 54),
+        (228, 196, 132), (168, 118, 68), (104, 68, 38), (168, 228, 248), (88, 100, 124), (26, 24, 38),
+    ]
+    o_img = Image.new("RGB", (128, 64), TRANS_KEY)
+    do = ImageDraw.Draw(o_img)
+    do.polygon([(4, 58), (22, 34), (48, 26), (78, 28), (108, 38), (124, 58)], fill=o_pal[9], outline=o_pal[15])
+    do.polygon([(8, 56), (26, 36), (50, 29), (76, 31), (104, 40), (118, 56)], fill=o_pal[8])
+    do.rectangle([28, 34, 54, 52], fill=o_pal[1], outline=o_pal[15])
+    do.rectangle([42, 35, 53, 51], fill=o_pal[2])
+    do.rectangle([26, 30, 56, 35], fill=o_pal[6], outline=o_pal[15])
+    do.rectangle([35, 22, 47, 30], fill=o_pal[1], outline=o_pal[15])
+    do.ellipse([34, 17, 48, 25], fill=o_pal[1], outline=o_pal[15])
+    do.ellipse([38, 14, 44, 19], fill=o_pal[7], outline=o_pal[15])
+    for wx in (31, 37, 44, 49):
+        do.rectangle([wx, 38, wx + 2, 42], fill=o_pal[14])
+        do.rectangle([wx, 45, wx + 2, 49], fill=o_pal[14])
+    for hx, hy, hw, hh, rc in [(16, 46, 10, 8, 4), (56, 38, 11, 12, 3), (68, 40, 12, 10, 4),
+                               (80, 44, 10, 10, 3), (46, 46, 12, 10, 4), (60, 48, 11, 9, 3),
+                               (72, 49, 10, 8, 4), (26, 49, 11, 8, 3)]:
+        do.rectangle([hx, hy, hx + hw, hy + hh], fill=o_pal[1], outline=o_pal[15])
+        do.polygon([(hx - 2, hy + 1), (hx + hw // 2, hy - 5), (hx + hw + 2, hy + 1)], fill=o_pal[rc], outline=o_pal[15])
+        do.point([(hx + 3, hy + 3), (hx + hw - 4, hy + 3)], fill=o_pal[14])
+    do.polygon([(88, 58), (91, 51), (120, 51), (122, 58)], fill=o_pal[12], outline=o_pal[15])
+    do.line([(92, 53), (119, 53)], fill=o_pal[11])
+    do.polygon([(92, 51), (105, 24), (118, 51)], fill=o_pal[3], outline=o_pal[15])
+    do.polygon([(98, 51), (105, 25), (104, 51)], fill=o_pal[1])
+    do.polygon([(108, 51), (105, 25), (113, 51)], fill=o_pal[1])
+    do.line([(105, 16), (105, 24)], fill=o_pal[15], width=1)
+    do.polygon([(105, 16), (115, 18), (105, 21)], fill=o_pal[7], outline=o_pal[15])
+    do.rectangle([6, 56, 36, 59], fill=o_pal[10], outline=o_pal[15])
+    do.rectangle([36, 55, 90, 59], fill=o_pal[11], outline=o_pal[15])
+    do.rectangle([2, 59, 125, 62], fill=o_pal[13])
+    do.line([(6, 59), (120, 59)], fill=o_pal[1])
+    _save_sea_pano_pair("orange_sea", o_img, o_pal)
+
+    # --- 3. SYRUP VILLAGE 128x64 PANORAMIC SEA VIEW (Steep Battle Slope + Kaya's Twin-Turret Mansion!) ---
+    s_pal = [
+        TRANS_KEY, (246, 248, 250), (206, 214, 224), (56, 98, 152), (34, 62, 108),
+        (114, 182, 82), (70, 138, 62), (40, 92, 48), (178, 132, 82), (134, 88, 52),
+        (86, 54, 34), (232, 202, 140), (248, 210, 78), (168, 228, 248), (112, 124, 144), (24, 26, 38),
+    ]
+    s_img = Image.new("RGB", (128, 64), TRANS_KEY)
+    ds = ImageDraw.Draw(s_img)
+    ds.polygon([(4, 58), (14, 30), (38, 20), (64, 16), (92, 20), (114, 30), (124, 58)], fill=s_pal[6], outline=s_pal[15])
+    ds.polygon([(16, 32), (40, 22), (64, 18), (88, 22), (108, 32), (104, 44), (20, 44)], fill=s_pal[5])
+    ds.rectangle([42, 18, 86, 31], fill=s_pal[1], outline=s_pal[15])
+    ds.rectangle([68, 19, 85, 30], fill=s_pal[2])
+    ds.polygon([(39, 19), (48, 11), (80, 11), (89, 19)], fill=s_pal[3], outline=s_pal[15])
+    ds.polygon([(64, 11), (80, 11), (89, 19), (66, 19)], fill=s_pal[4])
+    for tx in (42, 86):
+        ds.rectangle([tx - 4, 13, tx + 4, 29], fill=s_pal[1], outline=s_pal[15])
+        ds.polygon([(tx - 6, 14), (tx, 4), (tx + 6, 14)], fill=s_pal[3], outline=s_pal[15])
+        ds.point([(tx, 3)], fill=s_pal[12])
+    for wx in (49, 56, 63, 70, 77):
+        ds.rectangle([wx, 22, wx + 3, 27], fill=s_pal[4])
+        ds.point([(wx + 1, 24)], fill=s_pal[12])
+    for hx, hy in [(18, 34), (28, 37), (94, 35), (104, 38)]:
+        ds.rectangle([hx, hy, hx + 9, hy + 7], fill=s_pal[1], outline=s_pal[15])
+        ds.polygon([(hx - 1, hy + 1), (hx + 4, hy - 4), (hx + 10, hy + 1)], fill=s_pal[3], outline=s_pal[15])
+    ds.polygon([(6, 58), (12, 40), (48, 40), (54, 58)], fill=s_pal[9], outline=s_pal[15])
+    ds.polygon([(12, 40), (48, 40), (46, 44), (10, 44)], fill=s_pal[5], outline=s_pal[15])
+    for cx_l in (18, 30, 42):
+        ds.line([(cx_l, 45), (cx_l - 2, 57)], fill=s_pal[10], width=2)
+    ds.polygon([(74, 58), (80, 40), (116, 40), (122, 58)], fill=s_pal[9], outline=s_pal[15])
+    ds.polygon([(80, 40), (116, 40), (118, 44), (82, 44)], fill=s_pal[5], outline=s_pal[15])
+    for cx_r in (86, 98, 110):
+        ds.line([(cx_r, 45), (cx_r + 2, 57)], fill=s_pal[10], width=2)
+    ds.polygon([(52, 58), (58, 32), (70, 32), (76, 58)], fill=s_pal[8], outline=s_pal[15])
+    for sy in (37, 42, 47, 52):
+        hw = 6 + (sy - 32) // 4
+        ds.line([(64 - hw, sy), (64 + hw, sy)], fill=s_pal[10])
+    ds.polygon([(40, 59), (48, 55), (80, 55), (88, 59)], fill=s_pal[11], outline=s_pal[15])
+    ds.ellipse([44, 53, 51, 58], fill=s_pal[14], outline=s_pal[15])
+    ds.ellipse([77, 53, 84, 58], fill=s_pal[14], outline=s_pal[15])
+    ds.rectangle([2, 59, 125, 62], fill=s_pal[13])
+    ds.line([(6, 59), (120, 59)], fill=s_pal[1])
+    _save_sea_pano_pair("syrup_sea", s_img, s_pal)
+
+    # --- 4. ARLONG PARK 128x64 PANORAMIC SEA VIEW (5-Tier Teal Pagoda + Unobstructed Shark-Tooth Gate!) ---
+    a_pal = [
+        TRANS_KEY, (246, 248, 250), (194, 204, 216), (48, 156, 152), (24, 108, 118),
+        (112, 212, 194), (208, 62, 56), (248, 208, 72), (106, 176, 74), (56, 122, 52),
+        (240, 124, 34), (176, 126, 74), (92, 110, 134), (168, 228, 248), (228, 198, 136), (24, 24, 38),
+    ]
+    a_img = Image.new("RGB", (128, 64), TRANS_KEY)
+    da = ImageDraw.Draw(a_img)
+    da.polygon([(4, 58), (18, 42), (48, 38), (112, 38), (124, 58)], fill=a_pal[8], outline=a_pal[15])
+    for tx, ty in [(12, 46), (22, 43), (32, 45), (114, 45)]:
+        da.ellipse([tx - 6, ty - 5, tx + 6, ty + 4], fill=a_pal[9], outline=a_pal[15])
+        da.ellipse([tx - 4, ty - 4, tx + 3, ty + 1], fill=a_pal[8])
+        da.point([(tx - 2, ty - 1), (tx + 2, ty - 2), (tx, ty + 1)], fill=a_pal[10])
+    for hx, hy in [(12, 51), (24, 50)]:
+        da.rectangle([hx, hy, hx + 8, hy + 6], fill=a_pal[11], outline=a_pal[15])
+        da.polygon([(hx - 1, hy + 1), (hx + 4, hy - 3), (hx + 9, hy + 1)], fill=a_pal[7], outline=a_pal[15])
+
+    # Monumental 5-Tier Sea-Teal Pagoda rising cleanly behind right courtyard (x=92)
+    px_c = 92
+    for hw, ty in [(24, 42), (20, 35), (16, 28), (13, 21), (9, 14)]:
+        da.rectangle([px_c - hw + 4, ty, px_c + hw - 4, ty + 6], fill=a_pal[1], outline=a_pal[15])
+        da.rectangle([px_c + 2, ty + 1, px_c + hw - 5, ty + 5], fill=a_pal[2])
+        for wx in range(px_c - hw + 6, px_c + hw - 6, 5):
+            da.point([(wx, ty + 3), (wx + 1, ty + 3)], fill=a_pal[7])
+            da.line([(wx - 1, ty + 1), (wx - 1, ty + 5)], fill=a_pal[6])
+        da.polygon([(px_c - hw - 3, ty + 1), (px_c - hw + 3, ty - 2), (px_c + hw - 3, ty - 2),
+                    (px_c + hw + 3, ty + 1), (px_c + hw - 1, ty + 3), (px_c - hw + 1, ty + 3)], fill=a_pal[3], outline=a_pal[15])
+        da.line([(px_c - hw + 2, ty - 1), (px_c + hw - 2, ty - 1)], fill=a_pal[5])
+        da.line([(px_c, ty - 1), (px_c + hw, ty + 2)], fill=a_pal[4])
+    da.polygon([(px_c - 9, 14), (px_c, 6), (px_c + 9, 14)], fill=a_pal[3], outline=a_pal[15])
+    da.rectangle([px_c - 1, 4, px_c + 1, 7], fill=a_pal[7], outline=a_pal[15])
+    da.line([(px_c, 0), (px_c, 5)], fill=a_pal[15])
+    da.polygon([(px_c, 0), (px_c + 11, 2), (px_c + 9, 5), (px_c, 5)], fill=a_pal[6], outline=a_pal[15])
+    da.point([(px_c + 4, 2), (px_c + 5, 3)], fill=a_pal[1])
+
+    # White Perimeter Fortress Wall + Unobstructed Iconic Shark-Tooth Gate in foreground (x=46..68)!
+    da.rectangle([38, 47, 120, 57], fill=a_pal[1], outline=a_pal[15])
+    da.rectangle([39, 52, 119, 56], fill=a_pal[2])
+    for ex in (43, 82, 100, 114):
+        da.ellipse([ex - 2, 50, ex + 2, 54], fill=a_pal[6], outline=a_pal[15])
+    da.rectangle([48, 44, 70, 57], fill=a_pal[1], outline=a_pal[15])
+    da.rectangle([52, 48, 66, 57], fill=a_pal[15])
+    da.polygon([(47, 46), (59, 40), (71, 46), (69, 49), (59, 45), (49, 49)], fill=a_pal[12], outline=a_pal[15])
+    da.polygon([(56, 41), (59, 34), (62, 41)], fill=a_pal[12], outline=a_pal[15])
+    da.rectangle([53, 43, 65, 46], fill=a_pal[6], outline=a_pal[15])
+    for tx in (53, 57, 61, 64):
+        da.polygon([(tx, 47), (tx + 2, 47), (tx + 1, 50)], fill=a_pal[1])
+    da.rectangle([4, 57, 123, 59], fill=a_pal[14], outline=a_pal[15])
+    da.rectangle([2, 59, 125, 62], fill=a_pal[13])
+    da.line([(6, 59), (120, 59)], fill=a_pal[1])
+    _save_sea_pano_pair("arlong_sea", a_img, a_pal)
+    print("[OK]   Generated 4x 128x64 Panoramic Anime Sea Views (baratie/orange/syrup/arlong_sea_l + _r)")
+
+
 def make_iso_palette():
     base = [
         TRANS_KEY,
@@ -1814,7 +2103,7 @@ def build_iso_shells_town(pal):
             d.polygon([(cx, cy + 8), (cx + 16, cy), (cx + 16, cy + 16), (cx, cy + 24)], fill=pal[172], outline=pal[108])
             d.line([(cx, cy + 24), (cx + 16, cy + 16)], fill=pal[102], width=2)
 
-    def is_upper_plateau(u, v): return (10 <= u <= 31) and (8 <= v <= 26)
+    def is_upper_plateau(u, v): return (10 <= u <= 34) and (8 <= v <= 26)
     def is_exec_yard(u, v): return (16 <= u <= 26) and (29 <= v <= 40)
     def is_town_road(u, v):
         return (29 <= u <= 31 and 27 <= v <= 44) or (36 <= v <= 37 and 29 <= u <= 41) or (33 <= v <= 35 and 26 <= u <= 29)
@@ -1833,6 +2122,7 @@ def build_iso_shells_town(pal):
         for v in range(35, 38):
             cell_kinds[(u, v)] = "plank"
     paint_iso_terrain_layer(img, cell_kinds, pal, ox, oy)
+
     p_n = iso_to_px(45.5, 34.5, ox, oy); p_e = iso_to_px(45.5, 37.5, ox, oy); p_w = iso_to_px(40.5, 37.5, ox, oy)
     d.polygon([p_w, p_e, (p_e[0], p_e[1] + 8), (p_w[0], p_w[1] + 8)], fill=pal[121], outline=pal[108])
     d.polygon([p_e, p_n, (p_n[0], p_n[1] + 8), (p_e[0], p_e[1] + 8)], fill=pal[120], outline=pal[108])
@@ -1852,42 +2142,70 @@ def build_iso_shells_town(pal):
         draw_iso_wall_windows(d, sx, sy, ex, ey, h_px, 2, pal, glowing=False, y_off=20)
         mark_iso_prism_solid_px(cd, u0, v0, du, dv, h_px, ox, oy, roof_pitch=0, top_margin=2)
 
-    def draw_iso_shell_tower(u, v, r_bot, r_top, height, with_flag=False):
+    def draw_colossal_shell_tower(u, v, n_bands, with_flag=False):
+        """Colossal anime-scale conical spiral blue Marine tower (128px/96px/64px tall, shared 1:4 slope!)."""
+        px_img = img.load()
         cx, cy = iso_to_px(u, v, ox, oy)
-        d.ellipse([cx - r_bot + 4, cy - 4, cx + r_bot + 10, cy + 6], fill=pal[110])
-        d.polygon([(cx - r_bot, cy), (cx - r_top, cy - height), (cx + r_top, cy - height), (cx + r_bot, cy)], fill=pal[146], outline=pal[108])
-        d.polygon([(cx + 3, cy), (cx + 2, cy - height), (cx + r_top, cy - height), (cx + r_bot, cy)], fill=pal[145])
-        for s_off in range(10, height - 6, 12):
-            frac = s_off / float(height)
-            rw = int(r_bot + (r_top - r_bot) * frac)
-            d.line([(cx - rw + 2, cy - s_off + 4), (cx + rw - 2, cy - s_off - 5)], fill=pal[144], width=3)
-            d.line([(cx - rw + 2, cy - s_off + 1), (cx + rw - 2, cy - s_off - 8)], fill=pal[147], width=1)
-        d.ellipse([cx - r_top, cy - height - 5, cx + r_top, cy - height + 5], fill=pal[147], outline=pal[108])
+        total_h = n_bands * 32
+        r_top = 16
+        r_bot = r_top + n_bands * 8
+        top_y = cy - 8 - total_h
+
+        d.rectangle([cx + r_bot, cy - 8, cx + r_bot + 16, cy + 8], fill=pal[110])
+        d.rectangle([cx - r_bot + 8, cy, cx + r_bot + 8, cy + 8], fill=pal[110])
+        d.rectangle([cx - r_bot, cy - 8, cx + r_bot - 1, cy - 1], fill=pal[125], outline=pal[108])
+        d.rectangle([cx - r_bot + 1, cy - 7, cx + 7, cy - 2], fill=pal[126])
+        d.line([(cx - r_bot, cy - 1), (cx + r_bot - 1, cy - 1)], fill=pal[108])
+
+        for y in range(top_y, cy - 8):
+            dy = y - top_y
+            hw = r_top + (dy >> 2)
+            x0 = cx - hw; x1 = cx + hw - 1
+            for x in range(x0, x1 + 1):
+                if x == x0 or x == x0 + 1 or x == x1 or x == x1 - 1:
+                    px_img[x, y] = pal[108]
+                    continue
+                if x < cx - hw + 8:    c = pal[147]
+                elif x < cx:           c = pal[146]
+                elif x < cx + hw - 10: c = pal[145]
+                else:                  c = pal[144]
+                ph = (y + (x >> 1)) & 15
+                if ph == 0 or ph == 1:     c = pal[108]
+                elif ph == 2:              c = pal[144]
+                elif ph == 14 or ph == 15: c = pal[147]
+                px_img[x, y] = c
+
+        d.rectangle([cx - r_top, top_y - 8, cx + r_top - 1, top_y - 1], fill=pal[126], outline=pal[108])
+        d.rectangle([cx - r_top + 2, top_y - 6, cx + r_top - 3, top_y - 3], fill=pal[147])
+        for bx in range(cx - r_top + 2, cx + r_top - 2, 6):
+            d.rectangle([bx, top_y - 10, bx + 3, top_y - 8], fill=pal[127], outline=pal[108])
+
         if with_flag:
-            d.line([(cx, cy - height), (cx, cy - height - 16)], fill=pal[108], width=2)
-            d.polygon([(cx, cy - height - 16), (cx + 14, cy - height - 12), (cx, cy - height - 8)], fill=pal[127], outline=pal[108])
-            d.ellipse([cx + 4, cy - height - 14, cx + 8, cy - height - 10], fill=pal[145])
-        cd.polygon([(cx - r_bot - 2, cy + 4), (cx - r_top - 2, cy - height - 4),
-                    (cx + r_top + 2, cy - height - 4), (cx + r_bot + 2, cy + 4)], fill=255)
+            fx, fy = cx, top_y - 8
+            d.line([(fx, fy), (fx, fy - 24)], fill=pal[108], width=2)
+            d.polygon([(fx, fy - 24), (fx + 22, fy - 19), (fx + 19, fy - 11), (fx, fy - 11)], fill=pal[127], outline=pal[108])
+            d.line([(fx + 4, fy - 18), (fx + 9, fy - 15), (fx + 14, fy - 18)], fill=pal[145], width=2)
+            d.line([(fx + 4, fy - 21), (fx + 16, fy - 21)], fill=pal[145], width=1)
+
+        cd.polygon([(cx - r_bot, cy), (cx - r_top, top_y), (cx + r_top, top_y), (cx + r_bot, cy)], fill=255)
 
     def draw_iso_wall(u0, v0, du, dv, h_px=16):
         draw_iso_prism(d, u0, v0, du, dv, h_px, pal[126], pal[125], pal[124], pal[108], ox, oy)
         mark_iso_prism_solid_px(cd, u0, v0, du, dv, h_px, ox, oy, roof_pitch=0, top_margin=1)
 
     objs = []
-    objs.append((24, lambda: draw_iso_hq_barracks(12, 13, 144)))
-    objs.append((26, lambda: draw_iso_hq_barracks(17, 13, 144)))
-    objs.append((28, lambda: draw_iso_shell_tower(25, 14, 13, 8, 36, with_flag=True)))
-    objs.append((30, lambda: draw_iso_shell_tower(28, 18, 13, 8, 36)))
-    objs.append((31, lambda: draw_iso_hq_barracks(12, 20, 144)))
-    objs.append((34, lambda: draw_iso_hq_barracks(17, 20, 144)))
-    objs.append((36, lambda: draw_iso_hq_barracks(22, 20, 144)))
+    # 153rd Marine HQ White Barracks Wings
+    objs.append((25, lambda: draw_iso_hq_barracks(12, 13, 144)))
+    objs.append((32, lambda: draw_iso_hq_barracks(12, 20, 144)))
+    objs.append((35, lambda: draw_iso_hq_barracks(17, 20, 144)))
+
+    # THREE COLOSSAL ANIME SPIRAL BLUE SHELL TOWERS (128px, 96px, 64px tall -> cleanly separated on pure marble!)
+    objs.append((34, lambda: draw_colossal_shell_tower(21, 18, 4, with_flag=True)))
+    objs.append((41, lambda: draw_colossal_shell_tower(30, 19, 3, with_flag=False)))
+    objs.append((46, lambda: draw_colossal_shell_tower(27, 25, 2, with_flag=False)))
 
     objs.append((42, lambda: draw_iso_wall(11, 26, 17, 2, 16)))
-    def draw_grand_stairs():
-        mark_ground_px(29, 24, 3, 6, 0)
-    objs.append((44, draw_grand_stairs))
-    objs.append((32, lambda: draw_iso_shell_tower(29, 21, 13, 8, 36)))
+    objs.append((44, lambda: mark_ground_px(29, 24, 3, 6, 0)))
 
     objs.append((50, lambda: draw_iso_wall(14, 28, 2, 13, 16)))
     def draw_zoro_platform():
@@ -1900,19 +2218,17 @@ def build_iso_shells_town(pal):
     objs.append((55, draw_zoro_platform))
     objs.append((60, lambda: draw_iso_wall(16, 40, 10, 2, 16)))
 
-    # Varied Lower Town Archetypes seated 100% inside pure grass blocks (zero cliff/road/shadow overlaps -> <= 480 tiles!)
-    objs.append((66, lambda: draw_mod_townhouse(d, cd, 36, 27, 128, pal, ox, oy, "brick")))
+    # Lower Town Houses (dwarfed by the colossal Marine Citadel!)
+    objs.append((66, lambda: draw_mod_cottage(d, cd, 36, 27, 128, pal, ox, oy, "plaster")))
     objs.append((70, lambda: draw_mod_cottage(d, cd, 40, 27, 128, pal, ox, oy, "plaster")))
     objs.append((72, lambda: draw_mod_shop(d, cd, 35, 32, 128, pal[130], pal, ox, oy)))  # Food Foo Tavern!
-    objs.append((76, lambda: draw_mod_warehouse(d, cd, 40, 31, 128, pal, ox, oy)))      # Marine Harbor Warehouse!
-    objs.append((80, lambda: draw_mod_townhouse(d, cd, 34, 40, 128, pal, ox, oy, "brick")))
+    objs.append((76, lambda: draw_mod_cottage(d, cd, 40, 32, 128, pal, ox, oy, "plaster")))
+    objs.append((80, lambda: draw_mod_cottage(d, cd, 34, 40, 128, pal, ox, oy, "plaster")))
     objs.append((74, lambda: draw_mod_cottage(d, cd, 26, 43, 128, pal, ox, oy, "plaster")))
 
-    # Streetlamps cleanly centered on cobble avenues
     for lu, lv in [(30, 35), (30, 40)]:
         objs.append((lu + lv + 1, lambda lu=lu, lv=lv: draw_prop_lamp(d, cd, lu, lv, pal, ox, oy)))
-
-    for tu, tv in [(36, 17), (39, 21), (42, 24)]:
+    for tu, tv in [(37, 18), (40, 22)]:
         if (tu, tv) in land:
             objs.append((tu + tv, lambda tu=tu, tv=tv: draw_iso_tree_rich(d, cd, tu, tv, pal, ox, oy)))
 
@@ -2118,54 +2434,47 @@ def build_iso_syrup_village_1536(pal):
         wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
         cd.polygon([(nx, ny), (ex, ey), (sx, sy), (wx, wy)], fill=solid_val)
 
-    # Lush Coastal Island with Iconic Narrow North & South Pirate Battle Slopes!
     land = set()
-    for u in range(18, 68):
-        for v in range(18, 68):
+    for u in range(18, 69):
+        for v in range(18, 69):
             s = u + v; diff = u - v
-            # Main highland oval (s=46..118)
-            if 46 <= s <= 118 and -28 <= diff <= 28:
+            if 46 <= s <= 114 and -26 <= diff <= 26:
                 land.add((u, v))
-            # Steep South Pirate Battle Slope & Sandy Cove (u=54..66, v=54..66)
-            elif 118 < s <= 130 and -8 <= diff <= 8:
+            elif 114 < s <= 132 and -12 <= diff <= 12:
                 land.add((u, v))
-            # Steep North Pirate Battle Slope & Sandy Cove (u=22..32, v=22..32)
-            elif 36 <= s < 46 and -6 <= diff <= 6:
+            elif 34 <= s < 46 and -8 <= diff <= 8:
                 land.add((u, v))
     sorted_land = sorted(land, key=lambda p: (p[0] + p[1], p[0]))
 
-    # Steep grassy coastal cliffs dropping to ocean foam
     for (u, v) in sorted_land:
         cx, cy = iso_to_px(u, v, ox, oy)
         if (u, v + 1) not in land:
-            d.polygon([(cx - 16, cy), (cx, cy + 8), (cx, cy + 20), (cx - 16, cy + 12)], fill=pal[121], outline=pal[108])
-            d.line([(cx - 16, cy + 12), (cx, cy + 20)], fill=pal[103], width=2)
+            d.polygon([(cx - 16, cy), (cx, cy + 8), (cx, cy + 32), (cx - 16, cy + 24)], fill=pal[121], outline=pal[108])
+            d.line([(cx - 15, cy + 12), (cx - 1, cy + 20)], fill=pal[122], width=1)
+            d.line([(cx - 16, cy + 24), (cx, cy + 32)], fill=pal[103], width=2)
         if (u + 1, v) not in land:
-            d.polygon([(cx, cy + 8), (cx + 16, cy), (cx + 16, cy + 12), (cx, cy + 20)], fill=pal[120], outline=pal[108])
-            d.line([(cx, cy + 20), (cx + 16, cy + 12)], fill=pal[102], width=2)
+            d.polygon([(cx, cy + 8), (cx + 16, cy), (cx + 16, cy + 24), (cx, cy + 32)], fill=pal[120], outline=pal[108])
+            d.line([(cx + 1, cy + 20), (cx + 15, cy + 12)], fill=pal[109], width=1)
+            d.line([(cx, cy + 32), (cx + 16, cy + 24)], fill=pal[102], width=2)
 
-    def is_mansion_estate(u, v): return (28 <= u <= 46) and (26 <= v <= 42)
-    def is_stone_path(u, v):
-        # Main Central Road from South Cove -> Village Square -> Kaya's Estate -> North Slope!
-        if abs(u - v) <= 2 and 20 <= u <= 64 and 20 <= v <= 64:
-            return True
-        if 48 <= u <= 58 and 42 <= v <= 56:
-            return True
-        if 38 <= u <= 54 and 46 <= v <= 50:
-            return True
+    def is_mansion_estate(u, v): return (27 <= u <= 45) and (25 <= v <= 41)
+    def is_battle_slope_road(u, v):
+        if abs(u - v) <= 2 and 20 <= u <= 64 and 20 <= v <= 64: return True
+        if 46 <= u <= 56 and 44 <= v <= 52: return True
+        if 38 <= u <= 52 and 46 <= v <= 50: return True
         return False
     def is_cove_sand(u, v):
         s = u + v
-        return (s >= 122) or (s <= 42)
+        return (s >= 122) or (s <= 40)
 
     cell_kinds = {}
     for (u, v) in sorted_land:
         cx, cy = iso_to_px(u, v, ox, oy)
         is_edge = any((u + du, v + dv) not in land for du, dv in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-        if is_mansion_estate(u, v): cell_kinds[(u, v)] = "marble"
-        elif is_cove_sand(u, v):    cell_kinds[(u, v)] = "sand"
-        elif is_stone_path(u, v):   cell_kinds[(u, v)] = "cobble"
-        else:                       cell_kinds[(u, v)] = "grass"
+        if is_mansion_estate(u, v):      cell_kinds[(u, v)] = "marble"
+        elif is_cove_sand(u, v):         cell_kinds[(u, v)] = "sand"
+        elif is_battle_slope_road(u, v): cell_kinds[(u, v)] = "dirt"
+        else:                            cell_kinds[(u, v)] = "grass"
         if not is_edge:
             draw_iso_diamond(cd, cx, cy, 0, edge=None)
     for u in range(64, 68):
@@ -2174,64 +2483,83 @@ def build_iso_syrup_village_1536(pal):
     paint_iso_terrain_layer(img, cell_kinds, pal, ox, oy)
     mark_ground_px(62, 62, 6, 6, 0)
 
-    def draw_kaya_mansion(u0, v0):
-        """Hero Landmark: Kaya's Grand Hilltop Marble Mansion (Left/Right Wings + Tall Central Villa + Slate Roof!)."""
-        # Central Grand Villa
+    def draw_ravine_cliff_wall(u0, v0, du, dv, h_px=40):
+        """Towering 40px-tall grassy-topped coastal battle-slope ravine bluff (100% tile-shared!)."""
+        nx, ny, ex, ey, sx, sy, wx, wy = draw_iso_prism(
+            d, u0, v0, du, dv, h_px, pal[170], pal[121], pal[120], pal[108], ox, oy, roof_pitch=0
+        )
+        d.polygon([(wx, wy - h_px), (sx, sy - h_px), (sx, sy - h_px + 6), (wx, wy - h_px + 6)], fill=pal[169], outline=pal[108])
+        d.polygon([(sx, sy - h_px), (ex, ey - h_px), (ex, ey - h_px + 6), (sx, sy - h_px + 6)], fill=pal[168], outline=pal[108])
+        for dy in (12, 24):
+            d.line([(wx + 2, wy - dy), (sx - 2, sy - dy)], fill=pal[122], width=2)
+            d.line([(sx + 2, sy - dy), (ex - 2, ey - dy)], fill=pal[109], width=2)
+        mark_iso_prism_solid_px(cd, u0, v0, du, dv, h_px, ox, oy, roof_pitch=0, top_margin=2)
+
+    def draw_slope_steps():
+        """Ascending carved dirt-and-rock steps up both South & North Black Cat Pirates Battle Slopes!"""
+        for k in range(53, 62):
+            sx0, sy0 = iso_to_px(k - 1, k + 1, ox, oy)
+            sx1, sy1 = iso_to_px(k + 1, k - 1, ox, oy)
+            d.line([(sx0, sy0), (sx1, sy1)], fill=pal[121], width=2)
+            d.line([(sx0, sy0 + 2), (sx1, sy1 + 2)], fill=pal[174], width=1)
+        for k in range(21, 26):
+            sx0, sy0 = iso_to_px(k - 1, k + 1, ox, oy)
+            sx1, sy1 = iso_to_px(k + 1, k - 1, ox, oy)
+            d.line([(sx0, sy0), (sx1, sy1)], fill=pal[121], width=2)
+            d.line([(sx0, sy0 + 2), (sx1, sy1 + 2)], fill=pal[174], width=1)
+
+    def draw_kaya_grand_mansion(u0, v0):
         du, dv, h_px = 6, 4, 40
         _draw_cast_shadow_iso(d, u0, v0, du, dv, pal, ox, oy, sh_len=2)
         nx, ny, ex, ey, sx, sy, wx, wy = draw_iso_prism(
             d, u0, v0, du, dv, h_px, pal[145], pal[126], pal[125], pal[108],
-            ox, oy, roof_pitch=18, c_roof_hi=pal[146], c_roof_sh=pal[144]
+            ox, oy, roof_pitch=16, c_roof_hi=pal[146], c_roof_sh=pal[144]
         )
         _draw_wall_details(d, wx, wy, sx, sy, ex, ey, h_px, "stone", pal)
-        _draw_roof_shingles(d, nx, ny, ex, ey, sx, sy, wx, wy, h_px, 18, 144, pal)
-        # Grand Pillared Front Entrance & Tall Arched Glowing Windows
+        _draw_roof_shingles(d, nx, ny, ex, ey, sx, sy, wx, wy, h_px, 16, 144, pal)
         draw_iso_wall_windows(d, wx, wy, sx, sy, h_px, 4, pal, glowing=True, y_off=24)
-        draw_iso_wall_windows(d, sx, sy, ex, ey, h_px, 3, pal, glowing=True, y_off=10)
         draw_iso_wall_windows(d, sx, sy, ex, ey, h_px, 3, pal, glowing=True, y_off=24)
+        draw_iso_wall_windows(d, sx, sy, ex, ey, h_px, 3, pal, glowing=True, y_off=8)
         mx, my = (wx + sx) // 2, (wy + sy) // 2
-        d.polygon([(mx - 10, my - 5), (mx + 8, my + 4), (mx + 8, my - 15), (mx - 10, my - 24)], fill=pal[144], outline=pal[108])
-        # Golden Roof Spire Finial
-        rcx, rcy = (nx + sx) // 2, (ny + sy) // 2 - h_px - 18
-        d.ellipse([rcx - 5, rcy - 7, rcx + 5, rcy + 1], fill=pal[158], outline=pal[108])
-        mark_iso_prism_solid_px(cd, u0, v0, du, dv, h_px, ox, oy, roof_pitch=18, top_margin=2)
+        d.polygon([(mx - 10, my - 5), (mx + 10, my + 5), (mx + 10, my - 15), (mx - 10, my - 25)], fill=pal[144], outline=pal[108])
+        # Twin European Slate Turrets seated identically over pure marble (100% shared turret tiles!)
+        for tx, ty in ((nx + 16, ny - h_px), (ex - 16, ey - h_px)):
+            tx = (tx // 8) * 8; ty = (ty // 8) * 8
+            d.rectangle([tx - 8, ty - 16, tx + 7, ty - 1], fill=pal[126], outline=pal[108])
+            d.polygon([(tx - 8, ty - 16), (tx, ty - 32), (tx + 7, ty - 16)], fill=pal[145], outline=pal[108])
+        mark_iso_prism_solid_px(cd, u0, v0, du, dv, h_px, ox, oy, roof_pitch=16, top_margin=2)
 
     def draw_estate_wall(u0, v0, du, dv):
-        draw_iso_prism(d, u0, v0, du, dv, 12, pal[127], pal[126], pal[125], pal[108], ox, oy)
-        mark_iso_prism_solid_px(cd, u0, v0, du, dv, 12, ox, oy, roof_pitch=0, top_margin=1)
+        draw_iso_prism(d, u0, v0, du, dv, 16, pal[127], pal[126], pal[125], pal[108], ox, oy)
+        mark_iso_prism_solid_px(cd, u0, v0, du, dv, 16, ox, oy, roof_pitch=0, top_margin=1)
 
     objs = []
-    # Kaya's Grand Mansion + Manicured Estate Perimeter Walls (wide south gate open!)
-    objs.append((66, lambda: draw_kaya_mansion(33, 29)))
-    objs.append((72, lambda: draw_estate_wall(28, 41, 8, 1)))
-    objs.append((80, lambda: draw_estate_wall(41, 41, 6, 1)))
+    objs.append((10, draw_slope_steps))
+    objs.append((64, lambda: draw_kaya_grand_mansion(33, 30)))
+    objs.append((72, lambda: draw_estate_wall(27, 40, 8, 1)))
+    objs.append((78, lambda: draw_estate_wall(40, 40, 6, 1)))
 
-    # Peaceful Pastel Coastal Cottages, Shops, 2-Story Townhouses & Warehouse (100% pure-grass pads -> <= 485 tiles!)
-    for hu, hv, kind, rr in [
-        (32, 47, "cottage", 144),   (35, 52, "shop", 144),
-        (55, 43, "townhouse", 144), (59, 43, "cottage", 144),
-        (58, 51, "cottage", 144),   (39, 56, "warehouse", 144),
-        (30, 54, "cottage", 144),   (55, 36, "cottage", 144),
-    ]:
-        if kind == "townhouse":
-            objs.append((hu + hv + 5, lambda hu=hu, hv=hv, rr=rr: draw_mod_townhouse(d, cd, hu, hv, rr, pal, ox, oy, "plaster")))
-        elif kind == "cottage":
-            objs.append((hu + hv + 4, lambda hu=hu, hv=hv, rr=rr: draw_mod_cottage(d, cd, hu, hv, rr, pal, ox, oy, "plaster")))
-        elif kind == "shop":
-            objs.append((hu + hv + 5, lambda hu=hu, hv=hv, rr=rr: draw_mod_shop(d, cd, hu, hv, rr, pal[145], pal, ox, oy)))
-        elif kind == "warehouse":
-            objs.append((hu + hv + 5, lambda hu=hu, hv=hv, rr=rr: draw_mod_warehouse(d, cd, hu, hv, rr, pal, ox, oy)))
+    # ICONIC 40px-TALL COASTAL BATTLE SLOPE RAVINE CLIFFS (South & North Kuro Battle Slopes!)
+    objs.append((112, lambda: draw_ravine_cliff_wall(49, 55, 4, 4, h_px=40)))
+    objs.append((112, lambda: draw_ravine_cliff_wall(55, 49, 4, 4, h_px=40)))
+    objs.append((44,  lambda: draw_ravine_cliff_wall(20, 26, 4, 4, h_px=40)))
+    objs.append((44,  lambda: draw_ravine_cliff_wall(26, 20, 4, 4, h_px=40)))
 
-    # Streetlamps & Woodland Trees framing the slopes
-    for lu, lv in [(48, 48), (50, 50), (54, 54), (44, 48)]:
+    # Hillside Syrup Village Cottages (all 100% shared modular cottage tiles!)
+    for hu, hv in [(33, 47), (36, 52), (54, 42), (58, 42), (30, 53), (54, 35)]:
+        objs.append((hu + hv + 4, lambda hu=hu, hv=hv: draw_mod_cottage(d, cd, hu, hv, 144, pal, ox, oy, "plaster")))
+
+    # Streetlamps strictly on pure dirt & lush green trees strictly on pure grass!
+    for lu, lv in [(48, 48), (50, 50), (44, 48)]:
         objs.append((lu + lv + 1, lambda lu=lu, lv=lv: draw_prop_lamp(d, cd, lu, lv, pal, ox, oy)))
-    for tu, tv in [(24, 34), (24, 42), (24, 50), (30, 22), (44, 22), (52, 26), (58, 32), (62, 42), (62, 50), (36, 60)]:
+    for tu, tv in [(24, 34), (24, 42), (24, 50), (30, 22), (44, 22), (52, 26), (58, 32), (61, 42)]:
         if (tu, tv) in land:
             objs.append((tu + tv, lambda tu=tu, tv=tv: draw_iso_tree_rich(d, cd, tu, tv, pal, ox, oy)))
 
     objs.sort(key=lambda item: item[0])
     for _, fn in objs:
         fn()
+    mark_ground_px(53, 53, 3, 14, 0)
     mark_ground_px(62, 62, 6, 6, 0)
 
     save_bg_8bpp("bg_syrup_village", img, pal, allow_transparent=False, max_tiles=490)
@@ -2244,140 +2572,177 @@ def build_iso_syrup_village_1536(pal):
 
 
 # ==============================================================================
-# 1536x1536 ISLAND 3: BARATIE FLOATING RESTAURANT SHIP (Open Sea + Battle Fin Decks!)
-#   Spawn: South Boarding Gangplank Pier -> (wx=0, wy=272) [u=62, v=62]
-#   Landmarks: Main Entry Pier, West Battle Fin Deck, East Battle Fin Deck, Fish-Head Bow, Upper Dining Hall
+# 1536x1536 ISLAND 3: BARATIE FLOATING RESTAURANT SHIP (Curved Beveled Hull + Giant Fish Head!)
+#   Spawn: South Boarding Gangplank Pier -> (wx=0, wy=272)
+#   Landmarks: Main Dining Deck, West Battle Fin, East Battle Fin, Sabagashira Fish-Head Prow
 # ==============================================================================
 def build_iso_baratie_1536(pal):
     W, H = 1536, 1536
-    ox, oy = 768, 48
     img = fill_animated_ocean_bg(W, H, pal)
     d = ImageDraw.Draw(img)
     solid_px = Image.new("L", (W, H), 255)
     cd = ImageDraw.Draw(solid_px)
 
-    def mark_ground_px(u0, v0, du, dv, solid_val):
-        nx, ny = iso_to_px(u0, v0, ox, oy)
-        ex, ey = iso_to_px(u0 + du, v0, ox, oy)
-        sx, sy = iso_to_px(u0 + du, v0 + dv, ox, oy)
-        wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
-        cd.polygon([(nx, ny), (ex, ey), (sx, sy), (wx, wy)], fill=solid_val)
+    cx, cy = 768, 768
 
-    # Baratie Deck Layout: Main Oval Ship Deck + Massive East & West Deployable Wooden Battle Fins + South Entry Pier!
-    deck = set()
-    for u in range(28, 64):
-        for v in range(28, 64):
-            s = u + v; diff = u - v
-            # Main Central Restaurant Ship Hull Platform
-            if 68 <= s <= 114 and -12 <= diff <= 12:
-                deck.add((u, v))
-            # West Deployable Battle Fin Deck (Don Krieg & Gin fight deck!)
-            elif 80 <= s <= 104 and -28 <= diff < -12:
-                deck.add((u, v))
-            # East Deployable Battle Fin Deck (Mihawk & Zoro duel deck!)
-            elif 80 <= s <= 104 and 12 < diff <= 28:
-                deck.add((u, v))
-            # South Boarding Gangplank Pier
-            elif 114 < s <= 126 and -3 <= diff <= 3:
-                deck.add((u, v))
-    sorted_deck = sorted(deck, key=lambda p: (p[0] + p[1], p[0]))
+    def oct_poly(mx, my, rx, ry, bx, by):
+        return [
+            (mx - rx + bx, my - ry),
+            (mx + rx - bx, my - ry),
+            (mx + rx,      my - ry + by),
+            (mx + rx,      my + ry - by),
+            (mx + rx - bx, my + ry),
+            (mx - rx + bx, my + ry),
+            (mx - rx,      my + ry - by),
+            (mx - rx,      my - ry + by),
+        ]
 
-    # Deep Ship Timber Hull Drop-offs into Animated Ocean Surf!
-    for (u, v) in sorted_deck:
-        cx, cy = iso_to_px(u, v, ox, oy)
-        if (u, v + 1) not in deck:
-            d.polygon([(cx - 16, cy), (cx, cy + 8), (cx, cy + 20), (cx - 16, cy + 12)], fill=pal[121], outline=pal[108])
-            d.line([(cx - 16, cy + 12), (cx, cy + 20)], fill=pal[103], width=2)
-        if (u + 1, v) not in deck:
-            d.polygon([(cx, cy + 8), (cx + 16, cy), (cx + 16, cy + 12), (cx, cy + 20)], fill=pal[120], outline=pal[108])
-            d.line([(cx, cy + 20), (cx + 16, cy + 12)], fill=pal[102], width=2)
+    plank_sw = _make_terrain_8x8("plank", pal)
+    psp = plank_sw.load()
+    plank_tbl = [[psp[x, y] for x in range(8)] for y in range(8)]
+    marble_sw = _make_terrain_8x8("marble", pal)
+    msp = marble_sw.load()
+    marble_tbl = [[msp[x, y] for x in range(8)] for y in range(8)]
 
-    cell_kinds = {}
-    for (u, v) in sorted_deck:
-        cx, cy = iso_to_px(u, v, ox, oy)
-        is_edge = any((u + du, v + dv) not in deck for du, dv in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-        diff = u - v
-        cell_kinds[(u, v)] = "marble" if (abs(diff) <= 10 and 74 <= u + v <= 108) else "plank"
-        if not is_edge:
-            draw_iso_diamond(cd, cx, cy, 0, edge=None)
-    paint_iso_terrain_layer(img, cell_kinds, pal, ox, oy)
+    main_deck = oct_poly(cx, cy, 224, 152, 96, 48)
+    inner_plz = oct_poly(cx, cy, 176, 112, 64, 32)
+    west_fin  = oct_poly(cx - 352, cy, 96, 88, 32, 16)
+    east_fin  = oct_poly(cx + 352, cy, 96, 88, 32, 16)
 
-    def draw_baratie_restaurant_cabin(u0, v0):
-        """Hero Landmark: Multi-Tier Ornate Baratie Ship Restaurant + Brass Dome + Striped Nautical Awnings!"""
-        du, dv, h_px = 7, 7, 40
-        _draw_cast_shadow_iso(d, u0, v0, du, dv, pal, ox, oy, sh_len=2)
-        nx, ny, ex, ey, sx, sy, wx, wy = draw_iso_prism(
-            d, u0, v0, du, dv, h_px, pal[149], pal[126], pal[125], pal[108], ox, oy, roof_pitch=0
-        )
-        _draw_wall_details(d, wx, wy, sx, sy, ex, ey, h_px, "wood", pal)
-        # Brass railing & warm glowing porthole windows on two decks
-        draw_iso_wall_windows(d, wx, wy, sx, sy, h_px, 4, pal, glowing=True, y_off=24)
-        draw_iso_wall_windows(d, sx, sy, ex, ey, h_px, 4, pal, glowing=True, y_off=10)
-        draw_iso_wall_windows(d, sx, sy, ex, ey, h_px, 4, pal, glowing=True, y_off=24)
-        # Red & White Nautical Striped Awnings over grand entry
-        for i in range(6):
-            t0 = i / 6.0; t1 = (i + 1) / 6.0
-            ax0 = int(wx + (sx - wx) * t0); ay0 = int(wy + (sy - wy) * t0) - 16
-            ax1 = int(wx + (sx - wx) * t1); ay1 = int(wy + (sy - wy) * t1) - 16
-            d.polygon([(ax0, ay0), (ax1, ay1), (ax1 - 6, ay1 + 6), (ax0 - 6, ay0 + 6)],
-                      fill=pal[130] if (i % 2 == 0) else pal[127], outline=pal[108])
-        # Second-Tier Upper Cabin + Polished Brass Dome & Mast!
-        rcx, rcy = (nx + sx) // 2, (ny + sy) // 2 - h_px
-        d.ellipse([rcx - 28, rcy - 22, rcx + 28, rcy + 6], fill=pal[150], outline=pal[108])
-        d.ellipse([rcx - 20, rcy - 34, rcx + 20, rcy - 10], fill=pal[158], outline=pal[108])
-        d.ellipse([rcx - 10, rcy - 32, rcx + 6, rcy - 22], fill=pal[159])
-        d.line([(rcx, rcy - 34), (rcx, rcy - 54)], fill=pal[108], width=3)
-        d.polygon([(rcx, rcy - 54), (rcx + 20, rcy - 48), (rcx, rcy - 42)], fill=pal[130], outline=pal[108])
-        mark_iso_prism_solid_px(cd, u0, v0, du, dv, h_px + 20, ox, oy, roof_pitch=0, top_margin=2)
+    deck_mask = Image.new("L", (W, H), 0)
+    dm = ImageDraw.Draw(deck_mask)
+    dm.polygon(main_deck, fill=1)
+    dm.polygon(inner_plz, fill=2)
+    dm.rectangle([cx - 272, cy - 32, cx - 208, cy + 32], fill=1)
+    dm.polygon(west_fin, fill=1)
+    dm.rectangle([cx + 208, cy - 32, cx + 272, cy + 32], fill=1)
+    dm.polygon(east_fin, fill=1)
+    dm.rectangle([cx - 40, cy + 144, cx + 40, cy + 288], fill=1)
 
-    def draw_giant_fish_head_bow(u0, v0):
-        """Iconic Giant Sculpted Teal Fish-Head Bow at the North Proo of Baratie!"""
-        cx, cy = iso_to_px(u0, v0, ox, oy)
-        d.ellipse([cx - 32, cy - 36, cx + 32, cy + 8], fill=pal[149], outline=pal[108])
-        d.ellipse([cx - 26, cy - 32, cx + 20, cy + 2], fill=pal[150])
-        d.ellipse([cx - 18, cy - 28, cx + 6, cy - 12], fill=pal[151])
-        # Crimson open fish jaw + gleaming gold fish eyes!
-        d.ellipse([cx - 18, cy - 10, cx + 18, cy + 6], fill=pal[129], outline=pal[108])
-        d.ellipse([cx - 18, cy - 24, cx - 10, cy - 16], fill=pal[158], outline=pal[108])
-        d.ellipse([cx + 10, cy - 24, cx + 18, cy - 16], fill=pal[158], outline=pal[108])
-        cd.ellipse([cx - 32, cy - 36, cx + 32, cy + 8], fill=255)
+    cd.polygon(oct_poly(cx, cy, 208, 136, 88, 44), fill=0)
+    cd.rectangle([cx - 280, cy - 20, cx - 196, cy + 20], fill=0)
+    cd.polygon(oct_poly(cx - 352, cy, 80, 72, 24, 12), fill=0)
+    cd.rectangle([cx + 196, cy - 20, cx + 280, cy + 20], fill=0)
+    cd.polygon(oct_poly(cx + 352, cy, 80, 72, 24, 12), fill=0)
+    cd.rectangle([cx - 28, cy + 128, cx + 28, cy + 284], fill=0)
 
-    objs = []
-    # Giant Fish-Head Bow on North Prow + Central 3-Tier Baratie Restaurant Cabin
-    objs.append((70, lambda: draw_giant_fish_head_bow(37, 37)))
-    objs.append((86, lambda: draw_baratie_restaurant_cabin(40, 40)))
+    def draw_hull_drop(poly, h_drop, nautical_stripe=False):
+        p_foam = [(x, y + h_drop + 4) for (x, y) in poly]
+        d.polygon(p_foam, fill=pal[103])
+        if nautical_stripe:
+            for dy_off, col in [(h_drop, pal[120]), (h_drop - 8, pal[121]), (h_drop - 16, pal[130]), (h_drop - 24, pal[126])]:
+                p_s = [(x, y + dy_off) for (x, y) in poly]
+                d.polygon(p_s, fill=col, outline=pal[108])
+        else:
+            for dy_off, col in [(h_drop, pal[120]), (h_drop - 8, pal[121])]:
+                p_s = [(x, y + dy_off) for (x, y) in poly]
+                d.polygon(p_s, fill=col, outline=pal[108])
 
-    # Flanking Deck Service Cabins & Galley Sheds (using our modular archetypes!)
-    objs.append((96, lambda: draw_mod_shop(d, cd, 48, 49, 128, pal[130], pal, ox, oy)))      # Outdoor Seafood Bar
-    objs.append((94, lambda: draw_mod_warehouse(d, cd, 39, 50, 148, pal, ox, oy)))          # Galley Supply Cabin
+    draw_hull_drop(main_deck, 32, nautical_stripe=True)
+    draw_hull_drop(west_fin, 16, nautical_stripe=False)
+    draw_hull_drop(east_fin, 16, nautical_stripe=False)
+    d.rectangle([cx - 40, cy + 288, cx + 40, cy + 304], fill=pal[120], outline=pal[108])
+    d.line([(cx - 40, cy + 305), (cx + 40, cy + 305)], fill=pal[103], width=2)
 
-    # Warm Deck Brass Lanterns & Cargo Barrels across the Battle Fin Decks!
-    for lu, lv in [(54, 54), (58, 58), (34, 52), (52, 34), (44, 58), (58, 44)]:
-        if (lu, lv) in deck:
-            objs.append((lu + lv + 1, lambda lu=lu, lv=lv: draw_prop_lamp(d, cd, lu, lv, pal, ox, oy)))
-    for cu, cv in [(32, 48), (54, 42)]:
-        if (cu, cv) in deck:
-            objs.append((cu + cv + 1, lambda cu=cu, cv=cv: draw_prop_crates(d, cd, cu, cv, pal, ox, oy)))
+    px_img = img.load()
+    mpx = deck_mask.load()
+    for y in range(cy - 160, cy + 296):
+        ym = y & 7
+        for x in range(cx - 456, cx + 456):
+            v = mpx[x, y]
+            if v == 1:   px_img[x, y] = plank_tbl[ym][x & 7]
+            elif v == 2: px_img[x, y] = marble_tbl[ym][x & 7]
 
-    objs.sort(key=lambda item: item[0])
-    for _, fn in objs:
-        fn()
-    mark_ground_px(59, 59, 6, 6, 0)
+    d.polygon(main_deck, outline=pal[108])
+    d.polygon(oct_poly(cx, cy, 222, 150, 96, 48), outline=pal[158])
+    d.polygon(west_fin, outline=pal[108])
+    d.polygon(east_fin, outline=pal[108])
+    for px_off in (-112, -80, -48, 48, 80, 112):
+        px_h = cx + px_off; py_h = cy + 168
+        d.rectangle([px_h - 4, py_h - 4, px_h + 3, py_h + 3], fill=pal[158], outline=pal[108])
+        d.rectangle([px_h - 2, py_h - 2, px_h + 1, py_h + 1], fill=pal[106])
+
+    # ICONIC GIANT SCULPTED FISH-HEAD PROW (SABAGASHIRA) AT NORTH BOW!
+    fx, fy = cx, cy - 168
+    d.ellipse([fx - 56, fy - 48, fx + 56, fy + 24], fill=pal[126], outline=pal[108])
+    d.chord([fx - 56, fy - 48, fx + 56, fy + 24], start=190, end=350, fill=pal[146], outline=pal[108])
+    d.chord([fx - 48, fy - 44, fx + 40, fy + 8], start=200, end=330, fill=pal[147])
+    d.polygon([(fx - 16, fy - 44), (fx, fy - 76), (fx + 16, fy - 44)], fill=pal[130], outline=pal[108])
+    d.line([(fx - 10, fy - 46), (fx, fy - 68)], fill=pal[158], width=2)
+    d.ellipse([fx - 32, fy - 12, fx + 32, fy + 20], fill=pal[158], outline=pal[108])
+    d.ellipse([fx - 24, fy - 6, fx + 24, fy + 14], fill=pal[129], outline=pal[108])
+    d.ellipse([fx - 14, fy, fx + 14, fy + 10], fill=pal[128])
+    for ex_off in (-30, 30):
+        d.ellipse([fx + ex_off - 10, fy - 30, fx + ex_off + 10, fy - 10], fill=pal[158], outline=pal[108])
+        d.ellipse([fx + ex_off - 7, fy - 27, fx + ex_off + 7, fy - 13], fill=pal[127], outline=pal[108])
+        d.ellipse([fx + ex_off - 3, fy - 23, fx + ex_off + 3, fy - 17], fill=pal[108])
+    cd.ellipse([fx - 56, fy - 48, fx + 56, fy + 24], fill=255)
+
+    # MULTI-TIER ORNATE BARATIE FLOATING RESTAURANT SUPERSTRUCTURE!
+    rx, ry = cx, cy + 24
+    d.rectangle([rx + 88, ry - 48, rx + 104, ry + 8], fill=pal[110])
+    d.rectangle([rx - 80, ry, rx + 96, ry + 8], fill=pal[110])
+
+    d.rectangle([rx - 88, ry - 48, rx + 87, ry - 1], fill=pal[114], outline=pal[108])
+    d.rectangle([rx + 16, ry - 47, rx + 86, ry - 2], fill=pal[113])
+    d.rectangle([rx - 88, ry - 8, rx + 87, ry - 1], fill=pal[121], outline=pal[108])
+    for wx in range(rx - 76, rx + 76, 16):
+        if -16 <= wx - rx <= 8: continue
+        d.rectangle([wx, ry - 32, wx + 10, ry - 14], fill=pal[106], outline=pal[108])
+        d.line([(wx + 1, ry - 30), (wx + 9, ry - 30)], fill=pal[107])
+    d.rectangle([rx - 16, ry - 32, rx + 15, ry - 1], fill=pal[121], outline=pal[108])
+    d.line([(rx, ry - 31), (rx, ry - 2)], fill=pal[108], width=2)
+    d.rectangle([rx - 28, ry - 42, rx + 27, ry - 33], fill=pal[158], outline=pal[108])
+    d.line([(rx - 24, ry - 38), (rx + 23, ry - 38)], fill=pal[108], width=2)
+    for ax in range(rx - 88, rx + 88, 8):
+        if -24 <= ax - rx < 24: continue
+        col = pal[130] if (((ax - rx) // 8) % 2 == 0) else pal[127]
+        d.rectangle([ax, ry - 48, ax + 7, ry - 37], fill=col, outline=pal[108])
+
+    uy = ry - 48
+    d.rectangle([rx - 64, uy - 32, rx + 63, uy - 1], fill=pal[126], outline=pal[108])
+    d.rectangle([rx + 8, uy - 31, rx + 62, uy - 2], fill=pal[125])
+    d.rectangle([rx - 88, uy - 6, rx + 87, uy - 1], fill=pal[158], outline=pal[108])
+    for wx in range(rx - 52, rx + 52, 16):
+        d.rectangle([wx, uy - 24, wx + 10, uy - 10], fill=pal[106], outline=pal[108])
+    d.polygon([(rx - 72, uy - 32), (rx - 56, uy - 44), (rx + 56, uy - 44), (rx + 72, uy - 32)], fill=pal[150], outline=pal[108])
+    d.line([(rx - 54, uy - 42), (rx + 54, uy - 42)], fill=pal[151], width=2)
+
+    dy_top = uy - 44
+    d.ellipse([rx - 32, dy_top - 32, rx + 32, dy_top + 8], fill=pal[158], outline=pal[108])
+    d.ellipse([rx - 20, dy_top - 26, rx + 4, dy_top - 10], fill=pal[159])
+    d.line([(rx, dy_top - 32), (rx, dy_top - 72)], fill=pal[108], width=3)
+    d.line([(rx - 36, dy_top - 52), (rx + 36, dy_top - 52)], fill=pal[121], width=3)
+    d.polygon([(rx, dy_top - 72), (rx + 24, dy_top - 66), (rx + 20, dy_top - 58), (rx, dy_top - 58)], fill=pal[130], outline=pal[108])
+    for mx_off in (-56, 56):
+        d.line([(rx + mx_off, uy - 34), (rx + mx_off, uy - 86)], fill=pal[108], width=2)
+        d.line([(rx + mx_off - 20, uy - 70), (rx + mx_off + 20, uy - 70)], fill=pal[121], width=2)
+        d.polygon([(rx + mx_off, uy - 86), (rx + mx_off + 14, uy - 82), (rx + mx_off, uy - 78)], fill=pal[127], outline=pal[108])
+
+    cd.rectangle([rx - 88, uy - 36, rx + 87, ry - 2], fill=255)
+
+    # Warm Brass Deck Lanterns & Cargo Barrels on the Battle Fins!
+    for lx_p, ly_p in [(cx - 352, cy - 32), (cx - 352, cy + 40), (cx + 352, cy - 32), (cx + 352, cy + 40)]:
+        d.ellipse([lx_p - 2, ly_p - 1, lx_p + 8, ly_p + 4], fill=pal[110])
+        d.rectangle([lx_p - 1, ly_p - 20, lx_p + 1, ly_p + 1], fill=pal[108])
+        d.rectangle([lx_p - 4, ly_p - 25, lx_p + 4, ly_p - 19], fill=pal[105], outline=pal[108])
+        d.rectangle([lx_p - 2, ly_p - 24, lx_p + 2, ly_p - 20], fill=pal[107])
+        cd.rectangle([lx_p - 4, ly_p - 4, lx_p + 4, ly_p + 4], fill=255)
 
     save_bg_8bpp("bg_baratie", img, pal, allow_transparent=False, max_tiles=490)
     coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=10)
     rows = pack_coll_192(coll_192)
     verify_bfs_walkability("Baratie 1536", rows, 192, 0, 272, [
-        ("Main Dining Entry", 0, 112), ("West Battle Fin", -288, 16), ("East Battle Fin", 288, 16), ("Fish-Head Prow", -128, -96)
+        ("Main Dining Entry", 0, 112), ("West Battle Fin", -352, 16), ("East Battle Fin", 352, 16), ("Fish-Head Prow", -128, -96)
     ])
     return rows
 
 
 # ==============================================================================
-# 1536x1536 ISLAND 4: ARLONG PARK & COCOYASHI VILLAGE (LOCKED UNDER 490 TILES!)
-#   Spawn: SW Cocoyashi Sandy Harbor Pier -> (wx=-256, wy=288) [u=55, v=71]
-#   Zones: Cocoyashi Stilt Cottages & Tangerine Groves -> Grand Road ->
-#          Arlong Park Shark-Tooth Gate -> Grand Pool Courtyard -> 5-Tier Teal Pagoda!
+# 1536x1536 ISLAND 4: ARLONG PARK & COCOYASHI VILLAGE (5-Tier Pagoda + Shark-Tooth Gate!)
+#   Spawn: SW Cocoyashi Sandy Harbor Pier -> (wx=-336, wy=152)
+#   Zones: Cocoyashi Cottages & Tangerine Groves -> Shark-Tooth Gate ->
+#          Stone-Rimmed Pool & Arlong's Throne -> Monumental 5-Tier Teal Pagoda!
 # ==============================================================================
 def build_iso_arlong_park_1536(pal):
     W, H = 1536, 1536
@@ -2394,14 +2759,11 @@ def build_iso_arlong_park_1536(pal):
         wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
         cd.polygon([(nx, ny), (ex, ey), (sx, sy), (wx, wy)], fill=solid_val)
 
-    # Split Tropical Island: SW Cocoyashi Village + NE Arlong Park Fortress joined by wide coastal causeway!
     land = set()
     for u in range(18, 68):
         for v in range(18, 70):
             s = u + v; diff = u - v
-            # Main Island Body
             if 44 <= s <= 126 and -30 <= diff <= 30:
-                # Carve a scenic cove between Cocoyashi and Arlong Park while keeping wide connecting avenue
                 if u >= 58 and v >= 54:
                     continue
                 land.add((u, v))
@@ -2416,14 +2778,12 @@ def build_iso_arlong_park_1536(pal):
             d.polygon([(cx, cy + 8), (cx + 16, cy), (cx + 16, cy + 8), (cx, cy + 16)], fill=pal[172], outline=pal[108])
             d.line([(cx, cy + 16), (cx + 16, cy + 8)], fill=pal[102], width=2)
 
-    def is_arlong_courtyard(u, v): return (32 <= u <= 56) and (22 <= v <= 42)
+    def is_arlong_courtyard(u, v): return (30 <= u <= 58) and (20 <= v <= 42)
     def is_arlong_pool(u, v): return (40 <= u <= 48) and (33 <= v <= 39)
+    def is_pool_coping(u, v): return (39 <= u <= 49) and (32 <= v <= 40) and not is_arlong_pool(u, v)
     def is_village_road(u, v):
-        # Road from SW Harbor Pier -> Cocoyashi Square -> Arlong Park Gate!
-        if 42 <= u <= 46 and 42 <= v <= 64:
-            return True
-        if 34 <= u <= 56 and 52 <= v <= 55:
-            return True
+        if 42 <= u <= 46 and 42 <= v <= 64: return True
+        if 34 <= u <= 56 and 52 <= v <= 55: return True
         return False
     def is_beach(u, v):
         return (v >= 62) or any((u + du, v + dv) not in land for du, dv in ((1, 0), (-1, 0), (0, 1), (0, -1)))
@@ -2435,6 +2795,7 @@ def build_iso_arlong_park_1536(pal):
         if is_arlong_pool(u, v):
             cell_kinds[(u, v)] = "pool"
             continue
+        elif is_pool_coping(u, v):      cell_kinds[(u, v)] = "marble"
         elif is_arlong_courtyard(u, v): cell_kinds[(u, v)] = "slate"
         elif is_village_road(u, v):     cell_kinds[(u, v)] = "dirt"
         elif is_beach(u, v):            cell_kinds[(u, v)] = "sand"
@@ -2447,82 +2808,132 @@ def build_iso_arlong_park_1536(pal):
     paint_iso_terrain_layer(img, cell_kinds, pal, ox, oy)
     mark_ground_px(43, 60, 3, 10, 0)
 
-    def draw_arlong_wall(u0, v0, du, dv):
-        draw_iso_prism(d, u0, v0, du, dv, 16, pal[163], pal[162], pal[161], pal[108], ox, oy)
-        mark_iso_prism_solid_px(cd, u0, v0, du, dv, 16, ox, oy, roof_pitch=0, top_margin=1)
+    def draw_arlong_wall(u0, v0, du, dv, with_emblems=False):
+        nx, ny, ex, ey, sx, sy, wx, wy = draw_iso_prism(d, u0, v0, du, dv, 20, pal[126], pal[125], pal[124], pal[108], ox, oy)
+        if with_emblems:
+            mx, my = (wx + sx) // 2, (wy + sy) // 2 - 10
+            d.ellipse([mx - 5, my - 5, mx + 5, my + 5], fill=pal[130], outline=pal[108])
+            d.ellipse([mx - 2, my - 2, mx + 2, my + 2], fill=pal[158])
+        mark_iso_prism_solid_px(cd, u0, v0, du, dv, 20, ox, oy, roof_pitch=0, top_margin=1)
 
-    def draw_arlong_5tier_pagoda(u0, v0):
-        """Hero Landmark: Monumental 5-Tier Arlong Park Pagoda with Curved Teal Eaves & Crimson Shark Crest!"""
-        # Base Fortress Pedestal (du=6, dv=4)
-        du, dv, h_base = 6, 4, 24
-        _draw_cast_shadow_iso(d, u0, v0, du, dv, pal, ox, oy, sh_len=2)
-        nx, ny, ex, ey, sx, sy, wx, wy = draw_iso_prism(
-            d, u0, v0, du, dv, h_base, pal[149], pal[162], pal[161], pal[108], ox, oy, roof_pitch=0
-        )
-        _draw_wall_details(d, wx, wy, sx, sy, ex, ey, h_base, "stone", pal)
-        cx = (nx + sx) // 2
-        cy = (ny + sy) // 2 - h_base
-        # 5 Stacked Pagoda Tiers rising dramatically toward the sky!
-        tiers = [
-            (44, 14, 12),
-            (36, 12, 26),
-            (28, 11, 39),
-            (22, 10, 51),
-            (14, 9,  62),
-        ]
-        for half_w, th, y_up in tiers:
-            ty = cy - y_up
-            # Wet slate wall core
-            d.rectangle([cx - half_w + 5, ty, cx + half_w - 5, ty + th], fill=pal[162], outline=pal[108])
-            d.rectangle([cx + 2, ty, cx + half_w - 5, ty + th], fill=pal[161])
-            # Sweeping curved sea-teal pagoda roof eave with sunlit top highlight
-            d.polygon([(cx - half_w - 4, ty + 2), (cx - half_w + 4, ty - 5),
-                       (cx + half_w - 4, ty - 5), (cx + half_w + 4, ty + 2)],
-                      fill=pal[150], outline=pal[108])
-            d.line([(cx - half_w + 3, ty - 4), (cx + half_w - 3, ty - 4)], fill=pal[151], width=1)
-        # Crimson Shark-Fin Banner & Golden Spire atop Tier 5!
-        d.line([(cx, cy - 70), (cx, cy - 88)], fill=pal[158], width=2)
-        d.polygon([(cx, cy - 87), (cx + 16, cy - 81), (cx, cy - 75)], fill=pal[130], outline=pal[108])
-        mark_iso_prism_solid_px(cd, u0, v0, du, dv, h_base + 54, ox, oy, roof_pitch=0, top_margin=2)
+    def draw_shark_tooth_gate(u0, v0):
+        """Iconic Arlong Park Shark-Tooth Archway Gate spanning the approach road (open walkable center!)."""
+        p1x, p1y = iso_to_px(u0, v0, ox, oy)
+        p2x, p2y = iso_to_px(u0 + 5, v0, ox, oy)
+        d.rectangle([p1x - 12, p1y - 40, p1x + 11, p1y], fill=pal[126], outline=pal[108])
+        d.rectangle([p1x + 2, p1y - 40, p1x + 11, p1y], fill=pal[125])
+        d.ellipse([p1x - 5, p1y - 24, p1x + 3, p1y - 16], fill=pal[130], outline=pal[108])
+        cd.rectangle([p1x - 12, p1y - 16, p1x + 11, p1y + 4], fill=255)
+        d.rectangle([p2x - 12, p2y - 40, p2x + 11, p2y], fill=pal[126], outline=pal[108])
+        d.rectangle([p2x + 2, p2y - 40, p2x + 11, p2y], fill=pal[125])
+        d.ellipse([p2x - 5, p2y - 24, p2x + 3, p2y - 16], fill=pal[130], outline=pal[108])
+        cd.rectangle([p2x - 12, p2y - 16, p2x + 11, p2y + 4], fill=255)
+        ax0, ay0 = p1x - 12, p1y - 40
+        ax1, ay1 = p2x + 11, p2y - 40
+        amx, amy = (ax0 + ax1) // 2, (ay0 + ay1) // 2 - 14
+        d.polygon([(ax0, ay0 + 8), (ax0, ay0 - 4), (amx, amy - 8), (ax1, ay1 - 4), (ax1, ay1 + 8), (amx, amy + 4)],
+                  fill=pal[162], outline=pal[108])
+        d.line([(ax0 + 4, ay0 - 2), (amx, amy - 6), (ax1 - 4, ay1 - 2)], fill=pal[163], width=2)
+        d.polygon([(amx - 8, amy - 8), (amx + 2, amy - 26), (amx + 10, amy - 8)], fill=pal[161], outline=pal[108])
+        d.rectangle([amx - 14, amy - 6, amx + 14, amy + 2], fill=pal[130], outline=pal[108])
+        for k in range(6):
+            t = (k + 0.5) / 6.0
+            tx = int(ax0 + 16 + (ax1 - ax0 - 32) * t)
+            ty = int(ay0 + (ay1 - ay0) * t) + 2
+            d.polygon([(tx - 4, ty - 2), (tx + 4, ty - 2), (tx, ty + 8)], fill=pal[127], outline=pal[108])
+
+    def draw_arlong_throne_umbrella(u, v):
+        cx, cy = iso_to_px(u, v, ox, oy)
+        d.ellipse([cx - 10, cy - 2, cx + 18, cy + 8], fill=pal[110])
+        d.rectangle([cx - 12, cy - 8, cx + 11, cy + 3], fill=pal[126], outline=pal[108])
+        d.rectangle([cx - 6, cy - 24, cx + 6, cy - 6], fill=pal[130], outline=pal[108])
+        d.rectangle([cx - 8, cy - 26, cx + 8, cy - 22], fill=pal[158], outline=pal[108])
+        ux, uy = cx + 16, cy - 4
+        d.line([(ux, uy), (ux, uy - 24)], fill=pal[108], width=2)
+        d.polygon([(ux - 16, uy - 18), (ux, uy - 30), (ux + 16, uy - 18)], fill=pal[130], outline=pal[108])
+        d.polygon([(ux - 7, uy - 18), (ux, uy - 30), (ux + 7, uy - 18)], fill=pal[127], outline=pal[108])
+        cd.rectangle([cx - 12, cy - 24, cx + 24, cy + 4], fill=255)
+
+    def draw_monumental_arlong_pagoda(u, v):
+        """Monumental 5-Tier Arlong Park Pagoda with sweeping sea-teal eaves, crimson pillars, stairs & Jolly Roger!"""
+        cx, cy = iso_to_px(u, v, ox, oy)
+        d.rectangle([cx + 48, cy - 16, cx + 72, cy + 8], fill=pal[110])
+        d.rectangle([cx - 48, cy, cx + 64, cy + 8], fill=pal[110])
+
+        d.rectangle([cx - 64, cy - 16, cx + 63, cy - 1], fill=pal[125], outline=pal[108])
+        d.rectangle([cx - 63, cy - 15, cx + 15, cy - 2], fill=pal[126])
+        d.rectangle([cx - 16, cy - 16, cx + 15, cy + 7], fill=pal[126], outline=pal[108])
+        for sy in range(cy - 12, cy + 6, 4):
+            d.line([(cx - 15, sy), (cx + 14, sy)], fill=pal[124])
+            d.line([(cx - 15, sy + 1), (cx + 14, sy + 1)], fill=pal[127])
+
+        tiers = [(56, 24), (48, 24), (40, 24), (32, 24), (24, 24)]
+        cur_y = cy - 16
+        for t_idx, (hw, th) in enumerate(tiers):
+            wy1 = cur_y; wy0 = cur_y - th
+            d.rectangle([cx - hw, wy0 + 8, cx + hw - 1, wy1 - 1], fill=pal[126], outline=pal[108])
+            d.rectangle([cx + 8, wy0 + 8, cx + hw - 2, wy1 - 2], fill=pal[125])
+            d.line([(cx - hw + 1, wy0 + 9), (cx + hw - 2, wy0 + 9)], fill=pal[109], width=2)
+            for bx in range(cx - hw + 8, cx + hw - 8, 16):
+                d.rectangle([bx - 1, wy0 + 10, bx + 1, wy1 - 2], fill=pal[130])
+                d.rectangle([bx + 4, wy0 + 12, bx + 11, wy1 - 4], fill=pal[106], outline=pal[108])
+                d.line([(bx + 5, wy0 + 13), (bx + 10, wy0 + 13)], fill=pal[107])
+            if t_idx == 0:
+                d.rectangle([cx - 12, wy0 + 10, cx + 11, wy1 - 1], fill=pal[129], outline=pal[108])
+                d.rectangle([cx - 10, wy0 + 12, cx + 9, wy1 - 2], fill=pal[130])
+                d.line([(cx, wy0 + 11), (cx, wy1 - 2)], fill=pal[108], width=2)
+                d.rectangle([cx - 14, wy0 + 8, cx + 13, wy0 + 11], fill=pal[158], outline=pal[108])
+
+            ehw = hw + 12
+            d.polygon([
+                (cx - ehw - 4, wy0 + 6), (cx - ehw + 4, wy0 + 2),
+                (cx - hw + 4,  wy0 - 4), (cx + hw - 4,  wy0 - 4),
+                (cx + ehw - 4, wy0 + 2), (cx + ehw + 4, wy0 + 6),
+                (cx + ehw - 2, wy0 + 10), (cx - ehw + 2, wy0 + 10),
+            ], fill=pal[150], outline=pal[108])
+            d.polygon([(cx, wy0 - 3), (cx + hw - 4, wy0 - 3), (cx + ehw - 2, wy0 + 9), (cx, wy0 + 9)], fill=pal[149])
+            d.line([(cx - ehw + 4, wy0 + 3), (cx - hw + 4, wy0 - 3), (cx + hw - 4, wy0 - 3)], fill=pal[151], width=1)
+            for rx in range(cx - hw, cx + hw + 1, 8):
+                d.line([(rx, wy0 - 3), (rx, wy0 + 9)], fill=pal[148])
+            d.point([(cx - ehw - 3, wy0 + 5), (cx + ehw + 3, wy0 + 5)], fill=pal[158])
+            cur_y = wy0
+
+        d.polygon([(cx - 32, cur_y + 2), (cx, cur_y - 20), (cx + 32, cur_y + 2)], fill=pal[150], outline=pal[108])
+        d.polygon([(cx, cur_y - 19), (cx + 31, cur_y + 1), (cx, cur_y + 1)], fill=pal[149])
+        d.line([(cx - 28, cur_y + 1), (cx, cur_y - 18)], fill=pal[151], width=2)
+        d.rectangle([cx - 3, cur_y - 26, cx + 3, cur_y - 18], fill=pal[158], outline=pal[108])
+        d.line([(cx, cur_y - 26), (cx, cur_y - 48)], fill=pal[108], width=2)
+        d.polygon([(cx, cur_y - 48), (cx + 22, cur_y - 42), (cx + 18, cur_y - 34), (cx, cur_y - 34)], fill=pal[130], outline=pal[108])
+        d.ellipse([cx + 6, cur_y - 43, cx + 13, cur_y - 36], fill=pal[127])
+        cd.rectangle([cx - 64, cur_y - 16, cx + 63, cy - 2], fill=255)
 
     objs = []
-    # Arlong Park Fortress Perimeter Walls (wide Shark-Tooth Gateway open at u=42..46, v=42!)
-    objs.append((76, lambda: draw_arlong_wall(32, 42, 9, 1)))
-    objs.append((86, lambda: draw_arlong_wall(47, 42, 9, 1)))
-    objs.append((64, lambda: draw_arlong_wall(32, 24, 1, 18)))
-    # Monumental 5-Tier Arlong Park Pagoda overlooking the Swimming Pool Courtyard!
-    objs.append((68, lambda: draw_arlong_5tier_pagoda(41, 25)))
+    objs.append((76, lambda: draw_arlong_wall(30, 42, 11, 1, with_emblems=True)))
+    objs.append((86, lambda: draw_arlong_wall(47, 42, 11, 1, with_emblems=True)))
+    objs.append((64, lambda: draw_arlong_wall(30, 22, 1, 20, with_emblems=False)))
 
-    # Cocoyashi Village Modular Tropical Cottages (Golden Thatch), Tangerine Shop & Timber Warehouse -> <= 485 tiles!
-    for hu, hv, kind, rr in [
-        (32, 47, "cottage", 152),   (35, 57, "shop", 152),
-        (50, 47, "cottage", 152),   (50, 57, "cottage", 152),
-        (29, 57, "warehouse", 152), (55, 47, "cottage", 152),
-    ]:
-        if kind == "cottage":
-            objs.append((hu + hv + 4, lambda hu=hu, hv=hv, rr=rr: draw_mod_cottage(d, cd, hu, hv, rr, pal, ox, oy, "wood")))
-        elif kind == "shop":
-            objs.append((hu + hv + 5, lambda hu=hu, hv=hv, rr=rr: draw_mod_shop(d, cd, hu, hv, rr, pal[134], pal, ox, oy)))
-        elif kind == "warehouse":
-            objs.append((hu + hv + 5, lambda hu=hu, hv=hv, rr=rr: draw_mod_warehouse(d, cd, hu, hv, rr, pal, ox, oy)))
+    objs.append((70, lambda: draw_monumental_arlong_pagoda(44, 29)))
+    objs.append((73, lambda: draw_arlong_throne_umbrella(36, 36)))
+    objs.append((85, lambda: draw_shark_tooth_gate(41, 42)))
 
-    # Bell-mere's Lush Tangerine Orchards (Bright Citrus Trees!) + Coastal Palms
-    for tu, tv in [(24, 44), (24, 48), (24, 52), (28, 44), (28, 48),
-                   (56, 38), (60, 38), (60, 44), (36, 46), (52, 44)]:
+    for hu, hv in [(32, 47), (35, 57), (50, 47), (50, 57), (29, 57), (55, 47)]:
+        objs.append((hu + hv + 4, lambda hu=hu, hv=hv: draw_mod_cottage(d, cd, hu, hv, 152, pal, ox, oy, "wood")))
+
+    for tu, tv in [(24, 44), (24, 48), (24, 52), (28, 44), (28, 48), (58, 38), (60, 44), (36, 46)]:
         if (tu, tv) in land:
             objs.append((tu + tv, lambda tu=tu, tv=tv: draw_iso_tree_rich(d, cd, tu, tv, pal, ox, oy, citrus=True)))
     for pu, pv in [(34, 63), (50, 62)]:
         if (pu, pv) in land:
             objs.append((pu + pv, lambda pu=pu, pv=pv: draw_iso_palm_rich(d, cd, pu, pv, pal, ox, oy)))
 
-    # Courtyard Lanterns framing Arlong's Pool & Gate!
-    for lu, lv in [(40, 40), (48, 40), (37, 35), (51, 35)]:
+    for lu, lv in [(37, 34), (51, 34), (51, 39)]:
         objs.append((lu + lv + 1, lambda lu=lu, lv=lv: draw_prop_lamp(d, cd, lu, lv, pal, ox, oy)))
 
     objs.sort(key=lambda item: item[0])
     for _, fn in objs:
         fn()
     mark_ground_px(43, 60, 3, 10, 0)
+    mark_ground_px(42, 40, 4, 5, 0)
 
     save_bg_8bpp("bg_arlong_park", img, pal, allow_transparent=False, max_tiles=490)
     coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=10)
@@ -2950,6 +3361,7 @@ def main():
     generate_ui_fx_sheet()
     generate_port_landmarks()
     generate_shells_sea_128()
+    generate_east_blue_sea_panos_128()
 
     iso_pal = make_iso_palette()
     foosha_coll = build_iso_foosha(iso_pal)
