@@ -39,6 +39,14 @@
 #include "bn_sprite_items_port_landmarks.h"
 #include "bn_sprite_items_shells_sea_l.h"
 #include "bn_sprite_items_shells_sea_r.h"
+#include "bn_sprite_items_orange_sea_l.h"
+#include "bn_sprite_items_orange_sea_r.h"
+#include "bn_sprite_items_syrup_sea_l.h"
+#include "bn_sprite_items_syrup_sea_r.h"
+#include "bn_sprite_items_baratie_sea_l.h"
+#include "bn_sprite_items_baratie_sea_r.h"
+#include "bn_sprite_items_arlong_sea_l.h"
+#include "bn_sprite_items_arlong_sea_r.h"
 
 #include "bn_regular_bg_items_bg_foosha.h"
 #include "bn_regular_bg_items_bg_shells_town.h"
@@ -1011,20 +1019,16 @@ namespace
             s.set_visible(false);
             vis_islands.push_back(s);
         }
-        // Panoramic 128x64 Anime Shells Town Sea Silhouette (matches Pic 4, shared fixed z=30!)
-        bn::sprite_ptr shells_sea_l = bn::sprite_items::shells_sea_l.create_sprite(0, -14, 0);
-        shells_sea_l.set_bg_priority(1);
-        shells_sea_l.set_z_order(30);
-        shells_sea_l.set_visible(false);
-        bn::sprite_ptr shells_sea_r = bn::sprite_items::shells_sea_r.create_sprite(0, -14, 0);
-        shells_sea_r.set_bg_priority(1);
-        shells_sea_r.set_z_order(30);
-        shells_sea_r.set_visible(false);
-
-        bn::sprite_ptr dock_pier = bn::sprite_items::port_landmarks.create_sprite(0, 14, 1);
-        dock_pier.set_bg_priority(1);
-        dock_pier.set_z_order(20);
-        dock_pier.set_visible(false);
+        // Reusable 128x64 Panoramic Anime Sea Silhouette Pair for Shells / Orange / Syrup / Baratie / Arlong!
+        bn::sprite_ptr pano_l = bn::sprite_items::shells_sea_l.create_sprite(0, -14, 0);
+        pano_l.set_bg_priority(1);
+        pano_l.set_z_order(30);
+        pano_l.set_visible(false);
+        bn::sprite_ptr pano_r = bn::sprite_items::shells_sea_r.create_sprite(0, -14, 0);
+        pano_r.set_bg_priority(1);
+        pano_r.set_z_order(30);
+        pano_r.set_visible(false);
+        int pano_loaded_idx = 2;
 
         // Floating Log Pose Horizon Indicator pointing toward your locked destination!
         bn::sprite_ptr log_marker = bn::sprite_items::ui_fx.create_sprite(0, -36, UI_PIN_GOLD);
@@ -1052,6 +1056,7 @@ namespace
         int tick = 0;
         int bump_shake = 0;
         int last_reg_id = -1;
+        int last_dock_idx = -2;
         int msg_timer = 0;
 
         int init_reg = get_sea_region_id(prog.sea_x.integer(), prog.sea_z.integer());
@@ -1117,6 +1122,34 @@ namespace
             }
             else
             {
+                // Physical Island Coastline Collision (stops boat cleanly at harbor instead of sailing through!)
+                constexpr int ISLAND_COLL_R = 88;
+                int nx_i = next_x.integer();
+                int nz_i = next_z.integer();
+                for(int i = 0; i < ISLAND_COUNT; ++i)
+                {
+                    int cdx = wrap_dx(WORLD_ISLANDS[i].x, nx_i);
+                    int cdz = nz_i - WORLD_ISLANDS[i].z;
+                    if(cdx > -96 && cdx < 96 && cdz > -96 && cdz < 96)
+                    {
+                        int cdist = isqrt_i(cdx * cdx + cdz * cdz);
+                        if(cdist < ISLAND_COLL_R)
+                        {
+                            if(cdist < 2) { cdx = 0; cdz = 1; cdist = 1; }
+                            next_x = bn::fixed(wrap_world_x(WORLD_ISLANDS[i].x + (cdx * ISLAND_COLL_R) / cdist));
+                            next_z = clamp_fx(
+                                bn::fixed(WORLD_ISLANDS[i].z + (cdz * ISLAND_COLL_R) / cdist),
+                                bn::fixed(WORLD_Z_MIN), bn::fixed(WORLD_Z_MAX)
+                            );
+                            if(speed > bn::fixed(0.35))
+                            {
+                                speed = bn::fixed(0.15);
+                                bump_shake = 4;
+                            }
+                            break;
+                        }
+                    }
+                }
                 prog.sea_x = next_x;
                 prog.sea_z = next_z;
             }
@@ -1208,18 +1241,20 @@ namespace
                 if(dx > 880 || dx < -880 || dz > 880 || dz < -880) continue;
 
                 int dist = isqrt_i(dx * dx + dz * dz);
-                if(dist < 135 && dist < dock_dist)
+                int depth = (dx * fwd_x + dz * fwd_z) >> 8;
+
+                // Only trigger A:DOCK when approaching/facing the island (< 150m & ahead) or moored right beside quay (< 102m)
+                if(((dist < 150 && depth > -10) || dist < 102) && dist < dock_dist)
                 {
                     dock_dist = dist;
                     dock_idx = i;
                 }
 
-                int depth = (dx * fwd_x + dz * fwd_z) >> 8;
                 if(depth <= 24 || depth >= 820) continue;
 
                 int lat = (dx * right_x + dz * right_z) >> 8;
                 int sx = (lat * 140) / (depth + 36);
-                if(sx < -136 || sx > 136) continue;
+                if(sx < -144 || sx > 144) continue;
 
                 for(int slot = 0; slot < 2; ++slot)
                 {
@@ -1239,30 +1274,44 @@ namespace
                 }
             }
 
-            dock_pier.set_visible(false);
-            shells_sea_l.set_visible(false);
-            shells_sea_r.set_visible(false);
+            pano_l.set_visible(false);
+            pano_r.set_visible(false);
+            bool pano_used = false;
             for(int slot = 0; slot < 2; ++slot)
             {
                 if(near_idx[slot] >= 0)
                 {
                     int idx = near_idx[slot];
                     int depth = near_depth[slot];
-                    bn::fixed t = clamp_fx(bn::fixed(820 - depth) / 760, bn::fixed(0), bn::fixed(1));
+                    bn::fixed t = clamp_fx(bn::fixed(820 - depth) / 740, bn::fixed(0), bn::fixed(1));
                     bn::fixed t2 = t * t;
-                    bn::fixed sc = bn::fixed(0.26) + t2 * bn::fixed(0.84);
-                    bn::fixed sy = bn::fixed(-13) - t2 * 8;
+                    bn::fixed sc = bn::fixed(0.30) + t2 * bn::fixed(0.95);
+                    // Anchor waterline (sprite center + 29px) FLUSH on water horizon (+2) -> foreground (+20)!
+                    // Eliminates floating distant islands in the sky!
+                    bn::fixed y_base = bn::fixed(2) + t2 * 18;
+                    bn::fixed sy = y_base - bn::fixed(29) * sc;
 
-                    if(idx == 2) // SHELLS TOWN: Show full unobstructed 128x64 Panoramic Anime Island (Pic 4)!
+                    bool is_pano = (!pano_used) && (idx >= 2 && idx <= 6);
+                    if(is_pano)
                     {
+                        pano_used = true;
                         vis_islands[slot].set_visible(false);
-                        bn::fixed half_w = bn::fixed(31) * sc;
-                        shells_sea_l.set_visible(true);
-                        shells_sea_l.set_position(bn::fixed(near_sx[slot]) - half_w, sy);
-                        shells_sea_l.set_scale(sc, sc);
-                        shells_sea_r.set_visible(true);
-                        shells_sea_r.set_position(bn::fixed(near_sx[slot]) + half_w, sy);
-                        shells_sea_r.set_scale(sc, sc);
+                        if(idx != pano_loaded_idx)
+                        {
+                            pano_loaded_idx = idx;
+                            if(idx == 2)      { pano_l.set_item(bn::sprite_items::shells_sea_l, 0);  pano_r.set_item(bn::sprite_items::shells_sea_r, 0); }
+                            else if(idx == 3) { pano_l.set_item(bn::sprite_items::orange_sea_l, 0);  pano_r.set_item(bn::sprite_items::orange_sea_r, 0); }
+                            else if(idx == 4) { pano_l.set_item(bn::sprite_items::syrup_sea_l, 0);   pano_r.set_item(bn::sprite_items::syrup_sea_r, 0); }
+                            else if(idx == 5) { pano_l.set_item(bn::sprite_items::baratie_sea_l, 0); pano_r.set_item(bn::sprite_items::baratie_sea_r, 0); }
+                            else              { pano_l.set_item(bn::sprite_items::arlong_sea_l, 0);  pano_r.set_item(bn::sprite_items::arlong_sea_r, 0); }
+                        }
+                        bn::fixed half_w = bn::fixed(31.5) * sc;
+                        pano_l.set_visible(true);
+                        pano_l.set_position(bn::fixed(near_sx[slot]) - half_w, sy);
+                        pano_l.set_scale(sc, sc);
+                        pano_r.set_visible(true);
+                        pano_r.set_position(bn::fixed(near_sx[slot]) + half_w, sy);
+                        pano_r.set_scale(sc, sc);
                     }
                     else
                     {
@@ -1270,13 +1319,6 @@ namespace
                         vis_islands[slot].set_item(bn::sprite_items::port_landmarks, WORLD_ISLANDS[idx].landmark_frame);
                         vis_islands[slot].set_position(near_sx[slot], sy);
                         vis_islands[slot].set_scale(sc, sc);
-
-                        if(slot == 0 && depth < 260 && (WORLD_ISLANDS[idx].town_id == 1 || WORLD_ISLANDS[idx].town_id == 3))
-                        {
-                            dock_pier.set_visible(true);
-                            dock_pier.set_position(near_sx[slot], sy + bn::fixed(26) * sc);
-                            dock_pier.set_scale(sc, sc);
-                        }
                     }
                 }
                 else
@@ -1401,9 +1443,10 @@ namespace
                 }
             }
 
-            // 7. Refresh Live Compass, Region & Target Distance HUD every 12 frames
-            if(msg_timer == 0 && (tick % 12) == 0)
+            // 7. Refresh Live Compass, Region & Target Distance HUD immediately on dock change or every 12 frames
+            if(msg_timer == 0 && ((tick % 12) == 0 || dock_idx != last_dock_idx))
             {
+                last_dock_idx = dock_idx;
                 char top_l[48];
                 int p = append_str(top_l, 0, get_sea_region_name(px_i, pz_i));
                 p = append_str(top_l, p, " ");
