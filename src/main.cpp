@@ -153,6 +153,10 @@ namespace
     constexpr int UI_PIN_GOLD = 33;
     constexpr int UI_PIN_CYAN = 34;
     constexpr int UI_PIN_RED = 35;
+    constexpr int UI_PETAL_SPARK = 36;
+    constexpr int UI_LEAF_MOTE = 37;
+    constexpr int UI_PARRY_SPARK = 38;
+    constexpr int UI_SHOCK_RING = 39;
 
     bn::fixed clamp_fx(bn::fixed v, bn::fixed lo, bn::fixed hi) { return (v < lo) ? lo : ((v > hi) ? hi : v); }
     bn::fixed abs_fx(bn::fixed v) { return (v < 0) ? -v : v; }
@@ -432,6 +436,41 @@ namespace
     }
 
 
+    // Lightweight Zero-Affine Sword of Mana Overworld Ambient Motes (4 drifting petals/leaves/glints!)
+    // Uses 0 extra VRAM tiles (shares ui_fx) and 0 affine matrices!
+    struct AmbientMotes
+    {
+        bn::vector<bn::sprite_ptr, 4> sprs;
+        int mode; // 0=petals+leaves (islands), 1=sea-breeze glints (Baratie), 2=sandstone motes (Boss Arena)
+
+        explicit AmbientMotes(int m) : mode(m)
+        {
+            for(int i = 0; i < 4; ++i)
+            {
+                int frame = (m == 0) ? ((i & 1) ? UI_LEAF_MOTE : UI_PETAL_SPARK) : UI_PETAL_SPARK;
+                bn::sprite_ptr s = bn::sprite_items::ui_fx.create_sprite(0, 0, frame);
+                s.set_bg_priority(1);
+                s.set_z_order(-280);
+                sprs.push_back(s);
+            }
+        }
+
+        void update(int tick)
+        {
+            static constexpr int BASE_X[4] = {-96, -24, 48, 104};
+            static constexpr int BASE_Y[4] = {-64, -18, 22, 54};
+            for(int i = 0; i < 4; ++i)
+            {
+                int drift = (tick / (2 + (i & 1))) + i * 57;
+                int sx = ((BASE_X[i] + drift + 128) & 255) - 128;
+                int sway = lut_sin((tick * 2 + i * 64) & 255) >> 5; // +-8 px gentle breeze arc
+                int sy = ((BASE_Y[i] + (drift >> 1) + sway + 96) % 160) - 80;
+                sprs[i].set_position(sx, sy);
+                sprs[i].set_horizontal_flip(((tick / 20) + i) & 1);
+            }
+        }
+    };
+
     // Colossal 128x128 Anime-Scale Sea King assembled from 4 seamless 64x64 GBA sprites!
     struct GiantSeaKing
     {
@@ -519,6 +558,7 @@ namespace
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
         ui_bg.set_priority(0);
         ui_bg.set_visible(false); // Hidden during free roam -> pops up only when talking!
+        AmbientMotes motes(0);
 
         const int npc_x[3] = {48, -32, 0};
         const int npc_y[3] = {-88, -112, -48};
@@ -609,6 +649,7 @@ namespace
             bn::core::update();
             ++tick;
             animate_mana_island_palette(bg_pal, tick);
+            motes.update(tick);
             if(talk_cooldown > 0) --talk_cooldown;
 
             boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4);
@@ -803,6 +844,10 @@ namespace
         vfx.set_visible(false);
         vfx.set_bg_priority(1);
         vfx.set_z_order(-100);
+        bn::sprite_ptr vfx_ring = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_SHOCK_RING);
+        vfx_ring.set_visible(false);
+        vfx_ring.set_bg_priority(1);
+        vfx_ring.set_z_order(-95);
 
         bn::vector<bn::sprite_ptr, 6> arm_segs;
         for(int i = 0; i < 6; ++i)
@@ -924,10 +969,26 @@ namespace
                 {
                     ++parries; shake = 12;
                     vfx.set_visible(true);
-                    vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_RING);
+                    vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK);
                     vfx.set_position(-34, 16);
+                    vfx_ring.set_visible(true);
+                    vfx_ring.set_item(bn::sprite_items::ui_fx, UI_PARRY_RING);
+                    vfx_ring.set_position(-34, 16);
                     sea_king.set_frame(row + 3);
                     sea_king.set_position(50, -2);
+                    {
+                        bn::sprite_palette_ptr lp = luffy.palette();
+                        lp.set_fade(bn::color(31, 27, 10), bn::fixed(0.65));
+                        for(int f = 0; f < 10; ++f)
+                        {
+                            bn::fixed sc = bn::fixed(0.65) + bn::fixed(f) * bn::fixed(0.11);
+                            vfx_ring.set_scale(sc, sc);
+                            if(f == 5) lp.set_fade_intensity(0);
+                            bn::core::update();
+                        }
+                        lp.set_fade_intensity(0);
+                    }
+                    vfx_ring.set_visible(false);
 
                     if(parries >= target)
                     {
@@ -941,7 +1002,6 @@ namespace
                         state = 0; timer = 52 + (tick % 32);
                         show_parries();
                     }
-                    wait_frames(10);
                 }
                 else if(timer <= 0 || sea_king.x() <= -24)
                 {
@@ -990,11 +1050,17 @@ namespace
                     vfx.set_visible(true);
                     vfx.set_item(bn::sprite_items::ui_fx, UI_HIT_STAR);
                     vfx.set_position(34, 2);
+                    vfx_ring.set_visible(true);
+                    vfx_ring.set_item(bn::sprite_items::ui_fx, UI_SHOCK_RING);
+                    vfx_ring.set_position(34, 2);
                     for(int f = 0; f < 12; ++f)
                     {
+                        bn::fixed sc = bn::fixed(0.70) + bn::fixed(f) * bn::fixed(0.11);
+                        vfx_ring.set_scale(sc, sc);
                         sea.set_x(sea_x + ((f & 1) ? 5 : -5));
                         bn::core::update();
                     }
+                    vfx_ring.set_visible(false);
                     sea_king.set_fade(bn::colors::white, bn::fixed(0));
                     luffy.set_scale(1, 1);
 
@@ -1798,6 +1864,7 @@ namespace
         bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_shells_town_fg.create_bg(0, 0);
         bg_fg.set_camera(cam);
         bg_fg.set_priority(1);
+        AmbientMotes motes(0);
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
         ui_bg.set_priority(0);
@@ -1867,6 +1934,7 @@ namespace
             bn::core::update();
             ++tick;
             animate_mana_island_palette(bg_pal, tick);
+            motes.update(tick);
             if(dialog_cooldown > 0) --dialog_cooldown;
 
             boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4);
@@ -1990,6 +2058,7 @@ namespace
         bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_orange_town_fg.create_bg(0, 0);
         bg_fg.set_camera(cam);
         bg_fg.set_priority(1);
+        AmbientMotes motes(0);
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
         ui_bg.set_priority(0);
@@ -2056,6 +2125,7 @@ namespace
             bn::core::update();
             ++tick;
             animate_mana_island_palette(bg_pal, tick);
+            motes.update(tick);
             if(dialog_cooldown > 0) --dialog_cooldown;
 
             boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4);
@@ -2175,6 +2245,7 @@ namespace
         bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_syrup_village_fg.create_bg(0, 0);
         bg_fg.set_camera(cam);
         bg_fg.set_priority(1);
+        AmbientMotes motes(0);
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
         ui_bg.set_priority(0);
@@ -2241,6 +2312,7 @@ namespace
             bn::core::update();
             ++tick;
             animate_mana_island_palette(bg_pal, tick);
+            motes.update(tick);
             if(dialog_cooldown > 0) --dialog_cooldown;
 
             boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4);
@@ -2361,6 +2433,7 @@ namespace
         bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_baratie_fg.create_bg(0, 0);
         bg_fg.set_camera(cam);
         bg_fg.set_priority(1);
+        AmbientMotes motes(1);
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
         ui_bg.set_priority(0);
@@ -2427,6 +2500,7 @@ namespace
             bn::core::update();
             ++tick;
             animate_mana_island_palette(bg_pal, tick);
+            motes.update(tick);
             if(dialog_cooldown > 0) --dialog_cooldown;
 
             boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4);
@@ -2546,6 +2620,7 @@ namespace
         bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_arlong_park_fg.create_bg(0, 0);
         bg_fg.set_camera(cam);
         bg_fg.set_priority(1);
+        AmbientMotes motes(0);
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
         ui_bg.set_priority(0);
@@ -2612,6 +2687,7 @@ namespace
             bn::core::update();
             ++tick;
             animate_mana_island_palette(bg_pal, tick);
+            motes.update(tick);
             if(dialog_cooldown > 0) --dialog_cooldown;
 
             boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4);
@@ -2735,17 +2811,22 @@ namespace
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         bn::sprite_ptr morgan = bn::sprite_items::morgan_boss.create_sprite(mx, my, 8);
         bn::sprite_ptr morgan_sh = bn::sprite_items::ui_fx.create_sprite(mx, my + 25, UI_GROUND_SHADOW);
+        morgan_sh.set_scale(bn::fixed(1.85), bn::fixed(1.35)); // Full boss-scale grounded oval shadow!
         bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
         dust.set_visible(false);
         dust.set_z_order(200);
+        bn::sprite_ptr m_dust = bn::sprite_items::ui_fx.create_sprite(mx, my + 24, UI_DUST_LG);
+        m_dust.set_visible(false);
+        m_dust.set_z_order(200);
         morgan.set_horizontal_flip(true);
 
-        bn::sprite_ptr* act_sprs[5] = {&luffy, &luffy_sh, &morgan, &morgan_sh, &dust};
-        for(int i = 0; i < 5; ++i)
+        bn::sprite_ptr* act_sprs[6] = {&luffy, &luffy_sh, &morgan, &morgan_sh, &dust, &m_dust};
+        for(int i = 0; i < 6; ++i)
         {
             act_sprs[i]->set_camera(cam);
             act_sprs[i]->set_bg_priority(2);
         }
+        AmbientMotes motes(2);
 
         bn::sprite_palette_ptr m_pal = morgan.palette();
         m_pal.set_fade_intensity(0);
@@ -2787,6 +2868,11 @@ namespace
         vfx.set_camera(cam);
         vfx.set_bg_priority(1);
         vfx.set_z_order(-250);
+        bn::sprite_ptr vfx_ring = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_SHOCK_RING);
+        vfx_ring.set_visible(false);
+        vfx_ring.set_camera(cam);
+        vfx_ring.set_bg_priority(1);
+        vfx_ring.set_z_order(-245);
 
         // Aligned inside the new Top-Left & Top-Right Gold-Trimmed Navy HUD Plates!
         bn::vector<bn::sprite_ptr, 5> l_hp_bar;
@@ -2830,7 +2916,16 @@ namespace
         int m_st = 0, m_tm = 36, m_mv = 0, m_wt = 0, m_flash = 0;
         bool m_hit = false, p2 = false, m_lock_left = true;
         int m_diag_sy = 0;
-        int shake = 0, vfx_t = 0, hitstop = 0, tick = 0, parry_count = 0, banner_hold = 0;
+        int shake = 0, vfx_t = 0, ring_t = 0, m_dust_t = 0, l_flash = 0;
+        bool l_flash_gold = false;
+        int hitstop = 0, tick = 0, parry_count = 0, banner_hold = 0;
+        auto spawn_shock_ring = [&](bn::fixed rx, bn::fixed ry, int frame) {
+            vfx_ring.set_visible(true);
+            vfx_ring.set_item(bn::sprite_items::ui_fx, frame);
+            vfx_ring.set_position(rx, ry);
+            vfx_ring.set_scale(bn::fixed(0.60), bn::fixed(0.60));
+            ring_t = 10;
+        };
 
         auto hide_arm = [&]() {
             for(int i = 0; i < 3; ++i) arm_segs[i].set_visible(false);
@@ -2853,10 +2948,22 @@ namespace
 
             ++tick;
             animate_boss_arena_palette(bg_pal, tick);
+            motes.update(tick);
             if(vfx_t > 0 && --vfx_t == 0) vfx.set_visible(false);
+            if(ring_t > 0)
+            {
+                --ring_t;
+                if(ring_t == 0) vfx_ring.set_visible(false);
+                else
+                {
+                    bn::fixed rsc = bn::fixed(0.60) + bn::fixed(10 - ring_t) * bn::fixed(0.12);
+                    vfx_ring.set_scale(rsc, rsc);
+                }
+            }
             if(l_inv > 0) --l_inv;
             if(l_cd > 0) --l_cd;
             if(parry_w > 0) --parry_w;
+            if(l_flash > 0) --l_flash;
             if(banner_hold > 0) --banner_hold;
             if(dust_t > 0)
             {
@@ -2864,11 +2971,25 @@ namespace
                 dust.set_item(bn::sprite_items::ui_fx, (dust_t > 4) ? UI_DUST_SM : UI_DUST_LG);
                 if(dust_t == 0) dust.set_visible(false);
             }
+            if(m_dust_t > 0)
+            {
+                --m_dust_t;
+                m_dust.set_item(bn::sprite_items::ui_fx, (m_dust_t > 5) ? UI_DUST_LG : UI_DUST_SM);
+                if(m_dust_t == 0) m_dust.set_visible(false);
+            }
 
             if(m_flash > 0)
             {
                 --m_flash;
                 m_pal.set_fade(bn::colors::white, (m_flash > 0) ? bn::fixed(0.75) : bn::fixed(0));
+            }
+            else if(p2 && m_st == 1)
+            {
+                m_pal.set_fade(bn::color(31, 10, 6), ((tick / 4) & 1) ? bn::fixed(0.28) : bn::fixed(0.10));
+            }
+            else
+            {
+                m_pal.set_fade_intensity(0);
             }
 
             update_bar(l_hp_bar, l_hp, l_max, UI_HP_LUFFY_BASE);
@@ -2988,6 +3109,7 @@ namespace
                             vfx.set_item(bn::sprite_items::ui_fx, UI_HIT_STAR);
                             vfx.set_position(mx, my);
                             vfx_t = 8;
+                            spawn_shock_ring(mx, my, UI_SHOCK_RING);
                         }
                     }
                 }
@@ -3025,6 +3147,11 @@ namespace
                         l_hit = true;
                         m_hp -= (m_st == 4) ? 26 : 18;
                         m_poise -= 28; m_flash = 6; hitstop = 3; shake = 6;
+                        vfx.set_visible(true);
+                        vfx.set_item(bn::sprite_items::ui_fx, UI_HIT_STAR);
+                        vfx.set_position(mx, my);
+                        vfx_t = 8;
+                        spawn_shock_ring(mx, my, UI_SHOCK_RING);
                         bn::fixed kb = (mx >= lx) ? 18 : -18;
                         if(map_box_walkable(COLL_SHELLS_ARENA, (mx + kb).integer(), (my + 10).integer(), 8, 5)) mx += kb;
                     }
@@ -3095,7 +3222,12 @@ namespace
             if(m_poise <= 0 && m_st < 4 && m_hp > 0)
             {
                 m_st = 4; m_tm = 84; m_poise = m_max_poise;
-                hide_ground_fx(); hitstop = 4; shake = 8;
+                hide_ground_fx(); hitstop = 5; shake = 8;
+                vfx.set_visible(true);
+                vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK);
+                vfx.set_position(mx, my);
+                vfx_t = 12;
+                spawn_shock_ring(mx, my, UI_PARRY_RING);
                 set_banner("MORGAN STAGGERED! 1.4x DMG!");
                 banner_hold = 84;
             }
@@ -3213,6 +3345,10 @@ namespace
                     morgan.set_item(bn::sprite_items::morgan_boss, 13);
                     morgan.set_scale(bn::fixed(1.09), bn::fixed(0.93));
                     shake = (m_mv >= 2) ? 9 : 5;
+                    m_dust.set_visible(true);
+                    m_dust.set_position(mx, my + 24);
+                    m_dust_t = 12;
+                    if(m_mv >= 2) spawn_shock_ring(mx + (m_lock_left ? -18 : 18), my + 16, UI_SHOCK_RING);
                 }
             }
             else if(m_st == 2) // Active Melee Swing (Hyper-armor!)
@@ -3265,11 +3401,13 @@ namespace
                         m_hit = true;
                         if(parry_w > 0)
                         {
-                            ++parry_count; m_poise -= 55; hitstop = 4; shake = 7;
+                            ++parry_count; m_poise -= 55; hitstop = 5; shake = 7;
+                            l_flash = 8; l_flash_gold = true;
                             vfx.set_visible(true);
-                            vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_RING);
+                            vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK);
                             vfx.set_position(lx, ly);
                             vfx_t = 12;
+                            spawn_shock_ring(lx, ly, UI_PARRY_RING);
                             set_banner("PERFECT PARRY! +55 POISE!");
                             banner_hold = 50;
                         }
@@ -3278,6 +3416,7 @@ namespace
                             int dmg = guard ? 7 : ((m_mv >= 2) ? 24 : 18);
                             l_hp -= dmg;
                             l_inv = 32; shake = 8;
+                            l_flash = 6; l_flash_gold = false;
                             if(!guard) { l_st = 5; l_tm = 16; hide_arm(); }
                         }
                     }
@@ -3309,6 +3448,17 @@ namespace
             update_camera_512(cam, cx, cy, focus_x, focus_y);
             if(shake > 0) { --shake; cam.set_position(cx + ((shake & 1) ? 3 : -3), cy); }
 
+            {
+                bn::sprite_palette_ptr lp = luffy.palette();
+                if(l_flash > 0)
+                {
+                    lp.set_fade(l_flash_gold ? bn::color(31, 27, 10) : bn::color(31, 14, 14), bn::fixed(0.68));
+                }
+                else
+                {
+                    lp.set_fade_intensity(0);
+                }
+            }
             luffy.set_z_order(-(ly.integer() + 14));
             luffy_sh.set_position(lx, ly + 13);
             luffy_sh.set_z_order(200);
@@ -3353,6 +3503,7 @@ namespace
         bg_fg.set_priority(1);
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_victory.create_bg(0, 0);
         ui_bg.set_priority(0);
+        AmbientMotes motes(2);
 
         bn::sprite_ptr luffy_port = bn::sprite_items::port_luffy.create_sprite(-74, -6, 0);
         luffy_port.set_bg_priority(0);
@@ -3400,6 +3551,7 @@ namespace
             bn::core::update();
             ++tick;
             animate_boss_arena_palette(bg_pal, tick);
+            motes.update(tick);
             star_l.set_y(-38 + ((tick / 14) % 2));
             star_r.set_y(-38 + ((tick / 14) % 2));
 
