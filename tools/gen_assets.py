@@ -1008,6 +1008,57 @@ def _save_sea_pano_pair(prefix, img, pal):
 def generate_east_blue_sea_panos_128():
     """Generate 128x64 Panoramic Anime Sea Silhouettes for Baratie, Orange Town, Syrup Village & Arlong Park!"""
 
+    # --- 0. FOOSHA VILLAGE 128x64 PANORAMIC SEA VIEW (Mt. Colubo + Windmill + Partys Bar + Pier!) ---
+    f_pal = [
+        TRANS_KEY,       # 0 transparent
+        (246, 246, 242), # 1 sunlit white windmill walls & foam
+        (206, 206, 198), # 2 shaded plaster wall
+        (208, 66, 52),   # 3 crimson windmill roof
+        (146, 42, 38),   # 4 dark crimson roof shade
+        (56, 128, 68),   # 5 Partys Bar green roof
+        (114, 182, 82),  # 6 sunlit Dawn Island grass hill
+        (68, 136, 58),   # 7 mid Mt. Colubo forest slope
+        (38, 92, 46),    # 8 deep Mt. Colubo cliff shadow
+        (178, 132, 76),  # 9 windmill blades & pier wood
+        (118, 76, 40),   # 10 dark pier pilings
+        (232, 202, 138), # 11 sandy shore
+        (248, 212, 76),  # 12 warm lit windows
+        (168, 228, 248), # 13 waterline surf foam
+        (124, 146, 174), # 14 distant Mt. Colubo rocky peak
+        (24, 24, 36),    # 15 ink outline
+    ]
+    f_img = Image.new("RGB", (128, 64), TRANS_KEY)
+    df = ImageDraw.Draw(f_img)
+    # Towering Mt. Colubo backdrop behind Dawn Island
+    df.polygon([(6, 57), (26, 22), (48, 14), (72, 26), (96, 20), (122, 57)], fill=f_pal[7], outline=f_pal[15])
+    df.polygon([(48, 14), (72, 26), (96, 20), (118, 57), (56, 57)], fill=f_pal[8])
+    df.polygon([(14, 56), (34, 30), (62, 28), (94, 32), (116, 56)], fill=f_pal[6])
+    # Hero Windmill Tower with 4 Diagonal Lattice Blades!
+    df.rectangle([34, 26, 50, 50], fill=f_pal[1], outline=f_pal[15])
+    df.rectangle([43, 27, 49, 49], fill=f_pal[2])
+    df.polygon([(31, 27), (42, 16), (53, 27)], fill=f_pal[3], outline=f_pal[15])
+    df.polygon([(42, 16), (53, 27), (43, 27)], fill=f_pal[4])
+    for bdx, bdy in [(-14, -12), (14, 12), (14, -12), (-14, 12)]:
+        df.line([(42, 31), (42 + bdx, 31 + bdy)], fill=f_pal[15], width=3)
+        df.line([(42, 31), (42 + bdx, 31 + bdy)], fill=f_pal[9], width=1)
+    df.ellipse([39, 28, 45, 34], fill=f_pal[3], outline=f_pal[15])
+    # Partys Bar Tavern & Village Cottages
+    df.rectangle([60, 38, 82, 50], fill=f_pal[1], outline=f_pal[15])
+    df.polygon([(58, 39), (63, 32), (79, 32), (84, 39)], fill=f_pal[5], outline=f_pal[15])
+    df.rectangle([62, 41, 80, 43], fill=f_pal[3])
+    for wx in (64, 70, 76):
+        df.rectangle([wx, 45, wx + 2, 48], fill=f_pal[12])
+    for hx, hy in [(20, 44), (88, 43), (100, 45)]:
+        df.rectangle([hx, hy, hx + 9, hy + 7], fill=f_pal[1], outline=f_pal[15])
+        df.polygon([(hx - 1, hy + 1), (hx + 4, hy - 3), (hx + 10, hy + 1)], fill=f_pal[3], outline=f_pal[15])
+    # Sandy shore + Wooden Pier + Surf Foam
+    df.rectangle([6, 54, 121, 58], fill=f_pal[11], outline=f_pal[15])
+    df.rectangle([48, 53, 72, 59], fill=f_pal[9], outline=f_pal[15])
+    df.line([(50, 56), (70, 56)], fill=f_pal[10])
+    df.rectangle([2, 59, 125, 62], fill=f_pal[13])
+    df.line([(6, 59), (120, 59)], fill=f_pal[1])
+    _save_sea_pano_pair("foosha_sea", f_img, f_pal)
+
     # --- 1. BARATIE SEA-GOING RESTAURANT SHIP (Exact Anime Ref: White Fish Head + Sage-Green Multi-Tier + Twin Masts & Striped Sails!) ---
     b_pal = [
         TRANS_KEY,       # 0 transparent
@@ -2985,27 +3036,117 @@ def build_iso_boss_arena(pal):
 
 
 def build_tps_sailing_bgs(pal):
+    # 1. RICH ONE PIECE ANIME CUMULONIMBUS SKY PANORAMA (256x256, <= 220 tiles)
     sky = Image.new("RGB", (256, 256), pal[67])
     d = ImageDraw.Draw(sky)
-    d.rectangle([0, 0, 255, 80], fill=pal[67])
-    d.rectangle([0, 80, 255, 102], fill=pal[68])
-    d.rectangle([0, 102, 255, 118], fill=pal[69])
-    d.rectangle([0, 118, 255, 130], fill=pal[70])
+
+    # Smooth 8x8 dithered atmospheric sky gradient (zenith -> horizon mist)
+    d.rectangle([0, 0, 255, 63], fill=pal[67])
+    for y in range(64, 72):
+        for x in range(256):
+            d.point([(x, y)], fill=pal[68] if ((x + y) & 1) else pal[67])
+    d.rectangle([0, 72, 255, 95], fill=pal[68])
+    for y in range(96, 104):
+        for x in range(256):
+            d.point([(x, y)], fill=pal[69] if ((x + y) & 1) else pal[68])
+    d.rectangle([0, 104, 255, 119], fill=pal[69])
+    d.rectangle([0, 120, 255, 129], fill=pal[70])
+    d.line([(0, 129), (255, 129)], fill=pal[71])
+
+    # Radiant Grand Line Sun with Concentric Atmospheric Halo in open sky (x=134, y=68)
+    sx, sy = 134, 68
+    d.ellipse([sx - 24, sy - 24, sx + 24, sy + 24], fill=pal[68])
+    d.ellipse([sx - 18, sy - 18, sx + 18, sy + 18], fill=pal[69])
+    d.ellipse([sx - 13, sy - 13, sx + 13, sy + 13], fill=pal[70])
+    d.ellipse([sx - 9, sy - 9, sx + 9, sy + 9], fill=pal[66])
+    d.ellipse([sx - 6, sy - 6, sx + 6, sy + 6], fill=pal[80])
+
+    # Towering One Piece Anime Cumulonimbus Cloud Banks across the 360-deg horizon
+    def draw_cumulonimbus(puffs_shadow, puffs_mid, puffs_lit, puffs_rim):
+        for cx, cy, rx, ry in puffs_shadow:
+            d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=pal[73])
+        for cx, cy, rx, ry in puffs_mid:
+            d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=pal[72])
+        for cx, cy, rx, ry in puffs_lit:
+            d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=pal[71])
+        for cx, cy, rx, ry in puffs_rim:
+            d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=pal[66])
+
+    # Towering Cloud Pillar 1 (West/NW, x=54)
+    draw_cumulonimbus(
+        [(26, 114, 22, 10), (54, 112, 28, 12), (82, 115, 20, 9), (52, 94, 22, 14)],
+        [(24, 110, 20, 9),  (53, 107, 26, 11), (80, 111, 18, 8), (52, 88, 20, 14), (42, 72, 14, 11), (62, 74, 13, 10)],
+        [(22, 107, 17, 7),  (51, 103, 22, 9),  (78, 108, 15, 6), (51, 83, 17, 11), (42, 68, 12, 9),  (61, 70, 11, 8), (52, 58, 11, 8)],
+        [(54, 55, 7, 5),    (64, 67, 7, 5),    (55, 79, 10, 6)]
+    )
+
+    # Towering Cloud Pillar 2 (East/SE, x=204)
+    draw_cumulonimbus(
+        [(174, 115, 20, 9), (204, 112, 26, 11), (230, 116, 18, 8), (206, 95, 20, 13)],
+        [(174, 111, 18, 8), (204, 107, 24, 10), (230, 112, 16, 7), (206, 89, 18, 12), (197, 75, 13, 10), (215, 77, 12, 9)],
+        [(175, 108, 15, 6), (204, 103, 20, 8),  (229, 109, 13, 5), (206, 84, 15, 10), (197, 71, 11, 8),  (214, 73, 10, 7), (205, 62, 10, 7)],
+        [(203, 59, 6, 4),   (195, 69, 6, 4),    (201, 80, 9, 5)]
+    )
+
+    # Distant Soaring Seagull / News Coo Silhouettes (below top HUD strip!)
+    for bx, by in [(98, 60), (108, 55), (117, 62), (164, 56)]:
+        d.line([(bx - 4, by + 1), (bx - 1, by - 1), (bx, by)], fill=pal[79], width=1)
+        d.line([(bx, by), (bx + 1, by - 1), (bx + 4, by + 1)], fill=pal[79], width=1)
+
     for y0, y1, ci in [(130, 144, 25), (144, 162, 26), (162, 186, 27), (186, 216, 28), (216, 255, 29)]:
         d.rectangle([0, y0, 255, y1], fill=pal[ci])
     d.line([(0, 130), (255, 130)], fill=pal[24])
-    d.ellipse([180, 56, 210, 86], fill=pal[66]); d.ellipse([184, 60, 206, 82], fill=pal[80])
-    for cx, cy in ((46, 86), (138, 80), (222, 92)):
-        d.ellipse([cx - 26, cy - 5, cx + 26, cy + 10], fill=pal[73])
-        d.ellipse([cx - 24, cy - 9, cx + 24, cy + 6], fill=pal[72])
-        d.ellipse([cx - 18, cy - 14, cx + 18, cy + 2], fill=pal[71])
     save_bg_8bpp("bg_sailing_sky", sky, pal, allow_transparent=False, max_tiles=220)
 
+    # 2. TEXTURED, PERSPECTIVE, ANIMATED-PALETTE OCEAN LAYER (256x256, <= 48 tiles!)
+    # Uses animated palette slots 96..101 + 27..28 so the whole ocean shimmers and scrolls!
     ocean = Image.new("RGB", (256, 256), TRANS_KEY)
     do = ImageDraw.Draw(ocean)
-    for y0, y1, ci in [(130, 144, 25), (144, 162, 26), (162, 186, 27), (186, 216, 28), (216, 255, 29)]:
-        do.rectangle([0, y0, 255, y1], fill=pal[ci])
-    do.line([(0, 130), (255, 130)], fill=pal[24])
+
+    # Sparkling horizon rim (y=130..132)
+    do.line([(0, 130), (255, 130)], fill=pal[101])
+    do.line([(0, 131), (255, 131)], fill=pal[100])
+    for x in range(0, 256, 8):
+        do.line([(x + 1, 132), (x + 6, 132)], fill=pal[99])
+
+    # Band 1: Far Sunlit Turquoise Horizon Shimmer (y=133..145, delicate staggered glints!)
+    do.rectangle([0, 133, 255, 145], fill=pal[99])
+    for y in range(134, 145, 4):
+        for x in range(0, 256, 8):
+            ox = (x + ((y >> 2) & 1) * 4) & 255
+            do.line([(ox + 1, y), (ox + 5, y)], fill=pal[100])
+            do.point([(ox + 3, y)], fill=pal[101])
+            do.line([(ox, y + 2), (ox + 6, y + 2)], fill=pal[98])
+
+    # Band 2: Mid-Far Sparkling Azure Swells (y=146..165)
+    do.rectangle([0, 146, 255, 165], fill=pal[98])
+    for y in range(147, 165, 4):
+        for x in range(0, 256, 16):
+            ox = (x + ((y >> 2) & 1) * 8) & 255
+            do.line([(ox + 2, y), (ox + 12, y)], fill=pal[99])
+            do.line([(ox + 4, y - 1), (ox + 9, y - 1)], fill=pal[100])
+            do.line([(ox + 1, y + 2), (ox + 13, y + 2)], fill=pal[97])
+
+    # Band 3: Mid Ocean Rolling Waves (y=166..193)
+    do.rectangle([0, 166, 255, 193], fill=pal[27])
+    for y in range(168, 193, 8):
+        for x in range(0, 256, 32):
+            ox = (x + ((y >> 3) & 1) * 16) & 255
+            do.line([(ox + 3, y), (ox + 25, y)], fill=pal[98], width=2)
+            do.line([(ox + 6, y - 1), (ox + 20, y - 1)], fill=pal[99], width=1)
+            do.line([(ox + 10, y - 2), (ox + 15, y - 2)], fill=pal[100], width=1)
+            do.line([(ox + 2, y + 3), (ox + 27, y + 3)], fill=pal[97], width=1)
+
+    # Band 4: Foreground Deep Grand Line Swells (y=194..255)
+    do.rectangle([0, 194, 255, 255], fill=pal[28])
+    for y in range(197, 255, 8):
+        for x in range(0, 256, 32):
+            ox = (x + ((y >> 3) & 1) * 16) & 255
+            do.line([(ox + 2, y), (ox + 28, y)], fill=pal[27], width=2)
+            do.line([(ox + 5, y - 1), (ox + 23, y - 1)], fill=pal[98], width=1)
+            do.line([(ox + 9, y - 2), (ox + 17, y - 2)], fill=pal[99], width=1)
+            do.line([(ox + 1, y + 3), (ox + 29, y + 3)], fill=pal[96], width=1)
+
     save_bg_8bpp("bg_tps_ocean", ocean, pal, allow_transparent=True, max_tiles=48)
 
     rl_half = Image.new("RGB", (128, 256), TRANS_KEY)
