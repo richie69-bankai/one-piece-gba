@@ -2194,51 +2194,77 @@ def build_iso_shells_town(pal):
         mark_iso_prism_solid_px(cd, u0, v0, du, dv, h_px, ox, oy, roof_pitch=0, top_margin=2)
 
     def draw_colossal_shell_tower(u, v, n_bands, with_flag=False):
-        """Colossal anime-scale conical spiral blue Marine tower (128px/96px/64px tall, shared 1:4 slope!)."""
+        """2.5D Octagonal-Conical Spiral Marine Tower (128px/96px/64px tall, global 8px-locked tiles <= 480!)."""
         px_img = img.load()
         cx, cy = iso_to_px(u, v, ox, oy)
         total_h = n_bands * 32
         r_top = 16
         r_bot = r_top + n_bands * 8
         top_y = cy - 8 - total_h
+        base_y = cy - 8
 
-        d.rectangle([cx + r_bot, cy - 8, cx + r_bot + 16, cy + 8], fill=pal[110])
-        d.rectangle([cx - r_bot + 8, cy, cx + r_bot + 8, cy + 8], fill=pal[110])
-        d.rectangle([cx - r_bot, cy - 8, cx + r_bot - 1, cy - 1], fill=pal[125], outline=pal[108])
-        d.rectangle([cx - r_bot + 1, cy - 7, cx + 7, cy - 2], fill=pal[126])
-        d.line([(cx - r_bot, cy - 1), (cx + r_bot - 1, cy - 1)], fill=pal[108])
+        # SE isometric cast shadow (snapped to 8px multiples -> 100% shared!)
+        d.rectangle([cx + r_bot, base_y, cx + r_bot + 7, base_y + 15], fill=pal[110])
 
-        for y in range(top_y, cy - 8):
+        # 2.5D Octagonal-Isometric Stone Plinth (3 faceted front bevels, exact 1:2 iso corners!)
+        hb = r_bot
+        qb = r_bot - 16
+        d.polygon([(cx - hb, base_y), (cx - qb, base_y + 8), (cx - qb, base_y + 16), (cx - hb, base_y + 8)], fill=pal[127], outline=pal[108])
+        d.rectangle([cx - qb, base_y + 8, cx + qb - 1, base_y + 15], fill=pal[126], outline=pal[108])
+        d.polygon([(cx + qb, base_y + 8), (cx + hb - 1, base_y), (cx + hb - 1, base_y + 8), (cx + qb, base_y + 16)], fill=pal[125], outline=pal[108])
+
+        # 2.5D Octagonal-Conical Spiral Body (global phase-locked 16px spiral -> massive tile sharing across all 3 towers!)
+        for y in range(top_y, base_y + 8):
             dy = y - top_y
-            hw = r_top + (dy >> 2)
-            x0 = cx - hw; x1 = cx + hw - 1
+            hw = r_top + (min(dy, total_h) >> 2)
+            qw = hw - 16
+            x0 = cx - hw
+            x1 = cx + hw - 1
             for x in range(x0, x1 + 1):
-                if x == x0 or x == x0 + 1 or x == x1 or x == x1 - 1:
+                dx = x - cx
+                adx = -dx if dx < 0 else dx
+                if adx <= qw:
+                    y_bot = base_y + 7
+                else:
+                    y_bot = base_y + 7 - ((adx - qw) >> 1)
+                if y > y_bot:
+                    continue
+
+                if x == x0 or x == x0 + 1 or x == x1 or x == x1 - 1 or y == y_bot:
                     px_img[x, y] = pal[108]
                     continue
-                if x < cx - hw + 8:    c = pal[147]
+
+                # 3-facet 2.5D octagonal shading locked to fixed 8px inset from edges -> 100% shared!
+                if x < x0 + 8:         c = pal[147]
                 elif x < cx:           c = pal[146]
-                elif x < cx + hw - 10: c = pal[145]
+                elif x < x1 - 8:       c = pal[145]
                 else:                  c = pal[144]
+
+                # Global 16px-periodic diagonal spiral shell bands
                 ph = (y + (x >> 1)) & 15
                 if ph == 0 or ph == 1:     c = pal[108]
                 elif ph == 2:              c = pal[144]
                 elif ph == 14 or ph == 15: c = pal[147]
                 px_img[x, y] = c
 
-        d.rectangle([cx - r_top, top_y - 8, cx + r_top - 1, top_y - 1], fill=pal[126], outline=pal[108])
-        d.rectangle([cx - r_top + 2, top_y - 6, cx + r_top - 3, top_y - 3], fill=pal[147])
-        for bx in range(cx - r_top + 2, cx + r_top - 2, 6):
-            d.rectangle([bx, top_y - 10, bx + 3, top_y - 8], fill=pal[127], outline=pal[108])
+        # 2.5D Octagonal Isometric Roof Platform (8px-grid locked across all 3 towers!)
+        rt = r_top
+        qt = 8
+        d.polygon([
+            (cx - rt, top_y - 4), (cx - qt, top_y - 8), (cx + qt, top_y - 8),
+            (cx + rt - 1, top_y - 4), (cx + qt, top_y - 1), (cx - qt, top_y - 1)
+        ], fill=pal[127], outline=pal[108])
+        d.rectangle([cx - qt + 1, top_y - 6, cx + qt - 2, top_y - 3], fill=pal[147])
+        d.line([(cx - rt, top_y - 4), (cx - qt, top_y - 1), (cx + qt, top_y - 1), (cx + rt - 1, top_y - 4)], fill=pal[108])
 
         if with_flag:
-            fx, fy = cx, top_y - 8
+            fx, fy = cx, top_y - 6
             d.line([(fx, fy), (fx, fy - 24)], fill=pal[108], width=2)
             d.polygon([(fx, fy - 24), (fx + 22, fy - 19), (fx + 19, fy - 11), (fx, fy - 11)], fill=pal[127], outline=pal[108])
             d.line([(fx + 4, fy - 18), (fx + 9, fy - 15), (fx + 14, fy - 18)], fill=pal[145], width=2)
             d.line([(fx + 4, fy - 21), (fx + 16, fy - 21)], fill=pal[145], width=1)
 
-        cd.polygon([(cx - r_bot, cy), (cx - r_top, top_y), (cx + r_top, top_y), (cx + r_bot, cy)], fill=255)
+        cd.polygon([(cx - r_bot, base_y + 10), (cx - r_top, top_y), (cx + r_top, top_y), (cx + r_bot, base_y + 10)], fill=255)
 
     def draw_iso_wall(u0, v0, du, dv, h_px=16):
         draw_iso_prism(d, u0, v0, du, dv, h_px, pal[126], pal[125], pal[124], pal[108], ox, oy)
@@ -2253,7 +2279,7 @@ def build_iso_shells_town(pal):
     # THREE COLOSSAL ANIME SPIRAL BLUE SHELL TOWERS (128px, 96px, 64px tall -> cleanly separated on pure marble!)
     objs.append((34, lambda: draw_colossal_shell_tower(21, 18, 4, with_flag=True)))
     objs.append((41, lambda: draw_colossal_shell_tower(30, 19, 3, with_flag=False)))
-    objs.append((46, lambda: draw_colossal_shell_tower(27, 25, 2, with_flag=False)))
+    objs.append((45, lambda: draw_colossal_shell_tower(27, 24, 2, with_flag=False)))
 
     objs.append((42, lambda: draw_iso_wall(11, 26, 17, 2, 16)))
     objs.append((44, lambda: mark_ground_px(29, 24, 3, 6, 0)))
@@ -2508,11 +2534,14 @@ def build_iso_syrup_village_1536(pal):
             d.line([(cx + 1, cy + 20), (cx + 15, cy + 12)], fill=pal[109], width=1)
             d.line([(cx, cy + 32), (cx + 16, cy + 24)], fill=pal[102], width=2)
 
-    def is_mansion_estate(u, v): return (27 <= u <= 45) and (25 <= v <= 41)
+    def is_mansion_estate(u, v): return (27 <= u <= 40) and (25 <= v <= 40)
+    def is_usopp_lookout_deck(u, v): return False
     def is_battle_slope_road(u, v):
         if abs(u - v) <= 2 and 20 <= u <= 64 and 20 <= v <= 64: return True
         if 46 <= u <= 56 and 44 <= v <= 52: return True
         if 38 <= u <= 52 and 46 <= v <= 50: return True
+        # East Hill Trail climbing from Village Square up to Usopp's East Hill Lookout (136, -136)!
+        if 42 <= u <= 45 and 32 <= v <= 46: return True
         return False
     def is_cove_sand(u, v):
         s = u + v
@@ -2523,6 +2552,7 @@ def build_iso_syrup_village_1536(pal):
         cx, cy = iso_to_px(u, v, ox, oy)
         is_edge = any((u + du, v + dv) not in land for du, dv in ((1, 0), (-1, 0), (0, 1), (0, -1)))
         if is_mansion_estate(u, v):      cell_kinds[(u, v)] = "marble"
+        elif is_usopp_lookout_deck(u, v): cell_kinds[(u, v)] = "plank"
         elif is_cove_sand(u, v):         cell_kinds[(u, v)] = "sand"
         elif is_battle_slope_road(u, v): cell_kinds[(u, v)] = "dirt"
         else:                            cell_kinds[(u, v)] = "grass"
@@ -2580,15 +2610,25 @@ def build_iso_syrup_village_1536(pal):
             d.polygon([(tx - 8, ty - 16), (tx, ty - 32), (tx + 7, ty - 16)], fill=pal[145], outline=pal[108])
         mark_iso_prism_solid_px(cd, u0, v0, du, dv, h_px, ox, oy, roof_pitch=16, top_margin=2)
 
+    def draw_usopp_lookout_post(u, v):
+        """Usopp's East Hill Lookout: Timber watch banner overlooking the East Blue coast at (136, -136)!"""
+        cx, cy = iso_to_px(u, v, ox, oy)
+        d.rectangle([cx - 1, cy - 24, cx + 1, cy + 1], fill=pal[108])
+        d.rectangle([cx + 1, cy - 24, cx + 15, cy - 16], fill=pal[158], outline=pal[108])
+        d.rectangle([cx + 6, cy - 22, cx + 10, cy - 18], fill=pal[108])
+        cd.rectangle([cx - 4, cy - 4, cx + 4, cy + 4], fill=255)
+
     def draw_estate_wall(u0, v0, du, dv):
         draw_iso_prism(d, u0, v0, du, dv, 16, pal[127], pal[126], pal[125], pal[108], ox, oy)
         mark_iso_prism_solid_px(cd, u0, v0, du, dv, 16, ox, oy, roof_pitch=0, top_margin=1)
 
     objs = []
     objs.append((10, draw_slope_steps))
-    objs.append((64, lambda: draw_kaya_grand_mansion(33, 30)))
-    objs.append((72, lambda: draw_estate_wall(27, 40, 8, 1)))
-    objs.append((78, lambda: draw_estate_wall(40, 40, 6, 1)))
+    objs.append((60, lambda: draw_kaya_grand_mansion(33, 29)))
+    objs.append((72, lambda: draw_estate_wall(27, 40, 7, 1)))
+    objs.append((76, lambda: draw_estate_wall(37, 40, 2, 1)))
+    # Usopp's East Hill Lookout Post & Crates right beside walkable deck at (136, -136) [u=41..44, v=31..33]!
+    objs.append((74, lambda: draw_usopp_lookout_post(43, 35)))
 
     # ICONIC 40px-TALL COASTAL BATTLE SLOPE RAVINE CLIFFS (South & North Kuro Battle Slopes!)
     objs.append((112, lambda: draw_ravine_cliff_wall(49, 55, 4, 4, h_px=40)))
@@ -2603,7 +2643,7 @@ def build_iso_syrup_village_1536(pal):
     # Streetlamps strictly on pure dirt & lush green trees strictly on pure grass!
     for lu, lv in [(48, 48), (50, 50), (44, 48)]:
         objs.append((lu + lv + 1, lambda lu=lu, lv=lv: draw_prop_lamp(d, cd, lu, lv, pal, ox, oy)))
-    for tu, tv in [(24, 34), (24, 42), (24, 50), (30, 22), (44, 22), (52, 26), (58, 32), (61, 42)]:
+    for tu, tv in [(24, 34), (24, 42), (24, 50), (44, 22), (52, 26), (58, 32), (61, 42)]:
         if (tu, tv) in land:
             objs.append((tu + tv, lambda tu=tu, tv=tv: draw_iso_tree_rich(d, cd, tu, tv, pal, ox, oy)))
 
@@ -2612,12 +2652,17 @@ def build_iso_syrup_village_1536(pal):
         fn()
     mark_ground_px(53, 53, 3, 14, 0)
     mark_ground_px(62, 62, 6, 6, 0)
+    mark_ground_px(41, 31, 3, 3, 0)  # Keep Usopp's East Hill Lookout (136, -136) 100% clear!
 
     save_bg_8bpp("bg_syrup_village", img, pal, allow_transparent=False, max_tiles=490)
     coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=10)
     rows = pack_coll_192(coll_192)
     verify_bfs_walkability("Syrup Village 1536", rows, 192, 0, 320, [
-        ("South Pirate Slope", 0, 224), ("Village Square", 48, 48), ("Kaya's Mansion Gate", -16, -80), ("North Cove", 0, -352)
+        ("South Pirate Slope", 0, 224),
+        ("Village Square", 48, 48),
+        ("Usopp East Hill Lookout", 136, -136),
+        ("Kaya's Mansion Gate", -16, -80),
+        ("North Cove", 0, -352),
     ])
     return rows
 
@@ -2628,163 +2673,215 @@ def build_iso_syrup_village_1536(pal):
 #   Landmarks: Main Dining Deck, West Battle Fin, East Battle Fin, Sabagashira Fish-Head Prow
 # ==============================================================================
 def build_iso_baratie_1536(pal):
+    """2.5D Angled Isometric Baratie Floating Restaurant Ship!
+    - Oriented NW (Sabagashira Fish-Head Prow) -> SE (Stern & Boarding Gangplank at (272, 126))
+    - Extended Port (SW) & Starboard (NE) Battle Fins + Multi-Tier Restaurant + Twin-Mast Striped Sails!"""
     W, H = 1536, 1536
+    ox, oy = 768, 48
     img = fill_animated_ocean_bg(W, H, pal)
     d = ImageDraw.Draw(img)
     solid_px = Image.new("L", (W, H), 255)
     cd = ImageDraw.Draw(solid_px)
 
-    cx, cy = 768, 768
+    def mark_ground_px(u0, v0, du, dv, solid_val):
+        nx, ny = iso_to_px(u0, v0, ox, oy)
+        ex, ey = iso_to_px(u0 + du, v0, ox, oy)
+        sx, sy = iso_to_px(u0 + du, v0 + dv, ox, oy)
+        wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
+        cd.polygon([(nx, ny), (ex, ey), (sx, sy), (wx, wy)], fill=solid_val)
 
-    def oct_poly(mx, my, rx, ry, bx, by):
-        return [
-            (mx - rx + bx, my - ry),
-            (mx + rx - bx, my - ry),
-            (mx + rx,      my - ry + by),
-            (mx + rx,      my + ry - by),
-            (mx + rx - bx, my + ry),
-            (mx - rx + bx, my + ry),
-            (mx - rx,      my + ry - by),
-            (mx - rx,      my - ry + by),
-        ]
+    hull = set()
+    # Tapered 2.5D Angled Main Ship Hull centered at (u=45, v=45) -> (wx=0, wy=0)
+    for u in range(33, 57):
+        for v in range(38, 53):
+            # Sleek tapered bow (NW, low u) and curved stern (SE, high u)
+            dv_c = abs(v - 45)
+            if u <= 35 and dv_c > (u - 31):
+                continue
+            if u >= 54 and dv_c > (59 - u):
+                continue
+            hull.add((u, v))
 
-    plank_sw = _make_terrain_8x8("plank", pal)
-    psp = plank_sw.load()
-    plank_tbl = [[psp[x, y] for x in range(8)] for y in range(8)]
-    marble_sw = _make_terrain_8x8("marble", pal)
-    msp = marble_sw.load()
-    marble_tbl = [[msp[x, y] for x in range(8)] for y in range(8)]
+    # Port Battle Fin (SW, +v) + wide plank bridge
+    port_fin = set()
+    for u in range(40, 51):
+        for v in range(56, 63):
+            port_fin.add((u, v))
+    for u in range(43, 48):
+        for v in range(53, 56):
+            port_fin.add((u, v))
 
-    main_deck = oct_poly(cx, cy, 224, 152, 96, 48)
-    inner_plz = oct_poly(cx, cy, 176, 112, 64, 32)
-    west_fin  = oct_poly(cx - 352, cy, 96, 88, 32, 16)
-    east_fin  = oct_poly(cx + 352, cy, 96, 88, 32, 16)
+    # Starboard Battle Fin (NE, -v) + wide plank bridge
+    stbd_fin = set()
+    for u in range(40, 51):
+        for v in range(28, 35):
+            stbd_fin.add((u, v))
+    for u in range(43, 48):
+        for v in range(35, 38):
+            stbd_fin.add((u, v))
 
-    deck_mask = Image.new("L", (W, H), 0)
-    dm = ImageDraw.Draw(deck_mask)
-    dm.polygon(main_deck, fill=1)
-    dm.polygon(inner_plz, fill=2)
-    dm.rectangle([cx - 272, cy - 32, cx - 208, cy + 32], fill=1)
-    dm.polygon(west_fin, fill=1)
-    dm.rectangle([cx + 208, cy - 32, cx + 272, cy + 32], fill=1)
-    dm.polygon(east_fin, fill=1)
-    dm.rectangle([cx - 40, cy + 144, cx + 40, cy + 288], fill=1)
+    # SE Boarding Gangplank extending along +u right to (u=62, v=45) = (wx=272, wy=126)!
+    gangplank = set()
+    for u in range(56, 64):
+        for v in range(44, 47):
+            gangplank.add((u, v))
 
-    cd.polygon(oct_poly(cx, cy, 208, 136, 88, 44), fill=0)
-    cd.rectangle([cx - 280, cy - 20, cx - 196, cy + 20], fill=0)
-    cd.polygon(oct_poly(cx - 352, cy, 80, 72, 24, 12), fill=0)
-    cd.rectangle([cx + 196, cy - 20, cx + 280, cy + 20], fill=0)
-    cd.polygon(oct_poly(cx + 352, cy, 80, 72, 24, 12), fill=0)
-    cd.rectangle([cx - 28, cy + 128, cx + 28, cy + 284], fill=0)
+    all_deck = hull | port_fin | stbd_fin | gangplank
+    sorted_deck = sorted(all_deck, key=lambda p: (p[0] + p[1], p[0]))
 
-    def draw_hull_drop(poly, h_drop, nautical_stripe=False):
-        p_foam = [(x, y + h_drop + 4) for (x, y) in poly]
-        d.polygon(p_foam, fill=pal[103])
-        if nautical_stripe:
-            for dy_off, col in [(h_drop, pal[120]), (h_drop - 8, pal[121]), (h_drop - 16, pal[130]), (h_drop - 24, pal[126])]:
-                p_s = [(x, y + dy_off) for (x, y) in poly]
-                d.polygon(p_s, fill=col, outline=pal[108])
+    # 1. 2.5D Angled Multi-Stripe Ship Hull Sides dropping into animated ocean foam!
+    for (u, v) in sorted_deck:
+        cx, cy = iso_to_px(u, v, ox, oy)
+        is_main = (u, v) in hull
+        h_drop = 32 if is_main else 16
+        if (u, v + 1) not in all_deck:
+            if is_main:
+                d.polygon([(cx - 16, cy), (cx, cy + 8), (cx, cy + 16), (cx - 16, cy + 8)], fill=pal[126], outline=pal[108])
+                d.polygon([(cx - 16, cy + 8), (cx, cy + 16), (cx, cy + 24), (cx - 16, cy + 16)], fill=pal[130], outline=pal[108])
+                d.polygon([(cx - 16, cy + 16), (cx, cy + 24), (cx, cy + 40), (cx - 16, cy + 32)], fill=pal[121], outline=pal[108])
+            else:
+                d.polygon([(cx - 16, cy), (cx, cy + 8), (cx, cy + 24), (cx - 16, cy + 16)], fill=pal[121], outline=pal[108])
+            d.line([(cx - 16, cy + h_drop), (cx, cy + h_drop + 8)], fill=pal[103], width=2)
+        if (u + 1, v) not in all_deck:
+            if is_main:
+                d.polygon([(cx, cy + 8), (cx + 16, cy), (cx + 16, cy + 8), (cx, cy + 16)], fill=pal[125], outline=pal[108])
+                d.polygon([(cx, cy + 16), (cx + 16, cy + 8), (cx + 16, cy + 16), (cx, cy + 24)], fill=pal[129], outline=pal[108])
+                d.polygon([(cx, cy + 24), (cx + 16, cy + 16), (cx + 16, cy + 32), (cx, cy + 40)], fill=pal[120], outline=pal[108])
+            else:
+                d.polygon([(cx, cy + 8), (cx + 16, cy), (cx + 16, cy + 16), (cx, cy + 24)], fill=pal[120], outline=pal[108])
+            d.line([(cx, cy + h_drop + 8), (cx + 16, cy + h_drop)], fill=pal[102], width=2)
+
+    # 2. Isometric Deck Flooring (Inner Marble Dining Plaza + Warm Timber Planks!)
+    cell_kinds = {}
+    for (u, v) in sorted_deck:
+        cx, cy = iso_to_px(u, v, ox, oy)
+        is_edge = any((u + du, v + dv) not in all_deck for du, dv in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        if (u, v) in hull and (38 <= u <= 52) and (40 <= v <= 50):
+            cell_kinds[(u, v)] = "marble"
         else:
-            for dy_off, col in [(h_drop, pal[120]), (h_drop - 8, pal[121])]:
-                p_s = [(x, y + dy_off) for (x, y) in poly]
-                d.polygon(p_s, fill=col, outline=pal[108])
+            cell_kinds[(u, v)] = "plank"
+        if not is_edge or (u, v) in gangplank:
+            draw_iso_diamond(cd, cx, cy, 0, edge=None)
+    paint_iso_terrain_layer(img, cell_kinds, pal, ox, oy)
+    mark_ground_px(55, 44, 9, 3, 0)
+    mark_ground_px(43, 51, 5, 6, 0)
+    mark_ground_px(43, 34, 5, 6, 0)
 
-    draw_hull_drop(main_deck, 32, nautical_stripe=True)
-    draw_hull_drop(west_fin, 16, nautical_stripe=False)
-    draw_hull_drop(east_fin, 16, nautical_stripe=False)
-    d.rectangle([cx - 40, cy + 288, cx + 40, cy + 304], fill=pal[120], outline=pal[108])
-    d.line([(cx - 40, cy + 305), (cx + 40, cy + 305)], fill=pal[103], width=2)
+    # 3. 2.5D Sabagashira Giant Sculpted Fish-Head Prow at NW Bow (u=31..34, v=43..47)
+    def draw_sabagashira_prow():
+        px_f, py_f = iso_to_px(32, 45, ox, oy)
+        # Waterline surf around the sculpted fish bow
+        d.ellipse([px_f - 48, py_f - 16, px_f + 32, py_f + 24], fill=pal[103])
+        # Gleaming white-and-blue fish-head prow angled NW
+        d.ellipse([px_f - 40, py_f - 44, px_f + 36, py_f + 12], fill=pal[126], outline=pal[108])
+        d.chord([px_f - 40, py_f - 44, px_f + 36, py_f + 12], start=195, end=355, fill=pal[146], outline=pal[108])
+        d.chord([px_f - 32, py_f - 40, px_f + 24, py_f - 4], start=205, end=335, fill=pal[147])
+        # Golden gill collar & dorsal crest fin
+        d.polygon([(px_f + 10, py_f - 40), (px_f + 24, py_f - 64), (px_f + 34, py_f - 34)], fill=pal[130], outline=pal[108])
+        d.line([(px_f + 16, py_f - 42), (px_f + 24, py_f - 58)], fill=pal[158], width=2)
+        # Iconic Golden-Orange Lips & Crimson Open Fish Maw facing NW!
+        d.ellipse([px_f - 44, py_f - 22, px_f - 4, py_f + 8], fill=pal[158], outline=pal[108])
+        d.ellipse([px_f - 38, py_f - 16, px_f - 10, py_f + 2], fill=pal[129], outline=pal[108])
+        d.ellipse([px_f - 32, py_f - 12, px_f - 16, py_f - 2], fill=pal[128])
+        # Bold Round Fish Eye
+        d.ellipse([px_f - 10, py_f - 34, px_f + 10, py_f - 14], fill=pal[158], outline=pal[108])
+        d.ellipse([px_f - 7, py_f - 31, px_f + 7, py_f - 17], fill=pal[127], outline=pal[108])
+        d.ellipse([px_f - 3, py_f - 27, px_f + 3, py_f - 21], fill=pal[108])
+        cd.ellipse([px_f - 40, py_f - 36, px_f + 32, py_f + 12], fill=255)
 
-    px_img = img.load()
-    mpx = deck_mask.load()
-    for y in range(cy - 160, cy + 296):
-        ym = y & 7
-        for x in range(cx - 456, cx + 456):
-            v = mpx[x, y]
-            if v == 1:   px_img[x, y] = plank_tbl[ym][x & 7]
-            elif v == 2: px_img[x, y] = marble_tbl[ym][x & 7]
+    # 4. 2.5D Multi-Tier Baratie Restaurant Superstructure (Sage-Teal, Cream, Brass Dome!)
+    def draw_baratie_restaurant():
+        u0, v0, du, dv = 41, 42, 7, 6
+        _draw_cast_shadow_iso(d, u0, v0, du, dv, pal, ox, oy, sh_len=2)
+        # Lower Main Dining Hall (h=32)
+        nx, ny, ex, ey, sx, sy, wx, wy = draw_iso_prism(
+            d, u0, v0, du, dv, 32, pal[150], pal[150], pal[149], pal[108], ox, oy, roof_pitch=0
+        )
+        _draw_wall_details(d, wx, wy, sx, sy, ex, ey, 32, "stone", pal)
+        # Striped Red/White Cafe Awnings along SW face
+        for i in range(6):
+            t0 = i / 6.0; t1 = (i + 1) / 6.0
+            ax0 = int(wx + (sx - wx) * t0); ay0 = int(wy + (sy - wy) * t0) - 24
+            ax1 = int(wx + (sx - wx) * t1); ay1 = int(wy + (sy - wy) * t1) - 24
+            d.polygon([(ax0, ay0), (ax1, ay1), (ax1 - 6, ay1 + 6), (ax0 - 6, ay0 + 6)],
+                      fill=pal[130] if (i % 2 == 0) else pal[127], outline=pal[108])
+        # Glowing Arched Dining Windows on SW & SE facades
+        draw_iso_wall_windows(d, wx, wy, sx, sy, 32, 3, pal, glowing=True, y_off=8)
+        draw_iso_wall_windows(d, sx, sy, ex, ey, 32, 3, pal, glowing=True, y_off=8)
+        # Golden Double Main Entrance Archway facing SE toward Gangplank!
+        emx, emy = (sx + ex) // 2, (sy + ey) // 2
+        d.polygon([(emx - 10, emy + 4), (emx + 10, emy - 6), (emx + 10, emy - 24), (emx - 10, emy - 14)],
+                  fill=pal[158], outline=pal[108])
+        d.polygon([(emx - 7, emy + 2), (emx + 7, emy - 5), (emx + 7, emy - 20), (emx - 7, emy - 13)],
+                  fill=pal[121], outline=pal[108])
 
-    d.polygon(main_deck, outline=pal[108])
-    d.polygon(oct_poly(cx, cy, 222, 150, 96, 48), outline=pal[158])
-    d.polygon(west_fin, outline=pal[108])
-    d.polygon(east_fin, outline=pal[108])
-    for px_off in (-112, -80, -48, 48, 80, 112):
-        px_h = cx + px_off; py_h = cy + 168
-        d.rectangle([px_h - 4, py_h - 4, px_h + 3, py_h + 3], fill=pal[158], outline=pal[108])
-        d.rectangle([px_h - 2, py_h - 2, px_h + 1, py_h + 1], fill=pal[106])
+        # Upper Restaurant Tier (inset 5x4, perched +32px atop main hall!)
+        unx, uny, uex, uey, usx, usy, uwx, uwy = draw_iso_prism(
+            d, u0 + 1, v0 + 1, du - 2, dv - 2, 24, pal[150], pal[126], pal[125], pal[108],
+            ox, oy - 32, roof_pitch=14, c_roof_hi=pal[151], c_roof_sh=pal[148]
+        )
+        draw_iso_wall_windows(d, uwx, uwy, usx, usy, 24, 3, pal, glowing=True, y_off=6)
+        draw_iso_wall_windows(d, usx, usy, uex, uey, 24, 2, pal, glowing=True, y_off=6)
+        # Polished Brass Dome Cupola crowning the upper deck!
+        rcx, rcy = (unx + usx) // 2, (uny + usy) // 2 - 36
+        d.ellipse([rcx - 20, rcy - 18, rcx + 20, rcy + 8], fill=pal[158], outline=pal[108])
+        d.ellipse([rcx - 12, rcy - 14, rcx + 4, rcy - 2], fill=pal[159])
+        mark_iso_prism_solid_px(cd, u0, v0, du, dv, 48, ox, oy, roof_pitch=12, top_margin=2)
 
-    # ICONIC GIANT SCULPTED FISH-HEAD PROW (SABAGASHIRA) AT NORTH BOW!
-    fx, fy = cx, cy - 168
-    d.ellipse([fx - 56, fy - 48, fx + 56, fy + 24], fill=pal[126], outline=pal[108])
-    d.chord([fx - 56, fy - 48, fx + 56, fy + 24], start=190, end=350, fill=pal[146], outline=pal[108])
-    d.chord([fx - 48, fy - 44, fx + 40, fy + 8], start=200, end=330, fill=pal[147])
-    d.polygon([(fx - 16, fy - 44), (fx, fy - 76), (fx + 16, fy - 44)], fill=pal[130], outline=pal[108])
-    d.line([(fx - 10, fy - 46), (fx, fy - 68)], fill=pal[158], width=2)
-    d.ellipse([fx - 32, fy - 12, fx + 32, fy + 20], fill=pal[158], outline=pal[108])
-    d.ellipse([fx - 24, fy - 6, fx + 24, fy + 14], fill=pal[129], outline=pal[108])
-    d.ellipse([fx - 14, fy, fx + 14, fy + 10], fill=pal[128])
-    for ex_off in (-30, 30):
-        d.ellipse([fx + ex_off - 10, fy - 30, fx + ex_off + 10, fy - 10], fill=pal[158], outline=pal[108])
-        d.ellipse([fx + ex_off - 7, fy - 27, fx + ex_off + 7, fy - 13], fill=pal[127], outline=pal[108])
-        d.ellipse([fx + ex_off - 3, fy - 23, fx + ex_off + 3, fy - 17], fill=pal[108])
-    cd.ellipse([fx - 56, fy - 48, fx + 56, fy + 24], fill=255)
+    # 5. Twin Tall Masts with Yellow-and-White Striped Furled Sails & "BT" Flags!
+    def draw_striped_mast(u, v, tall=True):
+        mx, my = iso_to_px(u, v, ox, oy)
+        mh = 88 if tall else 72
+        # Mast pole & crow's nest
+        d.rectangle([mx - 2, my - mh, mx + 2, my], fill=pal[149], outline=pal[108])
+        d.line([(mx - 1, my - mh + 1), (mx - 1, my - 1)], fill=pal[150])
+        # Two angled isometric spars with Yellow-and-White Striped Furled Sails!
+        for sy_off, span in ((mh - 20, 32), (mh - 42, 36)):
+            sy = my - sy_off
+            x0, y0 = mx - span, sy + 8
+            x1, y1 = mx + span, sy - 8
+            # Striped sail scallops hanging beneath spar
+            for k in range(6):
+                t0 = k / 6.0; t1 = (k + 1) / 6.0
+                sx0 = int(x0 + (x1 - x0) * t0); sy0 = int(y0 + (y1 - y0) * t0)
+                sx1 = int(x0 + (x1 - x0) * t1); sy1 = int(y0 + (y1 - y0) * t1)
+                col = pal[158] if (k % 2 == 0) else pal[127]
+                d.polygon([(sx0, sy0 + 1), (sx1, sy1 + 1), (sx1, sy1 + 11), (sx0, sy0 + 11)], fill=col, outline=pal[108])
+            d.line([(x0, y0), (x1, y1)], fill=pal[108], width=3)
+            d.line([(x0, y0), (x1, y1)], fill=pal[122], width=1)
+        # Crow's nest & crimson "BT" flag at masthead
+        d.ellipse([mx - 7, my - mh + 6, mx + 7, my - mh + 14], fill=pal[121], outline=pal[108])
+        d.polygon([(mx + 1, my - mh), (mx + 21, my - mh + 4), (mx + 19, my - mh + 12), (mx + 1, my - mh + 12)],
+                  fill=pal[130], outline=pal[108])
+        d.line([(mx + 5, my - mh + 4), (mx + 5, my - mh + 9)], fill=pal[127])
+        d.line([(mx + 10, my - mh + 4), (mx + 14, my - mh + 4)], fill=pal[127])
+        d.line([(mx + 12, my - mh + 4), (mx + 12, my - mh + 9)], fill=pal[127])
+        cd.rectangle([mx - 6, my - 6, mx + 6, my + 4], fill=255)
 
-    # MULTI-TIER ORNATE BARATIE FLOATING RESTAURANT SUPERSTRUCTURE!
-    rx, ry = cx, cy + 24
-    d.rectangle([rx + 88, ry - 48, rx + 104, ry + 8], fill=pal[110])
-    d.rectangle([rx - 80, ry, rx + 96, ry + 8], fill=pal[110])
+    objs = []
+    objs.append((76, draw_sabagashira_prow))
+    objs.append((82, lambda: draw_striped_mast(37, 45, tall=True)))
+    objs.append((88, draw_baratie_restaurant))
+    objs.append((97, lambda: draw_striped_mast(52, 45, tall=False)))
 
-    d.rectangle([rx - 88, ry - 48, rx + 87, ry - 1], fill=pal[114], outline=pal[108])
-    d.rectangle([rx + 16, ry - 47, rx + 86, ry - 2], fill=pal[113])
-    d.rectangle([rx - 88, ry - 8, rx + 87, ry - 1], fill=pal[121], outline=pal[108])
-    for wx in range(rx - 76, rx + 76, 16):
-        if -16 <= wx - rx <= 8: continue
-        d.rectangle([wx, ry - 32, wx + 10, ry - 14], fill=pal[106], outline=pal[108])
-        d.line([(wx + 1, ry - 30), (wx + 9, ry - 30)], fill=pal[107])
-    d.rectangle([rx - 16, ry - 32, rx + 15, ry - 1], fill=pal[121], outline=pal[108])
-    d.line([(rx, ry - 31), (rx, ry - 2)], fill=pal[108], width=2)
-    d.rectangle([rx - 28, ry - 42, rx + 27, ry - 33], fill=pal[158], outline=pal[108])
-    d.line([(rx - 24, ry - 38), (rx + 23, ry - 38)], fill=pal[108], width=2)
-    for ax in range(rx - 88, rx + 88, 8):
-        if -24 <= ax - rx < 24: continue
-        col = pal[130] if (((ax - rx) // 8) % 2 == 0) else pal[127]
-        d.rectangle([ax, ry - 48, ax + 7, ry - 37], fill=col, outline=pal[108])
+    # Brass Deck Lanterns on both Port & Starboard Battle Fins
+    for lu, lv in [(42, 58), (48, 60), (42, 31), (48, 30)]:
+        objs.append((lu + lv + 1, lambda lu=lu, lv=lv: draw_prop_lamp(d, cd, lu, lv, pal, ox, oy)))
 
-    uy = ry - 48
-    d.rectangle([rx - 64, uy - 32, rx + 63, uy - 1], fill=pal[126], outline=pal[108])
-    d.rectangle([rx + 8, uy - 31, rx + 62, uy - 2], fill=pal[125])
-    d.rectangle([rx - 88, uy - 6, rx + 87, uy - 1], fill=pal[158], outline=pal[108])
-    for wx in range(rx - 52, rx + 52, 16):
-        d.rectangle([wx, uy - 24, wx + 10, uy - 10], fill=pal[106], outline=pal[108])
-    d.polygon([(rx - 72, uy - 32), (rx - 56, uy - 44), (rx + 56, uy - 44), (rx + 72, uy - 32)], fill=pal[150], outline=pal[108])
-    d.line([(rx - 54, uy - 42), (rx + 54, uy - 42)], fill=pal[151], width=2)
-
-    dy_top = uy - 44
-    d.ellipse([rx - 32, dy_top - 32, rx + 32, dy_top + 8], fill=pal[158], outline=pal[108])
-    d.ellipse([rx - 20, dy_top - 26, rx + 4, dy_top - 10], fill=pal[159])
-    d.line([(rx, dy_top - 32), (rx, dy_top - 72)], fill=pal[108], width=3)
-    d.line([(rx - 36, dy_top - 52), (rx + 36, dy_top - 52)], fill=pal[121], width=3)
-    d.polygon([(rx, dy_top - 72), (rx + 24, dy_top - 66), (rx + 20, dy_top - 58), (rx, dy_top - 58)], fill=pal[130], outline=pal[108])
-    for mx_off in (-56, 56):
-        d.line([(rx + mx_off, uy - 34), (rx + mx_off, uy - 86)], fill=pal[108], width=2)
-        d.line([(rx + mx_off - 20, uy - 70), (rx + mx_off + 20, uy - 70)], fill=pal[121], width=2)
-        d.polygon([(rx + mx_off, uy - 86), (rx + mx_off + 14, uy - 82), (rx + mx_off, uy - 78)], fill=pal[127], outline=pal[108])
-
-    cd.rectangle([rx - 88, uy - 36, rx + 87, ry - 2], fill=255)
-
-    # Warm Brass Deck Lanterns & Cargo Barrels on the Battle Fins!
-    for lx_p, ly_p in [(cx - 352, cy - 32), (cx - 352, cy + 40), (cx + 352, cy - 32), (cx + 352, cy + 40)]:
-        d.ellipse([lx_p - 2, ly_p - 1, lx_p + 8, ly_p + 4], fill=pal[110])
-        d.rectangle([lx_p - 1, ly_p - 20, lx_p + 1, ly_p + 1], fill=pal[108])
-        d.rectangle([lx_p - 4, ly_p - 25, lx_p + 4, ly_p - 19], fill=pal[105], outline=pal[108])
-        d.rectangle([lx_p - 2, ly_p - 24, lx_p + 2, ly_p - 20], fill=pal[107])
-        cd.rectangle([lx_p - 4, ly_p - 4, lx_p + 4, ly_p + 4], fill=255)
+    objs.sort(key=lambda item: item[0])
+    for _, fn in objs:
+        fn()
+    # Keep SE boarding gangplank & spawn (272, 126) 100% clear!
+    mark_ground_px(55, 44, 9, 3, 0)
 
     save_bg_8bpp("bg_baratie", img, pal, allow_transparent=False, max_tiles=490)
     coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=10)
     rows = pack_coll_192(coll_192)
-    verify_bfs_walkability("Baratie 1536", rows, 192, 0, 272, [
-        ("Main Dining Entry", 0, 112), ("West Battle Fin", -352, 16), ("East Battle Fin", 352, 16), ("Fish-Head Prow", -128, -96)
+    verify_bfs_walkability("Baratie 1536", rows, 192, 272, 126, [
+        ("Main Dining Deck", 96, 48),
+        ("Port Battle Fin", -224, 112),
+        ("Starboard Battle Fin", 224, -112),
+        ("Sabagashira Prow", -144, -72),
     ])
     return rows
 
@@ -2830,8 +2927,8 @@ def build_iso_arlong_park_1536(pal):
             d.line([(cx, cy + 16), (cx + 16, cy + 8)], fill=pal[102], width=2)
 
     def is_arlong_courtyard(u, v): return (30 <= u <= 58) and (20 <= v <= 42)
-    def is_arlong_pool(u, v): return (40 <= u <= 48) and (33 <= v <= 39)
-    def is_pool_coping(u, v): return (39 <= u <= 49) and (32 <= v <= 40) and not is_arlong_pool(u, v)
+    def is_arlong_pool(u, v): return (40 <= u <= 48) and (34 <= v <= 39)
+    def is_pool_coping(u, v): return (39 <= u <= 49) and (33 <= v <= 40) and not is_arlong_pool(u, v)
     def is_village_road(u, v):
         if 42 <= u <= 46 and 42 <= v <= 64: return True
         if 34 <= u <= 56 and 52 <= v <= 55: return True
@@ -2906,74 +3003,99 @@ def build_iso_arlong_park_1536(pal):
         cd.rectangle([cx - 12, cy - 24, cx + 24, cy + 4], fill=255)
 
     def draw_monumental_arlong_pagoda(u, v):
-        """Monumental 5-Tier Arlong Park Pagoda with sweeping sea-teal eaves, crimson pillars, stairs & Jolly Roger!"""
-        cx, cy = iso_to_px(u, v, ox, oy)
-        d.rectangle([cx + 48, cy - 16, cx + 72, cy + 8], fill=pal[110])
-        d.rectangle([cx - 48, cy, cx + 64, cy + 8], fill=pal[110])
+        """5-Tier 2.5D Isometric Upturned-Eave Arlong Park Pagoda (8x8 tile-locked <= 485 tiles!).
+        Placed cleanly NE of the pool so the white SW entrance steps have wide walkable clearance from the water!"""
+        # Isometric Marble Plinth Base (6x6 centered at u, v -> exact 16x8 tile grid!)
+        u0, v0, du, dv = u - 3, v - 3, 6, 6
+        _draw_cast_shadow_iso(d, u0, v0, du, dv, pal, ox, oy, sh_len=1)
+        draw_iso_prism(d, u0, v0, du, dv, 8, pal[126], pal[126], pal[125], pal[108], ox, oy, roof_pitch=0)
 
-        d.rectangle([cx - 64, cy - 16, cx + 63, cy - 1], fill=pal[125], outline=pal[108])
-        d.rectangle([cx - 63, cy - 15, cx + 15, cy - 2], fill=pal[126])
-        d.rectangle([cx - 16, cy - 16, cx + 15, cy + 7], fill=pal[126], outline=pal[108])
-        for sy in range(cy - 12, cy + 6, 4):
-            d.line([(cx - 15, sy), (cx + 14, sy)], fill=pal[124])
-            d.line([(cx - 15, sy + 1), (cx + 14, sy + 1)], fill=pal[127])
+        # Wide White Marble SW Entrance Steps (v = v+3..v+4, cleanly separated from pool water!)
+        snx, sny = iso_to_px(u - 1, v + 3, ox, oy)
+        sex, sey = iso_to_px(u + 1, v + 3, ox, oy)
+        ssx, ssy = iso_to_px(u + 1, v + 4, ox, oy)
+        swx, swy = iso_to_px(u - 1, v + 4, ox, oy)
+        d.polygon([(snx, sny - 8), (sex, sey - 8), (ssx, ssy), (swx, swy)], fill=pal[127], outline=pal[108])
 
-        tiers = [(56, 24), (48, 24), (40, 24), (32, 24), (24, 24)]
-        cur_y = cy - 16
-        for t_idx, (hw, th) in enumerate(tiers):
-            wy1 = cur_y; wy0 = cur_y - th
-            d.rectangle([cx - hw, wy0 + 8, cx + hw - 1, wy1 - 1], fill=pal[126], outline=pal[108])
-            d.rectangle([cx + 8, wy0 + 8, cx + hw - 2, wy1 - 2], fill=pal[125])
-            d.line([(cx - hw + 1, wy0 + 9), (cx + hw - 2, wy0 + 9)], fill=pal[109], width=2)
-            for bx in range(cx - hw + 8, cx + hw - 8, 16):
-                d.rectangle([bx - 1, wy0 + 10, bx + 1, wy1 - 2], fill=pal[130])
-                d.rectangle([bx + 4, wy0 + 12, bx + 11, wy1 - 4], fill=pal[106], outline=pal[108])
-                d.line([(bx + 5, wy0 + 13), (bx + 10, wy0 + 13)], fill=pal[107])
+        # 5 Smoothly Tapering 2.5D Isometric Tiers (integer iso widths 5 -> 4 -> 3 -> 2 -> 1, 16px lifts!)
+        # Uses CONSTANT 2:1 isometric roof slopes & exact 1-cell window pitch so ALL 5 tiers share tiles!
+        cur_lift = 8
+        for t_idx, sz in enumerate((5, 4, 3, 2, 1)):
+            th = 16
+            tu0 = u - sz * 0.5
+            tv0 = v - sz * 0.5
+            nx, ny, ex, ey, sx, sy, wx, wy = draw_iso_prism(
+                d, tu0, tv0, sz, sz, th, pal[150], pal[126], pal[125], pal[108],
+                ox, oy - cur_lift, roof_pitch=0
+            )
+            # Crimson lacquer corner pillars
+            d.line([(wx + 1, wy - 1), (wx + 1, wy - th + 1)], fill=pal[130], width=2)
+            d.line([(sx, sy - 1), (sx, sy - th + 1)], fill=pal[130], width=2)
+            d.line([(ex - 1, ey - 1), (ex - 1, ey - th + 1)], fill=pal[130], width=2)
+
+            # Warm glowing windows on SW & SE walls (exact 1-cell tile-periodic pitch across ALL 5 tiers!)
+            for k in range(sz):
+                if t_idx == 0 and k == 2:
+                    continue  # Center cell holds the Crimson Palace Double Doors
+                cx_w, cy_w = iso_to_px(tu0 + k + 0.5, tv0 + sz, ox, oy - cur_lift)
+                d.polygon([(cx_w - 4, cy_w - 6), (cx_w + 4, cy_w - 2), (cx_w + 4, cy_w - 10), (cx_w - 4, cy_w - 14)],
+                          fill=pal[106], outline=pal[108])
             if t_idx == 0:
-                d.rectangle([cx - 12, wy0 + 10, cx + 11, wy1 - 1], fill=pal[129], outline=pal[108])
-                d.rectangle([cx - 10, wy0 + 12, cx + 9, wy1 - 2], fill=pal[130])
-                d.line([(cx, wy0 + 11), (cx, wy1 - 2)], fill=pal[108], width=2)
-                d.rectangle([cx - 14, wy0 + 8, cx + 13, wy0 + 11], fill=pal[158], outline=pal[108])
+                mx, my = (wx + sx) // 2, (wy + sy) // 2
+                d.polygon([(mx - 8, my - 4), (mx + 8, my + 4), (mx + 8, my - 8), (mx - 8, my - 16)],
+                          fill=pal[130], outline=pal[108])
+                d.line([(mx, my), (mx, my - 12)], fill=pal[108], width=2)
+            for k in range(sz):
+                cx_e, cy_e = iso_to_px(tu0 + sz, tv0 + k + 0.5, ox, oy - cur_lift)
+                d.polygon([(cx_e - 4, cy_e - 2), (cx_e + 4, cy_e - 6), (cx_e + 4, cy_e - 14), (cx_e - 4, cy_e - 10)],
+                          fill=pal[106], outline=pal[108])
 
-            ehw = hw + 12
-            d.polygon([
-                (cx - ehw - 4, wy0 + 6), (cx - ehw + 4, wy0 + 2),
-                (cx - hw + 4,  wy0 - 4), (cx + hw - 4,  wy0 - 4),
-                (cx + ehw - 4, wy0 + 2), (cx + ehw + 4, wy0 + 6),
-                (cx + ehw - 2, wy0 + 10), (cx - ehw + 2, wy0 + 10),
-            ], fill=pal[150], outline=pal[108])
-            d.polygon([(cx, wy0 - 3), (cx + hw - 4, wy0 - 3), (cx + ehw - 2, wy0 + 9), (cx, wy0 + 9)], fill=pal[149])
-            d.line([(cx - ehw + 4, wy0 + 3), (cx - hw + 4, wy0 - 3), (cx + hw - 4, wy0 - 3)], fill=pal[151], width=1)
-            for rx in range(cx - hw, cx + hw + 1, 8):
-                d.line([(rx, wy0 - 3), (rx, wy0 + 9)], fill=pal[148])
-            d.point([(cx - ehw - 3, wy0 + 5), (cx + ehw + 3, wy0 + 5)], fill=pal[158])
-            cur_y = wy0
+            # Sweeping 2.5D Upturned Sea-Teal Pagoda Eave (EXACT 2:1 iso edges + horizontal/vertical ridge -> 100% shared!)
+            top_y_n = ny - th; top_y_e = ey - th; top_y_s = sy - th; top_y_w = wy - th
+            en = (nx, top_y_n - 8)
+            ee = (ex + 16, top_y_e)
+            es = (sx, top_y_s + 8)
+            ew = (wx - 16, top_y_w)
+            center = (nx, top_y_w)
+            # Four isometric roof quadrants along exact horizontal/vertical axes (zero variable-angle ridge bloat!)
+            d.polygon([ew, en, ee, es], fill=pal[150], outline=pal[108])
+            d.polygon([ew, en, center], fill=pal[151], outline=pal[108])
+            d.polygon([es, ee, center], fill=pal[149], outline=pal[108])
+            # Upturned corner eave tips + gold finials snapped cleanly inside the 8px boundary!
+            d.line([ew, (ew[0] + 1, ew[1] - 3), (ew[0] + 5, ew[1] - 2)], fill=pal[108], width=2)
+            d.line([ee, (ee[0] - 1, ee[1] - 3), (ee[0] - 5, ee[1] - 2)], fill=pal[108], width=2)
+            d.point([(ew[0] + 1, ew[1] - 3), (ee[0] - 1, ee[1] - 3), (es[0], es[1] - 1)], fill=pal[158])
+            cur_lift += th
 
-        d.polygon([(cx - 32, cur_y + 2), (cx, cur_y - 20), (cx + 32, cur_y + 2)], fill=pal[150], outline=pal[108])
-        d.polygon([(cx, cur_y - 19), (cx + 31, cur_y + 1), (cx, cur_y + 1)], fill=pal[149])
-        d.line([(cx - 28, cur_y + 1), (cx, cur_y - 18)], fill=pal[151], width=2)
-        d.rectangle([cx - 3, cur_y - 26, cx + 3, cur_y - 18], fill=pal[158], outline=pal[108])
-        d.line([(cx, cur_y - 26), (cx, cur_y - 48)], fill=pal[108], width=2)
-        d.polygon([(cx, cur_y - 48), (cx + 22, cur_y - 42), (cx + 18, cur_y - 34), (cx, cur_y - 34)], fill=pal[130], outline=pal[108])
-        d.ellipse([cx + 6, cur_y - 43, cx + 13, cur_y - 36], fill=pal[127])
-        cd.rectangle([cx - 64, cur_y - 16, cx + 63, cy - 2], fill=255)
+        # Pointed 2:1 Spire Peak + Golden Finial + Crimson Arlong Jolly Roger!
+        px_c, py_c = iso_to_px(u, v, ox, oy - cur_lift)
+        d.polygon([(px_c - 16, py_c), (px_c, py_c - 8), (px_c + 16, py_c), (px_c, py_c + 8)],
+                  fill=pal[150], outline=pal[108])
+        d.polygon([(px_c, py_c - 8), (px_c + 16, py_c), (px_c, py_c + 8)], fill=pal[149], outline=pal[108])
+        d.rectangle([px_c, py_c - 14, px_c + 3, py_c - 8], fill=pal[158], outline=pal[108])
+        d.line([(px_c + 1, py_c - 14), (px_c + 1, py_c - 30)], fill=pal[108], width=2)
+        d.rectangle([px_c, py_c - 30, px_c + 15, py_c - 21], fill=pal[130], outline=pal[108])
+        d.rectangle([px_c + 5, py_c - 27, px_c + 9, py_c - 24], fill=pal[127])
+
+        # Solid collision box for pagoda plinth (leaves wide walkable SW steps & promenade to pool!)
+        mark_iso_prism_solid_px(cd, u0, v0, du, dv, 16, ox, oy, roof_pitch=0, top_margin=2)
 
     objs = []
     objs.append((76, lambda: draw_arlong_wall(30, 42, 11, 1, with_emblems=True)))
     objs.append((86, lambda: draw_arlong_wall(47, 42, 11, 1, with_emblems=True)))
     objs.append((64, lambda: draw_arlong_wall(30, 22, 1, 20, with_emblems=False)))
 
-    objs.append((70, lambda: draw_monumental_arlong_pagoda(44, 29)))
+    objs.append((68, lambda: draw_monumental_arlong_pagoda(44, 27)))
     objs.append((73, lambda: draw_arlong_throne_umbrella(36, 36)))
     objs.append((85, lambda: draw_shark_tooth_gate(41, 42)))
 
-    for hu, hv in [(32, 47), (35, 57), (50, 47), (50, 57), (29, 57), (55, 47)]:
+    for hu, hv in [(32, 47), (35, 57), (50, 47), (50, 57), (30, 57), (55, 47)]:
         objs.append((hu + hv + 4, lambda hu=hu, hv=hv: draw_mod_cottage(d, cd, hu, hv, 152, pal, ox, oy, "wood")))
 
-    for tu, tv in [(24, 44), (24, 48), (24, 52), (28, 44), (28, 48), (58, 38), (60, 44), (36, 46)]:
+    for tu, tv in [(24, 44), (24, 48), (24, 52), (28, 44), (28, 48), (56, 44), (59, 46)]:
         if (tu, tv) in land:
             objs.append((tu + tv, lambda tu=tu, tv=tv: draw_iso_tree_rich(d, cd, tu, tv, pal, ox, oy, citrus=True)))
-    for pu, pv in [(34, 63), (50, 62)]:
+    for pu, pv in [(34, 63), (48, 63)]:
         if (pu, pv) in land:
             objs.append((pu + pv, lambda pu=pu, pv=pv: draw_iso_palm_rich(d, cd, pu, pv, pal, ox, oy)))
 
@@ -2985,12 +3107,13 @@ def build_iso_arlong_park_1536(pal):
         fn()
     mark_ground_px(43, 60, 3, 10, 0)
     mark_ground_px(42, 40, 4, 5, 0)
+    mark_ground_px(42, 31, 5, 3, 0)
 
     save_bg_8bpp("bg_arlong_park", img, pal, allow_transparent=False, max_tiles=490)
     coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=10)
     rows = pack_coll_192(coll_192)
     verify_bfs_walkability("Arlong Park 1536", rows, 192, -336, 152, [
-        ("Cocoyashi Square", -144, 56), ("Tangerine Grove", -320, -80), ("Arlong Gate", 32, -32), ("Poolside Arena", 16, -136), ("5-Tier Pagoda Entry", 208, -120)
+        ("Cocoyashi Square", -144, 56), ("Tangerine Grove", -320, -80), ("Arlong Gate", 32, -32), ("Poolside Arena", 16, -136), ("5-Tier Pagoda Entry", 176, -104)
     ])
     return rows
 
@@ -3520,7 +3643,7 @@ def main():
     build_tps_sailing_bgs(iso_pal)
     build_world_sea_chart_bg(iso_pal)
     write_world_registry_header()
-    print("[DONE] All 6 East Blue Visual Rework Islands + 4x 1536x1536 Verified Assets generated!")
+    print("[DONE] All 6 East Blue v4 2.5D Islands + 4x 1536x1536 Verified Assets generated!")
 
 
 if __name__ == "__main__":
