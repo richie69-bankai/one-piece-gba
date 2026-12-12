@@ -53,10 +53,15 @@
 #include "bn_regular_bg_items_bg_foosha.h"
 #include "bn_regular_bg_items_bg_foosha_fg.h"
 #include "bn_regular_bg_items_bg_shells_town.h"
+#include "bn_regular_bg_items_bg_shells_town_fg.h"
 #include "bn_regular_bg_items_bg_orange_town.h"
+#include "bn_regular_bg_items_bg_orange_town_fg.h"
 #include "bn_regular_bg_items_bg_syrup_village.h"
+#include "bn_regular_bg_items_bg_syrup_village_fg.h"
 #include "bn_regular_bg_items_bg_baratie.h"
+#include "bn_regular_bg_items_bg_baratie_fg.h"
 #include "bn_regular_bg_items_bg_arlong_park.h"
+#include "bn_regular_bg_items_bg_arlong_park_fg.h"
 #include "bn_regular_bg_items_bg_shells.h"
 #include "bn_regular_bg_items_bg_sailing_sky.h"
 #include "bn_regular_bg_items_bg_sailing_sea.h"
@@ -342,53 +347,6 @@ namespace
             pal.set_color(92, glow_92[g]);
             pal.set_color(93, glow_93[g]);
             pal.set_color(94, glow_94[g]);
-        }
-    }
-
-    // VBlank 8bpp Palette Cycling for all 6 East Blue Islands (slots 96..107):
-    //   96..101 : Animated ocean wave shimmer cycle
-    //  102..103 : Animated shoreline surf foam toggle
-    //  104..107 : Subtle warm streetlamp & lit tavern window glow pulse
-    void animate_island_palette(bn::bg_palette_ptr& pal, int tick)
-    {
-        if(pal.colors_count() < 108) return;
-
-        // 1. Ocean Wave Shimmer (4 smooth phases, 14 frames/step)
-        if((tick % 14) == 0)
-        {
-            static constexpr bn::color ocean_phases[4][6] = {
-                { bn::color(2, 8, 17), bn::color(3, 12, 21), bn::color(4, 16, 24), bn::color(7, 20, 27), bn::color(15, 26, 29), bn::color(28, 31, 31) },
-                { bn::color(2, 9, 18), bn::color(4, 13, 22), bn::color(5, 17, 25), bn::color(10, 22, 28), bn::color(20, 28, 30), bn::color(24, 30, 31) },
-                { bn::color(3, 10, 19), bn::color(4, 14, 23), bn::color(4, 16, 24), bn::color(8, 21, 27), bn::color(16, 26, 29), bn::color(30, 31, 31) },
-                { bn::color(2, 8, 17), bn::color(3, 11, 20), bn::color(5, 17, 25), bn::color(6, 19, 26), bn::color(13, 24, 28), bn::color(26, 30, 31) }
-            };
-            int p = (tick / 14) & 3;
-            for(int i = 0; i < 6; ++i)
-            {
-                pal.set_color(96 + i, ocean_phases[p][i]);
-            }
-        }
-
-        // 2. Shoreline Surf Foam Toggle (every 28 frames)
-        if((tick % 28) == 0)
-        {
-            bool swap = ((tick / 28) & 1) != 0;
-            pal.set_color(102, swap ? bn::color(29, 31, 30) : bn::color(20, 28, 30));
-            pal.set_color(103, swap ? bn::color(22, 29, 30) : bn::color(31, 31, 30));
-        }
-
-        // 3. Emissive Warm Streetlamp & Tavern Window Glow Pulse (every 12 frames)
-        if((tick % 12) == 0)
-        {
-            int g = (tick / 12) & 3;
-            static constexpr bn::color glow_104[4] = { bn::color(29, 19, 5), bn::color(30, 20, 6), bn::color(31, 21, 7), bn::color(30, 20, 6) };
-            static constexpr bn::color glow_105[4] = { bn::color(31, 24, 8), bn::color(31, 25, 10), bn::color(31, 26, 12), bn::color(31, 25, 10) };
-            static constexpr bn::color glow_106[4] = { bn::color(31, 28, 14), bn::color(31, 29, 16), bn::color(31, 27, 13), bn::color(31, 29, 15) };
-            static constexpr bn::color glow_107[4] = { bn::color(31, 31, 24), bn::color(31, 31, 27), bn::color(31, 30, 22), bn::color(31, 31, 26) };
-            pal.set_color(104, glow_104[g]);
-            pal.set_color(105, glow_105[g]);
-            pal.set_color(106, glow_106[g]);
-            pal.set_color(107, glow_107[g]);
         }
     }
 
@@ -1804,6 +1762,11 @@ namespace
         bg.set_priority(3);
         bn::bg_palette_ptr bg_pal = bg.palette();
 
+        // Priority 1 Walk-Behind Overhang Layer (shares identical 128-color 4bpp palette!)
+        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_shells_town_fg.create_bg(0, 0);
+        bg_fg.set_camera(cam);
+        bg_fg.set_priority(1);
+
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
         ui_bg.set_priority(0);
         ui_bg.set_visible(false); // Clean free-roam exploration: dialog opens only when inspecting!
@@ -1871,7 +1834,7 @@ namespace
         {
             bn::core::update();
             ++tick;
-            animate_island_palette(bg_pal, tick);
+            animate_mana_island_palette(bg_pal, tick);
             if(dialog_cooldown > 0) --dialog_cooldown;
 
             boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4);
@@ -1991,6 +1954,11 @@ namespace
         bg.set_priority(3);
         bn::bg_palette_ptr bg_pal = bg.palette();
 
+        // Priority 1 Walk-Behind Overhang Layer (shares identical 128-color 4bpp palette!)
+        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_orange_town_fg.create_bg(0, 0);
+        bg_fg.set_camera(cam);
+        bg_fg.set_priority(1);
+
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
         ui_bg.set_priority(0);
         ui_bg.set_visible(false);
@@ -2055,7 +2023,7 @@ namespace
         {
             bn::core::update();
             ++tick;
-            animate_island_palette(bg_pal, tick);
+            animate_mana_island_palette(bg_pal, tick);
             if(dialog_cooldown > 0) --dialog_cooldown;
 
             boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4);
@@ -2171,6 +2139,11 @@ namespace
         bg.set_priority(3);
         bn::bg_palette_ptr bg_pal = bg.palette();
 
+        // Priority 1 Walk-Behind Overhang Layer (shares identical 128-color 4bpp palette!)
+        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_syrup_village_fg.create_bg(0, 0);
+        bg_fg.set_camera(cam);
+        bg_fg.set_priority(1);
+
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
         ui_bg.set_priority(0);
         ui_bg.set_visible(false);
@@ -2235,7 +2208,7 @@ namespace
         {
             bn::core::update();
             ++tick;
-            animate_island_palette(bg_pal, tick);
+            animate_mana_island_palette(bg_pal, tick);
             if(dialog_cooldown > 0) --dialog_cooldown;
 
             boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4);
@@ -2352,6 +2325,11 @@ namespace
         bg.set_priority(3);
         bn::bg_palette_ptr bg_pal = bg.palette();
 
+        // Priority 1 Walk-Behind Overhang Layer (shares identical 128-color 4bpp palette!)
+        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_baratie_fg.create_bg(0, 0);
+        bg_fg.set_camera(cam);
+        bg_fg.set_priority(1);
+
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
         ui_bg.set_priority(0);
         ui_bg.set_visible(false);
@@ -2416,7 +2394,7 @@ namespace
         {
             bn::core::update();
             ++tick;
-            animate_island_palette(bg_pal, tick);
+            animate_mana_island_palette(bg_pal, tick);
             if(dialog_cooldown > 0) --dialog_cooldown;
 
             boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4);
@@ -2532,6 +2510,11 @@ namespace
         bg.set_priority(3);
         bn::bg_palette_ptr bg_pal = bg.palette();
 
+        // Priority 1 Walk-Behind Overhang Layer (shares identical 128-color 4bpp palette!)
+        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_arlong_park_fg.create_bg(0, 0);
+        bg_fg.set_camera(cam);
+        bg_fg.set_priority(1);
+
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
         ui_bg.set_priority(0);
         ui_bg.set_visible(false);
@@ -2596,7 +2579,7 @@ namespace
         {
             bn::core::update();
             ++tick;
-            animate_island_palette(bg_pal, tick);
+            animate_mana_island_palette(bg_pal, tick);
             if(dialog_cooldown > 0) --dialog_cooldown;
 
             boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4);
