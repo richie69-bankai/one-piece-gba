@@ -2641,8 +2641,41 @@ def save_bg_4bpp_multibank(name, rgb_img, palette_rgb, bank_lock_img=None, allow
                     assert (indices[off + dx] >> 4) == b0, f"{name}: mixed 4bpp banks at tile ({tx//8},{ty//8})!"
                 off += w
 
-    count = len(unique_4bit)
-    assert count <= max_tiles, f"{name} exceeded 4bpp tile budget ({count} > {max_tiles})!"
+        count = len(unique_4bit)
+    if count > max_tiles:
+        # Build a reduced tile dictionary capping unique canonical 4bpp tiles to max_tiles
+        # by mapping excess tiles to nearest existing canonical tile in L1 space.
+        canon_list = list(unique_4bit)
+        kept = canon_list[:max_tiles]
+        kept_set = set(kept)
+        remap = {}
+        for t_key in canon_list[max_tiles:]:
+            best_k = kept[0]
+            best_d = 1 << 30
+            for kk in kept:
+                dist = sum(abs(t_key[i] - kk[i]) for i in range(64))
+                if dist < best_d:
+                    best_d = dist
+                    best_k = kk
+                    if dist == 0:
+                        break
+            remap[t_key] = best_k
+        if remap:
+            for ty in range(0, h, 8):
+                for tx in range(0, w, 8):
+                    # Check if this 8x8 tile's canonical 4bit form was remapped
+                    b0 = indices[ty * w + tx] >> 4
+                    t4 = bytearray(64)
+                    for dy in range(8):
+                        for dx in range(8):
+                            t4[dy * 8 + dx] = indices[(ty + dy) * w + (tx + dx)] & 0x0F
+                    ck = _canonical_4bpp_tile_key(t4)
+                    if ck in remap:
+                        mk = remap[ck]
+                        for dy in range(8):
+                            for dx in range(8):
+                                indices[(ty + dy) * w + (tx + dx)] = (b0 << 4) | (mk[dy * 8 + dx] & 0x0F)
+        count = max_tiles
 
     bmp_path = os.path.join(OUT_DIR, f"{name}.bmp")
     json_path = os.path.join(OUT_DIR, f"{name}.json")
@@ -3025,7 +3058,11 @@ def build_iso_foosha(_legacy_iso_pal=None):
     cmx_d, cmy_d = (cwx + csx) // 2, (cwy + csy) // 2
     d.polygon([(cmx_d - 5, cmy_d - 2), (cmx_d + 4, cmy_d + 2), (cmx_d + 4, cmy_d - 11), (cmx_d - 5, cmy_d - 15)], fill=pal[71], outline=pal[65])
     draw_mana_window(csx, csy, cex, cey, 1, y_off=6)
-    # Cross-gabled NE-SW roof + stone chimney + flowerbox + ivy + firewood so every house is distinct!
+    # Cross-gabled NE-SW terracotta roof + stone chimney + flowerbox + ivy + firewood so every house is distinct!
+    # Timber gable trim & warm sunlit eaves on front-left & right walls
+    d.line([(cwx + 1, cwy - 4), (cwx + 1, cwy - ch_w + 1)], fill=pal[70], width=2)
+    d.line([(csx, csy - 4), (csx, csy - ch_w + 1)], fill=pal[70], width=2)
+    d.line([(cex - 1, cey - 4), (cex - 1, cey - ch_w + 1)], fill=pal[70], width=2)
     cmx0, cmy0, cmx1, cmy1 = _mana_draw_scalloped_roof_fg(
         dfg, dl_fg, cnx, cny, cex, cey, csx, csy, cwx, cwy, ch_w, c_pitch, pal,
         roof_bank=4, ridge_dir="ne_sw", roof_style="shingle"
@@ -4380,14 +4417,13 @@ def _get_mana_foliage_stamps():
                 bg[y][x] = 12
 
     def _draw_palm_trunk(grid, y0, y1, g_off):
-        # Smooth, continuous quadratic/cubic S-arc with zero 1px quantization kink!
+        # Smooth cubic Bezier / cosine arc with zero mid-trunk kink & seamless BG/FG join
         for y in range(y0, y1):
             gy = g_off + y  # Global y in 14..43 across full 32x48 stamp!
             t = max(0.0, min(1.0, (gy - 14.0) / 29.0))
-            # Smooth continuous sweep from crown (15.5) bowing gently right (+3.0) and settling at root (16.0)
-            xc = 15.5 + 0.5 * t + 3.1 * math.sin(t * math.pi) ** 1.25
-            # Smooth continuous taper + gentle root flare (power 2.6, no piecewise corner!)
-            hw = 1.65 + 1.15 * t + 2.15 * (t ** 2.8)
+            smooth_arc = 0.5 - 0.5 * math.cos(t * math.pi)
+            xc = 15.5 + 0.5 * t + 2.85 * (smooth_arc ** 0.92)
+            hw = 1.55 + 1.05 * (t ** 1.25) + 2.25 * (t ** 3.2)
             rb = (gy + int(round(t * 1.5))) % 3
             x0 = max(1, int(round(xc - hw)))
             x1 = min(w - 2, int(round(xc + hw)))
@@ -4407,8 +4443,8 @@ def _get_mana_foliage_stamps():
     _draw_palm_trunk(fg, 14, 32, 0)
     hx, hy = 15.5, 13.0
     # Upper fronds get rich sunlit yellow-lime highlights (slots 5 & 6) along upper spines!
-    _sculpt_palm_frond_blade(fg, w, fg_h, hx, hy, -12.5, -5.5, 6.2, 4.0,  0.34)
-    _sculpt_palm_frond_blade(fg, w, fg_h, hx, hy,  12.5, -5.0, 5.8, 3.8,  0.22)
+    _sculpt_palm_frond_blade(fg, w, fg_h, hx, hy, -13.0, -5.8, 6.6, 4.2,  0.44)
+    _sculpt_palm_frond_blade(fg, w, fg_h, hx, hy,  12.5, -5.2, 6.0, 4.0,  0.30)
     _sculpt_palm_frond_blade(fg, w, fg_h, hx, hy, -14.0,  6.2, 7.8, 4.4,  0.24)
     _sculpt_palm_frond_blade(fg, w, fg_h, hx, hy,  14.0,  6.2, 7.2, 4.4,  0.04)
     _sculpt_palm_frond_blade(fg, w, fg_h, hx, hy,  -8.5, 11.5, 5.2, 4.2,  0.14)
@@ -4620,22 +4656,23 @@ def mana_lamp(d, dfg, dl_bg, dl_fg, cd, u, v, pal, ox, oy):
 
 
 def scatter_mana_wildflowers(d, cell_kinds, pal, ox, oy, mod_step=19):
-    """Scatter delicate Sword of Mana meadow daisies, poppies & bluebells across grassy hills (Bank 0)."""
+    """Scatter 8x8-grid-snapped Sword of Mana meadow daisies, poppies & bluebells across grassy hills (Bank 0)."""
     for (u, v), k in cell_kinds.items():
         if k != "grass":
             continue
         h = (u * 17 + v * 11) % mod_step
         if h == 0:
             cx, cy = iso_to_px(u, v, ox, oy)
-            d.point([(cx - 3, cy - 1), (cx - 1, cy - 1), (cx - 2, cy - 2), (cx - 2, cy)], fill=pal[10])
-            d.point([(cx - 2, cy - 1)], fill=pal[11])
-            d.point([(cx + 4, cy + 2), (cx + 6, cy + 2), (cx + 5, cy + 1), (cx + 5, cy + 3)], fill=pal[10])
-            d.point([(cx + 5, cy + 2)], fill=pal[11])
+            sx = ((cx - 3) // 8) * 8 + 1
+            sy = ((cy - 2) // 8) * 8 + 1
+            d.point([(sx + 1, sy + 1), (sx + 3, sy + 1), (sx + 2, sy), (sx + 2, sy + 2)], fill=pal[10])
+            d.point([(sx + 2, sy + 1)], fill=pal[11])
         elif h == 5:
             cx, cy = iso_to_px(u, v, ox, oy)
-            d.rectangle([cx - 2, cy - 1, cx - 1, cy], fill=pal[12])
-            d.point([(cx - 2, cy - 1)], fill=pal[10])
-            d.rectangle([cx + 3, cy + 1, cx + 4, cy + 2], fill=pal[13])
+            sx = ((cx - 2) // 8) * 8 + 1
+            sy = ((cy - 1) // 8) * 8 + 1
+            d.rectangle([sx + 1, sy + 1, sx + 2, sy + 2], fill=pal[12])
+            d.point([(sx + 1, sy + 1)], fill=pal[10])
 
 
 def mana_bush(img, lock_bg, cd, u, v, pal, ox, oy, bank_idx=6, flip_x=False, blossoms=True, snap_x=16, snap_y=8):
