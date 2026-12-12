@@ -86,8 +86,17 @@ def write_bmp_8bpp(path, indices, width, height, palette_rgb):
 
 
 # ==============================================================================
-# NATURAL HIGH-FIDELITY SPRITE PIPELINE
+# SWORD OF MANA CEL-SHADED 4BPP SPRITE PIPELINE (Crisp Ink Selout + 15-bit GBA Snap)
 # ==============================================================================
+MANA_INK_RGB = (32, 24, 48)
+
+
+def snap_gba_rgb(r, g, b):
+    """Snap 8-bit RGB channels to exact 5-bit GBA hardware precision (multiples of 8)."""
+    c = (r & 0xF8, g & 0xF8, b & 0xF8)
+    return (248, 0, 248) if c == TRANS_KEY else c
+
+
 def clean_cell_hq(rgba_img, strip_floor_shadow=True, tol=62):
     img = rgba_img.copy()
     w, h = img.size
@@ -161,10 +170,86 @@ def clean_cell_hq(rgba_img, strip_floor_shadow=True, tol=62):
         for x, y in to_clear:
             px[x, y] = (0, 0, 0, 0)
 
+    # Strip stray isolated 1px speckles left by AI sheet backgrounds
+    specks = []
+    for y in range(1, h - 1):
+        for x in range(1, w - 1):
+            if px[x, y][3] >= 128:
+                if (px[x - 1, y][3] == 0 and px[x + 1, y][3] == 0 and
+                    px[x, y - 1][3] == 0 and px[x, y + 1][3] == 0):
+                    specks.append((x, y))
+    for x, y in specks:
+        px[x, y] = (0, 0, 0, 0)
+
     return img
 
 
-def downscale_cell_hq(cell_rgba, target_w, target_h, fixed_scale=None, anchor_bottom=True):
+def apply_mana_sprite_style(rgba_img, outline_mode="mana"):
+    """Sword of Mana GBA Cel-Shading & Colored-Ink Silhouette Pass:
+    - Boosts color richness & crisp cel contrast so sprites pop over 4bpp painterly worlds
+    - Subtle warm-highlight / cool-plum shadow hue-shift matching the Mana island palettes
+    - Crisp 1px colored-ink selout (65% plum-indigo ink + 35% darkened local color) on character borders
+    """
+    w, h = rgba_img.size
+    rgb = rgba_img.convert("RGB")
+    rgb = ImageEnhance.Color(rgb).enhance(1.16)
+    rgb = ImageEnhance.Contrast(rgb).enhance(1.12)
+
+    out = rgba_img.copy()
+    sp = rgba_img.load()
+    rp = rgb.load()
+    op = out.load()
+
+    # Pass 1: Hue-shifted cel warmth/coolness on all opaque pixels
+    for y in range(h):
+        for x in range(w):
+            if sp[x, y][3] >= 128:
+                r, g, b = rp[x, y]
+                lum = (r * 3 + g * 6 + b) // 10
+                if lum < 72:
+                    # Shift deep shadows gently toward Sword of Mana cool plum-indigo
+                    r = min(255, int(r * 0.88 + 10))
+                    g = min(255, int(g * 0.84 + 6))
+                    b = min(255, int(b * 0.96 + 16))
+                elif lum > 196:
+                    # Warm golden-ivory sunlight lift on bright highlights
+                    r = min(255, r + 6)
+                    g = min(255, g + 4)
+                    b = max(0, b - 4)
+                op[x, y] = (r, g, b, 255)
+            else:
+                op[x, y] = (0, 0, 0, 0)
+
+    # Pass 2: Crisp 1px Sword of Mana Colored-Ink Silhouette (selout) on outer opaque perimeter
+    if outline_mode == "mana":
+        ink_r, ink_g, ink_b = MANA_INK_RGB
+        border_px = []
+        for y in range(h):
+            for x in range(w):
+                if op[x, y][3] >= 128:
+                    is_edge = False
+                    for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                        if nx < 0 or nx >= w or ny < 0 or ny >= h or op[nx, ny][3] < 128:
+                            is_edge = True
+                            break
+                    if is_edge:
+                        r, g, b, _ = op[x, y]
+                        lum = (r * 3 + g * 6 + b) // 10
+                        # Keep dark pixels pure Mana ink; blend brighter rim pixels into rich selout ink
+                        if lum < 96:
+                            nr, ng, nb = ink_r, ink_g, ink_b
+                        else:
+                            nr = (ink_r * 65 + (r // 2) * 35) // 100
+                            ng = (ink_g * 65 + (g // 2) * 35) // 100
+                            nb = (ink_b * 65 + (b // 2) * 35) // 100
+                        border_px.append((x, y, nr, ng, nb))
+        for x, y, nr, ng, nb in border_px:
+            op[x, y] = (nr, ng, nb, 255)
+
+    return out
+
+
+def downscale_cell_hq(cell_rgba, target_w, target_h, fixed_scale=None, anchor_bottom=True, outline_mode="mana"):
     bbox = cell_rgba.getbbox()
     if not bbox:
         return Image.new("RGBA", (target_w, target_h), (0, 0, 0, 0))
@@ -194,15 +279,7 @@ def downscale_cell_hq(cell_rgba, target_w, target_h, fixed_scale=None, anchor_bo
             if a >= 115:
                 cp[x, y] = (min(255, (r * 255) // a), min(255, (g * 255) // a), min(255, (b * 255) // a), 255)
 
-    rgb = clean.convert("RGB")
-    rgb = ImageEnhance.Color(rgb).enhance(1.08)
-    rgb = ImageEnhance.Contrast(rgb).enhance(1.05)
-    rgbp = rgb.load()
-    for y in range(nh):
-        for x in range(nw):
-            if cp[x, y][3] == 255:
-                r, g, b = rgbp[x, y]
-                cp[x, y] = (r, g, b, 255)
+    clean = apply_mana_sprite_style(clean, outline_mode=outline_mode)
 
     canvas = Image.new("RGBA", (target_w, target_h), (0, 0, 0, 0))
     ox = (target_w - nw) // 2
@@ -211,37 +288,56 @@ def downscale_cell_hq(cell_rgba, target_w, target_h, fixed_scale=None, anchor_bo
     return canvas
 
 
-def quantize_rgba_to_4bpp_hq(rgba_img):
+def quantize_rgba_to_4bpp_hq(rgba_img, reserve_ink=True):
+    """Quantize RGBA sprite sheet to 15-color GBA 4bpp with reserved Mana ink + 5-bit RGB snapping."""
     w, h = rgba_img.size
     px = rgba_img.load()
 
     opaque_rgb = []
+    non_ink_rgb = []
     mask = bytearray(w * h)
+    ir, ig, ib = MANA_INK_RGB
     for y in range(h):
         for x in range(w):
             r, g, b, a = px[x, y]
             if a >= 128:
                 mask[y * w + x] = 1
                 opaque_rgb.append((r, g, b))
+                if abs(r - ir) + abs(g - ig) + abs(b - ib) > 36:
+                    non_ink_rgb.append((r, g, b))
 
     if not opaque_rgb:
-        palette = [TRANS_KEY] + [(200, 200, 200)] * 15
+        palette = [TRANS_KEY, MANA_INK_RGB] + [(200, 200, 200)] * 14
         return [0] * (w * h), palette
 
-    sample = Image.new("RGB", (len(opaque_rgb), 1))
-    sample.putdata(opaque_rgb)
-    quant = sample.quantize(colors=15, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    palette = [TRANS_KEY]
+    seen = {TRANS_KEY}
+    if reserve_ink:
+        palette.append(MANA_INK_RGB)
+        seen.add(MANA_INK_RGB)
+        src_pool = non_ink_rgb if non_ink_rgb else opaque_rgb
+        n_q = 14
+    else:
+        src_pool = opaque_rgb
+        n_q = 15
+
+    sample = Image.new("RGB", (len(src_pool), 1))
+    sample.putdata(src_pool)
+    quant = sample.quantize(colors=n_q, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
     raw_pal = quant.getpalette() or []
 
-    palette = [TRANS_KEY]
-    for i in range(15):
+    for i in range(n_q):
         if i * 3 + 2 < len(raw_pal):
-            c = (raw_pal[i * 3], raw_pal[i * 3 + 1], raw_pal[i * 3 + 2])
-            if c == TRANS_KEY:
-                c = (254, 0, 254)
+            c = snap_gba_rgb(raw_pal[i * 3], raw_pal[i * 3 + 1], raw_pal[i * 3 + 2])
+            if c in seen:
+                # Gently nudge duplicate snapped color so we don't waste a 4bpp slot
+                c = snap_gba_rgb(min(248, c[0] + 8), c[1], c[2])
+            seen.add(c)
             palette.append(c)
         else:
             palette.append((0, 0, 0))
+    while len(palette) < 16:
+        palette.append((0, 0, 0))
 
     cache = {}
     pal_opaque = palette[1:]
@@ -301,19 +397,19 @@ def make_placeholder_sheet(cell_w, cell_h, num_frames, accent_rgb):
         draw.rectangle(
             [pad, y0 + pad, cell_w - pad - 1, y0 + cell_h - pad - 1],
             fill=accent_rgb + (255,),
-            outline=(24, 24, 32, 255),
+            outline=MANA_INK_RGB + (255,),
             width=2,
         )
         draw.ellipse(
             [cell_w // 2 - 4, y0 + cell_h // 2 - 4, cell_w // 2 + 4, y0 + cell_h // 2 + 4],
-            fill=(255, 240, 120, 255),
+            fill=(248, 224, 104, 255),
         )
     return img
 
 
 def process_sprite_cells(name, cell_w, cell_h, cells_rc, keywords, accent_rgb,
                          clean_sparkle=False, strip_floor_shadow=True,
-                         anchor_bottom=True, uniform_scale=True):
+                         anchor_bottom=True, uniform_scale=True, outline_mode="mana"):
     src_path = find_raw_file(name, keywords)
     num_frames = len(cells_rc)
 
@@ -321,7 +417,7 @@ def process_sprite_cells(name, cell_w, cell_h, cells_rc, keywords, accent_rgb,
         print(f"[WARN] Missing raw image for '{name}' in {RAW_DIR}/ -> placeholder.")
         stacked = make_placeholder_sheet(cell_w, cell_h, num_frames, accent_rgb)
     else:
-        print(f"[OK]   HQ Convert {src_path} -> {OUT_DIR}/{name}.bmp ({cell_w}x{cell_h} x {num_frames}f)")
+        print(f"[OK]   Mana Cel-Shade {src_path} -> {OUT_DIR}/{name}.bmp ({cell_w}x{cell_h} x {num_frames}f)")
         raw = Image.open(src_path).convert("RGBA")
         w, h = raw.size
         grid_w = w / 4.0
@@ -357,10 +453,13 @@ def process_sprite_cells(name, cell_w, cell_h, cells_rc, keywords, accent_rgb,
         shared_scale = min((cell_w - 2) / max_cw, (cell_h - 2) / max_ch) if uniform_scale else None
         stacked = Image.new("RGBA", (cell_w, cell_h * num_frames), (0, 0, 0, 0))
         for idx, cell in enumerate(cleaned):
-            framed = downscale_cell_hq(cell, cell_w, cell_h, fixed_scale=shared_scale, anchor_bottom=anchor_bottom)
+            framed = downscale_cell_hq(
+                cell, cell_w, cell_h, fixed_scale=shared_scale,
+                anchor_bottom=anchor_bottom, outline_mode=outline_mode
+            )
             stacked.paste(framed, (0, idx * cell_h))
 
-    indices, palette = quantize_rgba_to_4bpp_hq(stacked)
+    indices, palette = quantize_rgba_to_4bpp_hq(stacked, reserve_ink=(outline_mode == "mana"))
     bmp_path = os.path.join(OUT_DIR, f"{name}.bmp")
     json_path = os.path.join(OUT_DIR, f"{name}.json")
     write_bmp_4bpp(bmp_path, indices, cell_w, cell_h * num_frames, palette)
@@ -383,7 +482,7 @@ def process_giant_sea_king_128(keywords):
         print(f"[WARN] Missing raw image for 'sea_king' in {RAW_DIR}/ -> 128x128 placeholder.")
         full_strip = make_placeholder_sheet(128, 128, num_frames, (208, 64, 72))
     else:
-        print(f"[OK]   Colossal 128x128 Convert {src_path} -> 4x 64x64 seamless quadrants (16f)")
+        print(f"[OK]   Mana Cel-Shade 128x128 {src_path} -> 4x 64x64 seamless quadrants (16f)")
         raw = Image.open(src_path).convert("RGBA")
         w, h = raw.size
         grid_w = w / 4.0
@@ -419,11 +518,11 @@ def process_giant_sea_king_128(keywords):
         shared_scale = min(124.0 / max_cw, 124.0 / max_ch)
         full_strip = Image.new("RGBA", (128, 128 * num_frames), (0, 0, 0, 0))
         for idx, cell in enumerate(cleaned):
-            framed = downscale_cell_hq(cell, 128, 128, fixed_scale=shared_scale, anchor_bottom=True)
+            framed = downscale_cell_hq(cell, 128, 128, fixed_scale=shared_scale, anchor_bottom=True, outline_mode="mana")
             full_strip.paste(framed, (0, idx * 128))
 
-    # Quantize ALL 4 quadrants together into ONE unified 15-color palette -> ZERO seams!
-    full_indices, palette = quantize_rgba_to_4bpp_hq(full_strip)
+    # Quantize ALL 4 quadrants together into ONE unified 15-color Mana palette -> ZERO seams!
+    full_indices, palette = quantize_rgba_to_4bpp_hq(full_strip, reserve_ink=True)
 
     quads = [
         ("sea_king_tl", 0, 0),
@@ -564,180 +663,296 @@ def generate_bg_ui_layers():
 
 
 # ==============================================================================
-# 2. PROCEDURAL VFX, BARS, RUBBER ARM, MEAT, DUST, TPS WAVES & SEA ROCKS
+# 2. SWORD OF MANA COMBAT VFX, BARS, RUBBER ARM, SHADOWS & AMBIENT MOTES (40f)
 # ==============================================================================
 def generate_ui_fx_sheet():
+    """40-Frame 16x16 4bpp Sword of Mana VFX & HUD Sheet (exact 15-bit GBA RGB precision)."""
     pal = [
-        TRANS_KEY,       # 0 transparent
-        (248, 248, 248), # 1 pure white / foam / dust
-        (196, 224, 244), # 2 sea spray light blue
-        (96, 176, 232),  # 3 sea wake cyan
-        (32, 22, 18),    # 4 crisp outline black
-        (248, 208, 64),  # 5 gold / poise / parry
-        (220, 52, 48),   # 6 crimson red / boss HP / danger
-        (56, 196, 88),   # 7 emerald green / Luffy HP
-        (248, 196, 148), # 8 Luffy skin peach
-        (212, 144, 96),  # 9 skin shade
-        (148, 84, 42),   # 10 meat / dirt
-        (88, 48, 24),    # 11 dark fissure / meat shade
-        (244, 132, 44),  # 12 warm orange glow
-        (52, 62, 86),    # 13 bar track dark slate
-        (132, 24, 34),   # 14 dark crimson
-        (252, 244, 168), # 15 highlight yellow
+        TRANS_KEY,       # 0  transparent
+        (32, 24, 48),    # 1  Sword of Mana deep plum-indigo ink
+        (248, 248, 240), # 2  ivory-white specular / foam / bone / flash core
+        (152, 224, 240), # 3  sparkling aqua spray / cool bone shade / cyan pin highlight
+        (56, 152, 216),  # 4  cerulean wake / cyan jewel mid
+        (56, 72, 104),   # 5  recessed twilight-slate track / feathered shadow edge
+        (40, 168, 72),   # 6  emerald HP fill / leaf mote mid
+        (128, 224, 96),  # 7  sunlit chartreuse HP sheen / leaf highlight
+        (216, 48, 56),   # 8  ruby crimson boss HP / danger ring / red pin
+        (136, 24, 48),   # 9  deep burgundy underside / danger border
+        (240, 128, 40),  # 10 fiery amber-orange glow / meat glaze / star flare
+        (248, 200, 56),  # 11 polished antique-brass gold / poise / parry / star
+        (248, 240, 152), # 12 warm sunlit cream-gold / dust crown / blossom spark
+        (248, 192, 144), # 13 Luffy warm skin peach / coral petal blush
+        (200, 128, 88),  # 14 terracotta skin shade / dust underside / seared meat
+        (120, 72, 48),   # 15 deep umber fissure / seared meat shadow / bronze bevel
     ]
 
-    num_frames = 36
+    num_frames = 40
     img = Image.new("RGB", (16, 16 * num_frames), TRANS_KEY)
     d = ImageDraw.Draw(img)
 
     def box(frame):
         return frame * 16
 
+    # Frames 0..4: Beveled Emerald-Crystal Luffy HP Bar Segments (harmonizes with bg_ui_boss!)
     for step in range(5):
         y0 = box(step)
-        d.rectangle([0, y0 + 3, 15, y0 + 12], fill=pal[4])
-        d.rectangle([0, y0 + 4, 15, y0 + 11], fill=pal[13])
-        if step > 0:
-            fw = step * 4 - 1
-            d.rectangle([0, y0 + 4, fw, y0 + 11], fill=pal[7])
-            d.line([(0, y0 + 5), (fw, y0 + 5)], fill=pal[15])
-
-    for step in range(5):
-        y0 = box(5 + step)
-        d.rectangle([0, y0 + 3, 15, y0 + 12], fill=pal[4])
-        d.rectangle([0, y0 + 4, 15, y0 + 11], fill=pal[13])
+        d.rectangle([0, y0 + 3, 15, y0 + 12], fill=pal[1])
+        d.line([(0, y0 + 3), (15, y0 + 3)], fill=pal[15])  # Warm bronze top frame edge
+        d.rectangle([0, y0 + 4, 15, y0 + 11], fill=pal[5])
+        d.line([(0, y0 + 4), (15, y0 + 4)], fill=pal[1])
         if step > 0:
             fw = step * 4 - 1
             d.rectangle([0, y0 + 4, fw, y0 + 11], fill=pal[6])
-            d.line([(0, y0 + 5), (fw, y0 + 5)], fill=pal[12])
-            d.line([(0, y0 + 10), (fw, y0 + 10)], fill=pal[14])
+            d.line([(0, y0 + 5), (fw, y0 + 5)], fill=pal[7])
+            d.line([(0, y0 + 4), (fw, y0 + 4)], fill=pal[12])
+            d.point([(min(fw, 2), y0 + 5), (min(fw, 10), y0 + 5)], fill=pal[2])
+            d.line([(0, y0 + 11), (fw, y0 + 11)], fill=pal[1])
+            # Crisp 4px crystal segment bevel ticks
+            for gx in range(3, fw, 4):
+                d.line([(gx, y0 + 6), (gx, y0 + 10)], fill=pal[5])
 
+    # Frames 5..9: Ruby-Crimson Boss HP Bar Segments
     for step in range(5):
-        y0 = box(10 + step)
-        d.rectangle([0, y0 + 5, 15, y0 + 10], fill=pal[4])
-        d.rectangle([0, y0 + 6, 15, y0 + 9], fill=pal[13])
+        y0 = box(5 + step)
+        d.rectangle([0, y0 + 3, 15, y0 + 12], fill=pal[1])
+        d.line([(0, y0 + 3), (15, y0 + 3)], fill=pal[15])
+        d.rectangle([0, y0 + 4, 15, y0 + 11], fill=pal[5])
+        d.line([(0, y0 + 4), (15, y0 + 4)], fill=pal[1])
         if step > 0:
             fw = step * 4 - 1
-            d.rectangle([0, y0 + 6, fw, y0 + 9], fill=pal[5])
-            d.line([(0, y0 + 6), (fw, y0 + 6)], fill=pal[15])
+            d.rectangle([0, y0 + 4, fw, y0 + 11], fill=pal[8])
+            d.line([(0, y0 + 4), (fw, y0 + 4)], fill=pal[10])
+            d.line([(0, y0 + 5), (fw, y0 + 5)], fill=pal[12])
+            d.line([(0, y0 + 10), (fw, y0 + 11)], fill=pal[9])
+            for gx in range(3, fw, 4):
+                d.line([(gx, y0 + 6), (gx, y0 + 10)], fill=pal[9])
 
+    # Frames 10..14: Polished Antique-Gold Boss Poise / Stagger Gauge
+    for step in range(5):
+        y0 = box(10 + step)
+        d.rectangle([0, y0 + 5, 15, y0 + 10], fill=pal[1])
+        d.rectangle([0, y0 + 6, 15, y0 + 9], fill=pal[5])
+        if step > 0:
+            fw = step * 4 - 1
+            d.rectangle([0, y0 + 6, fw, y0 + 9], fill=pal[11])
+            d.line([(0, y0 + 6), (fw, y0 + 6)], fill=pal[12])
+            d.line([(0, y0 + 9), (fw, y0 + 9)], fill=pal[10])
+            d.point([(min(fw, 1), y0 + 6), (min(fw, 9), y0 + 6)], fill=pal[2])
+
+    # Frame 15: Cel-Shaded Horizontal Gomu Gomu Stretch Arm (with sunlit top sheen!)
     y0 = box(15)
-    d.rectangle([0, y0 + 5, 15, y0 + 10], fill=pal[4]); d.rectangle([0, y0 + 6, 15, y0 + 9], fill=pal[8])
-    d.line([(0, y0 + 9), (15, y0 + 9)], fill=pal[9])
+    d.rectangle([0, y0 + 5, 15, y0 + 10], fill=pal[1])
+    d.rectangle([0, y0 + 6, 15, y0 + 9], fill=pal[13])
+    d.line([(0, y0 + 6), (15, y0 + 6)], fill=pal[12])
+    d.line([(0, y0 + 9), (15, y0 + 9)], fill=pal[14])
 
+    # Frame 16: Cel-Shaded Vertical Gomu Gomu Stretch Arm
     y0 = box(16)
-    d.rectangle([5, y0, 10, y0 + 15], fill=pal[4]); d.rectangle([6, y0, 9, y0 + 15], fill=pal[8])
-    d.line([(9, y0), (9, y0 + 15)], fill=pal[9])
+    d.rectangle([5, y0, 10, y0 + 15], fill=pal[1])
+    d.rectangle([6, y0, 9, y0 + 15], fill=pal[13])
+    d.line([(6, y0), (6, y0 + 15)], fill=pal[12])
+    d.line([(9, y0), (9, y0 + 15)], fill=pal[14])
 
+    # Frame 17: Cel-Shaded Horizontal Gomu Gomu Clenched Fist
     y0 = box(17)
-    d.rectangle([0, y0 + 5, 4, y0 + 10], fill=pal[4]); d.rectangle([0, y0 + 6, 4, y0 + 9], fill=pal[8])
-    d.rounded_rectangle([3, y0 + 2, 14, y0 + 13], radius=3, fill=pal[8], outline=pal[4])
-    d.rectangle([5, y0 + 9, 13, y0 + 12], fill=pal[9])
-    d.line([(10, y0 + 3), (10, y0 + 11)], fill=pal[4])
-    d.line([(12, y0 + 6), (14, y0 + 6)], fill=pal[4]); d.line([(12, y0 + 9), (14, y0 + 9)], fill=pal[4])
+    d.rectangle([0, y0 + 5, 4, y0 + 10], fill=pal[1])
+    d.rectangle([0, y0 + 6, 4, y0 + 9], fill=pal[13])
+    d.line([(0, y0 + 6), (4, y0 + 6)], fill=pal[12])
+    d.rounded_rectangle([3, y0 + 2, 14, y0 + 13], radius=3, fill=pal[13], outline=pal[1])
+    d.line([(5, y0 + 3), (12, y0 + 3)], fill=pal[12])
+    d.point([(6, y0 + 4), (10, y0 + 4)], fill=pal[2])
+    d.rectangle([4, y0 + 9, 13, y0 + 12], fill=pal[14])
+    d.line([(5, y0 + 12), (12, y0 + 12)], fill=pal[15])
+    d.line([(10, y0 + 3), (10, y0 + 11)], fill=pal[1])
+    d.line([(12, y0 + 6), (14, y0 + 6)], fill=pal[1])
+    d.line([(12, y0 + 9), (14, y0 + 9)], fill=pal[1])
 
+    # Frame 18: Cel-Shaded Vertical Gomu Gomu Clenched Fist
     y0 = box(18)
-    d.rectangle([5, y0, 10, y0 + 4], fill=pal[4]); d.rectangle([6, y0, 9, y0 + 4], fill=pal[8])
-    d.rounded_rectangle([2, y0 + 3, 13, y0 + 14], radius=3, fill=pal[8], outline=pal[4])
-    d.rectangle([3, y0 + 10, 12, y0 + 13], fill=pal[9])
-    d.line([(5, y0 + 10), (5, y0 + 13)], fill=pal[4]); d.line([(8, y0 + 10), (8, y0 + 13)], fill=pal[4])
-    d.line([(11, y0 + 10), (11, y0 + 13)], fill=pal[4])
+    d.rectangle([5, y0, 10, y0 + 4], fill=pal[1])
+    d.rectangle([6, y0, 9, y0 + 4], fill=pal[13])
+    d.line([(6, y0), (6, y0 + 4)], fill=pal[12])
+    d.rounded_rectangle([2, y0 + 3, 13, y0 + 14], radius=3, fill=pal[13], outline=pal[1])
+    d.line([(4, y0 + 4), (11, y0 + 4)], fill=pal[12])
+    d.point([(5, y0 + 5), (9, y0 + 5)], fill=pal[2])
+    d.rectangle([3, y0 + 10, 12, y0 + 13], fill=pal[14])
+    d.line([(4, y0 + 13), (11, y0 + 13)], fill=pal[15])
+    d.line([(5, y0 + 9), (5, y0 + 13)], fill=pal[1])
+    d.line([(8, y0 + 9), (8, y0 + 13)], fill=pal[1])
+    d.line([(11, y0 + 9), (11, y0 + 13)], fill=pal[1])
 
-    # Frame 19: Ground-Splitter Earth Crack Fissure
+    # Frame 19: Heavy Earth-Shattering Ground-Splitter Fissure & Flying Rubble!
     y0 = box(19)
-    d.polygon([(1, y0 + 11), (5, y0 + 6), (9, y0 + 8), (14, y0 + 5), (13, y0 + 12), (8, y0 + 13), (3, y0 + 14)], fill=pal[11], outline=pal[4])
-    d.line([(2, y0 + 10), (6, y0 + 8), (10, y0 + 10), (13, y0 + 7)], fill=pal[4], width=2)
-    d.rectangle([3, y0 + 3, 5, y0 + 5], fill=pal[10], outline=pal[4])
+    # Sunlit cracked rim dust halo
+    d.polygon([(0, y0 + 11), (5, y0 + 5), (10, y0 + 7), (15, y0 + 4), (14, y0 + 13), (8, y0 + 15), (2, y0 + 14)], fill=pal[14])
+    # Deep umber crater & obsidian-plum fault line
+    d.polygon([(1, y0 + 11), (5, y0 + 6), (9, y0 + 8), (14, y0 + 5), (13, y0 + 12), (8, y0 + 14), (3, y0 + 13)], fill=pal[15], outline=pal[1])
+    d.line([(2, y0 + 10), (6, y0 + 8), (10, y0 + 10), (13, y0 + 7)], fill=pal[1], width=2)
+    # Uplifted sandstone rubble chips + hot friction glint
+    d.rectangle([2, y0 + 2, 5, y0 + 5], fill=pal[12], outline=pal[1])
+    d.point([(3, y0 + 3)], fill=pal[2])
+    d.rectangle([10, y0 + 1, 13, y0 + 3], fill=pal[14], outline=pal[1])
+    d.point([(6, y0 + 9), (10, y0 + 9)], fill=pal[10])
 
-    # Frame 20: Crimson Axe Telegraph Danger Zone
+    # Frame 20: High-Contrast Crimson-Gold Axe Telegraph Target Ring!
     y0 = box(20)
-    d.ellipse([1, y0 + 3, 14, y0 + 13], outline=pal[6], width=2)
-    d.line([(4, y0 + 5), (11, y0 + 11)], fill=pal[12], width=2)
-    d.line([(11, y0 + 5), (4, y0 + 11)], fill=pal[12], width=2)
+    d.ellipse([0, y0 + 2, 15, y0 + 14], outline=pal[9], width=2)
+    d.ellipse([1, y0 + 3, 14, y0 + 13], outline=pal[8], width=2)
+    d.line([(4, y0 + 5), (11, y0 + 11)], fill=pal[10], width=2)
+    d.line([(11, y0 + 5), (4, y0 + 11)], fill=pal[10], width=2)
+    d.rectangle([7, y0 + 7, 8, y0 + 9], fill=pal[12])
+    d.point([(7, y0 + 3), (8, y0 + 3), (2, y0 + 8), (13, y0 + 8)], fill=pal[11])
 
-    # Frame 21: Bone-In Meat Pickup
+    # Frame 21: Juicy Anime Bone-In Meat Pickup (Sword of Mana shading!)
     y0 = box(21)
-    d.ellipse([0, y0 + 5, 4, y0 + 9], fill=pal[1], outline=pal[4]); d.ellipse([0, y0 + 8, 4, y0 + 12], fill=pal[2], outline=pal[4])
-    d.ellipse([11, y0 + 5, 15, y0 + 9], fill=pal[1], outline=pal[4]); d.ellipse([11, y0 + 8, 15, y0 + 12], fill=pal[2], outline=pal[4])
-    d.ellipse([3, y0 + 3, 12, y0 + 13], fill=pal[10], outline=pal[4]); d.ellipse([5, y0 + 4, 10, y0 + 8], fill=pal[12])
-    d.line([(6, y0 + 5), (9, y0 + 5)], fill=pal[15])
+    d.ellipse([0, y0 + 4, 4, y0 + 8], fill=pal[2], outline=pal[1])
+    d.ellipse([0, y0 + 8, 4, y0 + 12], fill=pal[3], outline=pal[1])
+    d.ellipse([11, y0 + 4, 15, y0 + 8], fill=pal[2], outline=pal[1])
+    d.ellipse([11, y0 + 8, 15, y0 + 12], fill=pal[3], outline=pal[1])
+    d.ellipse([3, y0 + 2, 12, y0 + 13], fill=pal[15], outline=pal[1])
+    d.ellipse([3, y0 + 2, 12, y0 + 11], fill=pal[14])
+    d.ellipse([4, y0 + 3, 11, y0 + 9], fill=pal[10])
+    d.line([(5, y0 + 4), (9, y0 + 4)], fill=pal[12])
+    d.point([(6, y0 + 4), (7, y0 + 4)], fill=pal[2])
+    d.line([(5, y0 + 11), (10, y0 + 11)], fill=pal[9])
 
-    # Frame 22: Hit Impact Star Burst
+    # Frame 22: Explosive Anime / Mana Hit Impact Star Burst!
     y0 = box(22)
-    pts = [(8, y0), (10, y0 + 5), (15, y0 + 4), (11, y0 + 8), (14, y0 + 14), (9, y0 + 11),
-           (6, y0 + 15), (6, y0 + 10), (0, y0 + 10), (5, y0 + 7), (2, y0 + 2), (7, y0 + 5)]
-    d.polygon(pts, fill=pal[5], outline=pal[12]); d.ellipse([5, y0 + 5, 10, y0 + 10], fill=pal[1])
+    outer = [(8, y0), (10, y0 + 5), (15, y0 + 3), (11, y0 + 8), (15, y0 + 13), (9, y0 + 11),
+             (7, y0 + 15), (6, y0 + 10), (0, y0 + 11), (4, y0 + 7), (1, y0 + 2), (7, y0 + 5)]
+    d.polygon(outer, fill=pal[10], outline=pal[8])
+    inner = [(8, y0 + 2), (10, y0 + 6), (13, y0 + 5), (10, y0 + 8), (12, y0 + 12), (8, y0 + 10),
+             (7, y0 + 13), (6, y0 + 9), (2, y0 + 10), (5, y0 + 7), (3, y0 + 4), (7, y0 + 6)]
+    d.polygon(inner, fill=pal[11])
+    d.ellipse([5, y0 + 5, 10, y0 + 10], fill=pal[12])
+    d.ellipse([6, y0 + 6, 9, y0 + 9], fill=pal[2])
 
-    # Frame 23: Gold Perfect Parry Ring
+    # Frame 23: Radiant Gold Perfect Parry Shock Ring with 4-Point Glints!
     y0 = box(23)
-    d.ellipse([1, y0 + 1, 14, y0 + 14], outline=pal[5], width=2)
-    d.ellipse([3, y0 + 3, 12, y0 + 12], outline=pal[15], width=1)
+    d.ellipse([1, y0 + 1, 14, y0 + 14], outline=pal[10], width=2)
+    d.ellipse([2, y0 + 2, 13, y0 + 13], outline=pal[11], width=2)
+    d.ellipse([3, y0 + 3, 12, y0 + 12], outline=pal[12], width=1)
+    # 4 sparkling diamond flares on cardinal points
+    for fx, fy in ((7, y0 + 1), (8, y0 + 1), (7, y0 + 14), (8, y0 + 14), (1, y0 + 7), (1, y0 + 8), (14, y0 + 7), (14, y0 + 8)):
+        d.point([(fx, fy)], fill=pal[2])
 
-    # Frame 24: Bounty Star Emblem
+    # Frame 24: Beveled Antique-Gold Bounty Star Emblem
     y0 = box(24)
     star = [(8, y0 + 1), (10, y0 + 6), (15, y0 + 6), (11, y0 + 9), (12, y0 + 14),
             (8, y0 + 11), (4, y0 + 14), (5, y0 + 9), (1, y0 + 6), (6, y0 + 6)]
-    d.polygon(star, fill=pal[5], outline=pal[4])
+    d.polygon(star, fill=pal[11], outline=pal[1])
+    d.polygon([(8, y0 + 2), (9, y0 + 6), (6, y0 + 7), (3, y0 + 7), (7, y0 + 6)], fill=pal[12])
+    d.point([(8, y0 + 3), (7, y0 + 5)], fill=pal[2])
+    d.line([(5, y0 + 13), (8, y0 + 10), (11, y0 + 13)], fill=pal[10])
 
-    # Frame 25: Red/Gold Alert "!"
+    # Frame 25: Ornate Floating Golden RPG Alert "!" Badge
     y0 = box(25)
-    d.rounded_rectangle([2, y0 + 1, 13, y0 + 14], radius=2, fill=pal[5], outline=pal[6])
-    d.rectangle([6, y0 + 3, 9, y0 + 9], fill=pal[6], outline=pal[4])
-    d.rectangle([6, y0 + 11, 9, y0 + 13], fill=pal[6], outline=pal[4])
+    d.rounded_rectangle([2, y0 + 1, 13, y0 + 14], radius=3, fill=pal[11], outline=pal[1])
+    d.line([(4, y0 + 2), (11, y0 + 2)], fill=pal[12])
+    d.line([(4, y0 + 13), (11, y0 + 13)], fill=pal[10])
+    d.rectangle([6, y0 + 3, 9, y0 + 9], fill=pal[8], outline=pal[1])
+    d.line([(7, y0 + 4), (7, y0 + 8)], fill=pal[2])
+    d.rectangle([6, y0 + 11, 9, y0 + 13], fill=pal[8], outline=pal[1])
+    d.point([(7, y0 + 12)], fill=pal[2])
 
-    # Frame 26: Soft 2.5D Dithered Character Ground Shadow Oval
+    # Frame 26: Grounded Sword of Mana 2.5D Oval Shadow (plum-indigo core + feathered slate rim!)
     y0 = box(26)
-    for dy in range(5, 13):
+    for dy in range(4, 13):
         for dx in range(1, 15):
-            nx = (dx - 7.5) / 6.8; ny = (dy - 8.5) / 3.4
-            if nx * nx + ny * ny <= 1.0 and ((dx + dy) % 2 == 0):
-                d.point([(dx, y0 + dy)], fill=pal[4])
+            nx = (dx - 7.5) / 6.8
+            ny = (dy - 8.5) / 3.6
+            r2 = nx * nx + ny * ny
+            if r2 <= 0.48:
+                # Solid grounded contact core right beneath the character's boots
+                if ((dx + dy) & 1) == 0 or r2 <= 0.24:
+                    d.point([(dx, y0 + dy)], fill=pal[1])
+            elif r2 <= 1.0 and ((dx + dy) & 1) == 0:
+                # Soft cool-slate outer penumbra
+                d.point([(dx, y0 + dy)], fill=pal[5])
 
-    # Frame 27..28: Running Foot Dust Puffs
+    # Frame 27..28: Painterly Warm Cream-and-Ochre Running Foot Dust Clouds
     y0 = box(27)
-    d.ellipse([4, y0 + 6, 11, y0 + 12], fill=pal[15], outline=pal[9]); d.ellipse([6, y0 + 5, 10, y0 + 9], fill=pal[1])
+    d.ellipse([4, y0 + 6, 12, y0 + 13], fill=pal[14])
+    d.ellipse([4, y0 + 5, 11, y0 + 11], fill=pal[12])
+    d.ellipse([6, y0 + 5, 10, y0 + 9], fill=pal[2])
     y0 = box(28)
-    d.ellipse([2, y0 + 5, 8, y0 + 11], fill=pal[15]); d.ellipse([7, y0 + 6, 13, y0 + 12], fill=pal[1])
-    d.ellipse([5, y0 + 3, 11, y0 + 9], fill=pal[1])
+    d.ellipse([2, y0 + 6, 9, y0 + 13], fill=pal[14])
+    d.ellipse([7, y0 + 6, 14, y0 + 13], fill=pal[14])
+    d.ellipse([2, y0 + 4, 9, y0 + 11], fill=pal[12])
+    d.ellipse([7, y0 + 5, 13, y0 + 11], fill=pal[12])
+    d.ellipse([5, y0 + 3, 11, y0 + 9], fill=pal[2])
 
-    # Frame 29..30: 3rd-Person TPS Sea Wave Crest & Trailing Stern Foam!
+    # Frame 29..30: Sparkling Turquoise-to-Ivory Sea Wave Crest & V-Shaped Stern Wake
     y0 = box(29)
-    d.line([(1, y0 + 9), (14, y0 + 9)], fill=pal[3], width=2)
-    d.line([(3, y0 + 7), (12, y0 + 7)], fill=pal[2], width=2)
-    d.line([(5, y0 + 6), (10, y0 + 6)], fill=pal[1], width=1)
+    d.line([(1, y0 + 9), (14, y0 + 9)], fill=pal[4], width=2)
+    d.line([(2, y0 + 7), (13, y0 + 7)], fill=pal[3], width=2)
+    d.line([(4, y0 + 6), (11, y0 + 6)], fill=pal[2], width=1)
+    d.point([(7, y0 + 5), (8, y0 + 5)], fill=pal[2])
     y0 = box(30)
-    d.polygon([(7, y0 + 2), (2, y0 + 13), (5, y0 + 13), (8, y0 + 6), (11, y0 + 13), (14, y0 + 13)], fill=pal[2])
-    d.line([(7, y0 + 3), (3, y0 + 12)], fill=pal[1]); d.line([(8, y0 + 3), (12, y0 + 12)], fill=pal[1])
+    d.polygon([(7, y0 + 2), (1, y0 + 14), (5, y0 + 14), (8, y0 + 7), (11, y0 + 14), (15, y0 + 14)], fill=pal[4])
+    d.polygon([(7, y0 + 2), (2, y0 + 13), (5, y0 + 13), (8, y0 + 6), (11, y0 + 13), (14, y0 + 13)], fill=pal[3])
+    d.line([(7, y0 + 3), (3, y0 + 12)], fill=pal[2])
+    d.line([(8, y0 + 3), (12, y0 + 12)], fill=pal[2])
 
-    # Frame 31: 3rd-Person TPS Sea Rock / Reef
+    # Frame 31: Painterly Sea Rock / Reef with Turquoise Surf Collar
     y0 = box(31)
-    d.ellipse([0, y0 + 8, 15, y0 + 14], fill=pal[2])
-    d.polygon([(2, y0 + 12), (5, y0 + 3), (10, y0 + 2), (14, y0 + 12)], fill=pal[13], outline=pal[4])
-    d.polygon([(5, y0 + 9), (6, y0 + 4), (9, y0 + 4), (10, y0 + 8)], fill=pal[2])
-    d.line([(1, y0 + 12), (14, y0 + 12)], fill=pal[1])
+    d.ellipse([0, y0 + 8, 15, y0 + 14], fill=pal[3])
+    d.polygon([(2, y0 + 12), (5, y0 + 3), (10, y0 + 2), (14, y0 + 12)], fill=pal[5], outline=pal[1])
+    d.polygon([(5, y0 + 9), (6, y0 + 4), (9, y0 + 4), (10, y0 + 8)], fill=pal[12])
+    d.line([(1, y0 + 12), (14, y0 + 12)], fill=pal[2])
 
-    # Frame 32: World Sea Chart Cursor Reticle (Gold & White)
+    # Frame 32: Ornate Antique-Brass World Sea Chart Cursor Reticle
     y0 = box(32)
-    d.rectangle([2, y0 + 2, 13, y0 + 13], outline=pal[4])
-    d.rectangle([3, y0 + 3, 12, y0 + 12], outline=pal[5])
-    d.point([(3, y0 + 3), (12, y0 + 3), (3, y0 + 12), (12, y0 + 12)], fill=pal[1])
-    d.line([(7, y0 + 0), (8, y0 + 0)], fill=pal[5]); d.line([(7, y0 + 15), (8, y0 + 15)], fill=pal[5])
-    d.line([(0, y0 + 7), (0, y0 + 8)], fill=pal[5]); d.line([(15, y0 + 7), (15, y0 + 8)], fill=pal[5])
+    d.rectangle([2, y0 + 2, 13, y0 + 13], outline=pal[1])
+    d.rectangle([3, y0 + 3, 12, y0 + 12], outline=pal[11])
+    d.point([(3, y0 + 3), (12, y0 + 3), (3, y0 + 12), (12, y0 + 12)], fill=pal[2])
+    d.line([(7, y0 + 0), (8, y0 + 0)], fill=pal[12]); d.line([(7, y0 + 15), (8, y0 + 15)], fill=pal[12])
+    d.line([(0, y0 + 7), (0, y0 + 8)], fill=pal[12]); d.line([(15, y0 + 7), (15, y0 + 8)], fill=pal[12])
 
-    # Frame 33: Sea Chart Pin - Gold (LIVE Isometric Town!)
+    # Frame 33: Sea Chart Pin - Faceted Gold (LIVE Isometric Town!)
     y0 = box(33)
-    d.ellipse([4, y0 + 4, 11, y0 + 11], fill=pal[5], outline=pal[4])
-    d.point([(6, y0 + 6), (7, y0 + 6)], fill=pal[15])
+    d.ellipse([4, y0 + 4, 11, y0 + 11], fill=pal[11], outline=pal[1])
+    d.arc([5, y0 + 5, 10, y0 + 10], start=20, end=150, fill=pal[10])
+    d.point([(6, y0 + 6), (7, y0 + 6)], fill=pal[2])
 
-    # Frame 34: Sea Chart Pin - Cyan/White (Passage Gate / Charted Island)
+    # Frame 34: Sea Chart Pin - Faceted Aqua-Cyan (Passage Gate / Charted Island)
     y0 = box(34)
-    d.polygon([(8, y0 + 3), (12, y0 + 8), (8, y0 + 13), (4, y0 + 8)], fill=pal[3], outline=pal[4])
-    d.point([(8, y0 + 6), (7, y0 + 7)], fill=pal[1])
+    d.polygon([(8, y0 + 3), (12, y0 + 8), (8, y0 + 13), (4, y0 + 8)], fill=pal[4], outline=pal[1])
+    d.polygon([(8, y0 + 4), (10, y0 + 8), (8, y0 + 9), (6, y0 + 8)], fill=pal[3])
+    d.point([(7, y0 + 6), (8, y0 + 6)], fill=pal[2])
 
-    # Frame 35: Sea Chart Pin - Crimson (Player Boat / Major Boss / Wano!)
+    # Frame 35: Sea Chart Pin - Faceted Ruby Crimson (Player Boat / Major Boss / Wano!)
     y0 = box(35)
-    d.ellipse([4, y0 + 4, 11, y0 + 11], fill=pal[6], outline=pal[4])
-    d.point([(6, y0 + 6), (7, y0 + 6)], fill=pal[1])
+    d.ellipse([4, y0 + 4, 11, y0 + 11], fill=pal[8], outline=pal[1])
+    d.arc([5, y0 + 5, 10, y0 + 10], start=20, end=150, fill=pal[9])
+    d.point([(6, y0 + 6), (7, y0 + 6)], fill=pal[2])
+
+    # NEW Frame 36: Drifting Sunlit Blossom Petal / Sea-Breeze Glint (Sword of Mana Ambient!)
+    y0 = box(36)
+    d.ellipse([5, y0 + 5, 10, y0 + 10], fill=pal[13])
+    d.ellipse([6, y0 + 5, 9, y0 + 8], fill=pal[12])
+    d.point([(7, y0 + 6)], fill=pal[2])
+    d.point([(11, y0 + 11)], fill=pal[12])
+
+    # NEW Frame 37: Drifting Emerald-Gold Sunlit Leaf Mote (Sword of Mana Ambient!)
+    y0 = box(37)
+    d.polygon([(5, y0 + 9), (8, y0 + 5), (11, y0 + 7), (8, y0 + 11)], fill=pal[6])
+    d.line([(6, y0 + 8), (9, y0 + 6)], fill=pal[7])
+    d.point([(8, y0 + 6)], fill=pal[12])
+
+    # NEW Frame 38: Sharp 4-Point Anime Parry Clash Cross Flash!
+    y0 = box(38)
+    d.polygon([(8, y0), (9, y0 + 6), (15, y0 + 8), (9, y0 + 9), (8, y0 + 15), (6, y0 + 9), (0, y0 + 8), (6, y0 + 6)],
+              fill=pal[11], outline=pal[10])
+    d.line([(8, y0 + 1), (8, y0 + 14)], fill=pal[12], width=1)
+    d.line([(1, y0 + 8), (14, y0 + 8)], fill=pal[12], width=1)
+    d.rectangle([6, y0 + 6, 9, y0 + 9], fill=pal[2])
+
+    # NEW Frame 39: Expanding White-Gold-Aqua Combat Shockwave Ring!
+    y0 = box(39)
+    d.ellipse([1, y0 + 1, 14, y0 + 14], outline=pal[3], width=1)
+    d.ellipse([2, y0 + 2, 13, y0 + 13], outline=pal[12], width=2)
+    d.ellipse([3, y0 + 3, 12, y0 + 12], outline=pal[2], width=1)
 
     c2i = {c: i for i, c in enumerate(pal)}
     w, h = img.size
@@ -746,6 +961,7 @@ def generate_ui_fx_sheet():
     write_bmp_4bpp(os.path.join(OUT_DIR, "ui_fx.bmp"), indices, w, h, pal)
     with open(os.path.join(OUT_DIR, "ui_fx.json"), "w", encoding="utf-8") as jf:
         json.dump({"type": "sprite", "height": 16, "bpp_mode": "bpp_4"}, jf, indent=4)
+    print(f"[OK]   Mana Combat & World VFX {OUT_DIR}/ui_fx.bmp (16x{h}, {num_frames}f)")
 
 
 # ==============================================================================
@@ -753,22 +969,22 @@ def generate_ui_fx_sheet():
 # ==============================================================================
 def generate_port_landmarks():
     pal = [
-        TRANS_KEY,       # 0 transparent
-        (238, 240, 244), # 1 sunlit white fortress stone
-        (206, 212, 224), # 2 mid stone
-        (164, 174, 190), # 3 shaded stone
-        (114, 124, 142), # 4 stone crevice / iron bars
-        (54, 108, 192),  # 5 Marine blue roof / banner
-        (32, 68, 140),   # 6 Marine dark blue
-        (248, 212, 80),  # 7 gold emblem / beacon
-        (188, 136, 78),  # 8 pier wood light
-        (140, 92, 48),   # 9 pier wood mid
-        (92, 56, 28),    # 10 pier wood dark
-        (196, 62, 46),   # 11 Red Line crimson / Foosha roof / Wano Torii
-        (88, 168, 68),   # 12 island hill green
-        (48, 112, 46),   # 13 dark foliage / cliff shadow
-        (168, 228, 248), # 14 surf foam
-        (28, 24, 34),    # 15 dark outline
+        TRANS_KEY,       # 0  transparent
+        (248, 248, 240), # 1  sunlit warm ivory limestone / surf peak
+        (216, 216, 208), # 2  mid sunlit plaster
+        (168, 176, 192), # 3  cool shaded stone
+        (112, 120, 144), # 4  deep stone crevice / slate shadow
+        (72, 136, 200),  # 5  vibrant Marine cerulean / waterfall
+        (40, 72, 136),   # 6  deep Marine indigo shade
+        (248, 208, 72),  # 7  antique gold finial / sunlit beacon
+        (200, 144, 88),  # 8  sunlit warm oak pier / sand slope
+        (144, 96, 56),   # 9  mid weathered cedar wood
+        (96, 56, 40),    # 10 deep timber / cliff shade
+        (208, 72, 56),   # 11 painterly Red Line crimson / Foosha roof / Wano Torii
+        (104, 176, 72),  # 12 sunlit Mana emerald hill
+        (48, 112, 56),   # 13 cool shaded forest slope
+        (152, 224, 240), # 14 sparkling turquoise surf collar (matches bg_tps_ocean!)
+        (32, 24, 48),    # 15 Sword of Mana plum-indigo ink outline
     ]
 
     num_frames = 10
@@ -956,7 +1172,7 @@ def generate_shells_sea_128():
         (178, 138, 86),  # 12 coastal rock cliff / quay
         (168, 228, 248), # 13 sparkling sea surf foam
         (84, 96, 114),   # 14 HQ windows / slate shade
-        (28, 30, 42),    # 15 crisp pixel-art outline
+        (32, 24, 48),    # 15 crisp pixel-art outline
     ]
 
     img = Image.new("RGB", (128, 64), TRANS_KEY)
@@ -1078,7 +1294,7 @@ def generate_east_blue_sea_panos_128():
         (248, 212, 76),  # 12 warm lit windows
         (168, 228, 248), # 13 waterline surf foam
         (124, 146, 174), # 14 distant Mt. Colubo rocky peak
-        (24, 24, 36),    # 15 ink outline
+        (32, 24, 48),    # 15 ink outline
     ]
     f_img = Image.new("RGB", (128, 64), TRANS_KEY)
     df = ImageDraw.Draw(f_img)
@@ -1129,7 +1345,7 @@ def generate_east_blue_sea_panos_128():
         (188, 146, 94),  # 12 warm spar / deck wood
         (168, 228, 248), # 13 waterline surf foam
         (158, 44, 46),   # 14 crimson-brown BT flags
-        (24, 24, 36),    # 15 ink outline
+        (32, 24, 48),    # 15 ink outline
     ]
     b_img = Image.new("RGB", (128, 64), TRANS_KEY)
     d = ImageDraw.Draw(b_img)
@@ -1256,7 +1472,7 @@ def generate_east_blue_sea_panos_128():
     o_pal = [
         TRANS_KEY, (246, 242, 232), (212, 202, 186), (220, 74, 52), (236, 134, 54),
         (164, 50, 38), (46, 156, 156), (248, 208, 68), (106, 174, 78), (58, 124, 54),
-        (228, 196, 132), (168, 118, 68), (104, 68, 38), (168, 228, 248), (88, 100, 124), (26, 24, 38),
+        (228, 196, 132), (168, 118, 68), (104, 68, 38), (168, 228, 248), (88, 100, 124), (32, 24, 48),
     ]
     o_img = Image.new("RGB", (128, 64), TRANS_KEY)
     do = ImageDraw.Draw(o_img)
@@ -1294,7 +1510,7 @@ def generate_east_blue_sea_panos_128():
     s_pal = [
         TRANS_KEY, (246, 248, 250), (206, 214, 224), (56, 98, 152), (34, 62, 108),
         (114, 182, 82), (70, 138, 62), (40, 92, 48), (178, 132, 82), (134, 88, 52),
-        (86, 54, 34), (232, 202, 140), (248, 210, 78), (168, 228, 248), (112, 124, 144), (24, 26, 38),
+        (86, 54, 34), (232, 202, 140), (248, 210, 78), (168, 228, 248), (112, 124, 144), (32, 24, 48),
     ]
     s_img = Image.new("RGB", (128, 64), TRANS_KEY)
     ds = ImageDraw.Draw(s_img)
@@ -1337,7 +1553,7 @@ def generate_east_blue_sea_panos_128():
     a_pal = [
         TRANS_KEY, (246, 248, 250), (194, 204, 216), (48, 156, 152), (24, 108, 118),
         (112, 212, 194), (208, 62, 56), (248, 208, 72), (106, 176, 74), (56, 122, 52),
-        (240, 124, 34), (176, 126, 74), (92, 110, 134), (168, 228, 248), (228, 198, 136), (24, 24, 38),
+        (240, 124, 34), (176, 126, 74), (92, 110, 134), (168, 228, 248), (228, 198, 136), (32, 24, 48),
     ]
     a_img = Image.new("RGB", (128, 64), TRANS_KEY)
     da = ImageDraw.Draw(a_img)
@@ -5850,10 +6066,10 @@ def main():
     process_sprite_cells("npc_makino",  32, 32, [(0, 0), (0, 1), (0, 2), (0, 3)], npc_kw, (72, 168, 84))
     process_sprite_cells("npc_woop",    32, 32, [(1, 0), (1, 1), (1, 2), (1, 3)], npc_kw, (148, 104, 68))
     process_sprite_cells("npc_dadan",   32, 32, [(2, 0), (2, 1), (2, 2), (2, 3)], npc_kw, (216, 112, 56))
-    process_sprite_cells("port_luffy",  32, 32, [(3, 0)], npc_kw, (220, 60, 48),  strip_floor_shadow=False, anchor_bottom=False)
-    process_sprite_cells("port_makino", 32, 32, [(3, 1)], npc_kw, (72, 168, 84),  strip_floor_shadow=False, anchor_bottom=False)
-    process_sprite_cells("port_woop",   32, 32, [(3, 2)], npc_kw, (148, 104, 68), strip_floor_shadow=False, anchor_bottom=False)
-    process_sprite_cells("port_dadan",  32, 32, [(3, 3)], npc_kw, (216, 112, 56), strip_floor_shadow=False, anchor_bottom=False)
+    process_sprite_cells("port_luffy",  32, 32, [(3, 0)], npc_kw, (220, 60, 48),  strip_floor_shadow=False, anchor_bottom=False, outline_mode="none")
+    process_sprite_cells("port_makino", 32, 32, [(3, 1)], npc_kw, (72, 168, 84),  strip_floor_shadow=False, anchor_bottom=False, outline_mode="none")
+    process_sprite_cells("port_woop",   32, 32, [(3, 2)], npc_kw, (148, 104, 68), strip_floor_shadow=False, anchor_bottom=False, outline_mode="none")
+    process_sprite_cells("port_dadan",  32, 32, [(3, 3)], npc_kw, (216, 112, 56), strip_floor_shadow=False, anchor_bottom=False, outline_mode="none")
 
     generate_bg_ui_layers()
     generate_ui_fx_sheet()
@@ -5877,7 +6093,7 @@ def main():
     build_tps_sailing_bgs(iso_pal)
     build_world_sea_chart_bg(iso_pal)
     write_world_registry_header()
-    print("[DONE] ALL Worlds, Sailing, Sea Chart & Morgan Boss Arena 100% Sword of Mana 4bpp Verified!")
+    print("[DONE] Step 4 COMPLETE: 100% Sword of Mana 4bpp Worlds, Cel-Shaded Sprites & Combat VFX Verified!")
 
 
 if __name__ == "__main__":
