@@ -460,53 +460,106 @@ def save_bg_4bpp_ui(name, rgb_img, palette_rgb):
 
 
 def generate_bg_ui_layers():
+    """Sword of Mana GBA Carved-Oak & Antique-Brass RPG UI (4bpp, 16 colors, high-contrast white text)."""
     pal = [
-        TRANS_KEY,       # 0 transparent
-        (20, 30, 56),    # 1 deep pirate navy fill
-        (30, 44, 78),    # 2 navy inner bevel
-        (14, 20, 38),    # 3 dark navy socket
-        (244, 200, 72),  # 4 bright gold trim
-        (196, 144, 42),  # 5 antique gold shade
-        (120, 72, 34),   # 6 mahogany frame
-        (40, 24, 16),    # 7 crisp dark outline
-        (248, 248, 248), # 8 corner gleam
-    ] + [(0, 0, 0)] * 7
+        TRANS_KEY,       # 0  transparent
+        (24, 16, 24),    # 1  deep espresso-violet ink
+        (24, 32, 48),    # 2  twilight-slate inner panel fill (crisp white-text contrast)
+        (32, 48, 72),    # 3  soft inner top/left bevel highlight
+        (16, 24, 32),    # 4  dark recessed portrait socket / inner shadow
+        (72, 40, 24),    # 5  dark carved walnut frame shadow
+        (112, 64, 32),   # 6  mid oak carved wood border
+        (152, 96, 48),   # 7  sunlit warm carved oak bevel
+        (192, 136, 72),  # 8  honey-oak top rim highlight
+        (144, 96, 32),   # 9  antique bronze bracket shade
+        (208, 160, 56),  # 10 polished antique brass filigree
+        (248, 216, 96),  # 11 sunlit gold filigree highlight
+        (248, 248, 216), # 12 ivory specular rivet gleam
+        (56, 104, 64),   # 13 Mana sage-emerald leaf shade
+        (104, 168, 88),  # 14 Mana sunlit leaf highlight
+        (184, 64, 56),   # 15 warm ruby crest jewel
+    ]
 
-    def draw_frame(d, x0, y0, x1, y1):
-        d.rectangle([x0, y0, x1, y1], fill=pal[7])
+    def draw_mana_frame(d, x0, y0, x1, y1, ornate_crest=False):
+        # Crisp outer espresso ink border (rounded 1px corners)
+        d.rectangle([x0 + 1, y0, x1 - 1, y1], fill=pal[1])
+        d.rectangle([x0, y0 + 1, x1, y1 - 1], fill=pal[1])
+        # Carved oak outer bevel (warm top-left sunlit, dark bottom-right walnut)
         d.rectangle([x0 + 1, y0 + 1, x1 - 1, y1 - 1], fill=pal[6])
-        d.rectangle([x0 + 2, y0 + 2, x1 - 2, y1 - 2], fill=pal[4])
-        d.rectangle([x0 + 3, y0 + 3, x1 - 3, y1 - 3], fill=pal[5])
-        d.rectangle([x0 + 4, y0 + 4, x1 - 4, y1 - 4], fill=pal[1])
-        d.line([(x0 + 5, y0 + 5), (x1 - 5, y0 + 5)], fill=pal[2])
-        for rx, ry in ((x0 + 3, y0 + 3), (x1 - 3, y0 + 3), (x0 + 3, y1 - 3), (x1 - 3, y1 - 3)):
-            d.point([(rx, ry)], fill=pal[8])
+        d.line([(x0 + 2, y0 + 1), (x1 - 2, y0 + 1)], fill=pal[8])
+        d.line([(x0 + 1, y0 + 2), (x0 + 1, y1 - 2)], fill=pal[7])
+        d.line([(x0 + 2, y1 - 1), (x1 - 2, y1 - 1)], fill=pal[5])
+        d.line([(x1 - 1, y0 + 2), (x1 - 1, y1 - 2)], fill=pal[5])
+        # Subtle wood grain ticks along long horizontal moldings
+        for gx in range(x0 + 12, x1 - 10, 14):
+            d.line([(gx, y0 + 2), (gx + 5, y0 + 2)], fill=pal[7])
+            d.line([(gx + 3, y1 - 2), (gx + 8, y1 - 2)], fill=pal[5])
+        # Inner antique-brass trim fillet
+        d.rectangle([x0 + 3, y0 + 3, x1 - 3, y1 - 3], fill=pal[10])
+        d.line([(x0 + 3, y0 + 3), (x1 - 3, y0 + 3)], fill=pal[11])
+        d.line([(x0 + 3, y1 - 3), (x1 - 3, y1 - 3)], fill=pal[9])
+        # Deep twilight-slate panel interior with recessed drop-shadow & inner gleam
+        d.rectangle([x0 + 4, y0 + 4, x1 - 4, y1 - 4], fill=pal[2])
+        d.line([(x0 + 4, y0 + 4), (x1 - 4, y0 + 4)], fill=pal[4])
+        d.line([(x0 + 4, y0 + 4), (x0 + 4, y1 - 4)], fill=pal[4])
+        d.line([(x0 + 5, y0 + 5), (x1 - 5, y0 + 5)], fill=pal[3])
+        d.line([(x0 + 5, y1 - 4), (x1 - 4, y1 - 4)], fill=pal[4])
+        # Ornate antique-brass corner brackets + specular pins
+        corners = [
+            (x0, y0, 1, 1),
+            (x1, y0, -1, 1),
+            (x0, y1, 1, -1),
+            (x1, y1, -1, -1),
+        ]
+        for cx, cy, sx, sy in corners:
+            for dx, dy, ci in [
+                (1, 1, 10), (2, 1, 11), (3, 1, 10), (4, 1, 9),
+                (1, 2, 11), (2, 2, 12), (3, 2, 10),
+                (1, 3, 10), (2, 3, 10),
+                (1, 4, 9),
+            ]:
+                d.point([(cx + dx * sx, cy + dy * sy)], fill=pal[ci])
+        # Optional Sword of Mana twin-leaf & ruby crest centered on top bar
+        if ornate_crest and (x1 - x0) >= 120:
+            mx = (x0 + x1) // 2
+            # Emerald twin leaves flanking a tiny ruby-and-brass clasp
+            d.rectangle([mx - 9, y0, mx + 9, y0 + 3], fill=pal[1])
+            d.line([(mx - 8, y0 + 1), (mx - 4, y0 + 1)], fill=pal[14])
+            d.line([(mx - 7, y0 + 2), (mx - 4, y0 + 2)], fill=pal[13])
+            d.line([(mx + 4, y0 + 1), (mx + 8, y0 + 1)], fill=pal[14])
+            d.line([(mx + 4, y0 + 2), (mx + 7, y0 + 2)], fill=pal[13])
+            d.rectangle([mx - 3, y0, mx + 3, y0 + 3], fill=pal[10])
+            d.rectangle([mx - 1, y0 + 1, mx + 1, y0 + 2], fill=pal[15])
+            d.point([(mx - 1, y0 + 1)], fill=pal[12])
 
     # 1. RPG Dialogue Box (bottom: by=164..205)
     img = Image.new("RGB", (256, 256), TRANS_KEY)
-    draw_frame(ImageDraw.Draw(img), 10, 164, 245, 205)
+    draw_mana_frame(ImageDraw.Draw(img), 10, 164, 245, 205, ornate_crest=True)
     save_bg_4bpp_ui("bg_ui_dialog", img, pal)
 
     # 2. Top + Bottom HUD Strips (Sailing & Sea King)
     img = Image.new("RGB", (256, 256), TRANS_KEY)
     d = ImageDraw.Draw(img)
-    draw_frame(d, 10, 49, 245, 69)
-    draw_frame(d, 10, 186, 245, 206)
+    draw_mana_frame(d, 10, 49, 245, 69, ornate_crest=False)
+    draw_mana_frame(d, 10, 186, 245, 206, ornate_crest=False)
     save_bg_4bpp_ui("bg_ui_bars", img, pal)
 
-    # 3. Boss Fight HUD: Top-left Luffy HP Plate + Top-right Boss HP/Poise Plate + Bottom Strip!
+    # 3. Boss Fight HUD: Top-left Luffy HP Plate + Top-right Boss HP/Poise Plate + Bottom Strip
     img = Image.new("RGB", (256, 256), TRANS_KEY)
     d = ImageDraw.Draw(img)
-    draw_frame(d, 10, 50, 104, 72)   # Luffy HP plate
-    draw_frame(d, 122, 50, 245, 76)  # Morgan HP + Poise plate
-    draw_frame(d, 10, 186, 245, 206) # Bottom move banner
+    draw_mana_frame(d, 10, 50, 104, 72, ornate_crest=False)   # Luffy HP plate
+    draw_mana_frame(d, 122, 50, 245, 76, ornate_crest=False)  # Morgan HP + Poise plate
+    draw_mana_frame(d, 10, 186, 245, 206, ornate_crest=False) # Bottom move banner
     save_bg_4bpp_ui("bg_ui_boss", img, pal)
 
     # 4. Victory & Bounty Plaque
     img = Image.new("RGB", (256, 256), TRANS_KEY)
     d = ImageDraw.Draw(img)
-    draw_frame(d, 24, 74, 231, 182)
-    d.rectangle([34, 102, 74, 142], fill=pal[3], outline=pal[4])
+    draw_mana_frame(d, 24, 74, 231, 182, ornate_crest=True)
+    # Recessed portrait plaque with antique-brass border
+    d.rectangle([33, 101, 75, 143], fill=pal[1])
+    d.rectangle([34, 102, 74, 142], fill=pal[4], outline=pal[10])
+    d.line([(35, 103), (73, 103)], fill=pal[11])
     save_bg_4bpp_ui("bg_ui_victory", img, pal)
 
 
@@ -2025,82 +2078,768 @@ def draw_iso_coast_water(d, v_sea_start, ox, oy, pal):
 
 
 # ==============================================================================
-# ISLAND 1: FOOSHA VILLAGE (512x512 — Upgraded Visuals, Windmill + Partys Bar + Cottages!)
+# SWORD OF MANA GBA 4BPP MULTI-PALETTE ENGINE (8 Banks x 16 Colors = 128 Colors)
 # ==============================================================================
-def build_iso_foosha(pal):
-    pat = Image.new("RGB", (32, 16), pal[170])
-    pd = ImageDraw.Draw(pat)
-    pd.line([(6, 5), (7, 3)], fill=pal[169]); pd.line([(8, 5), (9, 3)], fill=pal[168])
-    pd.line([(22, 13), (23, 11)], fill=pal[169]); pd.line([(24, 13), (25, 11)], fill=pal[168])
-    pd.point([(3, 11), (15, 3), (27, 5), (17, 12), (12, 8)], fill=pal[171])
+def make_mana_foosha_palette():
+    """8-bank (128-color) 15-bit GBA-snapped Sword of Mana palette for Foosha Village.
+    All RGB channels are multiples of 8 (exact 5-bit GBA hardware precision).
+    Bank 0 (  0.. 15): Sunlit meadow grass, clover, mossy boulders & wildflowers
+    Bank 1 ( 16.. 31): Animated turquoise ocean (17..22), surf foam (23..24) & wet shore
+    Bank 2 ( 32.. 47): Golden beach sand & hand-laid mossy cobblestone plaza
+    Bank 3 ( 48.. 63): Weathered oak pier, timber decks & Partys Bar moss-green roof
+    Bank 4 ( 64.. 79): Windmill cream stucco, half-timber & terracotta shingle roof
+    Bank 5 ( 80.. 95): Stone plinths, iron streetlamps & animated emissive glow (91..94)
+    Bank 6 ( 96..111): Painterly layered tree canopies, gnarled bark & foliage shadows
+    Bank 7 (112..127): Striped crimson/cream awnings, brass signboard, flowerboxes & crates
+    """
+    pal = [
+        # --- Bank 0 (0..15): Sunlit Meadow Grass, Wildflowers & Wooden Fences ---
+        TRANS_KEY,
+        (40, 32, 56),    #  1 cool violet-indigo ink
+        (48, 88, 64),    #  2 deep pine grass shadow / AO
+        (64, 128, 72),   #  3 shaded meadow turf
+        (96, 168, 72),   #  4 lush sunlit grass midtone
+        (136, 192, 80),  #  5 bright spring grass blade
+        (184, 216, 104), #  6 golden-chartreuse sunlit tip
+        (72, 112, 88),   #  7 cool cast ground shadow on grass
+        (208, 176, 120), #  8 warm dirt/sand edge blend
+        (168, 136, 88),  #  9 shaded earth edge blend
+        (248, 240, 208), # 10 daisy white petal
+        (248, 208, 80),  # 11 buttercup yellow center
+        (232, 112, 96),  # 12 coral meadow poppy
+        (144, 176, 232), # 13 periwinkle bluebell
+        (120, 80, 48),   # 14 fence/post oak shadow
+        (176, 128, 72),  # 15 sunlit fence oak top
 
-    img = Image.new("RGB", (512, 512), pal[170])
-    for y in range(0, 512, 16):
-        for x in range(0, 512, 32):
-            img.paste(pat, (x, y))
+        # --- Bank 1 (16..31): Animated Turquoise Coast & Wet Beach Edge ---
+        TRANS_KEY,
+        (24, 72, 136),   # 17 ANIM deep ocean swell
+        (32, 104, 168),  # 18 ANIM mid-deep azure
+        (40, 136, 192),  # 19 ANIM sunlit sea body
+        (64, 176, 216),  # 20 ANIM coastal turquoise wave
+        (128, 216, 232), # 21 ANIM shallow aquamarine glint
+        (224, 248, 248), # 22 ANIM bright wave sparkle
+        (168, 232, 240), # 23 ANIM wet surf foam recess
+        (248, 248, 240), # 24 ANIM crisp breaker foam white
+        (40, 32, 56),    # 25 deep indigo-violet ink
+        (232, 208, 152), # 26 sunlit golden beach sand (exact Bank 2 match!)
+        (208, 176, 120), # 27 warm mid beach sand (exact Bank 2 match!)
+        (168, 136, 88),  # 28 wet tide-line sand
+        (128, 96, 64),   # 29 wet shore shadow / rock base
+        (120, 72, 48),   # 30 wet pier piling wood dark
+        (160, 104, 64),  # 31 pier wood sunlit side
 
-    d = ImageDraw.Draw(img)
-    coll = Image.new("L", (64, 64), 255)
+        # --- Bank 2 (32..47): Golden Beach Sand & Mossy Cobblestone Plaza ---
+        TRANS_KEY,
+        (40, 32, 56),    # 33 violet-indigo ink
+        (96, 88, 104),   # 34 cool lavender-slate mortar & shadow
+        (144, 136, 136), # 35 shaded cobblestone
+        (184, 176, 160), # 36 mid warm cobblestone
+        (216, 208, 184), # 37 sunlit limestone cobble
+        (240, 232, 208), # 38 bright cobble top-left bevel
+        (96, 168, 72),   # 39 mossy crevice / exact Bank 0 meadow grass
+        (136, 192, 80),  # 40 sunlit grass edge blend
+        (64, 128, 72),   # 41 shaded grass edge blend
+        (168, 128, 80),  # 42 warm shaded beach sand / dirt edge
+        (208, 176, 120), # 43 mid beach sand
+        (232, 208, 152), # 44 sunlit golden beach sand
+        (248, 232, 184), # 45 bright sand dune highlight
+        (112, 104, 136), # 46 cool violet cast shadow on cobble
+        (248, 208, 80),  # 47 warm stone fleck / fallen petal
+
+        # --- Bank 3 (48..63): Weathered Oak Pier & Partys Bar Moss-Green Roof ---
+        TRANS_KEY,
+        (40, 32, 56),    # 49 violet-indigo ink
+        (80, 48, 40),    # 50 deep oak plank crevice / shadow
+        (120, 72, 48),   # 51 weathered pier piling wood
+        (160, 104, 64),  # 52 mid honey-oak timber
+        (200, 144, 88),  # 53 sunlit warm oak plank
+        (232, 184, 120), # 54 bright plank bevel highlight
+        (32, 72, 64),    # 55 Partys Bar roof deep pine-teal shadow
+        (48, 112, 72),   # 56 Partys Bar shaded forest shingle
+        (80, 152, 80),   # 57 Partys Bar sunlit moss-green shingle
+        (136, 192, 88),  # 58 Partys Bar warm chartreuse roof rim
+        (232, 208, 152), # 59 exact golden beach sand seam match!
+        (184, 176, 160), # 60 exact cobblestone seam match!
+        (64, 176, 216),  # 61 coastal turquoise water under pier
+        (40, 136, 192),  # 62 deeper azure water under pier
+        (248, 208, 112), # 63 brass bolt / rope accent
+
+        # --- Bank 4 (64..79): Windmill Cream Stucco, Half-Timber & Terracotta Roof ---
+        TRANS_KEY,
+        (40, 32, 56),    # 65 violet-indigo ink
+        (104, 96, 112),  # 66 cool lilac-grey stucco shadow / AO
+        (168, 160, 152), # 67 shaded cream stucco wall
+        (216, 208, 184), # 68 sunlit warm cream stucco
+        (248, 240, 216), # 69 bright sunlit plaster rim
+        (96, 56, 48),    # 70 dark walnut half-timber beam
+        (144, 88, 56),   # 71 sunlit timber beam / windmill spar
+        (208, 160, 104), # 72 windmill sailcloth / lattice wood light
+        (104, 32, 48),   # 73 deep burgundy terracotta shadow
+        (160, 56, 56),   # 74 shaded terracotta roof tile
+        (208, 88, 64),   # 75 sunlit vermilion-terracotta shingle
+        (240, 144, 96),  # 76 warm peach-orange roof ridge rim
+        (96, 168, 72),   # 77 exact meadow grass blend at wall base
+        (184, 176, 160), # 78 exact cobble ground blend at wall base
+        (248, 216, 112), # 79 brass hub / warm door trim
+
+        # --- Bank 5 (80..95): Stone Plinths, Streetlamps & Animated Emissive Glow ---
+        TRANS_KEY,
+        (40, 32, 56),    # 81 violet-indigo ink & iron lamp post
+        (72, 64, 96),    # 82 cool indigo cast shadow / iron mid
+        (120, 112, 128), # 83 shaded stone plinth
+        (168, 160, 152), # 84 mid stone / shaded stucco
+        (216, 208, 184), # 85 sunlit cream stucco / cobble
+        (240, 232, 208), # 86 bright limestone highlight
+        (96, 56, 48),    # 87 timber window frame dark
+        (144, 96, 56),   # 88 timber window frame lit
+        (96, 168, 72),   # 89 exact meadow grass base around lamp post
+        (184, 176, 160), # 90 exact cobble base around lamp post
+        (232, 152, 40),  # 91 ANIM lantern amber halo A
+        (248, 192, 64),  # 92 ANIM lantern gold glow B
+        (248, 224, 112), # 93 ANIM warm lit window A
+        (248, 248, 192), # 94 ANIM bright lantern core B
+        (160, 56, 56),   # 95 warm terracotta trim
+
+        # --- Bank 6 (96..111): Painterly Sword of Mana Tree Canopies & Bark ---
+        TRANS_KEY,
+        (24, 40, 48),    #  97 deep teal-indigo foliage ink
+        (32, 64, 56),    #  98 deep canopy underside shadow
+        (40, 96, 64),    #  99 shaded leaf cluster dark
+        (56, 136, 64),   # 100 rich forest emerald midtone
+        (96, 168, 72),   # 101 exact meadow grass + sunlit leafy green!
+        (144, 208, 80),  # 102 bright spring foliage cluster
+        (200, 232, 112), # 103 warm sunlit yellow-green crown
+        (72, 48, 40),    # 104 deep tree bark shadow
+        (120, 80, 56),   # 105 mid tree trunk bark
+        (168, 120, 72),  # 106 sunlit bark highlight
+        (72, 112, 88),   # 107 cool ground shadow under canopy
+        (240, 128, 104), # 108 tree fruit / blossom accent
+        (248, 216, 96),  # 109 sunlit blossom highlight
+        (232, 208, 152), # 110 exact golden sand root edge
+        (184, 176, 160), # 111 exact cobble root edge
+
+        # --- Bank 7 (112..127): Tavern Awnings, Signboards, Flowerboxes & Crates ---
+        TRANS_KEY,
+        (40, 32, 56),    # 113 violet-indigo ink
+        (120, 32, 48),   # 114 crimson awning shadow
+        (184, 48, 56),   # 115 crimson awning mid
+        (232, 88, 72),   # 116 sunlit crimson awning highlight
+        (232, 208, 152), # 117 exact golden sand ground blend!
+        (240, 232, 208), # 118 sunlit cream awning stripe
+        (120, 72, 40),   # 119 crate / signboard mahogany dark
+        (176, 120, 64),  # 120 crate / signboard warm oak
+        (232, 184, 80),  # 121 antique brass tavern emblem / rope
+        (248, 232, 136), # 122 brass gleam highlight
+        (72, 112, 88),   # 123 exact cool ground shadow on grass!
+        (96, 168, 72),   # 124 exact meadow grass ground blend!
+        (248, 128, 136), # 125 rose-pink flowerbox petals
+        (248, 208, 72),  # 126 marigold flowerbox petals
+        (184, 176, 160), # 127 exact cobble ground blend!
+    ]
+    assert len(pal) == 128
+    return pal
+
+
+def _canonical_4bpp_tile_key(tile_4bit):
+    """Canonicalize an 8x8 4-bit tile under H/V flips (mirrors grit -mR4 tile reduction)."""
+    t0 = bytes(tile_4bit)
+    th = bytes(tile_4bit[r * 8 + (7 - c)] for r in range(8) for c in range(8))
+    tv = bytes(tile_4bit[(7 - r) * 8 + c] for r in range(8) for c in range(8))
+    thv = bytes(tile_4bit[(7 - r) * 8 + (7 - c)] for r in range(8) for c in range(8))
+    return min(t0, th, tv, thv)
+
+
+def save_bg_4bpp_multibank(name, rgb_img, palette_rgb, bank_lock_img=None, allow_transparent=False, max_tiles=650):
+    """Encode an RGB canvas into a strictly valid GBA 4bpp multi-palette regular_bg (bpp_4_manual).
+    - Every non-empty 8x8 tile is strictly encoded into ONE 16-color bank b:
+      opaque pixels -> b*16 + local_idx (1..15), transparent pixels -> b*16 (high nibble == b!).
+    - Completely empty transparent tiles -> all 0s (bank 0, index 0).
+    """
+    num_colors = len(palette_rgb)
+    assert num_colors % 16 == 0 and 16 <= num_colors <= 256
+    num_banks = num_colors // 16
+    for b in range(num_banks):
+        assert palette_rgb[b * 16] == TRANS_KEY, f"Bank {b} index 0 must be TRANS_KEY!"
+
+    w, h = rgb_img.size
+    assert (w % 8 == 0) and (h % 8 == 0)
+    px = rgb_img.load()
+    lock_px = bank_lock_img.load() if bank_lock_img is not None else None
+
+    bank_pal = [palette_rgb[b * 16 + 1 : b * 16 + 16] for b in range(num_banks)]
+    bank_caches = [{} for _ in range(num_banks)]
+
+    def match_in_bank(b, rgb):
+        cache = bank_caches[b]
+        res = cache.get(rgb)
+        if res is not None:
+            return res
+        r, g, bl = rgb
+        best_k = 1
+        best_d = 1 << 30
+        for k, (pr, pg, pb) in enumerate(bank_pal[b], start=1):
+            dr = r - pr
+            dg = g - pg
+            db = bl - pb
+            d = 2 * dr * dr + 4 * dg * dg + 3 * db * db
+            if d < best_d:
+                best_d = d
+                best_k = k
+                if d == 0:
+                    break
+        res = (best_k, best_d)
+        cache[rgb] = res
+        return res
+
+    indices = bytearray(w * h)
+    unique_4bit = set()
+    unique_4bit.add(bytes(64))
+
+    for ty in range(0, h, 8):
+        for tx in range(0, w, 8):
+            opaque_pixels = []
+            lock_counts = {}
+            for dy in range(8):
+                yy = ty + dy
+                for dx in range(8):
+                    xx = tx + dx
+                    c = px[xx, yy]
+                    if c != TRANS_KEY:
+                        opaque_pixels.append(c)
+                    if lock_px is not None:
+                        lv = lock_px[xx, yy]
+                        if lv > 0:
+                            lb = lv - 1
+                            lock_counts[lb] = lock_counts.get(lb, 0) + 1
+
+            if not opaque_pixels:
+                if allow_transparent:
+                    continue
+                else:
+                    best_bank = 0
+            elif lock_counts:
+                max_lc = max(lock_counts.values())
+                cand_banks = [b for b, cnt in lock_counts.items() if cnt == max_lc]
+                best_bank = cand_banks[0]
+                if len(cand_banks) > 1:
+                    best_err = 1 << 60
+                    for b in cand_banks:
+                        err = sum(match_in_bank(b, c)[1] for c in opaque_pixels)
+                        if err < best_err:
+                            best_err = err
+                            best_bank = b
+            else:
+                best_bank = 0
+                best_err = 1 << 60
+                for b in range(num_banks):
+                    err = 0
+                    for c in opaque_pixels:
+                        err += match_in_bank(b, c)[1]
+                        if err >= best_err:
+                            break
+                    if err < best_err:
+                        best_err = err
+                        best_bank = b
+                        if err == 0:
+                            break
+
+            tile_4 = bytearray(64)
+            base_idx = best_bank * 16
+            t_i = 0
+            for dy in range(8):
+                row_off = (ty + dy) * w + tx
+                for dx in range(8):
+                    c = px[tx + dx, ty + dy]
+                    if c == TRANS_KEY:
+                        loc = 0 if allow_transparent else 1
+                    else:
+                        loc = match_in_bank(best_bank, c)[0]
+                    indices[row_off + dx] = base_idx + loc
+                    tile_4[t_i] = loc
+                    t_i += 1
+            unique_4bit.add(_canonical_4bpp_tile_key(tile_4))
+
+    for ty in range(0, h, 8):
+        for tx in range(0, w, 8):
+            b0 = indices[ty * w + tx] >> 4
+            for dy in range(8):
+                row_off = (ty + dy) * w + tx
+                for dx in range(8):
+                    assert (indices[row_off + dx] >> 4) == b0, f"{name}: mixed 4bpp banks at tile ({tx//8},{ty//8})!"
+
+    count = len(unique_4bit)
+    assert count <= max_tiles, f"{name} exceeded 4bpp tile budget ({count} > {max_tiles})!"
+
+    bmp_path = os.path.join(OUT_DIR, f"{name}.bmp")
+    json_path = os.path.join(OUT_DIR, f"{name}.json")
+    write_bmp_8bpp(bmp_path, indices, w, h, palette_rgb)
+    with open(json_path, "w", encoding="utf-8") as jf:
+        json.dump({"type": "regular_bg", "bpp_mode": "bpp_4_manual", "colors_count": num_colors}, jf, indent=4)
+    print(f"[OK]   bpp_4_manual BG {bmp_path:26s} ({w}x{h}, {count:3d}/{max_tiles} tiles, {num_colors} colors / {num_banks} banks)")
+    return count
+
+
+# ==============================================================================
+# ISLAND 1: SWORD OF MANA 2.5D FOOSHA VILLAGE (Dual-Layer 4bpp: Ground + Walk-Behind Overhangs!)
+# ==============================================================================
+def build_iso_foosha(_legacy_iso_pal=None):
+    """Build Foosha Village in full Sword of Mana GBA 2.5D multi-palette 4bpp style:
+      - bg_foosha.bmp    (Prio 3): Painterly meadow, animated turquoise coast, mossy cobble,
+                                   oak pier, building foundations/lower walls, trunks, shadows
+      - bg_foosha_fg.bmp (Prio 1): Transparent walk-behind layer (tree canopies, windmill roof &
+                                   giant 4-blade vanes, Partys Bar moss roof, awning & signboard,
+                                   east fisherman cottage roof & upper glowing lantern heads)
+    """
+    pal = make_mana_foosha_palette()
+    W, H = 512, 512
     ox, oy = 256, 48
 
-    draw_iso_coast_water(d, 15, ox, oy, pal)
-    b0 = iso_to_px(-6, 13, ox, oy); b1 = iso_to_px(24, 13, ox, oy)
-    b2 = iso_to_px(24, 15, ox, oy); b3 = iso_to_px(-6, 15, ox, oy)
-    d.polygon([b0, b1, b2, b3], fill=pal[174]); d.line([b0, b1], fill=pal[173], width=2)
+    img = Image.new("RGB", (W, H), pal[4])
+    fg = Image.new("RGB", (W, H), TRANS_KEY)
+    lock_bg = Image.new("L", (W, H), 0)
+    lock_fg = Image.new("L", (W, H), 0)
 
+    # Hand-crafted 16x16 Sword of Mana Meadow Grass Tile (Bank 0)
+    grass_16 = Image.new("RGB", (16, 16), pal[4])
+    gp = grass_16.load()
+    for x, y in [(1, 2), (2, 1), (9, 10), (10, 9), (13, 3), (5, 13)]:
+        gp[x, y] = pal[5]
+    for x, y in [(2, 2), (10, 10), (14, 4), (6, 14)]:
+        gp[x, y] = pal[3]
+    for x, y in [(3, 2), (11, 10)]:
+        gp[x, y] = pal[2]
+    for x, y in [(0, 1), (8, 9), (12, 2), (4, 12), (7, 5), (15, 12)]:
+        gp[x, y] = pal[6]
+    for x, y in [(6, 6), (7, 6), (6, 7), (14, 13), (15, 13)]:
+        gp[x, y] = pal[3]
+    for y in range(0, H, 16):
+        for x in range(0, W, 16):
+            img.paste(grass_16, (x, y))
+
+    d = ImageDraw.Draw(img)
+    dfg = ImageDraw.Draw(fg)
+    dl_bg = ImageDraw.Draw(lock_bg)
+    dl_fg = ImageDraw.Draw(lock_fg)
+    coll = Image.new("L", (64, 64), 255)
+
+    # 2. Animated Turquoise Coastline & Sunlit Golden Beach (sweeps seamlessly edge-to-edge u=-10..36!)
+    sea_pat = Image.new("RGB", (16, 8), pal[19])
+    sp = sea_pat.load()
+    for x in range(16):
+        sp[x, 0] = pal[18]
+        sp[x, 7] = pal[18]
+    for x in range(2, 9):
+        sp[x, 3] = pal[20]
+    for x in range(3, 8):
+        sp[x, 2] = pal[21]
+    sp[5, 2] = pal[22]
+    for x in range(10, 15):
+        sp[x, 6] = pal[20]
+    sp[12, 5] = pal[21]
+
+    p0 = iso_to_px(-10, 15, ox, oy)
+    p1 = iso_to_px(36, 15, ox, oy)
+    sea_mask = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(sea_mask).polygon([p0, p1, (512, 512), (0, 512), (0, p0[1])], fill=255)
+
+    sm_px = sea_mask.load()
+    img_px = img.load()
+    lb_px = lock_bg.load()
+    sea_px = sea_pat.load()
+    for y in range(H):
+        for x in range(W):
+            if sm_px[x, y]:
+                shore_y = p0[1] + ((x - p0[0]) >> 1)
+                # Subtle gentle organic wave modulation along surf line (+-1 px)
+                wob = ((x >> 4) & 1)
+                dist = y - (shore_y + wob)
+                if dist < 2:
+                    img_px[x, y] = pal[24]
+                elif dist < 5:
+                    img_px[x, y] = pal[23] if ((x + y) & 1) else pal[24]
+                elif dist < 13:
+                    img_px[x, y] = pal[21] if (((x >> 2) + y) & 3) == 0 else pal[20]
+                elif dist < 26:
+                    img_px[x, y] = sea_px[x & 15, y & 7]
+                else:
+                    c = sea_px[x & 15, y & 7]
+                    if c == pal[19]: c = pal[18]
+                    elif c == pal[18]: c = pal[17]
+                    img_px[x, y] = c
+                lb_px[x, y] = 2  # Lock animated water strictly to Bank 1
+
+    # Sunlit Golden Beach Strip spanning full map width (u=-10..36, v=13..15)
+    b0 = iso_to_px(-10, 13, ox, oy); b1 = iso_to_px(36, 13, ox, oy)
+    b2 = iso_to_px(36, 15, ox, oy);  b3 = iso_to_px(-10, 15, ox, oy)
+    beach_mask = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(beach_mask).polygon([b0, b1, b2, b3], fill=255)
+    bm_px = beach_mask.load()
+    sand_sw = [[pal[44] for _ in range(8)] for _ in range(8)]
+    sand_sw[1][2] = pal[45]; sand_sw[1][3] = pal[45]; sand_sw[5][6] = pal[45]
+    sand_sw[2][2] = pal[43]; sand_sw[2][3] = pal[43]; sand_sw[6][5] = pal[43]; sand_sw[6][6] = pal[43]
+    for y in range(H):
+        for x in range(W):
+            if bm_px[x, y]:
+                shore_y = p0[1] + ((x - p0[0]) >> 1)
+                dist_up = shore_y - y
+                if dist_up <= 4:
+                    img_px[x, y] = pal[28] if dist_up <= 2 else pal[27]
+                    lb_px[x, y] = 2
+                else:
+                    img_px[x, y] = sand_sw[y & 7][x & 7]
+    d.line([b0, b1], fill=pal[39], width=3)
+    d.line([(b0[0], b0[1] + 2), (b1[0], b1[1] + 2)], fill=pal[42], width=1)
+
+    # 3. Hand-Laid Mossy Cobblestone Village Plaza + Walkable Ground (Bank 2)
+    cob_16 = Image.new("RGB", (16, 16), pal[36])
+    cp = cob_16.load()
+    for x in range(16):
+        cp[x, 0] = pal[34]; cp[x, 8] = pal[34]
+    for y in range(1, 8):
+        cp[7, y] = pal[34]; cp[15, y] = pal[34]
+    for y in range(9, 16):
+        cp[3, y] = pal[34]; cp[11, y] = pal[34]
+    for rx0, ry0, rx1, ry1, hi in [(1, 1, 6, 6, 38), (8, 1, 14, 6, 37), (4, 9, 10, 14, 38), (12, 9, 15, 14, 37)]:
+        for yy in range(ry0, ry1 + 1):
+            for xx in range(rx0, rx1 + 1):
+                cp[xx, yy] = pal[37 if hi == 38 else 36]
+        for xx in range(rx0, rx1):
+            cp[xx, ry0] = pal[hi]
+        cp[rx0, ry0 + 1] = pal[hi]
+        for xx in range(rx0 + 1, rx1 + 1):
+            cp[xx, ry1] = pal[35]
+    cp[7, 0] = pal[39]; cp[7, 1] = pal[40]; cp[3, 8] = pal[39]; cp[11, 8] = pal[41]
+    cob_px = cob_16.load()
+
+    plaza_mask = Image.new("L", (W, H), 0)
+    pmd = ImageDraw.Draw(plaza_mask)
     for u in range(2, 15):
         for v in range(4, 15):
             cx, cy = iso_to_px(u, v, ox, oy)
             if v <= 12:
                 in_plaza = (5 <= u <= 11 and 5 <= v <= 11) or (7 <= u <= 9 and 11 <= v <= 14)
                 if in_plaza:
-                    draw_textured_iso_diamond(d, cx, cy, "cobble", pal)
-                elif (u * 5 + v * 3) % 7 == 0:
-                    d.rectangle([cx - 2, cy - 1, cx, cy + 1], fill=pal[106]); d.point([(cx + 3, cy + 1)], fill=pal[129])
+                    draw_iso_diamond(pmd, cx, cy, 255)
             mark_iso_coll(coll, u, v, 1, 1, 0, ox, oy)
 
-    # Wooden Pier
+    pm_px = plaza_mask.load()
+    for y in range(H):
+        for x in range(W):
+            if pm_px[x, y]:
+                img_px[x, y] = cob_px[x & 15, y & 15]
+                lb_px[x, y] = 3  # Lock plaza stones cleanly to Bank 2
+
+    # Scattered Sword of Mana meadow wildflowers (Bank 0) & mossy stepping stones around outer lawn
+    for u in range(0, 18):
+        for v in range(1, 13):
+            in_plaza = (5 <= u <= 11 and 5 <= v <= 11) or (7 <= u <= 9 and 11 <= v <= 14)
+            if not in_plaza:
+                cx, cy = iso_to_px(u, v, ox, oy)
+                hsh = (u * 13 + v * 7) % 11
+                if hsh == 0:
+                    d.point([(cx - 3, cy - 1), (cx - 1, cy - 1), (cx - 2, cy - 2), (cx - 2, cy)], fill=pal[10])
+                    d.point([(cx - 2, cy - 1)], fill=pal[11])
+                    d.point([(cx + 4, cy + 2), (cx + 6, cy + 2), (cx + 5, cy + 1), (cx + 5, cy + 3)], fill=pal[10])
+                    d.point([(cx + 5, cy + 2)], fill=pal[11])
+                elif hsh == 3:
+                    d.rectangle([cx - 2, cy - 1, cx - 1, cy], fill=pal[12])
+                    d.point([(cx - 2, cy - 1)], fill=pal[10])
+                    d.rectangle([cx + 3, cy + 1, cx + 4, cy + 2], fill=pal[13])
+                elif hsh == 6:
+                    d.point([(cx, cy), (cx + 2, cy - 1), (cx - 2, cy + 1)], fill=pal[11])
+
+    # Rustic Wooden Pasture Fence along the NW hillside meadow (Bank 0, purely decorative northern edge)
+    for fu in range(1, 7):
+        fx0, fy0 = iso_to_px(fu, 0.5, ox, oy)
+        fx1, fy1 = iso_to_px(fu + 1, 0.5, ox, oy)
+        d.line([(fx0, fy0 - 4), (fx1, fy1 - 4)], fill=pal[15], width=2)
+        d.line([(fx0, fy0 - 1), (fx1, fy1 - 1)], fill=pal[14], width=2)
+        d.rectangle([fx0 - 1, fy0 - 7, fx0 + 1, fy0 + 1], fill=pal[14], outline=pal[1])
+        d.point([(fx0, fy0 - 6)], fill=pal[15])
+
+    # 4. Weathered Oak Wooden Harbor Pier (v=14..21, u=7..10 — Bank 3!)
+    plank_8 = Image.new("RGB", (8, 8), pal[53])
+    pp = plank_8.load()
+    for x in range(8):
+        pp[x, 0] = pal[50]; pp[x, 4] = pal[50]
+        pp[x, 1] = pal[54]; pp[x, 5] = pal[54]
+        pp[x, 3] = pal[52]; pp[x, 7] = pal[52]
+    pp[1, 2] = pal[50]; pp[5, 6] = pal[50]
+    pp[2, 2] = pal[63]; pp[6, 6] = pal[63]
+    plk_px = plank_8.load()
+
+    pier_mask = Image.new("L", (W, H), 0)
+    pimd = ImageDraw.Draw(pier_mask)
     for v in range(14, 21):
         for u in range(7, 10):
             cx, cy = iso_to_px(u, v, ox, oy)
             if v >= 16:
-                d.rectangle([cx - 13, cy + 2, cx - 9, cy + 13], fill=pal[120], outline=pal[108])
-                d.rectangle([cx + 9, cy + 2, cx + 13, cy + 13], fill=pal[120], outline=pal[108])
-            draw_textured_iso_diamond(d, cx, cy, "plank", pal)
+                for px_off in (-12, 10):
+                    d.rectangle([cx + px_off, cy + 2, cx + px_off + 3, cy + 14], fill=pal[51], outline=pal[49])
+                    d.line([(cx + px_off + 1, cy + 3), (cx + px_off + 1, cy + 13)], fill=pal[52])
+                    d.line([(cx + px_off - 1, cy + 14), (cx + px_off + 4, cy + 14)], fill=pal[61])
+                    dl_bg.rectangle([cx + px_off, cy + 2, cx + px_off + 3, cy + 14], fill=4)
+            draw_iso_diamond(pimd, cx, cy, 255)
             mark_iso_coll(coll, u, v, 1, 1, 0, ox, oy)
-    p_w = iso_to_px(7, 21, ox, oy); p_s = iso_to_px(10, 21, ox, oy); p_e = iso_to_px(10, 15, ox, oy)
-    d.polygon([p_w, p_s, (p_s[0], p_s[1] + 6), (p_w[0], p_w[1] + 6)], fill=pal[121], outline=pal[108])
-    d.polygon([p_s, p_e, (p_e[0], p_e[1] + 6), (p_s[0], p_s[1] + 6)], fill=pal[120], outline=pal[108])
 
-    f_sil = Image.new("L", (512, 512), 0)
+    pim_px = pier_mask.load()
+    for y in range(H):
+        for x in range(W):
+            if pim_px[x, y]:
+                img_px[x, y] = plk_px[x & 7, y & 7]
+                lb_px[x, y] = 4  # Lock pier deck strictly to Bank 3 (exact sand/cobble seam colors in slots 59/60!)
+
+    p_w = iso_to_px(7, 21, ox, oy); p_s = iso_to_px(10, 21, ox, oy); p_e = iso_to_px(10, 15, ox, oy)
+    d.polygon([p_w, p_s, (p_s[0], p_s[1] + 7), (p_w[0], p_w[1] + 7)], fill=pal[52], outline=pal[49])
+    d.polygon([p_s, p_e, (p_e[0], p_e[1] + 7), (p_s[0], p_s[1] + 7)], fill=pal[51], outline=pal[49])
+    dl_bg.polygon([p_w, p_s, (p_s[0], p_s[1] + 7), (p_w[0], p_w[1] + 7)], fill=4)
+    dl_bg.polygon([p_s, p_e, (p_e[0], p_e[1] + 7), (p_s[0], p_s[1] + 7)], fill=4)
+    for bu, bv in [(7, 17), (7, 20), (10, 17), (10, 20)]:
+        bx, by = iso_to_px(bu, bv, ox, oy)
+        d.rectangle([bx - 3, by - 7, bx + 2, by + 1], fill=pal[52], outline=pal[49])
+        d.rectangle([bx - 2, by - 7, bx + 1, by - 5], fill=pal[54])
+        d.line([(bx - 2, by - 3), (bx + 1, by - 3)], fill=pal[63])
+
+    f_sil = Image.new("L", (W, H), 0)
     fsd = ImageDraw.Draw(f_sil)
 
-    # Hero Landmark 1: Foosha Windmill Tower (textured stone/plaster + glowing windows + lattice blades + cast shadow)
-    _draw_cast_shadow_iso(d, 3, 3, 3, 2, pal, ox, oy, sh_len=1)
-    nx, ny, ex, ey, sx, sy, wx, wy = draw_iso_prism(
-        d, 3, 3, 3, 2, 32, pal[129], pal[114], pal[113], pal[108], ox, oy, 14, pal[130], pal[128]
-    )
-    _draw_wall_details(d, wx, wy, sx, sy, ex, ey, 32, "plaster", pal)
-    _draw_roof_shingles(d, nx, ny, ex, ey, sx, sy, wx, wy, 32, 14, 128, pal)
-    draw_iso_wall_windows(d, wx, wy, sx, sy, 32, 2, pal, glowing=True)
-    wcx, wcy = (wx + sx) // 2 - 4, (wy + sy) // 2 - 30
-    for rdx, rdy in [(-20, -14), (20, 14), (16, -16), (-16, 16)]:
-        d.line([(wcx, wcy), (wcx + rdx, wcy + rdy)], fill=pal[108], width=5)
-        d.line([(wcx, wcy), (wcx + rdx, wcy + rdy)], fill=pal[122], width=3)
-        d.line([(wcx, wcy), (wcx + rdx, wcy + rdy)], fill=pal[115], width=1)
-    d.ellipse([wcx - 4, wcy - 4, wcx + 4, wcy + 4], fill=pal[130], outline=pal[108])
-    mark_iso_prism_solid_px(fsd, 3, 3, 3, 2, 32, ox, oy, roof_pitch=14)
+    def draw_mana_window(wx, wy, sx, sy, count, y_off=8):
+        for i in range(count):
+            t0 = (i + 0.22) / count; t1 = (i + 0.72) / count
+            x0 = int(wx + (sx - wx) * t0); y0 = int(wy + (sy - wy) * t0)
+            x1 = int(wx + (sx - wx) * t1); y1 = int(wy + (sy - wy) * t1)
+            poly = [(x0, y0 - y_off), (x1, y1 - y_off), (x1, y1 - y_off - 9), (x0, y0 - y_off - 9)]
+            d.polygon(poly, fill=pal[93], outline=pal[81])
+            d.line([(x0 + 2, y0 - y_off - 7), (x1 - 2, y1 - y_off - 7)], fill=pal[94])
+            d.line([(x0 + 1, y0 - y_off - 2), (x1 - 1, y1 - y_off - 2)], fill=pal[92])
+            mx_w = (x0 + x1) // 2; my_w = (y0 + y1) // 2 - y_off
+            d.line([(mx_w, my_w), (mx_w, my_w - 9)], fill=pal[87])
+            d.line([(x0 - 1, y0 - y_off + 1), (x1 + 1, y1 - y_off + 1)], fill=pal[88], width=2)
+            dl_bg.polygon(poly, fill=6)  # Lock glowing window to Bank 5
 
-    # Hero Landmark 2: Partys Bar (Green-roofed Tavern Shop with striped red/cream awning & signboard!)
-    draw_mod_shop(d, fsd, 8, 2, 136, pal[130], pal, ox, oy)
+    # --------------------------------------------------------------------------
+    # 5. HERO LANDMARK 1: FOOSHA WINDMILL TOWER (Base Prio 3, Roof & Giant Vanes Prio 1!)
+    # --------------------------------------------------------------------------
+    u0, v0, du, dv, h_wall, pitch = 3, 3, 3, 2, 30, 16
+    nx, ny = iso_to_px(u0, v0, ox, oy)
+    ex, ey = iso_to_px(u0 + du, v0, ox, oy)
+    sx, sy = iso_to_px(u0 + du, v0 + dv, ox, oy)
+    wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
 
-    # Dock Warehouse Shed + Props
-    draw_prop_crates(d, fsd, 12, 9, pal, ox, oy)
-    draw_prop_lamp(d, fsd, 6, 11, pal, ox, oy)
-    draw_prop_lamp(d, fsd, 10, 11, pal, ox, oy)
+    d.polygon([(ex, ey), (ex + 20, ey + 10), (sx + 20, sy + 10), (sx, sy)], fill=pal[46])
+    d.polygon([(wx, wy), (sx, sy), (sx, sy - h_wall), (wx, wy - h_wall)], fill=pal[68], outline=pal[65])
+    d.polygon([(sx, sy), (ex, ey), (ex, ey - h_wall), (sx, sy - h_wall)], fill=pal[67], outline=pal[65])
+    d.polygon([(wx, wy), (sx, sy), (sx, sy - 5), (wx, wy - 5)], fill=pal[66], outline=pal[65])
+    d.polygon([(sx, sy), (ex, ey), (ex, ey - 5), (sx, sy - 5)], fill=pal[66], outline=pal[65])
+    for bx0, by0 in [(wx + 1, wy), (sx, sy), (ex - 1, ey)]:
+        d.line([(bx0, by0 - 5), (bx0, by0 - h_wall + 1)], fill=pal[70], width=2)
+    d.line([(wx + 1, wy - 16), (sx - 1, sy - 16)], fill=pal[70], width=2)
+    d.line([(sx + 1, sy - 16), (ex - 1, ey - 16)], fill=pal[70], width=2)
+    d.line([(wx + 3, wy - 6), (wx + 3, wy - h_wall + 2)], fill=pal[69])
+    dmx, dmy = (sx + ex) // 2, (sy + ey) // 2
+    d.polygon([(dmx - 5, dmy + 1), (dmx + 5, dmy - 4), (dmx + 5, dmy - 17), (dmx - 5, dmy - 12)], fill=pal[71], outline=pal[65])
+    d.point([(dmx + 2, dmy - 8)], fill=pal[79])
+    draw_mana_window(wx, wy, sx, sy, 2, y_off=8)
 
-    for tu, tv in [(1, 6), (1, 9), (1, 12), (14, 4), (15, 7), (15, 11), (4, 1), (13, 2)]:
-        draw_iso_tree_rich(d, fsd, tu, tv, pal, ox, oy)
+    mx0, my0 = (nx + wx) // 2, (ny + wy) // 2 - h_wall - pitch
+    mx1, my1 = (ex + sx) // 2, (ey + sy) // 2 - h_wall - pitch
+    dfg.polygon([(nx, ny - h_wall - 1), (ex + 2, ey - h_wall), (mx1, my1), (mx0, my0)], fill=pal[75], outline=pal[65])
+    dfg.polygon([(wx - 2, wy - h_wall + 2), (sx, sy - h_wall + 2), (mx1, my1), (mx0, my0)], fill=pal[74], outline=pal[65])
+    dfg.polygon([(sx, sy - h_wall + 2), (ex + 2, ey - h_wall), (mx1, my1)], fill=pal[73], outline=pal[65])
+    dfg.line([(mx0, my0 + 1), (mx1, my1 + 1)], fill=pal[76], width=2)
+    dfg.line([(nx, ny - h_wall), (mx0, my0)], fill=pal[76], width=1)
+    for frac in (0.30, 0.58, 0.82):
+        p0x = int(mx0 + (wx - mx0) * frac); p0y = int(my0 + (wy - h_wall - my0) * frac)
+        p1x = int(mx1 + (sx - mx1) * frac); p1y = int(my1 + (sy - h_wall - my1) * frac)
+        dfg.line([(p0x, p0y), (p1x, p1y)], fill=pal[73], width=1)
+        b0x = int(mx0 + (nx - mx0) * frac); b0y = int(my0 + (ny - h_wall - my0) * frac)
+        b1x = int(mx1 + (ex - mx1) * frac); b1y = int(my1 + (ey - h_wall - my1) * frac)
+        dfg.line([(b0x, b0y), (b1x, b1y)], fill=pal[74], width=1)
+    chx = (mx0 + mx1) // 2 + 6; chy = (my0 + my1) // 2 + 2
+    dfg.rectangle([chx - 4, chy - 10, chx + 3, chy + 1], fill=pal[74], outline=pal[65])
+    dfg.rectangle([chx - 5, chy - 12, chx + 4, chy - 9], fill=pal[75], outline=pal[65])
+    wcx, wcy = (wx + sx) // 2 - 4, (wy + sy) // 2 - 28
+    for rdx, rdy in [(-22, -16), (22, 16), (18, -18), (-18, 18)]:
+        px_n = -rdy // 5; py_n = rdx // 5
+        s0 = (wcx + rdx // 4, wcy + rdy // 4)
+        s1 = (wcx + rdx, wcy + rdy)
+        s2 = (s1[0] + px_n, s1[1] + py_n)
+        s3 = (s0[0] + px_n, s0[1] + py_n)
+        dfg.polygon([s0, s1, s2, s3], fill=pal[72], outline=pal[65])
+        dfg.line([s0, s3], fill=pal[69])
+        dfg.line([(wcx, wcy), (wcx + rdx, wcy + rdy)], fill=pal[65], width=4)
+        dfg.line([(wcx, wcy), (wcx + rdx, wcy + rdy)], fill=pal[71], width=2)
+    dfg.ellipse([wcx - 5, wcy - 5, wcx + 5, wcy + 5], fill=pal[75], outline=pal[65])
+    dfg.ellipse([wcx - 2, wcy - 2, wcx + 2, wcy + 2], fill=pal[79])
+    dl_fg.rectangle([nx - 42, my0 - 24, ex + 26, sy - 6], fill=5)
+    mark_iso_prism_solid_px(fsd, u0, v0, du, dv, 10, ox, oy, roof_pitch=0, top_margin=0)
+
+    # --------------------------------------------------------------------------
+    # 6. HERO LANDMARK 2: PARTYS BAR (Makino's Tavern — Base Prio 3, Moss Roof + Awning Prio 1!)
+    # --------------------------------------------------------------------------
+    pu0, pv0, pdu, pdv, ph_w, p_pitch = 8, 2, 3, 2, 24, 16
+    pnx, pny = iso_to_px(pu0, pv0, ox, oy)
+    pex, pey = iso_to_px(pu0 + pdu, pv0, ox, oy)
+    psx, psy = iso_to_px(pu0 + pdu, pv0 + pdv, ox, oy)
+    pwx, pwy = iso_to_px(pu0, pv0 + pdv, ox, oy)
+
+    d.polygon([(pex, pey), (pex + 18, pey + 9), (psx + 18, psy + 9), (psx, psy)], fill=pal[46])
+    d.polygon([(pwx, pwy), (psx, psy), (psx, psy - ph_w), (pwx, pwy - ph_w)], fill=pal[68], outline=pal[65])
+    d.polygon([(psx, psy), (pex, pey), (pex, pey - ph_w), (psx, psy - ph_w)], fill=pal[67], outline=pal[65])
+    d.polygon([(pwx, pwy), (psx, psy), (psx, psy - 4), (pwx, pwy - 4)], fill=pal[66], outline=pal[65])
+    d.polygon([(psx, psy), (pex, pey), (pex, pey - 4), (psx, psy - 4)], fill=pal[66], outline=pal[65])
+    for bx0, by0 in [(pwx + 1, pwy), (psx, psy), (pex - 1, pey)]:
+        d.line([(bx0, by0 - 4), (bx0, by0 - ph_w + 1)], fill=pal[70], width=2)
+    tmx, tmy = (pwx + psx) // 2, (pwy + psy) // 2
+    d.polygon([(tmx - 8, tmy - 4), (tmx + 6, tmy + 3), (tmx + 6, tmy - 11), (tmx - 8, tmy - 18)], fill=pal[71], outline=pal[65])
+    d.line([(tmx - 1, tmy - 1), (tmx - 1, tmy - 14)], fill=pal[65], width=1)
+    d.point([(tmx - 3, tmy - 7), (tmx + 1, tmy - 5)], fill=pal[79])
+    draw_mana_window(psx, psy, pex, pey, 2, y_off=7)
+    d.rectangle([pwx + 5, pwy - 5, pwx + 14, pwy - 1], fill=pal[119], outline=pal[113])
+    d.rectangle([pwx + 6, pwy - 8, pwx + 13, pwy - 5], fill=pal[124])
+    d.point([(pwx + 7, pwy - 7), (pwx + 11, pwy - 7)], fill=pal[125])
+    d.point([(pwx + 9, pwy - 6)], fill=pal[126])
+
+    pmx0, pmy0 = (pnx + pwx) // 2, (pny + pwy) // 2 - ph_w - p_pitch
+    pmx1, pmy1 = (pex + psx) // 2, (pey + psy) // 2 - ph_w - p_pitch
+    dfg.polygon([(pnx, pny - ph_w - 1), (pex + 2, pey - ph_w), (pmx1, pmy1), (pmx0, pmy0)], fill=pal[57], outline=pal[49])
+    dfg.polygon([(pwx - 2, pwy - ph_w + 2), (psx, psy - ph_w + 2), (pmx1, pmy1), (pmx0, pmy0)], fill=pal[56], outline=pal[49])
+    dfg.polygon([(psx, psy - ph_w + 2), (pex + 2, pey - ph_w), (pmx1, pmy1)], fill=pal[55], outline=pal[49])
+    dfg.line([(pmx0, pmy0 + 1), (pmx1, pmy1 + 1)], fill=pal[58], width=2)
+    dfg.line([(pnx, pny - ph_w), (pmx0, pmy0)], fill=pal[58], width=1)
+    for frac in (0.30, 0.58, 0.82):
+        a0x = int(pmx0 + (pwx - pmx0) * frac); a0y = int(pmy0 + (pwy - ph_w - pmy0) * frac)
+        a1x = int(pmx1 + (psx - pmx1) * frac); a1y = int(pmy1 + (psy - ph_w - pmy1) * frac)
+        dfg.line([(a0x, a0y), (a1x, a1y)], fill=pal[55], width=1)
+    dl_fg.polygon([(pnx - 4, pmy0 - 4), (pex + 6, pey - ph_w + 4), (psx + 2, psy - ph_w + 4), (pwx - 6, pwy - ph_w + 4)], fill=4)
+
+    for i in range(6):
+        t0 = i / 6.0; t1 = (i + 1) / 6.0
+        ax0 = int(pwx + (psx - pwx) * t0); ay0 = int(pwy + (psy - pwy) * t0) - 16
+        ax1 = int(pwx + (psx - pwx) * t1); ay1 = int(pwy + (psy - pwy) * t1) - 16
+        poly = [(ax0, ay0), (ax1, ay1), (ax1 - 5, ay1 + 7), (ax0 - 5, ay0 + 7)]
+        dfg.polygon(poly, fill=pal[115] if (i % 2 == 0) else pal[118], outline=pal[113])
+        if i % 2 == 0:
+            dfg.line([(ax0 + 1, ay0 + 1), (ax1 - 1, ay1 + 1)], fill=pal[116])
+        dl_fg.polygon(poly, fill=8)
+    dfg.line([(psx, psy - 20), (psx + 10, psy - 24)], fill=pal[113], width=2)
+    dfg.rectangle([psx + 3, psy - 22, psx + 12, psy - 13], fill=pal[119], outline=pal[113])
+    dfg.rectangle([psx + 5, psy - 20, psx + 10, psy - 15], fill=pal[121])
+    dfg.point([(psx + 6, psy - 19)], fill=pal[122])
+    dl_fg.rectangle([psx, psy - 25, psx + 13, psy - 12], fill=8)
+    mark_iso_prism_solid_px(fsd, pu0, pv0, pdu, pdv, 10, ox, oy, roof_pitch=0, top_margin=0)
+
+    # --------------------------------------------------------------------------
+    # 7. COZY EAST VILLAGE FISHERMAN'S COTTAGE (u=12..14, v=6..8 — Walk-Behind Roof!)
+    # --------------------------------------------------------------------------
+    cu0, cv0, cdu, cdv, ch_w, c_pitch = 12, 6, 2, 2, 20, 14
+    cnx, cny = iso_to_px(cu0, cv0, ox, oy)
+    cex, cey = iso_to_px(cu0 + cdu, cv0, ox, oy)
+    csx, csy = iso_to_px(cu0 + cdu, cv0 + cdv, ox, oy)
+    cwx, cwy = iso_to_px(cu0, cv0 + cdv, ox, oy)
+    d.polygon([(cex, cey), (cex + 16, cey + 8), (csx + 16, csy + 8), (csx, csy)], fill=pal[7])
+    d.polygon([(cwx, cwy), (csx, csy), (csx, csy - ch_w), (cwx, cwy - ch_w)], fill=pal[68], outline=pal[65])
+    d.polygon([(csx, csy), (cex, cey), (cex, cey - ch_w), (csx, csy - ch_w)], fill=pal[67], outline=pal[65])
+    d.polygon([(cwx, cwy), (csx, csy), (csx, csy - 4), (cwx, cwy - 4)], fill=pal[66], outline=pal[65])
+    d.polygon([(csx, csy), (cex, cey), (cex, cey - 4), (csx, csy - 4)], fill=pal[66], outline=pal[65])
+    for bx0, by0 in [(cwx + 1, cwy), (csx, csy), (cex - 1, cey)]:
+        d.line([(bx0, by0 - 4), (bx0, by0 - ch_w + 1)], fill=pal[70], width=2)
+    cmx_d, cmy_d = (cwx + csx) // 2, (cwy + csy) // 2
+    d.polygon([(cmx_d - 5, cmy_d - 2), (cmx_d + 4, cmy_d + 2), (cmx_d + 4, cmy_d - 11), (cmx_d - 5, cmy_d - 15)], fill=pal[71], outline=pal[65])
+    draw_mana_window(csx, csy, cex, cey, 1, y_off=6)
+    cmx0, cmy0 = (cnx + cwx) // 2, (cny + cwy) // 2 - ch_w - c_pitch
+    cmx1, cmy1 = (cex + csx) // 2, (cey + csy) // 2 - ch_w - c_pitch
+    dfg.polygon([(cnx, cny - ch_w - 1), (cex + 2, cey - ch_w), (cmx1, cmy1), (cmx0, cmy0)], fill=pal[75], outline=pal[65])
+    dfg.polygon([(cwx - 2, cwy - ch_w + 2), (csx, csy - ch_w + 2), (cmx1, cmy1), (cmx0, cmy0)], fill=pal[74], outline=pal[65])
+    dfg.polygon([(csx, csy - ch_w + 2), (cex + 2, cey - ch_w), (cmx1, cmy1)], fill=pal[73], outline=pal[65])
+    dfg.line([(cmx0, cmy0 + 1), (cmx1, cmy1 + 1)], fill=pal[76], width=2)
+    dl_fg.polygon([(cnx - 4, cmy0 - 4), (cex + 6, cey - ch_w + 4), (csx + 2, csy - ch_w + 4), (cwx - 6, cwy - ch_w + 4)], fill=5)
+    mark_iso_prism_solid_px(fsd, cu0, cv0, cdu, cdv, 8, ox, oy, roof_pitch=0, top_margin=0)
+
+    # --------------------------------------------------------------------------
+    # 8. DOCKSIDE CRATES, BARRELS & ANIMATED IRON STREETLAMPS (Zero Halo!)
+    # --------------------------------------------------------------------------
+    def draw_mana_crates(u, v):
+        cx, cy = iso_to_px(u, v, ox, oy)
+        d.ellipse([cx - 6, cy - 1, cx + 14, cy + 6], fill=pal[123])
+        d.rectangle([cx - 9, cy - 10, cx, cy + 2], fill=pal[120], outline=pal[113])
+        d.line([(cx - 8, cy - 9), (cx - 1, cy - 9)], fill=pal[121])
+        d.line([(cx - 9, cy - 10), (cx, cy + 2)], fill=pal[119])
+        d.ellipse([cx, cy - 8, cx + 9, cy + 3], fill=pal[119], outline=pal[113])
+        d.ellipse([cx + 1, cy - 8, cx + 8, cy - 4], fill=pal[120], outline=pal[113])
+        d.line([(cx + 1, cy - 2), (cx + 8, cy - 2)], fill=pal[121])
+        # Do NOT force dl_bg box lock: Bank 7 already has exact grass(124), sand(117), cobble(127), shadow(123)!
+        fsd.rectangle([cx - 9, cy - 8, cx + 9, cy + 4], fill=255)
+
+    def draw_mana_lamp(u, v):
+        cx, cy = iso_to_px(u, v, ox, oy)
+        d.ellipse([cx - 4, cy - 1, cx + 8, cy + 4], fill=pal[82])
+        d.rectangle([cx - 2, cy - 12, cx + 2, cy + 1], fill=pal[81])
+        d.line([(cx - 1, cy - 11), (cx - 1, cy)], fill=pal[82])
+        dfg.rectangle([cx - 1, cy - 22, cx + 1, cy - 11], fill=pal[81])
+        dfg.polygon([(cx - 5, cy - 25), (cx, cy - 29), (cx + 5, cy - 25)], fill=pal[81])
+        dfg.rectangle([cx - 4, cy - 25, cx + 4, cy - 18], fill=pal[92], outline=pal[81])
+        dfg.rectangle([cx - 2, cy - 24, cx + 2, cy - 20], fill=pal[94])
+        dfg.point([(cx - 3, cy - 20), (cx + 3, cy - 20)], fill=pal[91])
+        dl_fg.rectangle([cx - 6, cy - 30, cx + 6, cy - 11], fill=6)
+        fsd.rectangle([cx - 4, cy - 3, cx + 4, cy + 3], fill=255)
+
+    draw_mana_crates(12, 9)
+    draw_mana_crates(5, 13)
+    draw_mana_lamp(6, 11)
+    draw_mana_lamp(10, 11)
+
+    # --------------------------------------------------------------------------
+    # 9. PAINTERLY SWORD OF MANA LAYERED TREES & BLOOMING SHRUBS (Walk-Behind Canopies!)
+    # --------------------------------------------------------------------------
+    def draw_mana_tree(u, v, with_blossoms=False):
+        cx, cy = iso_to_px(u, v, ox, oy)
+        d.ellipse([cx - 13, cy - 3, cx + 17, cy + 8], fill=pal[107])
+        d.polygon([(cx - 5, cy + 4), (cx - 3, cy - 12), (cx + 3, cy - 12), (cx + 5, cy + 4)], fill=pal[105], outline=pal[97])
+        d.line([(cx - 2, cy - 10), (cx - 3, cy + 3)], fill=pal[106], width=2)
+        d.line([(cx + 2, cy - 10), (cx + 3, cy + 3)], fill=pal[104], width=2)
+        dl_bg.rectangle([cx - 5, cy - 12, cx + 5, cy + 4], fill=7)
+
+        for ox_p, oy_p, rx, ry in [(-10, -18, 10, 8), (10, -17, 10, 8), (0, -24, 14, 11), (0, -14, 13, 8)]:
+            dfg.ellipse([cx + ox_p - rx, cy + oy_p - ry, cx + ox_p + rx, cy + oy_p + ry], fill=pal[98], outline=pal[97])
+        for ox_p, oy_p, rx, ry in [(-10, -20, 9, 7), (9, -19, 9, 7), (0, -26, 13, 10), (-4, -16, 10, 6), (5, -16, 9, 6)]:
+            dfg.ellipse([cx + ox_p - rx, cy + oy_p - ry, cx + ox_p + rx, cy + oy_p + ry], fill=pal[99])
+        for ox_p, oy_p, rx, ry in [(-9, -22, 8, 6), (8, -22, 7, 5), (-1, -28, 11, 8), (-3, -19, 8, 5), (5, -19, 6, 4)]:
+            dfg.ellipse([cx + ox_p - rx, cy + oy_p - ry, cx + ox_p + rx, cy + oy_p + ry], fill=pal[100])
+        for ox_p, oy_p, rx, ry in [(-9, -24, 6, 4), (-2, -30, 9, 6), (5, -26, 5, 4), (-5, -21, 5, 3)]:
+            dfg.ellipse([cx + ox_p - rx, cy + oy_p - ry, cx + ox_p + rx, cy + oy_p + ry], fill=pal[101])
+        for ox_p, oy_p, rx, ry in [(-9, -26, 4, 3), (-3, -32, 6, 4), (3, -28, 3, 2)]:
+            dfg.ellipse([cx + ox_p - rx, cy + oy_p - ry, cx + ox_p + rx, cy + oy_p + ry], fill=pal[102])
+        dfg.ellipse([cx - 7, cy - 34, cx - 1, cy - 30], fill=pal[103])
+        dfg.ellipse([cx - 12, cy - 28, cx - 8, cy - 25], fill=pal[103])
+        if with_blossoms:
+            for fx, fy in [(-8, -22), (3, -25), (-2, -18), (8, -19)]:
+                dfg.rectangle([cx + fx, cy + fy, cx + fx + 1, cy + fy + 1], fill=pal[108])
+                dfg.point([(cx + fx, cy + fy)], fill=pal[109])
+        dl_fg.rectangle([cx - 22, cy - 38, cx + 22, cy - 4], fill=7)
+        fsd.ellipse([cx - 6, cy - 5, cx + 6, cy + 5], fill=255)
+
+    def draw_mana_bush(u, v):
+        cx, cy = iso_to_px(u, v, ox, oy)
+        d.ellipse([cx - 9, cy - 1, cx + 11, cy + 6], fill=pal[107])
+        d.ellipse([cx - 9, cy - 9, cx + 9, cy + 3], fill=pal[98], outline=pal[97])
+        d.ellipse([cx - 8, cy - 10, cx + 7, cy + 1], fill=pal[100])
+        d.ellipse([cx - 6, cy - 10, cx + 3, cy - 3], fill=pal[102])
+        d.point([(cx - 4, cy - 8), (cx + 2, cy - 5)], fill=pal[108])
+        fsd.ellipse([cx - 7, cy - 5, cx + 7, cy + 3], fill=255)
+
+    # Carefully spaced perimeter trees (ZERO roof overlap with Windmill, Partys Bar, or East Cottage!)
+    tree_coords = [
+        (0, 3, True), (1, 6, True), (1, 9, False), (1, 12, True),
+        (7, 0, True), (13, 2, False), (15, 4, True),
+        (16, 8, False), (15, 11, True), (12, 12, False)
+    ]
+    for tu, tv, bl in sorted(tree_coords, key=lambda t: (t[0] + t[1], t[0])):
+        draw_mana_tree(tu, tv, with_blossoms=bl)
+
+    for bu, bv in [(2, 7), (12, 4), (4, 12), (11, 12)]:
+        draw_mana_bush(bu, bv)
 
     sil_64 = downsample_solid_mask(f_sil, 64, 64, threshold=12)
     cpx = coll.load(); spx = sil_64.load()
@@ -2109,7 +2848,9 @@ def build_iso_foosha(pal):
             if spx[xx, yy] > 0:
                 cpx[xx, yy] = 255
 
-    save_bg_8bpp("bg_foosha", img, pal, allow_transparent=False, max_tiles=490)
+    save_bg_4bpp_multibank("bg_foosha", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=650)
+    save_bg_4bpp_multibank("bg_foosha_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=360)
+
     rows = pack_coll_64(coll)
     verify_bfs_walkability("Foosha Village", rows, 64, -16, -78, [
         ("Makino", 48, -78), ("Woop Slap", -32, -102), ("Dadan", 0, -38), ("Harbor Pier", -150, 2)
