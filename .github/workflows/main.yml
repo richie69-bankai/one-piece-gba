@@ -1,32 +1,49 @@
 name: Build GBA ROM
-on: [push, workflow_dispatch]
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
 jobs:
   build:
     runs-on: ubuntu-latest
-    container:
-      image: devkitpro/devkitarm:latest
+
     steps:
-      - name: Checkout game code
-        uses: actions/checkout@v4
-      - name: Checkout Butano engine
-        uses: actions/checkout@v4
-        with:
-          repository: GValiente/butano
-          path: butano_engine
-      - name: Install Python 3 and Pillow
-        run: |
-          apt-get update
-          apt-get install -y python3 python3-pil
-      - name: Generate GBA pixel assets
-        run: |
-          mkdir -p src include graphics audio dmg_audio raw_png
-          python3 tools/gen_assets.py
-          python3 tools/png_to_gba.py
-          python3 tools/gen_projectiles.py
-      - name: Compile GBA ROM
-        run: make -j$(nproc)
-      - name: Upload .gba ROM
-        uses: actions/upload-artifact@v4
-        with:
-          name: one-piece-gba-rom
-          path: one_piece_gba.gba
+    - name: Checkout repository
+      uses: actions/checkout@v3
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.10'
+
+    - name: Install image dependencies
+      run: pip install Pillow numpy
+
+    - name: Preprocess Sprite Sheets
+      run: python scripts/slice_assets.py
+
+    - name: Install devkitARM
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y build-essential libpng-dev libgmp-dev
+        wget https://github.com/devkitPro/pacman/releases/download/v1.0.2/devkitpro-pacman.deb
+        sudo apt install ./devkitpro-pacman.deb
+        sudo dkp-pacman -Syu --noconfirm
+        sudo dkp-pacman -S devkitARM gba-dev --noconfirm
+
+    - name: Build ROM
+      env:
+        DEVKITPRO: /opt/devkitpro
+        DEVKITARM: /opt/devkitpro/devkitARM
+      run: |
+        export PATH=$DEVKITARM/bin:$PATH
+        make -j$(nproc)
+
+    - name: Upload ROM Artifact
+      uses: actions/upload-artifact@v3
+      with:
+        name: OnePiece_GBA_Rom
+        path: build/*.gba
