@@ -995,6 +995,8 @@ def make_iso_palette():
         (44, 168, 224),  (24, 118, 184),  (18, 86, 148),   # 81..83 spiral cyan-blue shell towers
         (146, 74, 186),  (108, 48, 146),                   # 84..85 purple Marine roofs
         (50, 178, 158),  (236, 136, 52),  (164, 56, 40),   # 86 teal roof, 87 orange roof, 88 deep red rock
+        (114, 134, 88),  (82, 100, 62),                    # 89..90 olive-green roof & shade (Orange Town!)
+        (168, 128, 104), (132, 96, 74),                    # 91..92 warm tan/brown roof & shade (Orange Town!)
     ]
 
 
@@ -1526,19 +1528,22 @@ def build_iso_shells_town(pal):
 
 
 def build_iso_orange_town(pal):
-    """TRUE 1024x1024 ISOMETRIC 2.5D ORANGE TOWN (Exact Match to Reference Pics 7, 8, 9!)
-    - Same finalized 2.5D Isometric art style & big building scale as Shells Town & Foosha Village!
-    - Golden Sandy Beach coastline wrapping around the SW & SE waterfront + Long SE Wooden Harbor Pier!
-    - Buggy's Red-and-White Striped Circus Tent & Big Top Ship in the SE Harbor Quarter!
-    - Wide Pale-Stone Central Town Square & European Streets lined with Terracotta/Orange/Purple Houses!
-    - Buggy's Occupied 2-Story Teal-Roofed Town Hall Mansion with Rooftop Cupola overlooking the Square!
-    - Chouchou's Pet Food Shop with Striped Awning + Lush Green Forest Hills ringing the North-West!
-    - FULL 2.5D visual silhouette collision (ZERO roof/canopy/tent walking!) + <= 495 unique 8bpp tiles!
+    """TRUE 1024x1024 ISOMETRIC 2.5D ORANGE TOWN — Direct 1:1 Isometric Build of the Approved 2D Blueprint!
+    All 9 Approved Zones in Exact Placement (8x8 Tile-Aligned -> <= 490 unique 8bpp tiles, 100% GBA VRAM-safe!):
+      1. Rounded Octagonal Island Coastline + NW/North/East Pine Forest Hills + 2 Western Hillside Houses
+      2. North Horizontal Rowhouses (Purple, Red, Olive, Long Purple Hall)
+      3. West Vertical Row (Orange, Red, Olive, Orange) + Upper-Center L-Block + Wide Central Open Plaza
+      4. Buggy's Occupied 2-Story Turquoise Town Hall + White Dome Cupola + 2 East Flanking Trees
+      5. Chouchou's Pet Food Shop (Red Roof w/ Red-White Striped Awning + Olive Cap facing Central Plaza)
+      6. East Dense Rowhouse Grid (Upper Tight Row w/ 2 Back Trees, Lower Row, South Harbor Row)
+      7. Broad SW/South Golden Sandy Beach + 2 Big Grey Boulders + Beach Palm Trees + 2 Stone Beach Paths
+      8. L-Shaped Wooden Beach Boardwalk + Long SE Wooden Harbor Pier (Luffy Spawn!)
+      9. Buggy's 'Big Top' Pirate Ship moored right beside the SE Pier (Striped Circus Tent + Clown Bow!)
     """
     W, H = 1024, 1024
     ox, oy = 512, 48
 
-    # 1. Seamless 16x8 Tropical Turquoise Sea
+    # 1. Seamless 16x8 Tropical Turquoise East Blue Sea
     sea_pat = Image.new("RGB", (16, 8), pal[26])
     sd = ImageDraw.Draw(sea_pat)
     sd.line([(3, 4), (10, 4)], fill=pal[25])
@@ -1560,64 +1565,83 @@ def build_iso_orange_town(pal):
         wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
         cd.polygon([(nx, ny), (ex, ey), (sx, sy), (wx, wy)], fill=solid_val)
 
-    # 2. Clean Isometric Island Mask (Rounded European Port Island with SE Harbor Cove — Pic 7!)
+    # 2. Clean Rounded Octagonal Island Mask (Exact Blueprint rounded shape + SE Harbor Cove, ultra tile-efficient!)
     land = set()
     for u in range(7, 45):
         for v in range(7, 46):
             s = u + v
             diff = u - v
-            if 18 <= s <= 88 and -23 <= diff <= 24:
-                if u >= 40 and v >= 35:
-                    continue  # SE Harbor Cove for Long Wooden Pier & Buggy's Ship!
+            if 20 <= s <= 86 and -24 <= diff <= 24:
+                # Carve SE Harbor Cove cleanly for the Long Pier & Buggy's Big Top Ship!
+                if u >= 39 and v >= 32:
+                    continue
+                if u >= 41 and v >= 29:
+                    continue
                 land.add((u, v))
 
     sorted_land = sorted(land, key=lambda p: (p[0] + p[1], p[0]))
 
-    # 2.5D Coastal Cliffs along SW & SE waterfront
+    # 2.5D Golden Coastal Rim & Sparkling Surf Drop-off along SW & SE edges (h=16 = exact 2 tiles!)
     for (u, v) in sorted_land:
         cx, cy = iso_to_px(u, v, ox, oy)
         se_sea = (u + 1, v) not in land
         sw_sea = (u, v + 1) not in land
         if sw_sea:
-            d.polygon([(cx - 16, cy), (cx, cy + 8), (cx, cy + 20), (cx - 16, cy + 12)], fill=pal[16], outline=pal[19])
-            d.line([(cx - 16, cy + 12), (cx, cy + 20)], fill=pal[24], width=2)
+            d.polygon([(cx - 16, cy), (cx, cy + 8), (cx, cy + 16), (cx - 16, cy + 8)], fill=pal[16], outline=pal[19])
+            d.line([(cx - 16, cy + 8), (cx, cy + 16)], fill=pal[24], width=2)
         if se_sea:
-            d.polygon([(cx, cy + 8), (cx + 16, cy), (cx + 16, cy + 12), (cx, cy + 20)], fill=pal[18], outline=pal[19])
-            d.line([(cx, cy + 20), (cx + 16, cy + 12)], fill=pal[24], width=2)
+            d.polygon([(cx, cy + 8), (cx + 16, cy), (cx + 16, cy + 8), (cx, cy + 16)], fill=pal[18], outline=pal[19])
+            d.line([(cx, cy + 16), (cx + 16, cy + 8)], fill=pal[24], width=2)
 
-    # 3. District Grounds:
-    #    - Golden Sandy Beach along SE & SW waterfront (matches Pic 7!)
-    #    - Wide Pale-Stone Central Town Square & European Cross-Streets (matches Pics 8 & 9!)
-    #    - Lush Green Island Meadow & Back Forest Hills everywhere else!
-    def is_beach(u, v):
-        # Broad sandy shoreline along southern/SE coast (u+v >= 78 or v >= 41 on SW side, or SE cove rim)
-        if (u + v) >= 79:
+    # 3. Exact Approved Blueprint Ground Zones:
+    #    - Outer Golden Sandy Beach rim (thin on N/W/E, WIDE on SW, South & SE waterfront!)
+    #    - Lush Green Forest Hills inside the beach wrapping NW, North, West & East!
+    #    - Clean Pale-Stone Paved Town Interior (u=14..37, v=13..36) + 2 Beach Connector Paths!
+    def is_town_paved(u, v):
+        if 13 <= u <= 39 and 12 <= v <= 37:
             return True
-        if u >= 37 and v >= 33:
+        # West Beach Connector Path (cleanly just SW of Buggy's Town Hall -> SW Sandy Beach!)
+        if 15 <= u <= 17 and 36 <= v <= 40:
+            return True
+        # Main Harbor Avenue Connector (wide 4-unit boulevard from Central Town -> L-Boardwalk & SE Pier!)
+        if 31 <= u <= 34 and 36 <= v <= 39:
+            return True
+        if 34 <= u <= 38 and 36 <= v <= 38:
             return True
         return False
 
-    def is_town_plaza(u, v):
-        # Wide Central Orange Town Square (Pic 9 center plaza where Buggy's HQ & Pet Food Shop face!)
-        if 21 <= u <= 30 and 23 <= v <= 33:
+    def is_sandy_beach(u, v):
+        if v >= 39:
             return True
-        # Main Harbor Avenue leading straight from SE Pier -> Central Town Square!
-        if 34 <= v <= 37 and 24 <= u <= 40:
+        if u >= 40 and v >= 23:
             return True
-        # Wide North-South European Boulevard climbing from Beach -> Square -> North Town!
-        if 25 <= u <= 28 and 15 <= v <= 42:
-            return True
-        # Cross-Town Market Avenue (West Quarter <-> Central Square <-> East Quarter!)
-        if 27 <= v <= 29 and 15 <= u <= 38:
-            return True
+        # Clean 1-tile outer golden sandy shoreline ring (exact Blueprint!)
+        for nu, nv in ((u + 1, v), (u - 1, v), (u, v + 1), (u, v - 1)):
+            if (nu, nv) not in land:
+                return True
         return False
+
+    # Small grass planter squares under in-town trees so they reuse 100% of forest tree tiles (0 extra tiles!)
+    tree_planters = set()
+    for pu, pv in ((23, 33), (23, 35), (30, 19), (32, 19)):
+        for du in (-1, 0, 1):
+            for dv in (-1, 0, 1):
+                tree_planters.add((pu + du, pv + dv))
+    # Small paved yard under the 2 western woods houses so they reuse 100% of town house wall/roof tiles!
+    woods_house_pads = set()
+    for pu, pv in ((10, 23), (10, 30)):
+        for du in range(-1, 3):
+            for dv in range(-2, 3):
+                woods_house_pads.add((pu + du, pv + dv))
 
     for (u, v) in sorted_land:
         cx, cy = iso_to_px(u, v, ox, oy)
         is_edge = ((u + 1, v) not in land) or ((u, v + 1) not in land) or ((u - 1, v) not in land) or ((u, v - 1) not in land)
-        if is_town_plaza(u, v):
+        if (u, v) in tree_planters:
+            c = pal[3]
+        elif is_town_paved(u, v) or (u, v) in woods_house_pads:
             c = pal[48]
-        elif is_beach(u, v):
+        elif is_sandy_beach(u, v):
             c = pal[15]
         else:
             c = pal[3]
@@ -1625,24 +1649,29 @@ def build_iso_orange_town(pal):
         if not is_edge:
             draw_iso_diamond(cd, cx, cy, 0, edge=None)
 
-    # 4. LONG SE ISOMETRIC WOODEN HARBOR PIER (exact Pic 7 pier jutting SE into turquoise sea!)
-    for u in range(40, 46):
+    # 4. L-SHAPED BEACH BOARDWALK + LONG SE WOODEN HARBOR PIER (Exact Blueprint Zone 8!)
+    for u in range(33, 39):
+        for v in range(38, 40):
+            cx, cy = iso_to_px(u, v, ox, oy)
+            draw_iso_diamond(d, cx, cy, pal[34], edge=pal[35])
+    for u in range(39, 46):
         for v in range(35, 38):
             cx, cy = iso_to_px(u, v, ox, oy)
             draw_iso_diamond(d, cx, cy, pal[34], edge=pal[35])
-    p_n = iso_to_px(45.5, 34.5, ox, oy); p_e = iso_to_px(45.5, 37.5, ox, oy); p_w = iso_to_px(39.5, 37.5, ox, oy)
+    p_n = iso_to_px(45.5, 34.5, ox, oy); p_e = iso_to_px(45.5, 37.5, ox, oy); p_w = iso_to_px(38.5, 37.5, ox, oy)
     d.polygon([p_w, p_e, (p_e[0], p_e[1] + 8), (p_w[0], p_w[1] + 8)], fill=pal[36], outline=pal[39])
     d.polygon([p_e, p_n, (p_n[0], p_n[1] + 8), (p_e[0], p_e[1] + 8)], fill=pal[37], outline=pal[39])
-    mark_ground_px(38, 35, 8, 3, 0)
+    mark_ground_px(33, 38, 7, 2, 0)
+    mark_ground_px(37, 35, 9, 3, 0)
 
     # =========================================================================
-    # ORANGE TOWN 2.5D ARCHITECTURE HELPERS (ALL BIGGER THAN LUFFY + FULL COLLISION!)
+    # 8x8 TILE-ALIGNED 2.5D ARCHITECTURE & PROP HELPERS (FULL SILHOUETTE COLLISION!)
     # =========================================================================
-    def draw_euro_house(u0, v0, roof_c, roof_hi, roof_sh, awning_c=None):
-        """Big 2.5D Isometric Orange Town European House (80x80px, ~2.8x Luffy) with full silhouette collision!"""
-        du, dv, h_px = 3, 2, 24
+    def draw_euro_house(u0, v0, du, dv, roof_c, roof_hi, roof_sh, awning_c=None):
+        """Exact 8px-aligned 2.5D Isometric European House (h=24, pitch=16) for max GBA tile reuse!"""
+        h_px = 24
         _, _, ex, ey, sx, sy, wx, wy = draw_iso_prism(
-            d, u0, v0, du, dv, h_px, roof_c, pal[46], pal[48], pal[79], ox, oy,
+            d, u0, v0, du, dv, h_px, roof_c, pal[46], pal[47], pal[79], ox, oy,
             roof_pitch=16, c_roof_hi=roof_hi, c_roof_sh=roof_sh
         )
         mx = (wx + sx) // 2; my = (wy + sy) // 2
@@ -1657,14 +1686,13 @@ def build_iso_orange_town(pal):
                           fill=awning_c if (i % 2 == 0) else pal[46], outline=pal[79])
         mark_iso_prism_solid_px(cd, u0, v0, du, dv, h_px, ox, oy, roof_pitch=16, top_margin=2)
 
-    def draw_buggy_hq_mansion(u0, v0):
-        """Grand 2-Story Teal-Roofed Town Hall / Buggy HQ Mansion with Rooftop Cupola (Exact Pics 8 & 9!)"""
+    def draw_buggy_town_hall(u0, v0):
+        """Zone 4: Grand 2-Story Turquoise-Roofed Town Hall + White Round Cupola & Gold Finial!"""
         du, dv, h_px = 4, 3, 32
         nx, ny, ex, ey, sx, sy, wx, wy = draw_iso_prism(
-            d, u0, v0, du, dv, h_px, pal[86], pal[46], pal[48], pal[79], ox, oy,
+            d, u0, v0, du, dv, h_px, pal[86], pal[46], pal[47], pal[79], ox, oy,
             roof_pitch=0
         )
-        # 2-story neat arched/tall windows on both visible walls
         for floor_off in (8, 20):
             for wall_a, wall_b, cnt in (((wx, wy), (sx, sy), 3), ((sx, sy), (ex, ey), 2)):
                 for i in range(cnt):
@@ -1674,36 +1702,39 @@ def build_iso_orange_town(pal):
                     d.polygon([(x0, y0 - floor_off), (x1, y1 - floor_off),
                                (x1, y1 - floor_off - 7), (x0, y0 - floor_off - 7)],
                               fill=pal[76], outline=pal[79])
-        # Iconic Rooftop Cupola / Buggy Cannon Platform centered on the turquoise roof (Pics 8 & 9!)
         rcx = (nx + sx) // 2
         rcy = (ny + sy) // 2 - h_px
         d.rectangle([rcx - 10, rcy - 14, rcx + 10, rcy + 2], fill=pal[54], outline=pal[79])
-        d.ellipse([rcx - 12, rcy - 22, rcx + 12, rcy - 10], fill=pal[64], outline=pal[79])
+        d.ellipse([rcx - 12, rcy - 22, rcx + 12, rcy - 10], fill=pal[46], outline=pal[79])
+        d.ellipse([rcx - 5, rcy - 25, rcx + 5, rcy - 19], fill=pal[64], outline=pal[79])
         mark_iso_prism_solid_px(cd, u0, v0, du, dv, h_px + 18, ox, oy, roof_pitch=0, top_margin=2)
 
-    def draw_buggy_circus_tent(u, v):
-        """Iconic Buggy's Red-and-White Striped Big Top Circus Tent Pavilion (Pics 7 & 9!)"""
-        cx, cy = iso_to_px(u, v, ox, oy)
-        r = 26; h_wall = 12; h_peak = 42
-        # Drop shadow
-        d.ellipse([cx - r - 2, cy - 8, cx + r + 4, cy + 12], fill=pal[18])
-        # Striped cylindrical tent base
-        d.rectangle([cx - r, cy - h_wall, cx + r, cy + 4], fill=pal[42], outline=pal[79])
-        for sx in range(-r + 6, r - 4, 12):
-            d.rectangle([cx + sx, cy - h_wall, cx + sx + 6, cy + 4], fill=pal[54])
-        # Conical red-and-white striped circus tent roof!
-        d.polygon([(cx - r - 2, cy - h_wall), (cx, cy - h_peak), (cx + r + 2, cy - h_wall)], fill=pal[42], outline=pal[79])
-        d.polygon([(cx - 12, cy - h_wall), (cx, cy - h_peak), (cx - 2, cy - h_wall)], fill=pal[54], outline=pal[79])
-        d.polygon([(cx + 6, cy - h_wall), (cx, cy - h_peak), (cx + 16, cy - h_wall)], fill=pal[54], outline=pal[79])
-        # Circus pennant flag on top!
-        d.line([(cx, cy - h_peak), (cx, cy - h_peak - 12)], fill=pal[79], width=2)
-        d.polygon([(cx, cy - h_peak - 12), (cx + 12, cy - h_peak - 9), (cx, cy - h_peak - 6)], fill=pal[64], outline=pal[79])
-        # Full tent silhouette solid!
-        cd.polygon([(cx - r - 2, cy + 6), (cx - r - 2, cy - h_wall), (cx, cy - h_peak),
-                    (cx + r + 2, cy - h_wall), (cx + r + 2, cy + 6)], fill=255)
+    def draw_buggy_big_top_ship(u0, v0):
+        """Zone 9: Buggy's 'Big Top' Pirate Ship moored right beside the SE Pier!
+        Wooden 2.5D hull + Red-and-White Striped Circus Tent on deck + Red-Nosed Clown Bow!"""
+        du, dv, h_hull = 4, 2, 16
+        nx, ny, ex, ey, sx, sy, wx, wy = draw_iso_prism(
+            d, u0, v0, du, dv, h_hull, pal[34], pal[36], pal[37], pal[79], ox, oy, roof_pitch=0
+        )
+        cx = (nx + sx) // 2
+        cy = (ny + sy) // 2 - h_hull
+        r = 16; hw = 8; hp = 32
+        d.rectangle([cx - r, cy - hw, cx + r, cy], fill=pal[42], outline=pal[79])
+        for off in (-10, 0, 8):
+            d.rectangle([cx + off, cy - hw, cx + off + 5, cy], fill=pal[54])
+        d.polygon([(cx - r, cy - hw), (cx, cy - hp), (cx + r, cy - hw)], fill=pal[42], outline=pal[79])
+        d.polygon([(cx - 8, cy - hw), (cx, cy - hp), (cx - 1, cy - hw)], fill=pal[54], outline=pal[79])
+        d.polygon([(cx + 4, cy - hw), (cx, cy - hp), (cx + 11, cy - hw)], fill=pal[54], outline=pal[79])
+        d.line([(cx, cy - hp), (cx, cy - hp - 8)], fill=pal[79], width=2)
+        d.polygon([(cx, cy - hp - 8), (cx + 10, cy - hp - 6), (cx, cy - hp - 3)], fill=pal[64], outline=pal[79])
+        # Iconic Clown Figurehead + Bright Red Nose at the NW Bow facing the Harbor!
+        bx, by = (nx + wx) // 2 - 4, (ny + wy) // 2 - h_hull - 4
+        d.ellipse([bx - 8, by - 8, bx + 8, by + 8], fill=pal[54], outline=pal[79])
+        d.ellipse([bx - 12, by - 4, bx - 4, by + 4], fill=pal[42], outline=pal[79])
+        mark_iso_prism_solid_px(cd, u0, v0, du, dv, h_hull + 32, ox, oy, roof_pitch=0, top_margin=2)
 
     def draw_iso_tree_big(u, v):
-        """Tall Lush 2.5D Isometric Tree (~40px tall) with full canopy + trunk collision!"""
+        """Tall Lush 2.5D Isometric Tree (~38px tall) always on grass pal[3] -> 100% tile reuse!"""
         cx, cy = iso_to_px(u, v, ox, oy)
         d.ellipse([cx - 12, cy - 2, cx + 14, cy + 8], fill=pal[6])
         d.rectangle([cx - 3, cy - 12, cx + 3, cy + 4], fill=pal[22], outline=pal[39])
@@ -1711,61 +1742,122 @@ def build_iso_orange_town(pal):
         d.ellipse([cx - 11, cy - 30, cx + 7, cy - 12], fill=pal[9])
         cd.ellipse([cx - 15, cy - 32, cx + 15, cy + 6], fill=255)
 
+    def draw_iso_palm(u, v):
+        """Tropical Coastal Palm Tree on the Golden Sandy Beach (Blueprint Zone 7!)"""
+        cx, cy = iso_to_px(u, v, ox, oy)
+        d.ellipse([cx - 10, cy - 2, cx + 12, cy + 6], fill=pal[18])
+        d.rectangle([cx - 3, cy - 20, cx + 3, cy + 4], fill=pal[35], outline=pal[39])
+        top_y = cy - 20
+        for fdx, fdy in [(-16, 4), (16, 4), (-12, -8), (12, -8), (0, -12)]:
+            d.line([(cx, top_y), (cx + fdx, top_y + fdy)], fill=pal[11], width=5)
+            d.line([(cx, top_y), (cx + fdx, top_y + fdy)], fill=pal[9], width=2)
+        cd.ellipse([cx - 12, cy - 28, cx + 12, cy + 5], fill=255)
+
+    def draw_beach_boulder(u, v):
+        """Coastal Grey Rock Boulder on the Sandy Beach (Blueprint Zone 7!)"""
+        cx, cy = iso_to_px(u, v, ox, oy)
+        d.ellipse([cx - 14, cy - 12, cx + 14, cy + 6], fill=pal[57], outline=pal[79])
+        d.ellipse([cx - 10, cy - 11, cx + 6, cy - 1], fill=pal[56])
+        cd.ellipse([cx - 14, cy - 12, cx + 14, cy + 6], fill=255)
+
     # =========================================================================
-    # STEP 5: STRICT BACK-TO-FRONT PAINTER'S ORDER FOR ALL ORANGE TOWN LANDMARKS!
+    # STEP 5: EXACT 1:1 PLACEMENT OF ALL 9 APPROVED BLUEPRINT ZONES!
+    #   4 Signature Orange Town Roof Palettes (Red, Orange, Purple, Olive) +
+    #   Uniform 2x2 House Geometry on 8x8 Grid = Crisp Rich Detail & <= 485 Tiles!
     # =========================================================================
     objs = []
 
-    # A) BUGGY'S OCCUPIED TOWN HALL MANSION (Upper-Left overlooking Central Town Square — Pics 8 & 9!)
-    objs.append((36, lambda: draw_buggy_hq_mansion(16, 20)))
-
-    # B) BIG 2.5D ISOMETRIC EUROPEAN TOWN HOUSES (11 Vibrant Houses — Red, Orange, Purple roofs, Pic 7-9!)
-    #    Every house sits cleanly on uniform grass pal[3] yards with generous street clearance!
-    orange_houses = [
-        # North Quarter (above Central Square)
-        (21, 15, pal[87], pal[87], pal[35], None),     # Vibrant Orange roof
-        (30, 16, pal[42], pal[41], pal[44], None),     # Terracotta Red roof
-        (34, 18, pal[84], pal[84], pal[85], None),     # Purple roof (Pic 8!)
-        # East Quarter (flanking Central Square — including CHOUCHOU'S PET FOOD SHOP!)
-        (32, 24, pal[42], pal[41], pal[44], pal[42]),  # CHOUCHOU'S PET FOOD SHOP (striped awning!)
-        (36, 24, pal[87], pal[87], pal[35], None),     # Orange roof
-        (32, 31, pal[84], pal[84], pal[85], None),     # Purple roof
-        (36, 31, pal[42], pal[41], pal[44], None),     # Red roof
-        # West Quarter (below Buggy HQ along Cross-Town Avenue)
-        (16, 31, pal[87], pal[87], pal[35], None),     # Orange roof
-        (20, 35, pal[42], pal[41], pal[44], None),     # Red roof
-        # South-West Beachfront Row
-        (20, 40, pal[87], pal[87], pal[35], None),     # Orange roof
-        (30, 40, pal[42], pal[41], pal[44], None),     # Red roof near Harbor
+    # ZONE 1: NW, NORTH & EAST PINE FOREST HILLS + 2 WESTERN HILLSIDE FOREST HOUSES!
+    forest_trees = [
+        (14, 9), (18, 9), (22, 9), (26, 9), (30, 9), (34, 9),
+        (10, 16), (10, 20), (10, 27), (10, 35),
+        (41, 16), (41, 21),
     ]
-    for hu, hv, rc, rhi, rsh, awn in orange_houses:
-        objs.append((hu + hv + 5, lambda hu=hu, hv=hv, rc=rc, rhi=rhi, rsh=rsh, awn=awn:
-                     draw_euro_house(hu, hv, rc, rhi, rsh, awn)))
-
-    # C) BUGGY'S RED-AND-WHITE STRIPED CIRCUS TENT PAVILION on the SE Harbor Beach (Pics 7 & 9!)
-    objs.append((78, lambda: draw_buggy_circus_tent(36, 41)))
-
-    # D) LUSH BACK FOREST HILLS & COASTAL TREES (exact Pic 7 & Pic 9 green woods ringing the NW & West!)
-    trees = [
-        # North & North-West Forest Hills
-        (14, 15), (17, 13), (21, 11), (26, 11), (31, 12),
-        (12, 20), (12, 25), (12, 30),
-        # West & SW Coastal Woods
-        (15, 36), (16, 41), (19, 45),
-        # East Rim Trees
-        (40, 22), (41, 27),
-    ]
-    for tu, tv in trees:
+    for tu, tv in forest_trees:
         if (tu, tv) in land:
             objs.append((tu + tv, lambda tu=tu, tv=tv: draw_iso_tree_big(tu, tv)))
 
-    # Execute Painter's Algorithm back-to-front!
+    # 2 Small Hillside Houses nestled inside the West Woods (Blueprint Zone 1!)
+    objs.append((34, lambda: draw_euro_house(10, 23, 2, 2, pal[42], pal[41], pal[44], None)))  # Red woods house
+    objs.append((41, lambda: draw_euro_house(10, 30, 2, 2, pal[89], pal[89], pal[90], None)))  # Woods house 2
+
+    # ZONE 2: NORTH HORIZONTAL ROWHOUSES (Purple, Red, Olive, Long Purple Hall — at v=13 for wide North Street!)
+    north_row = [
+        (19, 13, 2, 2, pal[84], pal[84], pal[85], None),  # Purple
+        (22, 13, 2, 2, pal[42], pal[41], pal[44], None),  # Red
+        (25, 13, 2, 2, pal[89], pal[89], pal[90], None),  # Olive-green
+        (28, 13, 2, 2, pal[84], pal[84], pal[85], None),  # Long Purple Hall (West half)
+        (31, 13, 2, 2, pal[84], pal[84], pal[85], None),  # Long Purple Hall (East half)
+    ]
+    for hu, hv, du, dv, rc, rhi, rsh, awn in north_row:
+        objs.append((hu + hv + du + dv, lambda hu=hu, hv=hv, du=du, dv=dv, rc=rc, rhi=rhi, rsh=rsh, awn=awn:
+                     draw_euro_house(hu, hv, du, dv, rc, rhi, rsh, awn)))
+
+    # ZONE 3: WEST VERTICAL COLUMN + UPPER-CENTER L-BLOCK (flanking Wide Central Open Plaza!)
+    west_and_center = [
+        (14, 15, 2, 2, pal[87], pal[87], pal[35], None),  # Warm Orange-Tan
+        (14, 19, 2, 2, pal[42], pal[41], pal[44], None),  # Red
+        (14, 23, 2, 2, pal[89], pal[89], pal[90], None),  # Olive
+        (14, 27, 2, 2, pal[87], pal[87], pal[35], None),  # Orange
+        # Upper-Center L-Block
+        (19, 19, 2, 2, pal[42], pal[41], pal[44], None),  # Red
+        (19, 23, 2, 2, pal[87], pal[87], pal[35], None),  # Orange
+    ]
+    for hu, hv, du, dv, rc, rhi, rsh, awn in west_and_center:
+        objs.append((hu + hv + du + dv, lambda hu=hu, hv=hv, du=du, dv=dv, rc=rc, rhi=rhi, rsh=rsh, awn=awn:
+                     draw_euro_house(hu, hv, du, dv, rc, rhi, rsh, awn)))
+
+    # ZONE 4: BUGGY'S OCCUPIED TOWN HALL + DOME CUPOLA + 2 EAST FLANKING TREES!
+    objs.append((54, lambda: draw_buggy_town_hall(18, 31)))
+    objs.append((56, lambda: draw_iso_tree_big(23, 33)))
+    objs.append((58, lambda: draw_iso_tree_big(23, 35)))
+
+    # ZONE 5: CHOUCHOU'S PET FOOD SHOP (Olive cap + Red shop w/ Red-White Striped Awning on East Plaza edge!)
+    objs.append((48, lambda: draw_euro_house(23, 21, 2, 2, pal[89], pal[89], pal[90], None)))
+    objs.append((52, lambda: draw_euro_house(23, 25, 2, 2, pal[42], pal[41], pal[44], pal[42])))
+
+    # ZONE 6: EAST DENSE ROWHOUSE GRID (Back trees, Upper Tight Row, Lower Row, South Harbor Row!)
+    objs.append((50, lambda: draw_iso_tree_big(30, 19)))
+    objs.append((52, lambda: draw_iso_tree_big(32, 19)))
+    east_grid = [
+        # Upper Tight Row (4 dense European rowhouses u=29..37 -> wide avenues on BOTH West & East sides!)
+        (29, 22, 2, 2, pal[87], pal[87], pal[35], None),
+        (31, 22, 2, 2, pal[89], pal[89], pal[90], None),
+        (33, 22, 2, 2, pal[84], pal[84], pal[85], None),
+        (35, 22, 2, 2, pal[42], pal[41], pal[44], None),
+        # Lower Tight Row (4 dense European rowhouses u=29..37 -> clean East Alley at v=25..26 & East Ave at u=38!)
+        (29, 28, 2, 2, pal[87], pal[87], pal[35], None),
+        (31, 28, 2, 2, pal[42], pal[41], pal[44], None),
+        (33, 28, 2, 2, pal[84], pal[84], pal[85], None),
+        (35, 28, 2, 2, pal[87], pal[87], pal[35], None),
+        # South Harbor Row (Purple + Red West of Harbor Ave, Orange East of Harbor Ave — wide 4-unit gate!)
+        (26, 35, 2, 2, pal[84], pal[84], pal[85], None),
+        (29, 35, 2, 2, pal[42], pal[41], pal[44], None),
+        (35, 34, 2, 2, pal[87], pal[87], pal[35], None),
+    ]
+    for hu, hv, du, dv, rc, rhi, rsh, awn in east_grid:
+        objs.append((hu + hv + du + dv, lambda hu=hu, hv=hv, du=du, dv=dv, rc=rc, rhi=rhi, rsh=rsh, awn=awn:
+                     draw_euro_house(hu, hv, du, dv, rc, rhi, rsh, awn)))
+
+    # ZONE 7: SW & SOUTH GOLDEN SANDY BEACH + 2 BIG BOULDERS + PALM TREES (100% pure sand -> max tile reuse!)
+    objs.append((60, lambda: draw_beach_boulder(21, 41)))  # SW Beach Boulder 1 (pure sand)
+    objs.append((63, lambda: draw_beach_boulder(24, 42)))  # SW Beach Boulder 2 (pure sand)
+    objs.append((68, lambda: draw_beach_boulder(41, 27)))  # East Coastal Rock (pure sand)
+    objs.append((61, lambda: draw_iso_palm(19, 41)))       # SW Beach Palm (pure sand, clear of West Path!)
+    objs.append((70, lambda: draw_iso_palm(30, 41)))       # Pier-Head Palm beside Boardwalk (pure sand!)
+    objs.append((66, lambda: draw_iso_palm(41, 25)))       # East Beach Palm (pure sand, clear of Buggy's Bow!)
+
+    # ZONE 9: BUGGY'S 'BIG TOP' PIRATE SHIP moored right beside the Long SE Pier!
+    objs.append((82, lambda: draw_buggy_big_top_ship(42, 31)))
+
+    # Execute strict back-to-front Painter's Algorithm!
     objs.sort(key=lambda item: item[0])
     for _, fn in objs:
         fn()
 
-    # Keep SE Wooden Harbor Pier & landing bridge 100% walkable!
-    mark_ground_px(39, 35, 7, 3, 0)
+    # Keep L-Shaped Boardwalk & Long SE Pier 100% walkable!
+    mark_ground_px(33, 38, 7, 2, 0)
+    mark_ground_px(38, 35, 8, 3, 0)
 
     save_bg_8bpp("bg_orange_town", img, pal, allow_transparent=False, max_tiles=495)
     coll_128 = downsample_solid_mask(solid_px, 128, 128, threshold=10)
