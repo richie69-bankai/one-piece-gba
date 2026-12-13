@@ -5079,12 +5079,13 @@ def mana_bush(img, lock_bg, cd, u, v, pal, ox, oy, bank_idx=6, flip_x=False, blo
 # ISLAND 2: SHELLS TOWN (1024x1024 — Sword of Mana Dual-Layer 4bpp + Spiral Shell Towers!)
 # ==============================================================================
 def build_iso_shells_town(_legacy_pal=None):
+    """Enlarged 1536x1536 Shells Town (same character scale, grander town & 153rd Marine Base!)."""
     pal = make_mana_island_palette("shells")
-    W, H = 1024, 1024
-    ox, oy = 512, 48
+    W, H = 1536, 1536
+    ox, oy = 768, 48
     img = fill_mana_ocean_bg(W, H, pal)
     fg = Image.new("RGB", (W, H), TRANS_KEY)
-    lock_bg = Image.new("L", (W, H), 2)  # Default ocean = Bank 1 (animated!)
+    lock_bg = Image.new("L", (W, H), 2)
     lock_fg = Image.new("L", (W, H), 0)
     d = ImageDraw.Draw(img); dfg = ImageDraw.Draw(fg)
     dl_bg = ImageDraw.Draw(lock_bg); dl_fg = ImageDraw.Draw(lock_fg)
@@ -5098,23 +5099,23 @@ def build_iso_shells_town(_legacy_pal=None):
         wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
         cd.polygon([(nx, ny), (ex, ey), (sx, sy), (wx, wy)], fill=solid_val)
 
+    # Grand 1536x1536 Shells Town Island Footprint (u in 14..64, v in 14..66)
     land = set()
-    for u in range(6, 45):
-        for v in range(6, 47):
+    for u in range(14, 65):
+        for v in range(14, 67):
             s = u + v; diff = u - v
-            if 18 <= s <= 89 and -24 <= diff <= 25:
-                if u >= 41 and v >= 35:
+            if 36 <= s <= 122 and -32 <= diff <= 32:
+                if u >= 59 and v >= 48:
                     continue
                 land.add((u, v))
     sorted_land = sorted(land, key=lambda p: (p[0] + p[1], p[0]))
 
-    # Sculpted striated coastal sandstone cliffs + overhanging grass lip + shoreline foam
     draw_sculpted_mana_cliff_edge(d, land, sorted_land, pal, ox, oy, drop_h=16)
 
-    def is_upper_plateau(u, v): return (10 <= u <= 34) and (8 <= v <= 26)
-    def is_exec_yard(u, v): return (16 <= u <= 26) and (29 <= v <= 40)
+    def is_upper_plateau(u, v): return (18 <= u <= 48) and (16 <= v <= 36)
+    def is_exec_yard(u, v): return (22 <= u <= 36) and (40 <= v <= 54)
     def is_town_road(u, v):
-        return (29 <= u <= 31 and 27 <= v <= 44) or (36 <= v <= 37 and 29 <= u <= 41) or (33 <= v <= 35 and 26 <= u <= 29)
+        return (40 <= u <= 43 and 36 <= v <= 60) or (49 <= v <= 51 and 40 <= u <= 59) or (45 <= v <= 48 and 36 <= u <= 40)
 
     cell_kinds = {}
     for (u, v) in sorted_land:
@@ -5126,58 +5127,55 @@ def build_iso_shells_town(_legacy_pal=None):
         else:                      cell_kinds[(u, v)] = "grass"
         if not is_edge:
             draw_iso_diamond(cd, cx, cy, 0, edge=None)
-    for u in range(41, 46):
-        for v in range(35, 38):
+    # SE Harbor Wooden Pier (u=59..66, v=49..52)
+    for u in range(59, 67):
+        for v in range(49, 52):
             cell_kinds[(u, v)] = "plank"
     paint_mana_terrain_layer(img, lock_bg, cell_kinds, pal, ox, oy, "shells")
-    scatter_mana_wildflowers(d, cell_kinds, pal, ox, oy, mod_step=13)
+    scatter_mana_wildflowers(d, cell_kinds, pal, ox, oy, mod_step=15)
 
-    p_n = iso_to_px(45.5, 34.5, ox, oy); p_e = iso_to_px(45.5, 37.5, ox, oy); p_w = iso_to_px(40.5, 37.5, ox, oy)
+    p_n = iso_to_px(66.5, 48.5, ox, oy); p_e = iso_to_px(66.5, 51.5, ox, oy); p_w = iso_to_px(58.5, 51.5, ox, oy)
     d.polygon([p_w, p_e, (p_e[0], p_e[1] + 8), (p_w[0], p_w[1] + 8)], fill=pal[52], outline=pal[49])
     d.polygon([p_e, p_n, (p_n[0], p_n[1] + 8), (p_e[0], p_e[1] + 8)], fill=pal[51], outline=pal[49])
     dl_bg.polygon([p_w, p_e, (p_e[0], p_e[1] + 8), (p_w[0], p_w[1] + 8)], fill=4)
     dl_bg.polygon([p_e, p_n, (p_n[0], p_n[1] + 8), (p_e[0], p_e[1] + 8)], fill=4)
-    mark_ground_px(39, 35, 7, 3, 0)
+    mark_ground_px(57, 49, 10, 3, 0)
 
     def draw_mana_hq_barracks(u0, v0):
-        du, dv, h_px = 3, 2, 30
+        du, dv, h_px = 4, 3, 36
         nx, ny = iso_to_px(u0, v0, ox, oy); ex, ey = iso_to_px(u0 + du, v0, ox, oy)
         sx, sy = iso_to_px(u0 + du, v0 + dv, ox, oy); wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
-        d.polygon([(ex, ey), (ex + 18, ey + 9), (sx + 18, sy + 9), (sx, sy)], fill=pal[66])
+        d.polygon([(ex, ey), (ex + 22, ey + 11), (sx + 22, sy + 11), (sx, sy)], fill=pal[66])
         d.polygon([(wx, wy), (sx, sy), (sx, sy - h_px), (wx, wy - h_px)], fill=pal[68], outline=pal[65])
         d.polygon([(sx, sy), (ex, ey), (ex, ey - h_px), (sx, sy - h_px)], fill=pal[67], outline=pal[65])
-        d.polygon([(wx, wy), (sx, sy), (sx, sy - 4), (wx, wy - 4)], fill=pal[66], outline=pal[65])
-        d.polygon([(sx, sy), (ex, ey), (ex, ey - 4), (sx, sy - 4)], fill=pal[66], outline=pal[65])
-        _mana_draw_window_bg(d, dl_bg, wx, wy, sx, sy, 2, pal, y_off=7, glowing=False)
-        _mana_draw_window_bg(d, dl_bg, wx, wy, sx, sy, 2, pal, y_off=18, glowing=False)
-        _mana_draw_window_bg(d, dl_bg, sx, sy, ex, ey, 2, pal, y_off=7, glowing=False)
-        _mana_draw_window_bg(d, dl_bg, sx, sy, ex, ey, 2, pal, y_off=18, glowing=False)
-        # Walk-behind Marine-blue beveled flat roof on Prio 1 (Bank 3)
+        d.polygon([(wx, wy), (sx, sy), (sx, sy - 5), (wx, wy - 5)], fill=pal[66], outline=pal[65])
+        d.polygon([(sx, sy), (ex, ey), (ex, ey - 5), (sx, sy - 5)], fill=pal[66], outline=pal[65])
+        _mana_draw_window_bg(d, dl_bg, wx, wy, sx, sy, 3, pal, y_off=8, glowing=False)
+        _mana_draw_window_bg(d, dl_bg, wx, wy, sx, sy, 3, pal, y_off=21, glowing=False)
+        _mana_draw_window_bg(d, dl_bg, sx, sy, ex, ey, 2, pal, y_off=8, glowing=False)
+        _mana_draw_window_bg(d, dl_bg, sx, sy, ex, ey, 2, pal, y_off=21, glowing=False)
         dfg.polygon([(nx, ny - h_px), (ex + 1, ey - h_px), (sx, sy - h_px + 1), (wx - 1, wy - h_px)], fill=pal[57], outline=pal[49])
         dfg.line([(nx, ny - h_px + 1), (ex, ey - h_px + 1)], fill=pal[58], width=2)
         dfg.line([(nx, ny - h_px + 1), (wx, wy - h_px + 1)], fill=pal[58], width=1)
         dl_fg.polygon([(nx - 2, ny - h_px - 2), (ex + 2, ey - h_px + 2), (sx + 2, sy - h_px + 2), (wx - 2, wy - h_px + 2)], fill=4)
-        mark_iso_prism_solid_px(cd, u0, v0, du, dv, 12, ox, oy, roof_pitch=0, top_margin=0)
+        mark_iso_prism_solid_px(cd, u0, v0, du, dv, 14, ox, oy, roof_pitch=0, top_margin=0)
 
     def draw_colossal_shell_tower_mana(u, v, n_bands, with_flag=False):
-        """Pointed Conical Spiral Marine Shell Tower with exact polygon bank-lock (zero blue cobble bleed!)."""
         cx, cy = iso_to_px(u, v, ox, oy)
-        total_h = n_bands * 28
+        total_h = n_bands * 30
         r_top = 4
-        r_bot = 14 + n_bands * 6
+        r_bot = 16 + n_bands * 6
         top_y = cy - 6 - total_h
         base_y = cy - 6
 
-        # Grounded stone-and-blue base plinth
         hb = r_bot; qb = max(6, r_bot - 12)
         d.polygon([(cx - hb, base_y), (cx - qb, base_y + 7), (cx - qb, base_y + 13), (cx - hb, base_y + 6)], fill=pal[69], outline=pal[65])
         d.rectangle([cx - qb, base_y + 7, cx + qb - 1, base_y + 13], fill=pal[68], outline=pal[65])
         d.polygon([(cx + qb, base_y + 7), (cx + hb - 1, base_y), (cx + hb - 1, base_y + 6), (cx + qb, base_y + 13)], fill=pal[67], outline=pal[65])
 
-        # Conical spiral tower body on BG + upper spire on FG (walk-behind tip!)
         bg_px = img.load()
         fg_px = fg.load()
-        split_y = base_y - 22
+        split_y = base_y - 24
         cone_poly = [
             (cx - r_top, top_y), (cx + r_top, top_y),
             (cx + r_bot, base_y), (cx + qb, base_y + 7),
@@ -5198,21 +5196,14 @@ def build_iso_shells_town(_legacy_pal=None):
                 if x <= x0 + 1 or x >= x1 - 1 or y >= y_bot - 1 or y <= top_y + 1:
                     c = pal[49]
                 else:
-                    if x < x0 + max(3, hw // 3):
-                        c = pal[58]
-                    elif x < cx + 2:
-                        c = pal[57]
-                    elif x < x1 - max(3, hw // 3):
-                        c = pal[56]
-                    else:
-                        c = pal[55]
+                    if x < x0 + max(3, hw // 3): c = pal[58]
+                    elif x < cx + 2: c = pal[57]
+                    elif x < x1 - max(3, hw // 3): c = pal[56]
+                    else: c = pal[55]
                     ph = (y + (x >> 1)) & 15
-                    if ph in (0, 1):
-                        c = pal[49]
-                    elif ph == 2:
-                        c = pal[55]
-                    elif ph in (14, 15):
-                        c = pal[58]
+                    if ph in (0, 1): c = pal[49]
+                    elif ph == 2: c = pal[55]
+                    elif ph in (14, 15): c = pal[58]
                 bg_px[x, y] = c
                 if y < split_y:
                     fg_px[x, y] = c
@@ -5221,7 +5212,6 @@ def build_iso_shells_town(_legacy_pal=None):
         dl_fg.polygon([(cx - r_top - 2, top_y - 2), (cx + r_top + 2, top_y - 2),
                        (cx + r_bot, split_y), (cx - r_bot, split_y)], fill=4)
 
-        # Pointed golden finial & optional Marine seagull flag at spire tip
         dfg.polygon([(cx - 5, top_y + 1), (cx, top_y - 7), (cx + 5, top_y + 1)], fill=pal[63], outline=pal[49])
         if with_flag:
             fx, fy = cx, top_y - 7
@@ -5229,10 +5219,6 @@ def build_iso_shells_town(_legacy_pal=None):
             dfg.polygon([(fx, fy - 20), (fx + 20, fy - 16), (fx + 17, fy - 10), (fx, fy - 10)], fill=pal[62], outline=pal[49])
             dfg.line([(fx + 3, fy - 15), (fx + 8, fy - 13), (fx + 13, fy - 15)], fill=pal[56], width=2)
             dl_fg.rectangle([fx - 3, fy - 22, fx + 22, top_y + 2], fill=4)
-        else:
-            dl_fg.rectangle([cx - 6, top_y - 9, cx + 6, top_y + 2], fill=4)
-
-        if with_flag:
             # Grand arched Marine Tower Entrance Gate at the front plinth!
             d.rectangle([cx - 10, base_y - 8, cx + 10, base_y + 13], fill=pal[68], outline=pal[65])
             d.rectangle([cx - 7, base_y - 5, cx + 7, base_y + 13], fill=pal[49], outline=pal[65])
@@ -5241,56 +5227,62 @@ def build_iso_shells_town(_legacy_pal=None):
             d.point([(cx - 2, base_y + 5), (cx + 2, base_y + 5)], fill=pal[63])
             d.rectangle([cx - 11, base_y - 10, cx + 11, base_y - 7], fill=pal[63], outline=pal[49])
             dl_bg.rectangle([cx - 12, base_y - 11, cx + 12, base_y + 14], fill=4)
+        else:
+            dl_fg.rectangle([cx - 6, top_y - 9, cx + 6, top_y + 2], fill=4)
+
         cd.rectangle([cx - r_bot + 4, base_y - 10, cx + r_bot - 4, base_y + 11], fill=255)
 
-    def draw_iso_wall(u0, v0, du, dv, h_px=16):
+    def draw_iso_wall(u0, v0, du, dv, h_px=18):
         draw_iso_prism(d, u0, v0, du, dv, h_px, pal[69], pal[68], pal[67], pal[65], ox, oy)
         mark_iso_prism_solid_px(cd, u0, v0, du, dv, h_px, ox, oy, roof_pitch=0, top_margin=1)
 
     objs = []
-    objs.append((25, lambda: draw_mana_hq_barracks(12, 13)))
-    objs.append((32, lambda: draw_mana_hq_barracks(12, 20)))
-    objs.append((35, lambda: draw_mana_hq_barracks(17, 20)))
-    objs.append((34, lambda: draw_colossal_shell_tower_mana(21, 18, 4, with_flag=True)))
-    objs.append((41, lambda: draw_colossal_shell_tower_mana(30, 19, 3, with_flag=False)))
-    objs.append((45, lambda: draw_colossal_shell_tower_mana(27, 24, 2, with_flag=False)))
+    # Grand Upper 153rd Marine Base Barracks & 3 Spiral Shell Towers
+    objs.append((38, lambda: draw_mana_hq_barracks(20, 21)))
+    objs.append((46, lambda: draw_mana_hq_barracks(20, 29)))
+    objs.append((51, lambda: draw_mana_hq_barracks(26, 29)))
+    objs.append((54, lambda: draw_colossal_shell_tower_mana(32, 26, 4, with_flag=True)))
+    objs.append((64, lambda: draw_colossal_shell_tower_mana(42, 27, 3, with_flag=False)))
+    objs.append((69, lambda: draw_colossal_shell_tower_mana(39, 33, 2, with_flag=False)))
 
-    objs.append((42, lambda: draw_iso_wall(11, 26, 17, 2, 16)))
-    objs.append((44, lambda: mark_ground_px(29, 24, 3, 6, 0)))
-    objs.append((50, lambda: draw_iso_wall(14, 28, 2, 13, 16)))
+    # Marine Base Perimeter Wall & Grand Stairway Opening
+    objs.append((58, lambda: draw_iso_wall(19, 36, 20, 2, 18)))
+    objs.append((60, lambda: mark_ground_px(40, 34, 4, 6, 0)))
+
+    # Expanded Execution Yard Walls & Raised Wooden Dais (NO duplicate cross!)
+    objs.append((66, lambda: draw_iso_wall(20, 39, 2, 16, 18)))
     def draw_zoro_platform():
-        draw_iso_prism(d, 20, 34, 3, 3, 8, pal[53], pal[52], pal[51], pal[49], ox, oy)
-        mark_iso_prism_solid_px(cd, 20, 34, 3, 3, 8, ox, oy, roof_pitch=0, top_margin=1)
-    objs.append((55, draw_zoro_platform))
-    objs.append((60, lambda: draw_iso_wall(16, 40, 10, 2, 16)))
+        draw_iso_prism(d, 28, 46, 3, 3, 8, pal[53], pal[52], pal[51], pal[49], ox, oy)
+        mark_iso_prism_solid_px(cd, 28, 46, 3, 3, 8, ox, oy, roof_pitch=0, top_margin=1)
+    objs.append((74, draw_zoro_platform))
+    objs.append((80, lambda: draw_iso_wall(22, 54, 14, 2, 18)))
 
-    # Varied coastal stone & plaster town buildings (distinct ridges, roof banks, awnings & snap-on props!)
-    objs.append((66, lambda: mana_townhouse(d, dfg, dl_bg, dl_fg, cd, 36, 27, pal, ox, oy, 3, "stone", "nw_se", ("chimney", "flowerbox"))))
-    objs.append((70, lambda: mana_cottage(d, dfg, dl_bg, dl_fg, cd, 40, 27, pal, ox, oy, 4, "plaster", True, "ne_sw", "shingle", ("chimney", "smoke", "ivy"))))
-    objs.append((72, lambda: mana_shop(d, dfg, dl_bg, dl_fg, cd, 35, 32, pal, ox, oy, 4, "nw_se", "red", ("sign", "barrels"))))  # Food Foo Tavern!
-    objs.append((76, lambda: mana_cottage(d, dfg, dl_bg, dl_fg, cd, 40, 32, pal, ox, oy, 3, "stone", False, "ne_sw", "shingle", ("awning_blue", "flowerbox"))))
-    objs.append((80, lambda: mana_warehouse(d, dfg, dl_bg, dl_fg, cd, 34, 40, pal, ox, oy, 4, ("barrels", "firewood"))))
-    objs.append((74, lambda: mana_cottage(d, dfg, dl_bg, dl_fg, cd, 26, 43, pal, ox, oy, 4, "plaster", True, "nw_se", "thatch", ("chimney", "ivy", "arched"))))
-    objs.append((75, lambda: draw_mana_market_stall(d, dfg, dl_bg, dl_fg, cd, 32, 39, pal, ox, oy, "blue")))
+    # Expanded Lower Shells Town Market District & Food Foo Tavern!
+    objs.append((86, lambda: mana_townhouse(d, dfg, dl_bg, dl_fg, cd, 46, 39, pal, ox, oy, 3, "stone", "nw_se", ("chimney", "flowerbox"))))
+    objs.append((91, lambda: mana_townhouse(d, dfg, dl_bg, dl_fg, cd, 52, 39, pal, ox, oy, 4, "plaster", "ne_sw", ("chimney", "smoke", "ivy"))))
+    objs.append((94, lambda: mana_shop(d, dfg, dl_bg, dl_fg, cd, 46, 45, pal, ox, oy, 4, "nw_se", "red", ("sign", "barrels"))))  # Food Foo Tavern!
+    objs.append((99, lambda: mana_cottage(d, dfg, dl_bg, dl_fg, cd, 53, 45, pal, ox, oy, 3, "stone", False, "ne_sw", "shingle", ("awning_blue", "flowerbox"))))
+    objs.append((104, lambda: mana_townhouse(d, dfg, dl_bg, dl_fg, cd, 46, 53, pal, ox, oy, 4, "plaster", "nw_se", ("chimney", "flowerbox"))))
+    objs.append((108, lambda: mana_warehouse(d, dfg, dl_bg, dl_fg, cd, 52, 53, pal, ox, oy, 4, ("barrels", "firewood"))))
+    objs.append((98, lambda: mana_cottage(d, dfg, dl_bg, dl_fg, cd, 36, 57, pal, ox, oy, 4, "plaster", True, "nw_se", "thatch", ("chimney", "ivy", "arched"))))
+    objs.append((101, lambda: draw_mana_market_stall(d, dfg, dl_bg, dl_fg, cd, 44, 52, pal, ox, oy, "blue")))
+    objs.append((103, lambda: draw_mana_market_stall(d, dfg, dl_bg, dl_fg, cd, 49, 52, pal, ox, oy, "red")))
 
-    for lu, lv in [(30, 35), (30, 40)]:
+    for lu, lv in [(41, 47), (41, 53), (45, 50), (54, 50)]:
         objs.append((lu + lv + 1, lambda lu=lu, lv=lv: mana_lamp(d, dfg, dl_bg, dl_fg, cd, lu, lv, pal, ox, oy)))
-    # Crisp Sunlit Coastal Oaks + Hero Coastal Oak on Eastern Hills & Southern Lawn
+
     shells_oaks = [
-        (37, 18, "hero_oak", 6, False),
-        (40, 22, "oak",      6, True),
-        (38, 24, "oak",      6, False),
-        (21, 43, "hero_oak", 6, True),
-        (12, 34, "oak",      6, False),
-        (36, 43, "oak",      6, True),
+        (51, 26, "hero_oak", 6, False), (55, 31, "oak", 6, True),
+        (52, 34, "oak", 6, False),      (29, 58, "hero_oak", 6, True),
+        (18, 46, "oak", 6, False),      (50, 58, "oak", 6, True),
+        (57, 42, "hero_oak", 6, True),
     ]
     for tu, tv, knd, b_idx, flp in shells_oaks:
         if (tu, tv) in land:
             objs.append((tu + tv, lambda tu=tu, tv=tv, knd=knd, b_idx=b_idx, flp=flp:
                          stamp_mana_foliage(img, fg, lock_bg, lock_fg, cd, tu, tv, pal, ox, oy,
                                             kind=knd, bank_idx=b_idx, flip_x=flp, snap_x=16, snap_y=8)))
-    # Trimmed Marine Courtyard Greenery flanking the Marine Base Plaza & Town Boulevard (Bank 8 marble/cobble seam!)
-    for idx_h, (hu, hv) in enumerate([(27, 25), (33, 25), (27, 28), (33, 28)]):
+    for idx_h, (hu, hv) in enumerate([(38, 35), (45, 35), (38, 39), (45, 39)]):
         objs.append((hu + hv + 1, lambda hu=hu, hv=hv, idx_h=idx_h:
                      stamp_mana_foliage(img, fg, lock_bg, lock_fg, cd, hu, hv, pal, ox, oy,
                                         kind="hedge", bank_idx=8, flip_x=(idx_h % 2 == 1), snap_x=16, snap_y=8)))
@@ -5298,14 +5290,22 @@ def build_iso_shells_town(_legacy_pal=None):
     objs.sort(key=lambda item: item[0])
     for _, fn in objs:
         fn()
-    mark_ground_px(40, 35, 6, 3, 0)
+    mark_ground_px(57, 49, 10, 3, 0)
 
     save_bg_4bpp_multibank("bg_shells_town", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=640)
     save_bg_4bpp_multibank("bg_shells_town_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=640)
-    coll_128 = downsample_solid_mask(solid_px, 128, 128, threshold=10)
-    rows = pack_coll_128(coll_128)
-    verify_bfs_walkability("Shells Town", rows, 128, 96, 160, [
-        ("Harbor", 16, 110), ("Food Foo Tavern", -32, 70), ("Exec Platform", -192, -10), ("Marine Base", 80, -100)
+    coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=10)
+    rows = pack_coll_192(coll_192)
+    # World coords = iso_to_px(u, v, 768, 48) - (768, 768)
+    # Harbor Pier (61, 50) -> (176, 168)
+    # Food Foo Tavern (47, 48) -> (-16, 40)
+    # Execution Yard (33, 47) -> (-224, -80) [Platform at (29.5, 47.5) -> (-288, -104)]
+    # Tallest Marine Tower Gate (32, 28) -> (64, -240)
+    verify_bfs_walkability("Shells Town 1536", rows, 192, 176, 168, [
+        ("Harbor Pier", 176, 168),
+        ("Food Foo Tavern", -16, 40),
+        ("Exec Yard", -224, -80),
+        ("Tower Gate", 64, -240),
     ])
     return rows
 
@@ -7873,7 +7873,7 @@ def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, ba
         "",
         fmt64("COLL_FOOSHA", foosha_64),
         "",
-        fmt128("COLL_SHELLS_TOWN_1024", shells_town_128),
+        fmt192("COLL_SHELLS_TOWN_1536", shells_town_128),
         "",
         fmt192("COLL_ORANGE_TOWN_1536", orange_192),
         "",
@@ -8388,8 +8388,8 @@ def main():
     # Chapter 2 — Shells Town Sprites (Zoro, Rika, Helmeppo, Marine Grunt)
     process_sprite_ragged_rows(
         "npc_zoro", 32, 32, [9, 16, 12, 12],
-        [(0, 0), (0, 3), (0, 7), (0, 8), (1, 0), (1, 2), (1, 4), (1, 6), (1, 8), (2, 4)],
-        ["zoro"], (56, 168, 88), clean_sparkle=False, bg_tol=32
+        [(0, 0), (0, 3), (0, 7), (0, 8), (1, 0), (1, 2), (1, 4), (1, 6), (1, 8), (2, 4), (1, 10)],
+        ["zoro"], (56, 168, 88), clean_sparkle=False, uniform_scale=False, bg_tol=32
     )
     process_sprite_grid_custom(
         "npc_rika", 32, 32, 2, 16,
