@@ -5232,6 +5232,15 @@ def build_iso_shells_town(_legacy_pal=None):
         else:
             dl_fg.rectangle([cx - 6, top_y - 9, cx + 6, top_y + 2], fill=4)
 
+        if with_flag:
+            # Grand arched Marine Tower Entrance Gate at the front plinth!
+            d.rectangle([cx - 10, base_y - 8, cx + 10, base_y + 13], fill=pal[68], outline=pal[65])
+            d.rectangle([cx - 7, base_y - 5, cx + 7, base_y + 13], fill=pal[49], outline=pal[65])
+            d.rectangle([cx - 5, base_y - 3, cx + 5, base_y + 12], fill=pal[51], outline=pal[49])
+            d.line([(cx, base_y - 3), (cx, base_y + 12)], fill=pal[49], width=1)
+            d.point([(cx - 2, base_y + 5), (cx + 2, base_y + 5)], fill=pal[63])
+            d.rectangle([cx - 11, base_y - 10, cx + 11, base_y - 7], fill=pal[63], outline=pal[49])
+            dl_bg.rectangle([cx - 12, base_y - 11, cx + 12, base_y + 14], fill=4)
         cd.rectangle([cx - r_bot + 4, base_y - 10, cx + r_bot - 4, base_y + 11], fill=255)
 
     def draw_iso_wall(u0, v0, du, dv, h_px=16):
@@ -5251,11 +5260,6 @@ def build_iso_shells_town(_legacy_pal=None):
     objs.append((50, lambda: draw_iso_wall(14, 28, 2, 13, 16)))
     def draw_zoro_platform():
         draw_iso_prism(d, 20, 34, 3, 3, 8, pal[53], pal[52], pal[51], pal[49], ox, oy)
-        zx, zy = iso_to_px(21, 35, ox, oy)
-        d.rectangle([zx - 3, zy - 12, zx + 3, zy - 2], fill=pal[52], outline=pal[49])
-        dfg.rectangle([zx - 3, zy - 34, zx + 3, zy - 12], fill=pal[52], outline=pal[49])
-        dfg.rectangle([zx - 14, zy - 24, zx + 14, zy - 19], fill=pal[53], outline=pal[49])
-        dl_fg.rectangle([zx - 15, zy - 35, zx + 15, zy - 11], fill=4)
         mark_iso_prism_solid_px(cd, 20, 34, 3, 3, 8, ox, oy, roof_pitch=0, top_margin=1)
     objs.append((55, draw_zoro_platform))
     objs.append((60, lambda: draw_iso_wall(16, 40, 10, 2, 16)))
