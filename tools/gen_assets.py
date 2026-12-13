@@ -468,6 +468,70 @@ def process_sprite_cells(name, cell_w, cell_h, cells_rc, keywords, accent_rgb,
         json.dump({"type": "sprite", "height": cell_h, "bpp_mode": "bpp_4"}, jf, indent=4)
 
 
+
+
+def process_sprite_grid_custom(name, cell_w, cell_h, n_rows, n_cols, cells_rc, keywords, accent_rgb,
+                               clean_sparkle=True, strip_floor_shadow=False,
+                               anchor_bottom=True, uniform_scale=True, outline_mode="mana"):
+    """Slice an arbitrary (n_rows x n_cols) sprite sheet into a vertical 4bpp GBA sprite strip."""
+    src_path = find_raw_file(name, keywords)
+    num_frames = len(cells_rc)
+
+    if src_path is None:
+        print(f"[WARN] Missing raw image for '{name}' in {RAW_DIR}/ -> placeholder.")
+        stacked = make_placeholder_sheet(cell_w, cell_h, num_frames, accent_rgb)
+    else:
+        print(f"[OK]   Mana Cel-Shade {src_path} ({n_rows}x{n_cols}) -> {OUT_DIR}/{name}.bmp ({cell_w}x{cell_h} x {num_frames}f)")
+        raw = Image.open(src_path).convert("RGBA")
+        w, h = raw.size
+        grid_w = w / float(n_cols)
+        grid_h = h / float(n_rows)
+
+        cleaned = []
+        max_cw = 1
+        max_ch = 1
+        for r, c in cells_rc:
+            x0 = int(round(c * grid_w))
+            y0 = int(round(r * grid_h))
+            x1 = int(round((c + 1) * grid_w))
+            y1 = int(round((r + 1) * grid_h))
+            cell = raw.crop((x0, y0, x1, y1))
+
+            if clean_sparkle and r == n_rows - 1 and c == n_cols - 1:
+                cw, ch = cell.size
+                cpx = cell.load()
+                bg_sample = cpx[2, 2]
+                sx0 = int(cw * 0.78)
+                sy0 = int(ch * 0.78)
+                for yy in range(sy0, ch):
+                    for xx in range(sx0, cw):
+                        cpx[xx, yy] = bg_sample
+
+            cell = clean_cell_hq(cell, strip_floor_shadow=strip_floor_shadow, tol=48)
+            bbox = cell.getbbox()
+            if bbox:
+                max_cw = max(max_cw, bbox[2] - bbox[0])
+                max_ch = max(max_ch, bbox[3] - bbox[1])
+            cleaned.append(cell)
+
+        shared_scale = min((cell_w - 2) / max_cw, (cell_h - 2) / max_ch) if uniform_scale else None
+        stacked = Image.new("RGBA", (cell_w, cell_h * num_frames), (0, 0, 0, 0))
+        for idx, cell in enumerate(cleaned):
+            framed = downscale_cell_hq(
+                cell, cell_w, cell_h, fixed_scale=shared_scale,
+                anchor_bottom=anchor_bottom, outline_mode=outline_mode
+            )
+            stacked.paste(framed, (0, idx * cell_h))
+
+    indices, palette = quantize_rgba_to_4bpp_hq(stacked, reserve_ink=(outline_mode == "mana"))
+    bmp_path = os.path.join(OUT_DIR, f"{name}.bmp")
+    json_path = os.path.join(OUT_DIR, f"{name}.json")
+    write_bmp_4bpp(bmp_path, indices, cell_w, cell_h * num_frames, palette)
+
+    with open(json_path, "w", encoding="utf-8") as jf:
+        json.dump({"type": "sprite", "height": cell_h, "bpp_mode": "bpp_4"}, jf, indent=4)
+
+
 # ==============================================================================
 # 1. HARDWARE BG UI LAYERS (0 SPRITES! 100% READABLE WHITE FONT!)
 # ==============================================================================
@@ -6231,6 +6295,83 @@ def build_iso_loguetown_1536(_legacy_pal=None):
     return rows
 
 
+
+
+# ==============================================================================
+# CHAPTER 1 SHIP DECK: MISS LOVE DUCK (ALVIDA'S SHIP — 512x512 Dual-Layer 4bpp!)
+#   - Playable isometric wooden ship deck surrounded by animated East Blue ocean
+#   - Pink/Heart railings, central mast (walk-behind FG), cargo barrels (Luffy pops out!),
+#     and raised stern quarterdeck for Iron Mace Alvida's boss encounter!
+# ==============================================================================
+def build_iso_alvida_deck(_legacy_pal=None):
+    pal = make_mana_island_palette("baratie")
+    W, H = 512, 512
+    ox, oy = 256, 64
+    img = fill_mana_ocean_bg(W, H, pal)
+    fg = Image.new("RGB", (W, H), TRANS_KEY)
+    lock_bg = Image.new("L", (W, H), 2)
+    lock_fg = Image.new("L", (W, H), 0)
+    d = ImageDraw.Draw(img); dfg = ImageDraw.Draw(fg)
+    dl_bg = ImageDraw.Draw(lock_bg); dl_fg = ImageDraw.Draw(lock_fg)
+    coll = Image.new("L", (64, 64), 255)
+
+    deck = set()
+    for u in range(4, 15):
+        for v in range(5, 13):
+            if u == 4 and (v <= 5 or v >= 12): continue
+            if u == 14 and (v <= 5 or v >= 12): continue
+            deck.add((u, v))
+    sorted_deck = sorted(deck, key=lambda p: (p[0] + p[1], p[0]))
+
+    # Dark mahogany hull + pink/crimson trim stripe + animated surf collar
+    for (u, v) in sorted_deck:
+        cx, cy = iso_to_px(u, v, ox, oy)
+        if (u, v + 1) not in deck:
+            d.polygon([(cx - 16, cy), (cx, cy + 8), (cx, cy + 16), (cx - 16, cy + 8)], fill=pal[26], outline=pal[25])
+            d.polygon([(cx - 16, cy + 8), (cx, cy + 16), (cx, cy + 28), (cx - 16, cy + 20)], fill=pal[30], outline=pal[25])
+            d.line([(cx - 16, cy + 20), (cx, cy + 28)], fill=pal[24], width=2)
+        if (u + 1, v) not in deck:
+            d.polygon([(cx, cy + 8), (cx + 16, cy), (cx + 16, cy + 8), (cx, cy + 16)], fill=pal[26], outline=pal[25])
+            d.polygon([(cx, cy + 16), (cx + 16, cy + 8), (cx + 16, cy + 20), (cx, cy + 28)], fill=pal[29], outline=pal[25])
+            d.line([(cx, cy + 28), (cx + 16, cy + 20)], fill=pal[23], width=2)
+
+    cell_kinds = {(u, v): "plank" for (u, v) in sorted_deck}
+    paint_mana_terrain_layer(img, lock_bg, cell_kinds, pal, ox, oy, "baratie")
+
+    for (u, v) in sorted_deck:
+        is_edge = any((u + du, v + dv) not in deck for du, dv in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        if not is_edge:
+            mark_iso_coll(coll, u, v, 1, 1, 0, ox, oy)
+
+    # Central Mast (walk-behind FG sail & crow's nest!)
+    mx, my = iso_to_px(9, 8, ox, oy)
+    d.ellipse([mx - 8, my - 2, mx + 12, my + 6], fill=pal[46])
+    d.rectangle([mx - 4, my - 14, mx + 4, my + 2], fill=pal[51], outline=pal[49])
+    dfg.rectangle([mx - 4, my - 68, mx + 4, my - 14], fill=pal[52], outline=pal[49])
+    dfg.polygon([(mx - 28, my - 46), (mx + 28, my - 58), (mx + 24, my - 30), (mx - 24, my - 20)],
+                fill=pal[118], outline=pal[113])
+    dfg.ellipse([mx - 6, my - 42, mx + 6, my - 30], fill=pal[115], outline=pal[113])
+    dl_fg.rectangle([mx - 30, my - 70, mx + 30, my - 12], fill=8)
+    mark_iso_coll(coll, 9, 8, 1, 1, 255, ox, oy)
+
+    # Cargo Barrels near the bow (u=6, v=6 — where Luffy pops out!)
+    bx, by = iso_to_px(6, 6, ox, oy)
+    d.ellipse([bx - 10, by - 8, bx - 1, by + 3], fill=pal[119], outline=pal[113])
+    d.ellipse([bx, by - 6, bx + 9, by + 5], fill=pal[120], outline=pal[113])
+    d.line([(bx + 1, by - 1), (bx + 8, by - 1)], fill=pal[121])
+    mark_iso_coll(coll, 6, 6, 1, 1, 255, ox, oy)
+
+    save_bg_4bpp_multibank("bg_alvida_deck", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=490)
+    save_bg_4bpp_multibank("bg_alvida_deck_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=260)
+    rows = pack_coll_64(coll)
+    verify_bfs_walkability("Alvida Deck", rows, 64, -32, -48, [
+        ("Coby Spot", -16, -64),
+        ("Center Deck", 0, -48),
+        ("Alvida Quarterdeck", 64, -32),
+    ])
+    return rows
+
+
 def make_mana_boss_arena_palette():
     """8-Bank (128-color) Sword of Mana 4bpp Palette for Captain Morgan's 153rd Marine Base Arena.
     Shared bit-for-bit by bg_shells (Prio 3) and bg_shells_fg (Prio 1) -> 8 BG palette banks.
@@ -7056,7 +7197,7 @@ def build_tps_sailing_bgs(pal=None):
     save_bg_4bpp_multibank("bg_sailing_sea", sea, spal, bank_lock_img=lock_sea, allow_transparent=True, max_tiles=160)
 
 
-def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, shells_arena_64):
+def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, alvida_deck_64, shells_arena_64):
     os.makedirs(SRC_DIR, exist_ok=True)
     path = os.path.join(SRC_DIR, "world_maps.h")
 
@@ -7098,6 +7239,8 @@ def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, ba
         fmt192("COLL_ARLONG_PARK_1536", arlong_192),
         "",
         fmt192("COLL_LOGUETOWN_1536", loguetown_192),
+        "",
+        fmt64("COLL_ALVIDA_DECK", alvida_deck_64),
         "",
         fmt64("COLL_SHELLS_ARENA", shells_arena_64),
         "",
@@ -7419,7 +7562,7 @@ def write_world_registry_header():
     # town_id: 1=Foosha, 2=Shells, 3=Orange, 4=Syrup, 5=Baratie, 6=Arlong Park, 10=ReverseMtn, 11=FishMan
     islands = [
         ("FOOSHA VILLAGE",  "EAST BLUE",  "CH.1 ROMANCE DAWN",  14850, -3350, 2,  1, 0),
-        ("ALVIDA'S SHIP",   "EAST BLUE",  "CH.1 COBY RESCUE",   13950, -3100, 5,  0, 0),
+        ("ALVIDA'S SHIP",   "EAST BLUE",  "CH.1 COBY RESCUE",   13950, -3100, 5,  8, 0),
         ("SHELLS TOWN",     "EAST BLUE",  "CH.1 MORGAN & ZORO", 13000, -2800, 0,  2, 0),
         ("ORANGE TOWN",     "EAST BLUE",  "CH.2 BUGGY ARC",     12050, -2950, 6,  3, 0),
         ("SYRUP VILLAGE",   "EAST BLUE",  "CH.2 USOPP & KURO",  11150, -2500, 7,  4, 0),
@@ -7569,6 +7712,17 @@ def main():
     process_sprite_cells("port_woop",   32, 32, [(3, 2)], npc_kw, (148, 104, 68), strip_floor_shadow=False, anchor_bottom=False, outline_mode="none")
     process_sprite_cells("port_dadan",  32, 32, [(3, 3)], npc_kw, (216, 112, 56), strip_floor_shadow=False, anchor_bottom=False, outline_mode="none")
 
+    # Chapter 1 Alvida Pirates Cast (Miss Love Duck, Coby, Cutlass/Club Pirates, Iron Mace Alvida!)
+    process_sprite_grid_custom("alvida_ship", 64, 64, 3, 6, [(0, 0), (1, 1), (1, 3), (2, 2)], ["alvida_ship", "love_duck"], (232, 128, 168), anchor_bottom=True)
+    process_sprite_grid_custom("npc_coby", 32, 32, 2, 16, [(0, 0), (1, 0), (0, 12), (1, 12), (0, 4), (1, 4), (0, 8), (1, 8)], ["npc_coby", "coby"], (236, 148, 184))
+    process_sprite_grid_custom("alvida_boss", 64, 64, 8, 4, [(r, c) for r in range(4) for c in range(4)], ["alvida_boss", "alvida"], (216, 88, 136))
+    process_sprite_grid_custom("alvida_pirate_a", 32, 32, 15, 16,
+                               [(0, 0), (1, 0), (2, 0), (2, 2), (0, 12), (1, 12), (2, 12), (2, 14), (0, 8), (1, 8), (2, 8), (2, 10)],
+                               ["alvida_pirates", "pirates", "bandits"], (196, 72, 64))
+    process_sprite_grid_custom("alvida_pirate_b", 32, 32, 15, 16,
+                               [(3, 0), (4, 0), (5, 0), (5, 2), (3, 12), (4, 12), (5, 12), (5, 14), (3, 8), (4, 8), (5, 8), (5, 10)],
+                               ["alvida_pirates", "pirates", "bandits"], (152, 96, 64))
+
     generate_bg_ui_layers()
     generate_ui_fx_sheet()
     generate_port_landmarks()
@@ -7583,11 +7737,12 @@ def main():
     baratie_1536_coll = build_iso_baratie_1536(iso_pal)
     arlong_1536_coll = build_iso_arlong_park_1536(iso_pal)
     loguetown_1536_coll = build_iso_loguetown_1536(iso_pal)
+    alvida_deck_coll = build_iso_alvida_deck(iso_pal)
     shells_arena_coll = build_iso_boss_arena(iso_pal)
     write_collision_header(
         foosha_coll, shells_town_coll,
         orange_1536_coll, syrup_1536_coll, baratie_1536_coll, arlong_1536_coll, loguetown_1536_coll,
-        shells_arena_coll
+        alvida_deck_coll, shells_arena_coll
     )
     build_tps_sailing_bgs(iso_pal)
     build_world_sea_chart_bg(iso_pal)
