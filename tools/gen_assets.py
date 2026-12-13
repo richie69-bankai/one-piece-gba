@@ -7575,8 +7575,14 @@ def build_iso_whisky_peak_1536(_legacy_pal=None):
 #   - Central Lush Prehistoric Jungle Valley with Northern Crater Lake & Winding River to the South-West Landing Beach!
 #   - Ring of Active Smoking Volcanoes around the island perimeter + Dorry & Brogy's Camps + Mr. 3's Wax Hut!
 # ==============================================================================
-LITTLE_GARDEN_SPAWN_WX = -160
-LITTLE_GARDEN_SPAWN_WY = 168
+LITTLE_GARDEN_SPAWN_WX = -48
+LITTLE_GARDEN_SPAWN_WY = 184
+DRUM_ISLAND_SPAWN_WX = 192
+DRUM_ISLAND_SPAWN_WY = 176
+DRUM_ISLAND_CAM_MIN_X = -640
+DRUM_ISLAND_CAM_MAX_X = 640
+DRUM_ISLAND_CAM_MIN_Y = -640
+DRUM_ISLAND_CAM_MAX_Y = 640
 LITTLE_GARDEN_CAM_MIN_X = -640
 LITTLE_GARDEN_CAM_MAX_X = 640
 LITTLE_GARDEN_CAM_MIN_Y = -640
@@ -7657,12 +7663,10 @@ def generate_little_garden_sea_128():
 
 
 def build_iso_little_garden_1536(_legacy_pal=None):
-    """Grand Line Island 2: Little Garden (1536x1536 Dual-Layer 4bpp Isometric 2.5D).
-    Matches the iconic anime Little Garden layout (Screenshot_20261213_211330):
-      - Colossal NW & SE Jungle-Draped Sea King Skeleton Mountain Ranges with dark purple-indigo cavern hollows
-      - Central Lush Prehistoric Jungle Valley with Northern Crater Lake & Winding River to South-West Bay
-      - Ring of Active Smoking Volcanoes around the island perimeter
-      - Dorry's Camp, Brogy's Camp, Central Giants' Duel Scar & Mr. 3's Candle-Wax Hideout
+    """Grand Line Island 2: Authentic Little Garden (1536x1536 Dual-Layer 4bpp) — Prehistoric Giants' Island!
+    - Asymmetrical prehistoric island with a single winding jungle river & natural timber crossing.
+    - Colossal Twin Active Volcanoes, Central Scorched Giants' Duel Valley, Mr. 3's Wax House,
+      Colossal 96-112px Prehistoric Jungle Trees, and MASSIVE Prehistoric Giant Dinosaur Skulls!
     """
     pal = make_mana_island_palette("little_garden")
     W, H = 1536, 1536
@@ -7676,342 +7680,235 @@ def build_iso_little_garden_1536(_legacy_pal=None):
     solid_px = Image.new("L", (W, H), 255)
     cd = ImageDraw.Draw(solid_px)
 
-    def river_center(s):
-        return int(round(3.5 * math.sin((s - 66) * 0.10)))
-
-    def is_crater_lake(u, v):
-        # Scenic blue lagoon in the northern-central valley (seen in top-left anime ref!)
-        du = u - 33; dv = v - 32
-        return (du * du + dv * dv) <= 13
-
-    def is_river(u, v):
-        if is_crater_lake(u, v):
-            return True
-        s = u + v; diff = u - v
-        if s < 64 or s > 122:
+    def is_jungle_river(u, v):
+        if u < 41 or v < 35 or (u + v) > 122:
             return False
-        rc = river_center(s)
-        hw = 3 if s >= 104 else 2
-        return abs(diff - rc) <= hw
+        s = u + v
+        target_diff = 5.0 - 0.08 * (s - 76) + 2.2 * math.sin((s - 76) * 0.14)
+        hw = 2.6 if s >= 106 else 1.7
+        return abs((u - v) - target_diff) <= hw
 
-    def is_south_bridge(u, v):
-        s = u + v; diff = u - v
-        rc = river_center(s)
-        return (96 <= s <= 99) and (abs(diff - rc) <= 4)
-
-    def is_north_bridge(u, v):
-        s = u + v; diff = u - v
-        rc = river_center(s)
-        return (72 <= s <= 75) and (abs(diff - rc) <= 4)
+    def is_fallen_log_crossing(u, v):
+        s = u + v
+        return (92 <= s <= 95) and (44 <= u <= 51) and (43 <= v <= 50)
 
     land = set()
-    for u in range(14, 68):
-        for v in range(14, 68):
+    for u in range(12, 70):
+        for v in range(12, 70):
             s = u + v; diff = u - v
-            ns = (s - 80.0) / 39.0
-            nd = diff / 31.0
-            cove = 0.11 * math.sin(s * 0.25) + 0.08 * math.cos(diff * 0.31)
-            if (ns * ns + nd * nd) <= (1.0 + cove):
-                if is_river(u, v) and not is_south_bridge(u, v) and not is_north_bridge(u, v):
+            ns = (s - 80.0) / 41.0
+            nd = diff / 36.0
+            wobble = 0.10 * math.sin(s * 0.22 + 0.5) + 0.08 * math.cos(diff * 0.27 - 0.3)
+            cove = 0.12 if (s > 110 and -2 <= diff <= 10) else 0.0
+            if (ns * ns + nd * nd) <= (1.0 + wobble - cove):
+                if is_jungle_river(u, v) and not is_fallen_log_crossing(u, v):
                     continue
                 land.add((u, v))
 
-    landing_pier = {(u, v) for u in range(48, 52) for v in range(56, 59)}
-    land |= landing_pier
+    landing_dock = {(u, v) for u in range(53, 57) for v in range(56, 59)}
+    land |= landing_dock
     sorted_land = sorted(land, key=lambda p: (p[0] + p[1], p[0]))
 
     draw_sculpted_mana_cliff_edge(d, land, sorted_land, pal, ox, oy, drop_h=16)
 
     def is_duel_arena(u, v):
-        du = u - 43; dv = v - 43
-        return (du * du + dv * dv) <= 22
-
-    def is_beach(u, v):
-        s = u + v
-        return (s >= 108) or any((u + du, v + dv) not in land for du, dv in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        du = (u - 36.0) / 9.0; dv = (v - 38.0) / 8.0
+        return (du * du + dv * dv) <= 1.0
 
     def is_jungle_trail(u, v):
-        s = u + v; diff = u - v
-        if (44 <= u <= 51) and (45 <= v <= 56):
-            return True
-        if (78 <= s <= 95) and (abs(diff) <= 15):
-            return True
-        if (60 <= s <= 78) and (abs(diff) <= 9):
-            return True
+        if (44 <= u <= 55) and (48 <= v <= 56): return True
+        if (36 <= u <= 46) and (40 <= v <= 46): return True
+        if (24 <= u <= 36) and (40 <= v <= 46): return True
+        if (42 <= u <= 56) and (32 <= v <= 38): return True
         return False
+
+    def is_sandy_shore(u, v):
+        s = u + v
+        if s >= 110: return True
+        return any((u + du, v + dv) not in land for du, dv in ((1, 0), (-1, 0), (0, 1), (0, -1))) and not is_jungle_river(u, v)
 
     cell_kinds = {}
     for (u, v) in sorted_land:
         cx, cy = iso_to_px(u, v, ox, oy)
         is_edge = any((u + du, v + dv) not in land for du, dv in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-        if is_south_bridge(u, v) or is_north_bridge(u, v) or (u, v) in landing_pier:
+        if is_fallen_log_crossing(u, v) or (u, v) in landing_dock:
             cell_kinds[(u, v)] = "plank"
         elif is_duel_arena(u, v):
-            cell_kinds[(u, v)] = "cobble"  # Scorched volcanic duel scar
+            cell_kinds[(u, v)] = "cobble"
         elif is_jungle_trail(u, v):
             cell_kinds[(u, v)] = "dirt"
-        elif is_beach(u, v):
+        elif is_sandy_shore(u, v):
             cell_kinds[(u, v)] = "sand"
         else:
             cell_kinds[(u, v)] = "grass"
-        if not is_edge or is_south_bridge(u, v) or is_north_bridge(u, v) or (u, v) in landing_pier:
+        if not is_edge or is_fallen_log_crossing(u, v) or (u, v) in landing_dock:
             draw_iso_diamond(cd, cx, cy, 0, edge=None)
 
     paint_mana_terrain_layer(img, lock_bg, cell_kinds, pal, ox, oy, "little_garden")
-    scatter_mana_wildflowers(d, cell_kinds, pal, ox, oy, mod_step=15)
 
-    # --------------------------------------------------------------------------
-    # HERO LANDMARK 1: COLOSSAL JUNGLE-OVERGROWN SEA KING SKELETON MOUNTAIN RANGES
-    # (Matches the twin massive ribcage & skull ranges in Screenshot_20261213_211330!)
-    # --------------------------------------------------------------------------
-    def draw_colossal_sea_king_skeleton_mountain(u0, v0, u1, v1, skull_at_end=True):
-        p0 = iso_to_px(u0, v0, ox, oy)
-        p1 = iso_to_px(u1, v1, ox, oy)
-        x0, y0 = p0; x1, y1 = p1
-        h_spine = 56
-        w_base = 34
+    for (u, v), k in cell_kinds.items():
+        if k == "grass" and ((u & 1) == (v & 1)):
+            hsh = (u * 17 + v * 13) % 19
+            if hsh == 0:
+                cx, cy = iso_to_px(u, v, ox, oy)
+                sx = (cx // 16) * 16 + 3; sy = (cy // 8) * 8 + 2
+                d.point([(sx, sy), (sx + 2, sy), (sx + 1, sy - 1)], fill=pal[12])
+                d.point([(sx + 1, sy)], fill=pal[11])
+            elif hsh == 7:
+                cx, cy = iso_to_px(u, v, ox, oy)
+                sx = (cx // 16) * 16 + 9; sy = (cy // 8) * 8 + 2
+                d.point([(sx, sy), (sx + 2, sy + 1)], fill=pal[10])
 
-        # 1. Grounded cast shadow & dark twilight-indigo cavern hollow on BG (Bank 4 + Bank 6)
-        cavern_bg = [
-            (x0 - w_base, y0 + 6), (x0 + w_base, y0 + 12),
-            (x1 + w_base, y1 + 12), (x1 - w_base, y1 + 6)
-        ]
-        d.polygon([(pt[0] + 10, pt[1] + 8) for pt in cavern_bg], fill=pal[7])
-        d.polygon(cavern_bg, fill=pal[65], outline=pal[65])
-        dl_bg.polygon([(x0 - w_base - 4, y0 - 8), (x0 + w_base + 4, y0 + 16),
-                       (x1 + w_base + 14, y1 + 22), (x1 - w_base - 4, y1 + 14)], fill=5)
-
-        # 2. Towering upper cavern wall & massive curved ivory ribs on FG (Prio 1, Bank 4)
-        cavern_fg = [
-            (x0 - w_base + 4, y0 + 4), (x0 - 12, y0 - h_spine + 8),
-            (x1 - 12, y1 - h_spine + 8), (x1 + w_base - 4, y1 + 8),
-            (x1 - w_base + 4, y1 + 6)
-        ]
-        dfg.polygon(cavern_fg, fill=pal[65], outline=pal[65])
-        # Subtle deep cavern rock facets inside the ribcage shadow
-        dfg.polygon([(x0 - 16, y0), (x0 - 8, y0 - h_spine + 14), (x1 - 8, y1 - h_spine + 14), (x1 + 12, y1 + 4)],
-                    fill=pal[66])
-
-        # Giant curved prehistoric ribs arching over the dark cavern hollows!
-        n_ribs = 7
-        for k in range(n_ribs):
-            t = (k + 0.6) / float(n_ribs + 0.4)
-            rx = int(x0 + (x1 - x0) * t)
-            ry = int(y0 + (y1 - y0) * t)
-            rib_h = int(h_spine * (0.86 + 0.16 * math.sin(t * math.pi)))
-            # Left-front massive curved ivory rib
-            rib_poly = [
-                (rx - w_base + 4, ry + 5),
-                (rx - w_base + 11, ry + 7),
-                (rx - 4, ry - rib_h + 10),
-                (rx + 4, ry - rib_h + 6),
-                (rx - 10, ry - rib_h + 4),
-            ]
-            dfg.polygon(rib_poly, fill=pal[68], outline=pal[65])
-            dfg.line([(rx - w_base + 5, ry + 4), (rx - 9, ry - rib_h + 5)], fill=pal[69], width=2)
-            # Right-rear rib arch peeking into cavern depth
-            dfg.polygon([
-                (rx + 4, ry - rib_h + 8), (rx + 11, ry - rib_h + 10),
-                (rx + w_base - 4, ry + 9), (rx + w_base - 11, ry + 8)
-            ], fill=pal[67], outline=pal[65])
-            # Grounded bone socket base on BG
-            d.ellipse([rx - w_base + 2, ry + 1, rx - w_base + 13, ry + 9], fill=pal[68], outline=pal[65])
-            d.ellipse([rx + w_base - 13, ry + 4, rx + w_base - 2, ry + 11], fill=pal[67], outline=pal[65])
-
-        # Colossal Prehistoric Sea King Skull at the headland of the skeleton range!
-        sx_k, sy_k = (x1 + 8, y1 - 6) if skull_at_end else (x0 - 8, y0 - 6)
-        d.ellipse([sx_k - 32, sy_k - 6, sx_k + 34, sy_k + 18], fill=pal[67], outline=pal[65])
-        dfg.polygon([
-            (sx_k - 34, sy_k - 6), (sx_k - 14, sy_k - 38), (sx_k + 22, sy_k - 34),
-            (sx_k + 36, sy_k - 10), (sx_k + 16, sy_k + 6), (sx_k - 26, sy_k + 4)
-        ], fill=pal[68], outline=pal[65])
-        dfg.line([(sx_k - 30, sy_k - 8), (sx_k - 12, sy_k - 36), (sx_k + 18, sy_k - 32)], fill=pal[69], width=3)
-        # Giant dark eye socket & nasal cavity
-        dfg.ellipse([sx_k + 2, sy_k - 26, sx_k + 18, sy_k - 12], fill=pal[65])
-        dfg.ellipse([sx_k - 18, sy_k - 18, sx_k - 8, sy_k - 10], fill=pal[66])
-        # Giant serrated skull teeth
-        for tx in range(-26, 16, 7):
-            dfg.polygon([(sx_k + tx, sy_k + 3), (sx_k + tx + 4, sy_k + 4), (sx_k + tx + 2, sy_k + 12)],
-                        fill=pal[69], outline=pal[65])
-        dl_fg.rectangle([min(x0, x1) - w_base - 12, min(y0, y1) - h_spine - 18,
-                         max(x0, x1) + w_base + 42, max(y0, y1) + 20], fill=5)
-
-        # 3. Thick Lush Green Jungle Canopy Draped Across the Top Ridge of the Skeleton!
-        n_mounds = 8
-        for m in range(n_mounds):
-            t = m / float(max(1, n_mounds - 1))
-            mx = int(x0 + (x1 - x0) * t)
-            my = int(y0 + (y1 - y0) * t) - h_spine + 4
-            mr = 18 + (m % 3) * 3
-            dfg.ellipse([mx - mr, my - mr + 4, mx + mr, my + mr - 4], fill=pal[98], outline=pal[97])
-            dfg.ellipse([mx - mr + 2, my - mr + 5, mx + mr - 3, my + mr - 6], fill=pal[99])
-            dfg.ellipse([mx - mr + 4, my - mr + 6, mx + mr - 6, my + mr - 9], fill=pal[100])
-            dfg.ellipse([mx - mr + 6, my - mr + 7, mx - 1, my - 2], fill=pal[101])
-            dfg.point([(mx - mr + 8, my - mr + 9), (mx - mr + 9, my - mr + 9)], fill=pal[102])
-            dl_fg.ellipse([mx - mr - 2, my - mr + 2, mx + mr + 2, my + mr - 2], fill=7)
-
-        # Mark skeleton ridge base as solid collision so player walks around the colossal bones
-        steps_c = 16
-        for s_i in range(steps_c + 1):
-            t = s_i / float(steps_c)
-            cx_c = int(x0 + (x1 - x0) * t)
-            cy_c = int(y0 + (y1 - y0) * t)
-            cd.ellipse([cx_c - w_base + 6, cy_c - 8, cx_c + w_base - 6, cy_c + 10], fill=255)
-
-    # --------------------------------------------------------------------------
-    # HERO LANDMARK 2: PERIMETER SMOKING VOLCANO CONES (Ring of volcanoes around island!)
-    # --------------------------------------------------------------------------
-    def draw_perimeter_volcano(u, v, rx=40, ry=54):
+    # 1. COLOSSAL TWIN ACTIVE VOLCANOES
+    def draw_giant_volcano(u, v, rx=64, h_px=126):
         cx, cy = iso_to_px(u, v, ox, oy)
-        bg_px = img.load()
-        fg_px = fg.load()
-        lb_px = lock_bg.load()
-        lf_px = lock_fg.load()
-        split_y = cy - 6
+        d.ellipse([cx - rx - 10, cy - 10, cx + rx + 18, cy + 18], fill=pal[123])
+        d.polygon([(cx - rx, cy + 6), (cx - rx + 14, cy - 22), (cx + rx - 14, cy - 22), (cx + rx, cy + 6)],
+                  fill=pal[56], outline=pal[49])
+        d.polygon([(cx - rx + 2, cy + 5), (cx - rx + 15, cy - 21), (cx - 4, cy - 21), (cx - 4, cy + 6)], fill=pal[57])
+        d.polygon([(cx + 6, cy - 21), (cx + rx - 15, cy - 21), (cx + rx - 2, cy + 5), (cx + 6, cy + 6)], fill=pal[55])
+        dl_bg.ellipse([cx - rx - 12, cy - 26, cx + rx + 20, cy + 20], fill=4)
 
-        d.ellipse([cx - rx + 4, cy - 6, cx + rx + 12, cy + 12], fill=pal[7])
-        dl_bg.ellipse([cx - rx, cy - 8, cx + rx + 14, cy + 14], fill=1)
+        top_y = cy - h_px
+        dfg.polygon([(cx - rx + 12, cy - 20), (cx - 16, top_y), (cx + 16, top_y), (cx + rx - 12, cy - 20)],
+                    fill=pal[56], outline=pal[49])
+        dfg.polygon([(cx - rx + 14, cy - 20), (cx - 15, top_y + 2), (cx - 2, top_y + 2), (cx - 2, cy - 20)], fill=pal[57])
+        dfg.polygon([(cx + 4, top_y + 2), (cx + 15, top_y + 2), (cx + rx - 14, cy - 20), (cx + 4, cy - 20)], fill=pal[55])
+        dfg.ellipse([cx - 16, top_y - 5, cx + 16, top_y + 6], fill=pal[58], outline=pal[49])
+        dfg.ellipse([cx - 10, top_y - 3, cx + 10, top_y + 3], fill=pal[63])
+        dfg.line([(cx - 4, top_y + 4), (cx - 14, top_y + 32), (cx - 10, top_y + 52)], fill=pal[58], width=3)
+        dfg.line([(cx - 4, top_y + 4), (cx - 14, top_y + 32)], fill=pal[63], width=1)
+        dfg.line([(cx + 6, top_y + 4), (cx + 16, top_y + 26)], fill=pal[58], width=2)
+        for sdx, sdy, sr in [(-6, -14, 7), (4, -22, 9), (-2, -32, 8)]:
+            dfg.ellipse([cx + sdx - sr, top_y + sdy - sr // 2, cx + sdx + sr, top_y + sdy + sr // 2],
+                        fill=pal[62], outline=pal[49])
+        dl_fg.rectangle([cx - rx, top_y - 40, cx + rx, cy - 18], fill=4)
+        cd.ellipse([cx - rx + 8, cy - 10, cx + rx - 8, cy + 12], fill=255)
 
-        y_top = max(0, int(cy - ry))
-        y_bot = min(H - 1, int(cy + 8))
-        for y in range(y_top, y_bot + 1):
-            t = max(0.0, min(1.0, (y - y_top) / float(max(1, cy - y_top))))
-            hw = int(round(9 + (rx - 9) * (t ** 0.88)))
-            for x in range(max(0, cx - hw), min(W, cx + hw + 1)):
-                if y > cy:
-                    ny = (y - cy) / 8.0
-                    nx = (x - cx) / float(rx)
-                    if nx * nx + ny * ny > 1.0:
-                        continue
-                nx = (x - cx) / float(max(1, hw))
-                ridge = math.sin(nx * 7.0 + t * 2.0)
-                if abs(x - (cx - hw)) <= 1 or abs(x - (cx + hw)) <= 1:
-                    col = pal[49]
-                elif t < 0.11 and abs(nx) < 0.65:
-                    col = pal[63] if ((x + y) & 1) else pal[58]  # Glowing crater magma!
-                elif t < 0.30 and abs(nx + 0.14 * math.sin(t * 16.0)) < 0.14:
-                    col = pal[58]
-                elif nx < -0.18 or ridge > 0.35:
-                    col = pal[57]
-                elif nx < 0.35:
-                    col = pal[56]
-                else:
-                    col = pal[55]
+    # 2. MASSIVE PREHISTORIC GIANT DINOSAUR SKULL HEADS (~132px wide x 96px tall — Straw Hats look like ants!)
+    #    Heads ONLY (no body/ribcage) — Dorry's West Skull Camp & Brogy's East Skull Camp!
+    def draw_giant_dino_skull(u, v, face_right=True):
+        cx, cy = iso_to_px(u, v, ox, oy)
+        s = 1 if face_right else -1
 
-                if y < split_y:
-                    fg_px[x, y] = col
-                    lf_px[x, y] = 4
-                else:
-                    bg_px[x, y] = col
-                    lb_px[x, y] = 4
-        cd.ellipse([cx - rx + 6, cy - 6, cx + rx - 6, cy + 8], fill=255)
+        def pt(dx, dy):
+            return (cx + s * dx, cy + dy)
 
-    # Helper: Giants' Broadsword & Battle Axe stuck in the Duel Arena (Bank 7)
+        # Massive grounded shadow pool & resting fossil mandible base on BG (Prio 3, Bank 4)
+        d.ellipse([cx - 66, cy - 10, cx + 68, cy + 22], fill=pal[66])
+        # Lower jawbone / fossil chin resting half-buried in the prehistoric earth
+        jaw_pts = [pt(-52, 6), pt(-48, -14), pt(56, -8), pt(62, 6), pt(42, 16), pt(-34, 16)]
+        d.polygon(jaw_pts, fill=pal[67], outline=pal[65])
+        d.polygon([pt(-46, 4), pt(-42, -10), pt(44, -6), pt(48, 4), pt(28, 12), pt(-26, 12)], fill=pal[68])
+        # Lower jaw upward-pointing fossil fangs
+        for tx in (6, 20, 34, 46):
+            d.polygon([pt(tx - 4, -8), pt(tx + 4, -8), pt(tx, -20)], fill=pal[69], outline=pal[65])
+        dl_bg.ellipse([cx - 70, cy - 22, cx + 70, cy + 24], fill=5)
+
+        # TOWERING COLOSSAL PREHISTORIC SKULL CRANIUM & SNOUT ON FG (Prio 1 — walk right behind!)
+        # Main sweeping T-Rex / Giant Prehistoric Dinosaur Head silhouette (~132px wide, ~92px tall!)
+        skull_outer = [
+            pt(-58, -12), pt(-60, -44), pt(-48, -74), pt(-22, -88),
+            pt(12, -84),  pt(38, -68),  pt(62, -52),  pt(66, -30),
+            pt(56, -18),  pt(26, -16),  pt(-10, -18), pt(-38, -12)
+        ]
+        dfg.polygon(skull_outer, fill=pal[68], outline=pal[65])
+
+        # Shaded lower temple & underside depth (Bank 4 pal[67] / pal[66])
+        skull_shade = [
+            pt(-54, -14), pt(-24, -30), pt(18, -32), pt(58, -28),
+            pt(56, -18),  pt(26, -16),  pt(-10, -18), pt(-38, -12)
+        ]
+        dfg.polygon(skull_shade, fill=pal[67])
+
+        # Bright sunlit upper cranium dome & heavy brow ridge (pal[69])
+        skull_hi = [
+            pt(-50, -44), pt(-42, -70), pt(-20, -83), pt(10, -79),
+            pt(34, -65),  pt(54, -50),  pt(40, -48),  pt(12, -62),
+            pt(-22, -64), pt(-42, -46)
+        ]
+        dfg.polygon(skull_hi, fill=pal[69])
+
+        # Sculpted heavy prehistoric brow crest above the giant eye socket
+        dfg.line([pt(-32, -70), pt(-4, -74), pt(18, -64)], fill=pal[65], width=3)
+        dfg.line([pt(-30, -73), pt(-4, -77), pt(16, -67)], fill=pal[69], width=2)
+
+        # MASSIVE HOLLOW DARK EYE ORBIT (deep socket + fossil rim!)
+        eye_poly = [pt(-14, -62), pt(6, -60), pt(12, -44), pt(-2, -34), pt(-20, -42)]
+        dfg.polygon(eye_poly, fill=pal[65], outline=pal[65])
+        dfg.polygon([pt(-10, -58), pt(4, -56), pt(8, -46), pt(-2, -39), pt(-14, -44)], fill=pal[66])
+        dfg.polygon([pt(-6, -54), pt(2, -52), pt(4, -46), pt(-2, -43)], fill=pal[65])
+
+        # Rear Temporal Fenestra (authentic dinosaur skull hole behind the eye!)
+        temp_poly = [pt(-46, -58), pt(-32, -64), pt(-26, -42), pt(-42, -34)]
+        dfg.polygon(temp_poly, fill=pal[66], outline=pal[65])
+        dfg.polygon([pt(-42, -54), pt(-34, -58), pt(-30, -44), pt(-40, -39)], fill=pal[65])
+
+        # Huge Prehistoric Nostril Cavity near tip of snout
+        dfg.polygon([pt(36, -52), pt(50, -46), pt(48, -36), pt(34, -40)], fill=pal[65], outline=pal[65])
+        dfg.line([pt(36, -53), pt(50, -47)], fill=pal[69], width=2)
+
+        # Colossal Jagged Upper Prehistoric Fangs hanging from the jaw!
+        for tx, flen in [(4, 15), (16, 17), (28, 16), (40, 15), (52, 13)]:
+            dfg.polygon([pt(tx - 5, -18), pt(tx + 5, -18), pt(tx + 1, -18 + flen)], fill=pal[69], outline=pal[65])
+            dfg.line([pt(tx - 3, -17), pt(tx, -17 + flen - 2)], fill=pal[68], width=1)
+
+        # Ancient Fossil Cracks & Creeping Prehistoric Jungle Vines draped over the massive skull!
+        dfg.line([pt(-22, -86), pt(-18, -74), pt(-24, -66)], fill=pal[65], width=2)
+        dfg.line([pt(18, -72), pt(24, -58), pt(20, -48)], fill=pal[65], width=1)
+        # Lush emerald vines cascading over the cranium (Bank 4 slots 73..76!)
+        for vx, vy, vr in [(-36, -78, 8), (-24, -84, 9), (-10, -82, 7), (4, -76, 6)]:
+            vx_p, vy_p = pt(vx, vy)
+            dfg.ellipse([vx_p - vr, vy_p - vr // 2, vx_p + vr, vy_p + vr // 2], fill=pal[74], outline=pal[65])
+            dfg.ellipse([vx_p - vr + 2, vy_p - vr // 2 + 1, vx_p + 2, vy_p + 1], fill=pal[75])
+        dfg.line([pt(-34, -74), pt(-38, -56), pt(-34, -40)], fill=pal[74], width=3)
+        dfg.line([pt(-34, -74), pt(-38, -56)], fill=pal[76], width=1)
+
+        dl_fg.rectangle([cx - 68, cy - 92, cx + 68, cy - 4], fill=5)
+        # Clean inset base collision so player can walk right up to the giant jaws & behind the skull!
+        cd.ellipse([cx - 46, cy - 10, cx + 48, cy + 14], fill=255)
+
+    # 3. GIANT ROARING CAMPFIRE (Animated Bank 5 Flame!)
+    def draw_giant_campfire(u, v):
+        raw_cx, raw_cy = iso_to_px(u, v, ox, oy)
+        cx = (raw_cx // 16) * 16 + 8; cy = (raw_cy // 8) * 8 + 4
+        d.ellipse([cx - 14, cy - 5, cx + 14, cy + 7], fill=pal[82], outline=pal[81])
+        d.ellipse([cx - 10, cy - 3, cx + 10, cy + 5], fill=pal[87], outline=pal[81])
+        d.polygon([(cx - 8, cy + 1), (cx - 2, cy - 14), (cx + 4, cy - 10), (cx + 8, cy + 1)], fill=pal[91], outline=pal[81])
+        d.polygon([(cx - 5, cy + 1), (cx, cy - 11), (cx + 5, cy + 1)], fill=pal[92])
+        d.ellipse([cx - 3, cy - 5, cx + 3, cy + 2], fill=pal[94])
+        dl_bg.rectangle([cx - 16, cy - 16, cx + 16, cy + 8], fill=6)
+        cd.ellipse([cx - 10, cy - 4, cx + 10, cy + 5], fill=255)
+
+    # 4. MR. 3'S WAX HOUSE
+    def draw_mr3_wax_house(u, v):
+        cx, cy = iso_to_px(u, v, ox, oy)
+        d.ellipse([cx - 26, cy - 6, cx + 30, cy + 12], fill=pal[123])
+        d.rectangle([cx - 22, cy - 20, cx + 22, cy + 6], fill=pal[118], outline=pal[113])
+        d.rectangle([cx + 4, cy - 19, cx + 21, cy + 5], fill=pal[117])
+        d.rectangle([cx - 7, cy - 12, cx + 7, cy + 6], fill=pal[119], outline=pal[113])
+        dl_bg.rectangle([cx - 28, cy - 22, cx + 32, cy + 14], fill=8)
+        dfg.ellipse([cx - 24, cy - 42, cx + 24, cy - 12], fill=pal[118], outline=pal[113])
+        dfg.rectangle([cx - 5, cy - 56, cx + 5, cy - 38], fill=pal[118], outline=pal[113])
+        dfg.polygon([(cx - 4, cy - 56), (cx, cy - 66), (cx + 4, cy - 56)], fill=pal[122], outline=pal[113])
+        dl_fg.rectangle([cx - 26, cy - 68, cx + 26, cy - 10], fill=8)
+        cd.rectangle([cx - 20, cy - 6, cx + 20, cy + 6], fill=255)
+
+    # 5. GIANTS' CROSSED WEAPONS IN THE DUEL ARENA
     def draw_giants_weapons(u, v):
         cx, cy = iso_to_px(u, v, ox, oy)
-        d.ellipse([cx - 22, cy + 2, cx - 6, cy + 9], fill=pal[123])
-        dfg.polygon([(cx - 17, cy + 4), (cx - 19, cy - 26), (cx - 11, cy - 26), (cx - 13, cy + 4)], fill=pal[115], outline=pal[113])
-        dfg.line([(cx - 17, cy + 2), (cx - 17, cy - 25)], fill=pal[116], width=2)
-        dfg.rectangle([cx - 25, cy - 29, cx - 5, cy - 25], fill=pal[121], outline=pal[113])
-        dfg.rectangle([cx - 17, cy - 39, cx - 13, cy - 29], fill=pal[119], outline=pal[113])
-        dfg.ellipse([cx - 18, cy - 43, cx - 12, cy - 38], fill=pal[121], outline=pal[113])
-        d.ellipse([cx + 8, cy - 2, cx + 26, cy + 6], fill=pal[123])
-        dfg.rectangle([cx + 15, cy - 36, cx + 19, cy + 2], fill=pal[120], outline=pal[113])
-        dfg.polygon([(cx + 5, cy - 32), (cx + 15, cy - 26), (cx + 15, cy - 16), (cx + 5, cy - 12)], fill=pal[115], outline=pal[113])
-        dfg.polygon([(cx + 29, cy - 32), (cx + 19, cy - 26), (cx + 19, cy - 16), (cx + 29, cy - 12)], fill=pal[114], outline=pal[113])
-        dfg.line([(cx + 6, cy - 30), (cx + 6, cy - 14)], fill=pal[116], width=2)
-        dl_fg.rectangle([cx - 27, cy - 45, cx + 31, cy + 6], fill=8)
-        cd.rectangle([cx - 20, cy - 4, cx + 22, cy + 6], fill=255)
+        d.ellipse([cx - 18, cy - 4, cx + 20, cy + 8], fill=pal[123])
+        dfg.line([(cx - 12, cy + 2), (cx + 12, cy - 36)], fill=pal[113], width=6)
+        dfg.line([(cx - 12, cy + 2), (cx + 12, cy - 36)], fill=pal[115], width=4)
+        dfg.line([(cx - 12, cy + 2), (cx + 10, cy - 34)], fill=pal[116], width=1)
+        dfg.line([(cx + 4, cy - 28), (cx + 18, cy - 20)], fill=pal[121], width=4)
+        dfg.line([(cx + 12, cy + 2), (cx - 10, cy - 34)], fill=pal[119], width=4)
+        dfg.polygon([(cx - 18, cy - 28), (cx - 4, cy - 36), (cx - 2, cy - 20), (cx - 16, cy - 16)],
+                    fill=pal[115], outline=pal[113])
+        dl_fg.rectangle([cx - 22, cy - 40, cx + 22, cy + 4], fill=8)
+        cd.rectangle([cx - 12, cy - 4, cx + 12, cy + 5], fill=255)
 
-    # Helper: Giants' Campfire + Roasted Sea King Feast (Bank 5 + Bank 7)
-    def draw_giant_camp(u, v):
-        cx, cy = iso_to_px(u, v, ox, oy)
-        d.ellipse([cx - 14, cy - 6, cx + 14, cy + 8], fill=pal[82], outline=pal[81])
-        d.line([(cx - 8, cy + 2), (cx + 8, cy - 2)], fill=pal[88], width=3)
-        d.line([(cx - 6, cy - 3), (cx + 6, cy + 3)], fill=pal[87], width=3)
-        d.ellipse([cx - 8, cy - 5, cx + 8, cy + 4], fill=pal[91])
-        d.ellipse([cx - 5, cy - 4, cx + 5, cy + 2], fill=pal[92])
-        dl_bg.ellipse([cx - 16, cy - 8, cx + 16, cy + 10], fill=6)
-        dfg.polygon([(cx - 6, cy - 1), (cx - 2, cy - 14), (cx + 2, cy - 4), (cx + 5, cy - 12), (cx + 7, cy - 1)],
-                    fill=pal[92], outline=pal[81])
-        dfg.polygon([(cx - 3, cy - 2), (cx, cy - 11), (cx + 3, cy - 2)], fill=pal[94])
-        dl_fg.rectangle([cx - 8, cy - 16, cx + 9, cy + 1], fill=6)
-        d.rectangle([cx + 16, cy - 4, cx + 32, cy + 5], fill=pal[125], outline=pal[113])
-        d.line([(cx + 18, cy - 2), (cx + 30, cy - 2)], fill=pal[126], width=2)
-        d.rectangle([cx + 13, cy - 1, cx + 16, cy + 2], fill=pal[118], outline=pal[113])
-        d.rectangle([cx + 32, cy - 1, cx + 35, cy + 2], fill=pal[118], outline=pal[113])
-        dl_bg.rectangle([cx + 12, cy - 6, cx + 36, cy + 7], fill=8)
-        cd.ellipse([cx - 13, cy - 5, cx + 13, cy + 7], fill=255)
-
-    # Helper: Mr. 3's Candle-Wax Hideout Hut (Bank 7)
-    def draw_mr3_wax_house(u0, v0):
-        du, dv, h_px = 3, 2, 22
-        nx, ny = iso_to_px(u0, v0, ox, oy); ex, ey = iso_to_px(u0 + du, v0, ox, oy)
-        sx, sy = iso_to_px(u0 + du, v0 + dv, ox, oy); wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
-        d.polygon([(ex, ey), (ex + 16, ey + 8), (sx + 16, sy + 8), (sx, sy)], fill=pal[123])
-        d.polygon([(wx, wy), (sx, sy), (sx, sy - h_px), (wx, wy - h_px)], fill=pal[118], outline=pal[113])
-        d.polygon([(sx, sy), (ex, ey), (ex, ey - h_px), (sx, sy - h_px)], fill=pal[117], outline=pal[113])
-        mx, my = (wx + sx) // 2, (wy + sy) // 2
-        d.polygon([(mx - 5, my - 2), (mx + 4, my + 2), (mx + 4, my - 11), (mx - 5, my - 15)], fill=pal[119], outline=pal[113])
-        dl_bg.rectangle([wx - 2, ny - h_px, ex + 2, sy + 2], fill=8)
-        dfg.polygon([(nx, ny - h_px), (ex, ey - h_px), (sx, sy - h_px), (wx, wy - h_px)], fill=pal[118], outline=pal[113])
-        rcx, rcy = (nx + sx) // 2, (ny + sy) // 2 - h_px
-        dfg.ellipse([rcx - 14, rcy - 14, rcx + 14, rcy + 4], fill=pal[118], outline=pal[113])
-        dfg.rectangle([rcx - 3, rcy - 22, rcx + 3, rcy - 12], fill=pal[117], outline=pal[113])
-        dfg.ellipse([rcx - 4, rcy - 30, rcx + 4, rcy - 21], fill=pal[121], outline=pal[113])
-        dfg.point([(rcx, rcy - 26)], fill=pal[122])
-        dl_fg.rectangle([wx - 3, rcy - 32, ex + 3, sy - h_px + 3], fill=8)
-        mark_iso_prism_solid_px(cd, u0, v0, du, dv, 12, ox, oy, roof_pitch=0, top_margin=0)
-
-    def draw_river_bridge_rails(s_mid, half_w):
-        rc = river_center(s_mid)
-        for side_s in (s_mid - 1.3, s_mid + 1.5):
-            u_l = int(round((side_s + (rc - half_w)) / 2.0))
-            v_l = int(round((side_s - (rc - half_w)) / 2.0))
-            u_r = int(round((side_s + (rc + half_w)) / 2.0))
-            v_r = int(round((side_s - (rc + half_w)) / 2.0))
-            p0 = iso_to_px(u_l, v_l, ox, oy)
-            p1 = iso_to_px(u_r, v_r, ox, oy)
-            for px_p, py_p in (p0, p1):
-                dfg.rectangle([px_p - 2, py_p - 11, px_p + 2, py_p + 1], fill=pal[51], outline=pal[49])
-            dfg.line([(p0[0], p0[1] - 9), (p1[0], p1[1] - 9)], fill=pal[49], width=3)
-            dfg.line([(p0[0], p0[1] - 9), (p1[0], p1[1] - 9)], fill=pal[54], width=1)
-            dl_fg.rectangle([min(p0[0], p1[0]) - 5, min(p0[1], p1[1]) - 13, max(p0[0], p1[0]) + 5, max(p0[1], p1[1]) + 3], fill=4)
-
-    objs = []
-    # 1. TWO COLOSSAL JUNGLE-DRAPED SEA KING SKELETON MOUNTAIN RANGES (NW & SE — iconic Little Garden!)
-    #    Flanking the central river & duel valley on both sides, matching Screenshot_20261213_211330.jpg!
-    objs.append((22 + 34, lambda: draw_colossal_sea_king_skeleton_mountain(19, 38, 29, 28, skull_at_end=True)))
-    objs.append((51 + 42, lambda: draw_colossal_sea_king_skeleton_mountain(49, 44, 59, 34, skull_at_end=False)))
-
-    # 2. Ring of Perimeter Smoking Volcano Cones (matching Screenshot_20261213_211330!)
-    volcanoes = [
-        (24, 21, 38, 52),  # North-West Volcano
-        (36, 20, 42, 58),  # North-Central Volcano overlooking Crater Lake
-        (52, 24, 38, 52),  # North-East Volcano
-        (21, 50, 34, 46),  # West Volcano
-        (60, 50, 34, 46),  # East Volcano
-        (35, 61, 32, 42),  # South-West Coastal Volcano
-    ]
-    for vu, vv, vrx, vry in volcanoes:
-        if (vu, vv) in land:
-            objs.append((vu + vv - 6, lambda vu=vu, vv=vv, vrx=vrx, vry=vry:
-                         draw_perimeter_volcano(vu, vv, vrx, vry)))
-
-    # 3. Central Giants' Duel Ground Weapons & Dorry/Brogy Camps
-    objs.append((41 + 41, lambda: draw_giants_weapons(41, 41)))
-    objs.append((34 + 49, lambda: draw_giant_camp(34, 49)))  # Dorry's Camp (West)
-    objs.append((48 + 27, lambda: draw_giant_camp(48, 27)))  # Brogy's Camp (East)
-
-    # 4. Mr. 3's Wax Hideout Hut (North-East Jungle Glade)
-    objs.append((42 + 25 + 4, lambda: draw_mr3_wax_house(42, 25)))
-
-    # 5. Twin River Footbridges
-    objs.append((99, lambda: draw_river_bridge_rails(97.5, 4.0)))
-    objs.append((75, lambda: draw_river_bridge_rails(73.5, 3.6)))
-
-    # 6. COLOSSAL PREHISTORIC GIANT-ISLAND JUNGLE TREES (~96-112px tall — Straw Hats look like ants beneath them!)
-    #    Strictly 16x8 tile-snapped so identical canopy tiles deduplicate cleanly inside GBA 4bpp VRAM!
+    # 6. COLOSSAL GIANT-ISLAND PREHISTORIC JUNGLE TREES (~96-112px tall)
     def draw_colossal_giant_tree(u, v, bank_idx=6, tall=True):
         raw_cx, raw_cy = iso_to_px(u, v, ox, oy)
         cx = (raw_cx // 16) * 16 + 8
@@ -8022,7 +7919,6 @@ def build_iso_little_garden_1536(_legacy_pal=None):
         can_rx = 40 if tall else 34
         can_ry = 24 if tall else 20
 
-        # Grounded cool-teal AO shadow pool + massive buttress roots on BG (Prio 3)
         d.ellipse([cx - can_rx + 6, cy - 10, cx + can_rx + 12, cy + 14], fill=pal[b + 12])
         d.ellipse([cx - 22, cy - 6, cx + 22, cy + 10], fill=pal[b + 11])
         d.polygon([
@@ -8031,19 +7927,15 @@ def build_iso_little_garden_1536(_legacy_pal=None):
         ], fill=pal[b + 8], outline=pal[b + 7])
         d.polygon([(cx - 14, cy + 4), (cx - 8, cy - 17), (cx - 1, cy - 17), (cx - 3, cy + 6)], fill=pal[b + 9])
         d.line([(cx - 12, cy + 3), (cx - 6, cy - 16)], fill=pal[b + 10], width=2)
-        d.line([(cx + 1, cy - 16), (cx + 6, cy + 4)], fill=pal[b + 7], width=1)
         dl_bg.ellipse([cx - can_rx + 4, cy - 20, cx + can_rx + 14, cy + 16], fill=lk)
 
-        # Towering upper trunk + massive layered prehistoric umbrella canopy on FG (Prio 1 — walk completely under!)
         dfg.polygon([
             (cx - 10, cy - 16), (cx - 7, cy - trunk_h), (cx + 7, cy - trunk_h), (cx + 10, cy - 16)
         ], fill=pal[b + 8], outline=pal[b + 7])
         dfg.polygon([(cx - 8, cy - 16), (cx - 6, cy - trunk_h), (cx - 1, cy - trunk_h), (cx - 1, cy - 16)], fill=pal[b + 9])
         dfg.line([(cx - 6, cy - 17), (cx - 4, cy - trunk_h + 2)], fill=pal[b + 10], width=2)
         dfg.line([(cx - 4, cy - trunk_h + 6), (cx - 22, cy - trunk_h - 6)], fill=pal[b + 7], width=4)
-        dfg.line([(cx - 4, cy - trunk_h + 6), (cx - 22, cy - trunk_h - 6)], fill=pal[b + 9], width=2)
         dfg.line([(cx + 4, cy - trunk_h + 6), (cx + 22, cy - trunk_h - 6)], fill=pal[b + 7], width=4)
-        dfg.line([(cx + 4, cy - trunk_h + 6), (cx + 22, cy - trunk_h - 6)], fill=pal[b + 8], width=2)
 
         top_y = cy - trunk_h - 10
         lobes = [
@@ -8061,64 +7953,554 @@ def build_iso_little_garden_1536(_legacy_pal=None):
             dfg.ellipse([cx + hdx - hrx, top_y + hdy - hry, cx + hdx + hrx, top_y + hdy + hry], fill=pal[b + 5])
             dfg.ellipse([cx + hdx - hrx + 3, top_y + hdy - hry + 2, cx + hdx + 2, top_y + hdy], fill=pal[b + 6])
         dl_fg.rectangle([cx - can_rx - 4, top_y - can_ry - 16, cx + can_rx + 4, cy - 14], fill=lk)
+        cd.ellipse([cx - 9, cy - 4, cx + 9, cy + 5], fill=255)
 
-        # Narrow trunk-base collision ONLY so Straw Hats walk right underneath the colossal canopy!
-        cd.ellipse([cx - 10, cy - 4, cx + 10, cy + 6], fill=255)
+    objs = []
+    objs.append((44, lambda: draw_giant_volcano(26, 24, rx=62, h_px=132)))
+    objs.append((46, lambda: draw_giant_volcano(38, 22, rx=56, h_px=118)))
+
+    # MASSIVE Prehistoric Giant Dinosaur Skull Heads at Dorry's West Camp & Brogy's East Camp!
+    objs.append((64, lambda: draw_giant_dino_skull(24, 41, face_right=True)))
+    objs.append((68, lambda: draw_giant_campfire(29, 45)))
+    objs.append((76, lambda: draw_giant_dino_skull(50, 31, face_right=False)))
+    objs.append((80, lambda: draw_giant_campfire(46, 36)))
+
+    objs.append((74, lambda: draw_giants_weapons(36, 37)))
+    objs.append((88, lambda: draw_mr3_wax_house(57, 37)))
 
     colossal_trees = [
-        (26, 44, 6, True),  (28, 53, 8, False), (38, 57, 6, True),
-        (46, 22, 6, True),  (57, 29, 8, True),  (55, 50, 6, True),
-        (48, 55, 8, False), (23, 52, 6, False), (60, 44, 8, False),
+        (19, 36, 6, True),  (18, 47, 8, False), (23, 54, 6, True),
+        (31, 56, 8, True),  (39, 58, 6, True),  (47, 60, 8, False),
+        (48, 22, 6, True),  (55, 26, 8, True),  (62, 34, 6, True),
+        (63, 44, 8, False), (58, 49, 6, True),  (34, 50, 6, False),
     ]
     for tu, tv, b_idx, t_tall in colossal_trees:
-        if (tu, tv) in land and not is_river(tu, tv):
+        if (tu, tv) in land and not is_jungle_river(tu, tv):
             objs.append((tu + tv, lambda tu=tu, tv=tv, b_idx=b_idx, t_tall=t_tall:
                          draw_colossal_giant_tree(tu, tv, bank_idx=b_idx, tall=t_tall)))
 
-    for idx_p, (pu, pv) in enumerate([(42, 62), (46, 60), (54, 54), (58, 50), (39, 63), (62, 42)]):
-        if (pu, pv) in land and not is_river(pu, pv):
+    for idx_p, (pu, pv) in enumerate([(34, 62), (42, 62), (50, 61), (61, 51), (26, 58)]):
+        if (pu, pv) in land and not is_jungle_river(pu, pv):
             objs.append((pu + pv, lambda pu=pu, pv=pv, idx_p=idx_p:
                          stamp_mana_foliage(img, fg, lock_bg, lock_fg, cd, pu, pv, pal, ox, oy,
                                             kind="palm", bank_idx=8, flip_x=(idx_p % 2 == 1), snap_x=16, snap_y=8)))
-
-    for idx_b, (bu, bv) in enumerate([(40, 53), (52, 49), (33, 44), (45, 33), (38, 39)]):
-        if (bu, bv) in land and not is_river(bu, bv):
-            mana_bush(img, lock_bg, cd, bu, bv, pal, ox, oy, bank_idx=(6 if idx_b % 2 == 0 else 8),
-                      flip_x=(idx_b % 2 == 1), blossoms=True, snap_x=16, snap_y=8)
 
     objs.sort(key=lambda item: item[0])
     for _, fn in objs:
         fn()
 
-    # Guarantee landing pier, both river bridges & central paths remain 100% walkable
     for (u, v) in sorted_land:
-        if is_south_bridge(u, v) or is_north_bridge(u, v) or (u, v) in landing_pier:
+        if is_fallen_log_crossing(u, v) or (u, v) in landing_dock:
             cx, cy = iso_to_px(u, v, ox, oy)
             draw_iso_diamond(cd, cx, cy, 0, edge=None)
 
     save_bg_4bpp_multibank("bg_little_garden", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=512)
     save_bg_4bpp_multibank("bg_little_garden_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=448)
-    coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=10)
+    coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=24)
     rows = pack_coll_192(coll_192)
 
     verify_bfs_walkability("Little Garden 1536", rows, 192, LITTLE_GARDEN_SPAWN_WX, LITTLE_GARDEN_SPAWN_WY, [
-        ("Landing Pier Spawn", LITTLE_GARDEN_SPAWN_WX, LITTLE_GARDEN_SPAWN_WY),
-        ("Dorry's West Camp", -224, 32),
-        ("Giants' Duel Arena", -32, -48),
-        ("Brogy's East Camp", 304, -104),
-        ("North Bridge & Crater Lake", 0, -116),
-        ("Mr. 3 Wax Hideout", 256, -136),
+        ("SE Landing Dock", LITTLE_GARDEN_SPAWN_WX, LITTLE_GARDEN_SPAWN_WY),
+        ("Fallen Log Crossing", 16, 40),
+        ("Giants' Duel Valley", -32, -112),
+        ("Dorry's Giant Skull", -224, -144),
+        ("Brogy's Giant Skull", 224, -48),
+        ("Mr. 3's Wax House", 320, 48),
     ])
     return rows
 
 
-# CHAPTER 1 SHIP MAPS: MISS LOVE DUCK — ORTHOGONAL 2.5D TOP-DOWN (SWORD OF MANA STYLE!)
-#   - 100% Orthogonal 3/4 Overhead (NO isometric distortion, NO ocean water!)
-#   - 3-Room Mini-Dungeon:
-#     1) bg_alvida_hold:   Cargo Hold Basement (barrels, crates, hull ribs, lanterns, stairs up)
-#     2) bg_alvida_galley: Crew Quarters & Galley (mess tables, bunks, crimson rug, key chest, stairs)
-#     3) bg_alvida_deck + bg_alvida_deck_fg: Full Upper Ship Deck (gunwales, cannons, hatch, ropes, mast)
 # ==============================================================================
+# GRAND LINE ISLAND 3: DRUM ISLAND (1536x1536 Dual-Layer 4bpp Isometric 2.5D!)
+# ==============================================================================
+def make_drum_island_palette():
+    """9-Bank (144-color) 15-bit GBA-snapped Drum Island Winter Palette."""
+    bank0 = [
+        TRANS_KEY,
+        (32, 40, 72),    (112, 152, 200), (152, 192, 232), (192, 224, 248),
+        (224, 240, 248), (248, 248, 248), (128, 160, 208), (136, 176, 216),
+        (96, 128, 168),  (248, 168, 200), (248, 216, 232), (40, 96, 88),
+        (72, 136, 112),  (96, 64, 48),    (144, 104, 72),
+    ]
+    bank1 = [
+        TRANS_KEY,
+        (16, 48, 104),   (24, 80, 144),   (40, 112, 176),  (64, 152, 208),
+        (136, 208, 240), (232, 248, 248), (168, 224, 248), (248, 248, 248),
+        (32, 40, 72),    (200, 224, 240), (136, 168, 200), (88, 120, 160),
+        (56, 80, 120),   (104, 72, 48),   (232, 240, 248),
+    ]
+    bank2 = [
+        TRANS_KEY,
+        (32, 40, 72),    (96, 120, 152),  (136, 160, 192), (176, 192, 216),
+        (216, 224, 240), (248, 248, 248), (192, 224, 248), (224, 240, 248),
+        (152, 192, 232), (112, 168, 216), (144, 200, 232), (184, 224, 248),
+        (232, 248, 248), (112, 136, 184), (160, 216, 240),
+    ]
+    bank3 = [
+        TRANS_KEY,
+        (32, 40, 72),    (64, 48, 48),    (104, 72, 56),   (144, 104, 72),
+        (184, 144, 104), (232, 240, 248), (32, 80, 104),   (48, 120, 144),
+        (80, 160, 176),  (240, 248, 248), (192, 224, 248), (176, 192, 216),
+        (64, 152, 208),  (248, 248, 248), (240, 192, 72),
+    ]
+    bank4 = [
+        TRANS_KEY,
+        (32, 40, 72),    (112, 120, 152), (184, 184, 192), (232, 232, 232),
+        (248, 248, 248), (96, 56, 48),    (144, 88, 56),   (192, 152, 112),
+        (112, 32, 48),   (168, 48, 56),   (216, 72, 64),   (240, 248, 248),
+        (192, 224, 248), (176, 192, 216), (248, 208, 88),
+    ]
+    bank5 = [
+        TRANS_KEY,
+        (32, 40, 72),    (88, 104, 136),  (136, 144, 176), (184, 184, 192),
+        (232, 232, 232), (248, 248, 248), (96, 56, 48),    (144, 96, 56),
+        (192, 224, 248), (176, 192, 216), (232, 144, 40),  (248, 192, 64),
+        (248, 224, 112), (248, 248, 192), (184, 56, 56),
+    ]
+    bank6 = [
+        TRANS_KEY,
+        (32, 40, 72),    (72, 96, 136),   (112, 136, 176), (152, 176, 208),
+        (192, 216, 232), (224, 240, 248), (248, 248, 248), (168, 48, 56),
+        (72, 120, 168),  (248, 160, 192), (96, 120, 160),  (144, 176, 216),
+        (192, 224, 248), (152, 192, 232), (248, 216, 104),
+    ]
+    bank7 = [
+        TRANS_KEY,
+        (32, 40, 72),    (120, 32, 48),   (184, 48, 56),   (232, 88, 72),
+        (176, 200, 224), (248, 248, 248), (104, 64, 40),   (160, 104, 64),
+        (224, 176, 56),  (248, 224, 128), (128, 160, 208), (192, 224, 248),
+        (248, 152, 184), (248, 208, 224), (176, 192, 216),
+    ]
+    bank8 = [
+        TRANS_KEY,
+        (24, 40, 64),    (24, 72, 72),    (40, 104, 88),   (64, 144, 104),
+        (160, 208, 232), (248, 248, 248), (48, 32, 32),    (80, 48, 40),
+        (128, 80, 56),   (168, 120, 88),  (112, 144, 192), (152, 184, 224),
+        (192, 224, 248), (152, 192, 232), (248, 168, 192),
+    ]
+    pal = bank0 + bank1 + bank2 + bank3 + bank4 + bank5 + bank6 + bank7 + bank8
+    assert len(pal) == 144
+    return pal
+
+
+def generate_drum_sea_128():
+    """128x64 Panoramic Anime Drum Island from the Sea (5 Cylindrical Drum Rockies + Drum Castle + Snowy Harbor!)."""
+    pal = [
+        TRANS_KEY,       (248, 248, 248), (216, 232, 248), (168, 196, 224),
+        (120, 148, 184), (76, 100, 136),  (48, 68, 104),   (196, 56, 56),
+        (248, 168, 192), (40, 96, 88),    (144, 96, 64),   (248, 216, 96),
+        (168, 224, 248), (96, 120, 152),  (192, 208, 224), (32, 40, 64),
+    ]
+    img = Image.new("RGB", (128, 64), TRANS_KEY)
+    d = ImageDraw.Draw(img)
+
+    def draw_sea_rocky(cx, top_y, bot_y, hw, has_castle=False):
+        d.rectangle([cx - hw, top_y, cx + hw, bot_y], fill=pal[4], outline=pal[15])
+        d.rectangle([cx + 1, top_y + 1, cx + hw - 1, bot_y - 1], fill=pal[5])
+        d.line([(cx - hw + 2, top_y + 2), (cx - hw + 2, bot_y - 2)], fill=pal[3])
+        d.rectangle([cx - hw - 1, top_y - 2, cx + hw + 1, top_y + 4], fill=pal[1], outline=pal[15])
+        d.line([(cx - hw, top_y + 3), (cx + hw, top_y + 3)], fill=pal[2])
+        if has_castle:
+            d.rectangle([cx - 8, top_y - 10, cx + 8, top_y - 2], fill=pal[14], outline=pal[15])
+            for tx in (cx - 7, cx, cx + 7):
+                d.rectangle([tx - 2, top_y - 14, tx + 2, top_y - 2], fill=pal[14], outline=pal[15])
+                d.polygon([(tx - 3, top_y - 14), (tx, top_y - 19), (tx + 3, top_y - 14)], fill=pal[7], outline=pal[15])
+            d.point([(cx - 4, top_y - 6), (cx + 4, top_y - 6)], fill=pal[11])
+            d.line([(cx, top_y - 19), (cx, top_y - 23)], fill=pal[15])
+            d.rectangle([cx, top_y - 23, cx + 5, top_y - 20], fill=pal[8], outline=pal[15])
+
+    draw_sea_rocky(18, 30, 52, 7, False)
+    draw_sea_rocky(38, 22, 52, 9, False)
+    draw_sea_rocky(110, 32, 52, 7, False)
+    draw_sea_rocky(90, 24, 52, 9, False)
+    draw_sea_rocky(64, 24, 54, 12, True)
+
+    d.polygon([(4, 57), (16, 44), (36, 48), (64, 42), (92, 48), (112, 44), (124, 57)], fill=pal[2], outline=pal[15])
+    d.polygon([(10, 56), (26, 47), (52, 49), (78, 45), (104, 49), (120, 56)], fill=pal[1])
+    for px_t in (12, 22, 104, 114):
+        d.polygon([(px_t - 4, 54), (px_t, 46), (px_t + 4, 54)], fill=pal[9], outline=pal[15])
+        d.point([(px_t, 47), (px_t - 1, 49), (px_t + 1, 49)], fill=pal[1])
+    for hx in (34, 43, 52, 72, 81, 90):
+        d.rectangle([hx, 51, hx + 6, 56], fill=pal[14], outline=pal[15])
+        d.polygon([(hx - 1, 51), (hx + 3, 47), (hx + 7, 51)], fill=pal[7], outline=pal[15])
+        d.line([(hx, 49), (hx + 6, 49)], fill=pal[1])
+        d.point([(hx + 2, 53)], fill=pal[11])
+    d.rectangle([58, 55, 70, 59], fill=pal[10], outline=pal[15])
+    d.rectangle([2, 59, 125, 62], fill=pal[12])
+    d.line([(6, 59), (120, 59)], fill=pal[1])
+    _save_sea_pano_pair("drum_sea", img, pal)
+    print("[OK]   Generated 128x64 Panoramic Drum Island Sea View (drum_sea_l + drum_sea_r)")
+
+
+def build_iso_drum_island_1536(_legacy_pal=None):
+    """Grand Line Island 3: Authentic Drum Island (1536x1536 Dual-Layer 4bpp Isometric 2.5D)."""
+    pal = make_drum_island_palette()
+    W, H = 1536, 1536
+    ox, oy = 768, 64
+    img = fill_mana_ocean_bg(W, H, pal)
+    fg = Image.new("RGB", (W, H), TRANS_KEY)
+    lock_bg = Image.new("L", (W, H), 2)
+    lock_fg = Image.new("L", (W, H), 0)
+    d = ImageDraw.Draw(img); dfg = ImageDraw.Draw(fg)
+    dl_bg = ImageDraw.Draw(lock_bg); dl_fg = ImageDraw.Draw(lock_fg)
+    solid_px = Image.new("L", (W, H), 255)
+    cd = ImageDraw.Draw(solid_px)
+
+    land = set()
+    for u in range(12, 70):
+        for v in range(12, 70):
+            s = u + v; diff = u - v
+            ns = (s - 80.0) / 41.0
+            nd = (diff - 2.0) / 35.0
+            wobble = 0.10 * math.sin(s * 0.24 + 0.6) + 0.09 * math.cos(diff * 0.28 - 0.4)
+            se_harbor = 0.16 if (s > 106 and 6 <= diff <= 20) else 0.0
+            nw_cape = 0.10 if (s < 58 and -16 <= diff <= -2) else 0.0
+            if (ns * ns + nd * nd) <= (1.0 + wobble + nw_cape - se_harbor):
+                land.add((u, v))
+
+    bighorn_pier = {(u, v) for u in range(60, 66) for v in range(48, 51)}
+    land |= bighorn_pier
+    sorted_land = sorted(land, key=lambda p: (p[0] + p[1], p[0]))
+
+    floes = [
+        (16, 62, 18, 8), (28, 66, 24, 10), (44, 68, 20, 9), (66, 58, 22, 10),
+        (68, 36, 18, 8), (62, 22, 22, 9),  (20, 18, 20, 9), (12, 36, 18, 8),
+        (56, 64, 16, 7), (14, 50, 20, 9),  (48, 16, 22, 9), (34, 14, 18, 8),
+    ]
+    for fu, fv, rx, ry in floes:
+        if (fu, fv) not in land:
+            fx, fy = iso_to_px(fu, fv, ox, oy)
+            d.ellipse([fx - rx, fy - ry + 3, fx + rx, fy + ry + 3], fill=pal[23], outline=pal[25])
+            d.ellipse([fx - rx, fy - ry, fx + rx, fy + ry], fill=pal[24], outline=pal[25])
+            d.ellipse([fx - rx + 4, fy - ry + 2, fx + rx - 6, fy + ry - 3], fill=pal[22])
+            dl_bg.ellipse([fx - rx - 2, fy - ry - 2, fx + rx + 2, fy + ry + 5], fill=2)
+
+    draw_sculpted_mana_cliff_edge(d, land, sorted_land, pal, ox, oy, drop_h=16)
+
+    def is_frozen_pond(u, v):
+        du = (u - 44.5) / 3.2; dv = (v - 55.0) / 2.5
+        return (du * du + dv * dv) <= 1.0
+
+    def is_village_plaza(u, v):
+        if (49 <= u <= 59) and (45 <= v <= 55): return True
+        if (51 <= u <= 60) and (30 <= v <= 40): return True
+        if (36 <= u <= 44) and (38 <= v <= 45): return True
+        return False
+
+    def is_snow_road(u, v):
+        if (43 <= u <= 52) and (43 <= v <= 48): return True
+        if (44 <= u <= 52) and (36 <= v <= 40): return True
+        if (53 <= u <= 56) and (39 <= v <= 46): return True
+        if (34 <= u <= 38) and (34 <= v <= 42): return True
+        if (38 <= u <= 49) and (49 <= v <= 52): return True
+        return False
+
+    cell_kinds = {}
+    for (u, v) in sorted_land:
+        cx, cy = iso_to_px(u, v, ox, oy)
+        is_edge = any((u + du, v + dv) not in land for du, dv in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        if (u, v) in bighorn_pier: cell_kinds[(u, v)] = "plank"
+        elif is_frozen_pond(u, v): cell_kinds[(u, v)] = "ice"
+        elif is_village_plaza(u, v): cell_kinds[(u, v)] = "cobble"
+        elif is_snow_road(u, v): cell_kinds[(u, v)] = "snow_path"
+        else: cell_kinds[(u, v)] = "snow"
+        if not is_edge or (u, v) in bighorn_pier:
+            draw_iso_diamond(cd, cx, cy, 0, edge=None)
+
+    def make_drum_swatch(kind):
+        sw = Image.new("RGB", (16, 8), pal[4])
+        p = sw.load()
+        if kind == "snow":
+            for y in range(8):
+                for x in range(16):
+                    p[x, y] = pal[5] if ((x >> 2) + (y >> 1)) % 3 == 0 else pal[4]
+            for x in range(2, 7): p[x, 2] = pal[6]; p[x, 3] = pal[3]
+            for x in range(10, 15): p[x, 6] = pal[6]; p[x, 7] = pal[3]
+            p[0, 5] = pal[3]; p[8, 1] = pal[3]
+            return sw, 1
+        elif kind == "snow_path":
+            for y in range(8):
+                for x in range(16): p[x, y] = pal[44]
+            for x, y in [(2, 1), (3, 1), (4, 2), (10, 5), (11, 5), (12, 6)]: p[x, y] = pal[45]
+            for x, y in [(1, 3), (2, 3), (9, 7), (10, 7), (6, 2), (14, 6)]: p[x, y] = pal[41]
+            p[5, 5] = pal[36]; p[13, 1] = pal[36]
+            return sw, 3
+        elif kind == "ice":
+            for y in range(8):
+                for x in range(16): p[x, y] = pal[43]
+            for i in range(4): p[2 + i, 1 + i] = pal[45]; p[10 + i, 3 + i] = pal[45]
+            for x in (0, 1, 7, 8, 15): p[x, 0] = pal[42]; p[x, 6] = pal[42]
+            return sw, 3
+        elif kind == "cobble":
+            for y in range(8):
+                for x in range(16): p[x, y] = pal[37]
+            for x in (1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14): p[x, 0] = pal[34]
+            for x in (0, 1, 2, 4, 5, 6, 7, 8, 10, 11, 12, 13, 15): p[x, 4] = pal[34]
+            for y in (1, 2, 3): p[7, y] = pal[34]; p[15, y] = pal[34]
+            for y in (5, 6, 7): p[3, y] = pal[34]; p[11, y] = pal[34]
+            for x in range(1, 6): p[x, 1] = pal[38]
+            for x in range(5, 10): p[x, 5] = pal[38]
+            p[7, 0] = pal[39]; p[8, 0] = pal[40]; p[3, 4] = pal[39]
+            return sw, 3
+        else:
+            for y in range(8):
+                for x in range(16): p[x, y] = pal[53]
+            for x in range(16):
+                p[x, 0] = pal[50]; p[x, 4] = pal[50]
+                p[x, 1] = pal[54]; p[x, 5] = pal[54]
+                p[x, 3] = pal[52]; p[x, 7] = pal[52]
+            p[3, 2] = pal[50]; p[11, 6] = pal[50]
+            return sw, 4
+
+    swatches, lock_ids = {}, {}
+    for k in set(cell_kinds.values()):
+        sw, lk = make_drum_swatch(k)
+        sp = sw.load()
+        swatches[k] = [[sp[x, y] for x in range(16)] for y in range(8)]
+        lock_ids[k] = lk
+
+    kind_list = list(swatches.keys())
+    k2id = {k: i + 1 for i, k in enumerate(kind_list)}
+    mask = Image.new("L", (W, H), 0)
+    md = ImageDraw.Draw(mask)
+    for (u, v), k in sorted(cell_kinds.items(), key=lambda item: (item[0][0] + item[0][1], item[0][0])):
+        cx, cy = iso_to_px(u, v, ox, oy)
+        md.polygon([(cx, cy - 8), (cx + 16, cy), (cx, cy + 8), (cx - 16, cy)], fill=k2id[k])
+
+    mpx = mask.load()
+    img_px = img.load(); lb_px = lock_bg.load()
+    tables = [None] + [swatches[k] for k in kind_list]
+    lks = [0] + [lock_ids[k] for k in kind_list]
+    for y in range(H):
+        ym = y & 7
+        for x in range(W):
+            kid = mpx[x, y]
+            if kid:
+                img_px[x, y] = tables[kid][ym][x & 15]
+                lb_px[x, y] = lks[kid]
+
+    for (u, v), k in cell_kinds.items():
+        if k == "snow" and ((u & 1) == (v & 1)):
+            hsh = (u * 19 + v * 11) % 23
+            if hsh == 0:
+                cx, cy = iso_to_px(u, v, ox, oy)
+                sx = (cx // 16) * 16 + 2; sy = (cy // 8) * 8 + 2
+                d.line([(sx, sy), (sx + 6, sy)], fill=pal[6])
+                d.line([(sx + 1, sy + 1), (sx + 7, sy + 1)], fill=pal[2])
+            elif hsh == 9:
+                cx, cy = iso_to_px(u, v, ox, oy)
+                sx = (cx // 16) * 16 + 7; sy = (cy // 8) * 8 + 3
+                d.point([(sx, sy), (sx + 2, sy + 1)], fill=pal[10])
+
+    def draw_drum_rocky(u, v, rx=48, h_px=130, with_castle=False):
+        cx, cy = iso_to_px(u, v, ox, oy)
+        d.ellipse([cx - rx - 16, cy - 12, cx + rx + 26, cy + 20], fill=pal[108])
+        d.ellipse([cx - rx - 6, cy - 8, cx + rx + 12, cy + 14], fill=pal[107])
+        d.polygon([
+            (cx - rx - 8, cy + 6), (cx - rx, cy - 22), (cx + rx, cy - 22), (cx + rx + 8, cy + 6),
+            (cx + rx // 2, cy + 14), (cx - rx // 2, cy + 14)
+        ], fill=pal[100], outline=pal[97])
+        d.polygon([(cx - rx - 4, cy + 5), (cx - rx + 2, cy - 21), (cx - 6, cy - 21), (cx - 6, cy + 12)], fill=pal[101])
+        d.polygon([(cx + 8, cy - 21), (cx + rx - 2, cy - 21), (cx + rx + 4, cy + 5), (cx + 8, cy + 12)], fill=pal[98])
+        d.line([(cx - rx - 4, cy - 4), (cx + rx + 2, cy - 4)], fill=pal[103], width=3)
+        d.line([(cx - rx - 2, cy - 12), (cx + rx - 2, cy - 12)], fill=pal[102], width=2)
+        dl_bg.ellipse([cx - rx - 18, cy - 26, cx + rx + 28, cy + 22], fill=7)
+
+        top_y = cy - h_px
+        r_top = rx - 4
+        dfg.polygon([(cx - rx, cy - 20), (cx - r_top, top_y), (cx + r_top, top_y), (cx + rx, cy - 20)],
+                    fill=pal[100], outline=pal[97])
+        dfg.polygon([(cx - rx + 2, cy - 20), (cx - r_top + 2, top_y + 2), (cx - 6, top_y + 2), (cx - 6, cy - 20)], fill=pal[101])
+        dfg.polygon([(cx - rx + 4, cy - 20), (cx - r_top + 4, top_y + 2), (cx - r_top + 14, top_y + 2), (cx - rx + 14, cy - 20)], fill=pal[102])
+        dfg.polygon([(cx + 10, top_y + 2), (cx + r_top - 2, top_y + 2), (cx + rx - 2, cy - 20), (cx + 10, cy - 20)], fill=pal[98])
+
+        for ly in range(top_y + 18, cy - 24, 14):
+            t = (ly - top_y) / max(1.0, float(cy - 20 - top_y))
+            hw = int(r_top + (rx - r_top) * t) - 2
+            dfg.line([(cx - hw, ly), (cx + hw, ly)], fill=pal[97], width=2)
+            dfg.line([(cx - hw, ly - 2), (cx + hw - 4, ly - 2)], fill=pal[103], width=2)
+            dfg.line([(cx - hw + 6, ly + 2), (cx + 4, ly + 2)], fill=pal[102], width=1)
+
+        dfg.ellipse([cx - r_top - 6, top_y - 14, cx + r_top + 6, top_y + 14], fill=pal[102], outline=pal[97])
+        dfg.ellipse([cx - r_top - 4, top_y - 12, cx + r_top - 2, top_y + 8], fill=pal[103])
+        for ix in range(-r_top + 2, r_top - 2, 9):
+            ic_h = 10 + ((ix * 5) & 7)
+            dfg.polygon([(cx + ix - 4, top_y + 6), (cx + ix + 4, top_y + 6), (cx + ix, top_y + 6 + ic_h)],
+                        fill=pal[103], outline=pal[97])
+
+        if with_castle:
+            cy_c = top_y - 6
+            dfg.rectangle([cx - 32, cy_c - 22, cx + 32, cy_c + 2], fill=pal[101], outline=pal[97])
+            dfg.rectangle([cx + 4, cy_c - 21, cx + 31, cy_c + 1], fill=pal[99])
+            for tx, th, tw, rc in [(-28, 30, 7, 105), (-14, 38, 8, 104), (0, 50, 11, 104), (14, 38, 8, 104), (28, 30, 7, 105)]:
+                dfg.rectangle([cx + tx - tw, cy_c - th, cx + tx + tw, cy_c + 2], fill=pal[102], outline=pal[97])
+                dfg.rectangle([cx + tx + 1, cy_c - th + 1, cx + tx + tw - 1, cy_c + 1], fill=pal[100])
+                dfg.polygon([(cx + tx - tw - 3, cy_c - th), (cx + tx, cy_c - th - 16), (cx + tx + tw + 3, cy_c - th)],
+                            fill=pal[rc], outline=pal[97])
+                dfg.line([(cx + tx - tw, cy_c - th - 2), (cx + tx, cy_c - th - 15)], fill=pal[103], width=2)
+            for wx in (-16, -4, 4, 14):
+                dfg.rectangle([cx + wx, cy_c - 14, cx + wx + 3, cy_c - 9], fill=pal[111], outline=pal[97])
+            dfg.line([(cx, cy_c - 66), (cx, cy_c - 82)], fill=pal[97], width=2)
+            dfg.polygon([(cx, cy_c - 82), (cx + 18, cy_c - 79), (cx + 16, cy_c - 71), (cx, cy_c - 71)],
+                        fill=pal[106], outline=pal[97])
+            dfg.point([(cx + 6, cy_c - 77), (cx + 10, cy_c - 75)], fill=pal[103])
+            dl_fg.rectangle([cx - rx - 8, cy_c - 84, cx + rx + 8, cy - 18], fill=7)
+        else:
+            dl_fg.rectangle([cx - rx - 8, top_y - 16, cx + rx + 8, cy - 18], fill=7)
+
+        cd.ellipse([cx - rx + 4, cy - 8, cx + rx - 4, cy + 10], fill=255)
+
+    def draw_ropeway_system():
+        p_top = iso_to_px(25, 30, ox, oy)
+        p_bot = iso_to_px(37, 40, ox, oy)
+        x0, y0 = p_top[0] + 44, p_top[1] - 118
+        x1, y1 = p_bot[0], p_bot[1] - 22
+
+        sx, sy = p_bot
+        d.ellipse([sx - 18, sy - 4, sx + 22, sy + 12], fill=pal[46])
+        d.rectangle([sx - 16, sy - 18, sx + 16, sy + 4], fill=pal[52], outline=pal[49])
+        d.rectangle([sx - 6, sy - 12, sx + 6, sy + 4], fill=pal[50], outline=pal[49])
+        dfg.polygon([(sx - 20, sy - 18), (sx, sy - 30), (sx + 20, sy - 18)], fill=pal[56], outline=pal[49])
+        dfg.line([(sx - 18, sy - 19), (sx, sy - 29), (sx + 18, sy - 19)], fill=pal[58], width=3)
+        dfg.ellipse([sx - 5, sy - 24, sx + 5, sy - 16], fill=pal[63], outline=pal[49])
+        dl_fg.rectangle([sx - 22, sy - 32, sx + 22, sy - 14], fill=4)
+        cd.rectangle([sx - 15, sy - 6, sx + 15, sy + 5], fill=255)
+
+        dfg.line([(x0, y0), (x1, y1)], fill=pal[49], width=2)
+        dfg.line([(x0, y0 + 5), (x1, y1 + 5)], fill=pal[49], width=1)
+        gx = (x0 + x1) // 2; gy = (y0 + y1) // 2 + 4
+        dfg.line([(gx, gy - 4), (gx, gy + 5)], fill=pal[113], width=2)
+        dfg.rectangle([gx - 10, gy + 4, gx + 10, gy + 18], fill=pal[115], outline=pal[113])
+        dfg.rectangle([gx - 7, gy + 6, gx + 7, gy + 12], fill=pal[121], outline=pal[113])
+        dfg.line([(gx - 10, gy + 4), (gx + 10, gy + 4)], fill=pal[118], width=2)
+        dl_fg.rectangle([gx - 12, gy - 5, gx + 12, gy + 20], fill=8)
+
+    def draw_snow_cottage(u0, v0, du=2, dv=2, h_px=20, roof_bank=4, ridge_dir="nw_se"):
+        nx, ny = iso_to_px(u0, v0, ox, oy); ex, ey = iso_to_px(u0 + du, v0, ox, oy)
+        sx, sy = iso_to_px(u0 + du, v0 + dv, ox, oy); wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
+        d.polygon([(ex, ey), (ex + 14, ey + 7), (sx + 14, sy + 7), (sx, sy)], fill=pal[46])
+        _mana_draw_wall_surface(d, wx, wy, sx, sy, ex, ey, h_px, pal, wall_style="plaster")
+        _mana_draw_doorway(d, wx, wy, sx, sy, pal, arched=True)
+        _mana_draw_window_bg(d, dl_bg, sx, sy, ex, ey, max(1, dv), pal, y_off=7, glowing=True)
+
+        pitch = 14
+        mx0, my0, mx1, my1 = _mana_draw_scalloped_roof_fg(
+            dfg, dl_fg, nx, ny, ex, ey, sx, sy, wx, wy, h_px, pitch, pal,
+            roof_bank=roof_bank, ridge_dir=ridge_dir, roof_style="shingle"
+        )
+        snow_c = pal[76] if roof_bank == 4 else pal[58]
+        dfg.line([(mx0, my0), (mx1, my1)], fill=snow_c, width=4)
+        dfg.line([(wx - 2, wy - h_px + 2), (sx, sy - h_px + 3)], fill=snow_c, width=2)
+        chx = (mx0 + mx1) // 2 + 4; chy = (my0 + my1) // 2 + 1
+        dfg.rectangle([chx - 3, chy - 9, chx + 3, chy], fill=pal[66], outline=pal[65])
+        dfg.rectangle([chx - 4, chy - 11, chx + 4, chy - 9], fill=pal[69], outline=pal[65])
+
+        gcx = (nx + sx) // 2; gcy = (ny + sy) // 2
+        cd.polygon([
+            (int(nx + (gcx - nx) * 0.24), int(ny + (gcy - ny) * 0.24)),
+            (int(ex + (gcx - ex) * 0.24), int(ey + (gcy - ey) * 0.24)),
+            (int(sx + (gcx - sx) * 0.24), int(sy + (gcy - sy) * 0.24)),
+            (int(wx + (gcx - wx) * 0.24), int(wy + (gcy - wy) * 0.24)),
+        ], fill=255)
+
+    def draw_alpine_pine(u, v, tall=True):
+        raw_cx, raw_cy = iso_to_px(u, v, ox, oy)
+        cx = (raw_cx // 16) * 16 + 8; cy = (raw_cy // 8) * 8 + 4
+        d.ellipse([cx - 14, cy - 4, cx + 16, cy + 8], fill=pal[140])
+        d.ellipse([cx - 9, cy - 2, cx + 10, cy + 5], fill=pal[139])
+        d.rectangle([cx - 4, cy - 12, cx + 4, cy + 3], fill=pal[137], outline=pal[135])
+        d.line([(cx - 2, cy - 11), (cx - 2, cy + 2)], fill=pal[138])
+        dl_bg.rectangle([cx - 16, cy - 14, cx + 18, cy + 9], fill=9)
+
+        tiers = [(22, -10, 14), (18, -22, 14), (14, -34, 14), (9, -45, 13)] if tall else [(18, -10, 13), (14, -21, 13), (9, -31, 12)]
+        for tw, ty_off, th in tiers:
+            by = cy + ty_off
+            dfg.polygon([(cx - tw, by), (cx, by - th), (cx + tw, by)], fill=pal[131], outline=pal[129])
+            dfg.polygon([(cx - tw + 2, by - 1), (cx, by - th + 1), (cx - 1, by - 1)], fill=pal[132])
+            dfg.polygon([(cx - tw + 4, by - th // 2 + 1), (cx, by - th), (cx + tw - 4, by - th // 2 + 1),
+                         (cx + 3, by - th // 2 + 3), (cx - 3, by - th // 2 + 3)], fill=pal[134], outline=pal[133])
+        dl_fg.rectangle([cx - 24, cy - (60 if tall else 46), cx + 24, cy - 8], fill=9)
+        cd.ellipse([cx - 5, cy - 3, cx + 5, cy + 4], fill=255)
+
+    def draw_snowman(u, v):
+        raw_cx, raw_cy = iso_to_px(u, v, ox, oy)
+        cx = (raw_cx // 16) * 16 + 8; cy = (raw_cy // 8) * 8 + 4
+        d.ellipse([cx - 7, cy - 1, cx + 9, cy + 5], fill=pal[123])
+        d.ellipse([cx - 6, cy - 9, cx + 6, cy + 2], fill=pal[118], outline=pal[113])
+        d.ellipse([cx - 4, cy - 16, cx + 4, cy - 8], fill=pal[118], outline=pal[113])
+        d.line([(cx - 4, cy - 9), (cx + 4, cy - 9)], fill=pal[115], width=2)
+        d.point([(cx + 1, cy - 12)], fill=pal[121])
+        dl_bg.rectangle([cx - 8, cy - 17, cx + 10, cy + 6], fill=8)
+        cd.rectangle([cx - 5, cy - 3, cx + 5, cy + 3], fill=255)
+
+    objs = []
+    objs.append((54, lambda: draw_drum_rocky(24, 30, rx=56, h_px=152, with_castle=True)))
+    objs.append((44, lambda: draw_drum_rocky(22, 22, rx=40, h_px=112, with_castle=False)))
+    objs.append((50, lambda: draw_drum_rocky(31, 19, rx=38, h_px=104, with_castle=False)))
+    objs.append((64, lambda: draw_drum_rocky(19, 43, rx=36, h_px=96,  with_castle=False)))
+    objs.append((60, lambda: draw_drum_rocky(41, 19, rx=32, h_px=84,  with_castle=False)))
+    objs.append((78, draw_ropeway_system))
+
+    for hu, hv, du, dv, hh, rb, rd in [
+        (53, 46, 3, 2, 22, 4, "nw_se"), (49, 49, 2, 2, 20, 3, "ne_sw"),
+        (56, 51, 2, 2, 20, 4, "nw_se"), (51, 54, 2, 2, 18, 4, "ne_sw"),
+        (48, 44, 2, 2, 18, 3, "nw_se"), (57, 45, 2, 2, 18, 4, "ne_sw"),
+    ]:
+        objs.append((hu + hv + 4, lambda hu=hu, hv=hv, du=du, dv=dv, hh=hh, rb=rb, rd=rd:
+                     draw_snow_cottage(hu, hv, du, dv, hh, rb, rd)))
+
+    for hu, hv, du, dv, hh, rb, rd in [
+        (54, 33, 3, 2, 22, 4, "ne_sw"), (51, 30, 2, 2, 20, 3, "nw_se"),
+        (57, 37, 2, 2, 20, 4, "nw_se"), (51, 37, 2, 2, 18, 4, "ne_sw"),
+        (58, 31, 2, 2, 18, 3, "nw_se"),
+        (39, 36, 2, 2, 20, 4, "nw_se"), (34, 43, 2, 2, 18, 3, "ne_sw"),
+    ]:
+        objs.append((hu + hv + 4, lambda hu=hu, hv=hv, du=du, dv=dv, hh=hh, rb=rb, rd=rd:
+                     draw_snow_cottage(hu, hv, du, dv, hh, rb, rd)))
+
+    objs.append((54 + 50, lambda: draw_mana_market_stall(d, dfg, dl_bg, dl_fg, cd, 54, 50, pal, ox, oy, "red")))
+    objs.append((55 + 36, lambda: draw_mana_market_stall(d, dfg, dl_bg, dl_fg, cd, 55, 36, pal, ox, oy, "blue")))
+    for su, sv in [(52, 51), (42, 42), (53, 36), (41, 52)]:
+        objs.append((su + sv, lambda su=su, sv=sv: draw_snowman(su, sv)))
+    for lu, lv in [(57, 49), (51, 48), (47, 45), (41, 40), (54, 38), (48, 52)]:
+        objs.append((lu + lv + 1, lambda lu=lu, lv=lv: mana_lamp(d, dfg, dl_bg, dl_fg, cd, lu, lv, pal, ox, oy)))
+
+    pines = [
+        (24, 48, True), (27, 51, False), (23, 53, True), (30, 55, True), (34, 58, False),
+        (28, 44, True), (31, 48, False), (35, 52, True), (38, 60, True), (44, 61, False),
+        (49, 60, True), (54, 58, False), (37, 47, False), (33, 54, True),
+        (35, 28, True), (38, 25, False), (44, 26, True), (47, 24, False), (50, 26, True),
+        (43, 31, True), (46, 33, False), (48, 29, True), (55, 26, False), (60, 28, True),
+        (62, 34, True), (63, 39, False), (61, 43, True), (48, 41, False), (58, 54, True),
+    ]
+    for pu, pv, t_tall in pines:
+        if (pu, pv) in land and not is_frozen_pond(pu, pv):
+            objs.append((pu + pv, lambda pu=pu, pv=pv, t_tall=t_tall: draw_alpine_pine(pu, pv, tall=t_tall)))
+
+    objs.sort(key=lambda item: item[0])
+    for _, fn in objs:
+        fn()
+
+    for (u, v) in bighorn_pier:
+        cx, cy = iso_to_px(u, v, ox, oy)
+        draw_iso_diamond(cd, cx, cy, 0, edge=None)
+
+    save_bg_4bpp_multibank("bg_drum_island", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=512)
+    save_bg_4bpp_multibank("bg_drum_island_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=448)
+    coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=24)
+    rows = pack_coll_192(coll_192)
+
+    verify_bfs_walkability("Drum Island 1536", rows, 192, DRUM_ISLAND_SPAWN_WX, DRUM_ISLAND_SPAWN_WY, [
+        ("Bighorn Harbor Pier", DRUM_ISLAND_SPAWN_WX, DRUM_ISLAND_SPAWN_WY),
+        ("Bighorn Village Square", 48, 128),
+        ("Frozen Glacial Pond", -160, 88),
+        ("Gyasta Ropeway Station", -16, -56),
+        ("Cocoa Weed Village", 272, -16),
+        ("Drum Castle Trailhead", -128, -160),
+    ])
+    return rows
+
+
 def _paint_ortho_planks(img, lock_bg, x0, y0, x1, y1, pal, dark_mode=False):
     """Fill an orthogonal rectangle with crisp horizontal Sword of Mana oak/teak ship planks (Bank 3)."""
     px = img.load()
@@ -9660,7 +10042,7 @@ def build_tps_sailing_bgs(pal=None):
     save_bg_4bpp_multibank("bg_sailing_sea", sea, spal, bank_lock_img=lock_sea, allow_transparent=True, max_tiles=160)
 
 
-def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, whisky_192, little_garden_192, alvida_hold_64, alvida_galley_64, alvida_deck_64, shells_arena_64, marine_floor_64, morgan_chamber_64):
+def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, whisky_192, little_garden_192, drum_192, alvida_hold_64, alvida_galley_64, alvida_deck_64, shells_arena_64, marine_floor_64, morgan_chamber_64):
     os.makedirs(SRC_DIR, exist_ok=True)
     path = os.path.join(SRC_DIR, "world_maps.h")
 
@@ -9706,6 +10088,8 @@ def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, ba
         fmt192("COLL_WHISKY_PEAK_1536", whisky_192),
         "",
         fmt192("COLL_LITTLE_GARDEN_1536", little_garden_192),
+        "",
+        fmt192("COLL_DRUM_ISLAND_1536", drum_192),
         "",
         fmt64("COLL_ALVIDA_HOLD", alvida_hold_64),
         "",
@@ -10048,7 +10432,7 @@ def write_world_registry_header():
         ("TWIN CAPE",       "PARADISE",   "CH.4 LABOON GATE",    8720,     0, 3, 10, 1),
         ("WHISKY PEAK",     "PARADISE",   "CH.4 BAROQUE WKS",    9450,  -260, 5,  9, 0),
         ("LITTLE GARDEN",   "PARADISE",   "CH.4 GIANTS ISLE",   10200,   320, 5, 12, 0),
-        ("DRUM ISLAND",     "PARADISE",   "CH.4 CHOPPER ARC",   10950,  -380, 5,  0, 0),
+        ("DRUM ISLAND",     "PARADISE",   "CH.4 CHOPPER ARC",   10950,  -380, 5, 13, 0),
         ("ALABASTA",        "PARADISE",   "CH.5 CROCODILE",     11750,   180, 5,  0, 0),
         ("JAYA / SKYPIEA",  "PARADISE",   "CH.6 ENEL SKY ARC",  12550,  -220, 5,  0, 0),
         ("WATER 7",         "PARADISE",   "CH.7 FRANKY ARC",    13350,   -80, 0,  0, 0),
@@ -10167,12 +10551,18 @@ def write_world_registry_header():
             "constexpr int WHISKY_PEAK_CAM_MAX_X = 640;\n"
             "constexpr int WHISKY_PEAK_CAM_MIN_Y = -640;\n"
             "constexpr int WHISKY_PEAK_CAM_MAX_Y = 640;\n"
-            "constexpr int LITTLE_GARDEN_SPAWN_WX = -160;\n"
-            "constexpr int LITTLE_GARDEN_SPAWN_WY = 168;\n"
+            "constexpr int LITTLE_GARDEN_SPAWN_WX = -48;\n"
+            "constexpr int LITTLE_GARDEN_SPAWN_WY = 184;\n"
             "constexpr int LITTLE_GARDEN_CAM_MIN_X = -640;\n"
             "constexpr int LITTLE_GARDEN_CAM_MAX_X = 640;\n"
             "constexpr int LITTLE_GARDEN_CAM_MIN_Y = -640;\n"
-            "constexpr int LITTLE_GARDEN_CAM_MAX_Y = 640;\n\n"
+            "constexpr int LITTLE_GARDEN_CAM_MAX_Y = 640;\n"
+            "constexpr int DRUM_ISLAND_SPAWN_WX = 192;\n"
+            "constexpr int DRUM_ISLAND_SPAWN_WY = 176;\n"
+            "constexpr int DRUM_ISLAND_CAM_MIN_X = -640;\n"
+            "constexpr int DRUM_ISLAND_CAM_MAX_X = 640;\n"
+            "constexpr int DRUM_ISLAND_CAM_MIN_Y = -640;\n"
+            "constexpr int DRUM_ISLAND_CAM_MAX_Y = 640;\n\n"
         )
         reg_txt = reg_txt.replace("#endif", whisky_consts + "#endif", 1)
         with open(path, "w", encoding="utf-8", newline="\n") as wf:
@@ -10613,6 +11003,7 @@ def main():
     generate_east_blue_sea_panos_128()
     generate_whisky_sea_128()
     generate_little_garden_sea_128()
+    generate_drum_sea_128()
 
     iso_pal = make_iso_palette()
     foosha_coll = build_iso_foosha(iso_pal)
@@ -10624,6 +11015,7 @@ def main():
     loguetown_1536_coll = build_iso_loguetown_1536(iso_pal)
     whisky_1536_coll = build_iso_whisky_peak_1536(iso_pal)
     little_garden_1536_coll = build_iso_little_garden_1536(iso_pal)
+    drum_1536_coll = build_iso_drum_island_1536(iso_pal)
     alvida_hold_coll = build_iso_alvida_hold(iso_pal)
     alvida_galley_coll = build_iso_alvida_galley(iso_pal)
     alvida_deck_coll = build_iso_alvida_deck(iso_pal)
@@ -10640,7 +11032,7 @@ def main():
     morgan_chamber_coll = build_iso_morgan_chamber(iso_pal)
     write_collision_header(
         foosha_coll, shells_town_coll,
-        orange_1536_coll, syrup_1536_coll, baratie_1536_coll, arlong_1536_coll, loguetown_1536_coll, whisky_1536_coll, little_garden_1536_coll,
+        orange_1536_coll, syrup_1536_coll, baratie_1536_coll, arlong_1536_coll, loguetown_1536_coll, whisky_1536_coll, little_garden_1536_coll, drum_1536_coll,
         alvida_hold_coll, alvida_galley_coll, alvida_deck_coll, shells_arena_coll,
         marine_floor_coll, morgan_chamber_coll
     )
