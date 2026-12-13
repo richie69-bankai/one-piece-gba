@@ -97,15 +97,18 @@ def snap_gba_rgb(r, g, b):
     return (248, 0, 248) if c == TRANS_KEY else c
 
 
-def clean_cell_hq(rgba_img, strip_floor_shadow=True, tol=62):
+def clean_cell_hq(rgba_img, strip_floor_shadow=True, tol=62, sheet_bg_rgb=None):
     img = rgba_img.copy()
     w, h = img.size
     px = img.load()
 
-    corners = [px[2, 2], px[w - 3, 2], px[2, h - 3], px[w - 3, h - 3]]
-    bg_r = sum(c[0] for c in corners) // 4
-    bg_g = sum(c[1] for c in corners) // 4
-    bg_b = sum(c[2] for c in corners) // 4
+    if sheet_bg_rgb is not None:
+        bg_r, bg_g, bg_b = sheet_bg_rgb
+    else:
+        corners = [px[2, 2], px[w - 3, 2], px[2, h - 3], px[w - 3, h - 3]]
+        bg_r = sorted(c[0] for c in corners)[1]
+        bg_g = sorted(c[1] for c in corners)[1]
+        bg_b = sorted(c[2] for c in corners)[1]
 
     def is_bg(r, g, b, a):
         if a < 128:
@@ -552,6 +555,15 @@ def process_sprite_grid_custom(name, cell_w, cell_h, n_rows, n_cols, cells_rc, k
         row_bands = _detect_sprite_bands(raw, n_rows, axis=0)
         col_bands = _detect_sprite_bands(raw, n_cols, axis=1)
 
+        rpx = raw.load()
+        rw, rh = raw.size
+        s_corners = [rpx[2, 2], rpx[rw - 3, 2], rpx[2, rh - 3], rpx[rw - 3, rh - 3]]
+        sheet_bg = (
+            sorted(c[0] for c in s_corners)[1],
+            sorted(c[1] for c in s_corners)[1],
+            sorted(c[2] for c in s_corners)[1],
+        )
+
         cleaned = []
         max_cw = 1
         max_ch = 1
@@ -563,7 +575,7 @@ def process_sprite_grid_custom(name, cell_w, cell_h, n_rows, n_cols, cells_rc, k
             x1 = min(raw.size[0], x1 + 2); y1 = min(raw.size[1], y1 + 2)
             cell = raw.crop((x0, y0, x1, y1))
 
-            cell = clean_cell_hq(cell, strip_floor_shadow=strip_floor_shadow, tol=48)
+            cell = clean_cell_hq(cell, strip_floor_shadow=strip_floor_shadow, tol=58, sheet_bg_rgb=sheet_bg)
             bbox = cell.getbbox()
             if bbox:
                 max_cw = max(max_cw, bbox[2] - bbox[0])
