@@ -518,59 +518,86 @@ def process_sprite_cells(name, cell_w, cell_h, cells_rc, keywords, accent_rgb,
 
 def _detect_sprite_bands(raw_rgba, expected_count, axis=0, tol=42):
     """Detect exact non-background row (axis=0) or column (axis=1) bands in a sprite sheet.
-    Eliminates cut-in-half sprites caused by outer margins or gaps between directional groups!"""
+    - Drops stray watermark bands on rows (fixes horizontal slicing on Chew/Cabaji/Hatchan!)
+    - Merges detached smoke/droplet/weapon fragments onto nearest sprite (fixes Smoker!)
+    - Splits merged wide clusters at lowest-density valleys instead of blind even-slicing (fixes Mohji/Richie snout!)"""
     w, h = raw_rgba.size
     px = raw_rgba.load()
     corners = [px[2, 2], px[w - 3, 2], px[2, h - 3], px[w - 3, h - 3]]
-    bg_r = sum(c[0] for c in corners) // 4
-    bg_g = sum(c[1] for c in corners) // 4
-    bg_b = sum(c[2] for c in corners) // 4
-
-    def is_fg(x, y):
-        r, g, b, a = px[x, y]
-        if a < 128:
-            return False
-        return (abs(r - bg_r) + abs(g - bg_g) + abs(b - bg_b)) > tol
+    bg_r = sorted(c[0] for c in corners)[1]
+    bg_g = sorted(c[1] for c in corners)[1]
+    bg_b = sorted(c[2] for c in corners)[1]
 
     length = h if axis == 0 else w
     other = w if axis == 0 else h
     step = max(1, other // 256)
-    active = []
+    counts = [0] * length
     for i in range(length):
         cnt = 0
         for j in range(0, other, step):
-            if is_fg(j, i) if axis == 0 else is_fg(i, j):
+            r, g, b, a = px[j, i] if axis == 0 else px[i, j]
+            if a >= 128 and (abs(r - bg_r) + abs(g - bg_g) + abs(b - bg_b)) > tol:
                 cnt += 1
-                if cnt >= 2:
-                    break
-        active.append(cnt >= 2)
+        counts[i] = cnt
 
-    # Extract contiguous active segments
+    min_len = max(10, length // 80) if axis == 0 else 6
     segs = []
     in_seg = False
     s0 = 0
-    for i, val in enumerate(active):
-        if val and not in_seg:
+    for i, c in enumerate(counts):
+        if c >= 2 and not in_seg:
             s0 = i; in_seg = True
-        elif not val and in_seg:
-            if (i - s0) >= 6:
-                segs.append((s0, i))
+        elif c < 2 and in_seg:
+            if (i - s0) >= min_len:
+                segs.append([s0, i])
             in_seg = False
-    if in_seg and (length - s0) >= 6:
-        segs.append((s0, length))
+    if in_seg and (length - s0) >= min_len:
+        segs.append([s0, length])
 
-    # If exact match, return directly!
-    if len(segs) == expected_count:
-        return segs
+    if not segs:
+        span = length / float(expected_count)
+        return [(int(round(k * span)), int(round((k + 1) * span))) for k in range(expected_count)]
 
-    # Fallback: span from first active pixel to last active pixel and divide evenly
-    if segs:
-        lo = segs[0][0]
-        hi = segs[-1][1]
-        span = (hi - lo) / float(expected_count)
-        return [(int(round(lo + k * span)), int(round(lo + (k + 1) * span))) for k in range(expected_count)]
-    span = length / float(expected_count)
-    return [(int(round(k * span)), int(round((k + 1) * span))) for k in range(expected_count)]
+    if axis == 0:
+        if len(segs) > expected_count:
+            segs = sorted(sorted(segs, key=lambda s: s[1] - s[0], reverse=True)[:expected_count], key=lambda s: s[0])
+        while len(segs) < expected_count:
+            idx = max(range(len(segs)), key=lambda k: segs[k][1] - segs[k][0])
+            a, b = segs[idx]
+            lo, hi = a + (b - a) // 3, b - (b - a) // 3
+            cut = min(range(lo, hi + 1), key=lambda x: counts[x])
+            segs[idx:idx+1] = [[a, cut], [cut, b]]
+    else:
+        exp_w = length / float(max(1, expected_count))
+        tiny_thresh = int(exp_w * 0.30)
+        changed = True
+        while changed and len(segs) > 1:
+            changed = False
+            for k in range(len(segs)):
+                if (segs[k][1] - segs[k][0]) < tiny_thresh:
+                    left_gap = (segs[k][0] - segs[k-1][1]) if k > 0 else 10**9
+                    right_gap = (segs[k+1][0] - segs[k][1]) if k < len(segs) - 1 else 10**9
+                    if left_gap <= right_gap and k > 0:
+                        segs[k-1][1] = segs[k][1]
+                        segs.pop(k)
+                    elif k < len(segs) - 1:
+                        segs[k+1][0] = segs[k][0]
+                        segs.pop(k)
+                    changed = True
+                    break
+        while len(segs) > expected_count:
+            best_i = min(range(len(segs) - 1), key=lambda k: segs[k+1][0] - segs[k][1])
+            segs[best_i:best_i+2] = [[segs[best_i][0], segs[best_i+1][1]]]
+        while len(segs) < expected_count:
+            idx = max(range(len(segs)), key=lambda k: segs[k][1] - segs[k][0])
+            a, b = segs[idx]
+            if b - a < 16:
+                break
+            lo, hi = a + (b - a) // 3, b - (b - a) // 3
+            cut = min(range(lo, hi + 1), key=lambda x: counts[x])
+            segs[idx:idx+1] = [[a, cut], [cut, b]]
+
+    return [(s[0], s[1]) for s in segs]
 
 
 def process_sprite_grid_custom(name, cell_w, cell_h, n_rows, n_cols, cells_rc, keywords, accent_rgb,
@@ -8473,25 +8500,26 @@ def main():
         )
     process_sprite_grid_custom("alvida_pirate_a", 32, 32, 15, 16,
                                [(0, 0), (1, 0), (2, 0), (2, 2), (0, 12), (1, 12), (2, 12), (2, 14), (0, 8), (1, 8), (2, 8), (2, 10)],
-                               ["alvida_pirates", "pirates", "bandits"], (196, 72, 64), max_h_px=29)
+                               ["alvida_pirates", "pirates", "bandits"], (196, 72, 64), uniform_scale=False, max_h_px=32)
     process_sprite_grid_custom("alvida_pirate_b", 32, 32, 15, 16,
                                [(3, 0), (4, 0), (5, 0), (5, 2), (3, 12), (4, 12), (5, 12), (5, 14), (3, 8), (4, 8), (5, 8), (5, 10)],
-                               ["alvida_pirates", "pirates", "bandits"], (152, 96, 64), max_h_px=29)
+                               ["alvida_pirates", "pirates", "bandits"], (152, 96, 64), uniform_scale=False, max_h_px=32)
     process_sprite_grid_custom("alvida_pirate_c", 32, 32, 15, 16,
                                [(6, 0), (7, 0), (8, 0), (8, 2), (6, 12), (7, 12), (8, 12), (8, 14), (6, 8), (7, 8), (8, 8), (8, 10)],
-                               ["alvida_pirates", "pirates", "bandits"], (112, 88, 144), max_h_px=29)
+                               ["alvida_pirates", "pirates", "bandits"], (112, 88, 144), uniform_scale=False, max_h_px=32)
     process_sprite_grid_custom("alvida_pirate_d", 32, 32, 15, 16,
                                [(9, 0), (10, 0), (11, 0), (11, 2), (9, 12), (10, 12), (11, 12), (11, 14), (9, 8), (10, 8), (11, 8), (11, 10)],
-                               ["alvida_pirates", "pirates", "bandits"], (72, 136, 112), max_h_px=29)
+                               ["alvida_pirates", "pirates", "bandits"], (72, 136, 112), uniform_scale=False, max_h_px=32)
     process_sprite_grid_custom("alvida_pirate_e", 32, 32, 15, 16,
                                [(12, 0), (13, 0), (14, 0), (14, 2), (12, 12), (13, 12), (14, 12), (14, 14), (12, 8), (13, 8), (14, 8), (14, 10)],
-                               ["alvida_pirates", "pirates", "bandits"], (168, 64, 56), max_h_px=29)
+                               ["alvida_pirates", "pirates", "bandits"], (168, 64, 56), uniform_scale=False, max_h_px=32)
 
     # Chapter 2 — Shells Town Sprites (Zoro, Rika, Helmeppo, Marine Grunt)
     process_sprite_ragged_rows(
         "npc_zoro", 32, 32, [9, 16, 12, 12],
-        [(0, 0), (0, 3), (0, 7), (0, 8), (1, 0), (1, 2), (1, 4), (1, 6), (1, 8), (2, 4), (1, 10)],
-        ["zoro"], (56, 168, 88), clean_sparkle=False, uniform_scale=False, bg_tol=32, max_h_px=30
+        [(0, 0), (0, 3), (0, 7), (0, 8), (1, 0), (1, 2), (1, 4), (1, 6), (1, 8),
+         (2, 4), (1, 10), (2, 5), (3, 3), (3, 5), (3, 7), (2, 1)],
+        ["zoro"], (56, 168, 88), clean_sparkle=False, uniform_scale=False, bg_tol=32, max_h_px=31
     )
     process_sprite_grid_custom(
         "npc_rika", 32, 32, 2, 16,
@@ -8513,7 +8541,7 @@ def main():
     process_sprite_ragged_rows(
         "npc_nami", 32, 32, [8, 16, 10, 10],
         [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 8), (1, 10), (2, 2), (3, 4), (3, 5)],
-        ["nami", "1797095082183"], (240, 144, 64), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=27
+        ["nami", "1797095082183"], (240, 144, 64), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=25
     )
     process_sprite_ragged_rows(
         "mohji_boss", 64, 64, [12, 16, 16, 16],
@@ -8537,8 +8565,8 @@ def main():
     # Chapter 4 — Baratie Sprites (Sanji, Gin, Pearl, Mihawk, Don Krieg)
     process_sprite_ragged_rows(
         "npc_sanji", 32, 32, [8, 16, 12, 12],
-        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 12), (1, 14), (2, 2), (3, 1), (3, 2)],
-        ["sanji", "1797095785490"], (240, 200, 72), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=30, strip_edge_bleed=True
+        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 12), (1, 14), (2, 2), (3, 1), (3, 2), (2, 0)],
+        ["sanji", "1797095785490"], (240, 200, 72), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=31, strip_edge_bleed=True
     )
     process_sprite_ragged_rows(
         "gin_boss", 32, 32, [12, 16, 16, 16],
@@ -8559,17 +8587,17 @@ def main():
         ["mihawk", "1797099839488"], (168, 48, 72), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=31
     )
     process_sprite_ragged_rows(
-        "krieg_boss", 32, 32, [8, 16, 10, 10],
+        "krieg_boss", 64, 64, [8, 16, 10, 10],
         [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15),
          (2, 1), (2, 4), (2, 8), (3, 1), (3, 4), (3, 8), (3, 2), (3, 5), (3, 9)],
-        ["krieg", "1797102911192"], (224, 184, 56), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=32, strip_edge_bleed=True
+        ["krieg", "1797102911192"], (224, 184, 56), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=56, strip_edge_bleed=True
     )
 
     # Chapter 4 — Syrup Village Sprites (Usopp, Sham, Buchi, Jango, Kuro, Going Merry + Firebird)
     process_sprite_ragged_rows(
         "npc_usopp", 32, 32, [10, 16, 10, 10],
-        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 8), (1, 10), (3, 3), (3, 4), (3, 8)],
-        ["usopp", "1797095605510"], (168, 136, 72), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=30, strip_edge_bleed=True
+        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 8), (1, 10), (3, 3), (3, 4), (3, 8), (2, 0)],
+        ["usopp", "1797095605510"], (168, 136, 72), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=29, strip_edge_bleed=True
     )
     process_firebird_proj(["usopp", "1797095605510"])
     process_sprite_ragged_rows(
@@ -8604,34 +8632,34 @@ def main():
 
     # Chapter 6 & 7 — Arlong Park & Loguetown Sprites (Kuroobi, Chew, Hatchan, Arlong, Smoker, Tashigi)
     process_sprite_ragged_rows(
-        "kuroobi_boss", 32, 32, [8, 16, 10, 10],
+        "kuroobi_boss", 64, 64, [8, 16, 10, 10],
         [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15),
          (2, 1), (2, 4), (2, 8), (3, 1), (3, 4), (3, 8), (3, 2), (3, 5), (3, 9)],
-        ["kuroobi", "1797103418871"], (96, 144, 192), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=31, strip_edge_bleed=True
+        ["kuroobi", "1797103418871"], (96, 144, 192), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=50, strip_edge_bleed=True
     )
     process_sprite_ragged_rows(
-        "chew_boss", 32, 32, [8, 16, 10, 10],
+        "chew_boss", 64, 64, [8, 16, 10, 10],
         [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15),
          (2, 1), (2, 4), (2, 8), (3, 1), (3, 4), (3, 8), (3, 2), (3, 5), (3, 9)],
-        ["chew", "chu", "1797103665108"], (136, 176, 128), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=30, strip_edge_bleed=True
+        ["chew", "chu", "1797103665108"], (136, 176, 128), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=46, strip_edge_bleed=True
     )
     process_sprite_ragged_rows(
-        "hatchan_boss", 32, 32, [8, 16, 10, 10],
+        "hatchan_boss", 64, 64, [8, 16, 10, 10],
         [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15),
          (2, 1), (2, 4), (2, 8), (3, 1), (3, 4), (3, 8), (3, 2), (3, 5), (3, 9)],
-        ["hatchan", "hachi", "1797103568610"], (216, 128, 136), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=32, strip_edge_bleed=True
+        ["hatchan", "hachi", "1797103568610"], (216, 128, 136), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=50, strip_edge_bleed=True
     )
     process_sprite_ragged_rows(
-        "arlong_boss", 32, 32, [8, 16, 10, 10, 10],
+        "arlong_boss", 64, 64, [8, 16, 10, 10, 10],
         [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15),
          (2, 1), (2, 4), (2, 8), (3, 1), (3, 4), (3, 8), (4, 1), (4, 4), (4, 8)],
-        ["arlong", "1797098365368"], (104, 152, 216), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=32, strip_edge_bleed=True
+        ["arlong", "1797098365368"], (104, 152, 216), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=60, strip_edge_bleed=True
     )
     process_sprite_ragged_rows(
-        "smoker_boss", 32, 32, [8, 16, 10, 10, 10],
+        "smoker_boss", 64, 64, [8, 16, 10, 10, 10],
         [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15),
          (2, 1), (2, 4), (2, 8), (3, 1), (3, 4), (3, 8), (4, 1), (4, 4), (4, 8)],
-        ["smoker", "1797099354310"], (216, 224, 232), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=31, strip_edge_bleed=True
+        ["smoker", "1797099354310"], (216, 224, 232), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=52, strip_edge_bleed=True
     )
     process_sprite_ragged_rows(
         "tashigi_boss", 32, 32, [8, 16, 10, 10],
