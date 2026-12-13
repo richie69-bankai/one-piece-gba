@@ -8593,6 +8593,46 @@ def build_iso_themed_boss_arena(theme, bg_name, fg_name):
         dfg.ellipse([bx - 2, by - wall_h - 11, bx + 2, by - wall_h - 7], fill=mpal[94])
         dl_fg.rectangle([bx - 6, by - wall_h - 16, bx + 6, by - wall_h + 2], fill=6)
 
+    # Cast SE shadows from NW & NE walls onto the playable courtyard for crisp 2.5D depth
+    for su in range(3, 15):
+        scx, scy = iso_to_px(su, 3, ox, oy)
+        d.polygon([(scx, scy - 8), (scx + 16, scy), (scx + 10, scy + 5), (scx - 10, scy - 3)], fill=mpal[3])
+        d.line([(scx - 14, scy - 1), (scx, scy - 8), (scx + 14, scy - 1)], fill=mpal[2])
+    for sv in range(3, 15):
+        scx, scy = iso_to_px(3, sv, ox, oy)
+        d.polygon([(scx - 16, scy), (scx, scy - 8), (scx + 4, scy - 5), (scx - 12, scy + 3)], fill=mpal[3])
+
+    # Signature perimeter corner props (outside playable u=3..14, v=3..14 so collision stays 100% intact!)
+    for (pu, pv) in [(1.2, 6), (1.2, 11), (6, 1.2), (11, 1.2)]:
+        px_p, py_p = iso_to_px(pu, pv, ox, oy)
+        if theme == "orange":
+            # Merchant crates & rum barrels outside town square walls
+            d.rectangle([px_p - 7, py_p - 9, px_p + 1, py_p + 1], fill=mpal[68], outline=mpal[65])
+            d.line([(px_p - 7, py_p - 9), (px_p + 1, py_p + 1)], fill=mpal[66])
+            d.ellipse([px_p + 1, py_p - 7, px_p + 9, py_p + 2], fill=mpal[67], outline=mpal[65])
+            dl_bg.rectangle([px_p - 9, py_p - 11, px_p + 11, py_p + 4], fill=5)
+        elif theme == "syrup":
+            # Hillside cypress shrubs & coastal rocks framing the dirt slope
+            d.ellipse([px_p - 10, py_p - 12, px_p + 10, py_p + 3], fill=mpal[115], outline=mpal[113])
+            d.ellipse([px_p - 7, py_p - 11, px_p + 5, py_p - 2], fill=mpal[117])
+            d.point([(px_p - 3, py_p - 8), (px_p + 2, py_p - 6)], fill=mpal[119])
+            dl_bg.rectangle([px_p - 11, py_p - 13, px_p + 11, py_p + 4], fill=8)
+        elif theme == "baratie":
+            # Brass deck bollards & coiled mooring ropes
+            d.rectangle([px_p - 3, py_p - 8, px_p + 3, py_p + 1], fill=mpal[60], outline=mpal[49])
+            d.ellipse([px_p - 6, py_p - 2, px_p + 6, py_p + 4], fill=mpal[59], outline=mpal[49])
+            dl_bg.rectangle([px_p - 8, py_p - 10, px_p + 8, py_p + 6], fill=4)
+        elif theme == "arlong":
+            # Arlong crimson sun-shark wall medallions along the outer border
+            d.ellipse([px_p - 6, py_p - 10, px_p + 6, py_p + 2], fill=mpal[45], outline=mpal[33])
+            d.ellipse([px_p - 2, py_p - 6, px_p + 2, py_p - 2], fill=mpal[47])
+            dl_bg.rectangle([px_p - 8, py_p - 12, px_p + 8, py_p + 4], fill=3)
+        elif theme == "logue":
+            # Ornate Loguetown marble plaza bollards & lantern pedestals
+            d.rectangle([px_p - 4, py_p - 12, px_p + 4, py_p + 2], fill=mpal[39], outline=mpal[33])
+            d.rectangle([px_p - 5, py_p - 14, px_p + 5, py_p - 11], fill=mpal[46], outline=mpal[33])
+            dl_bg.rectangle([px_p - 7, py_p - 16, px_p + 7, py_p + 4], fill=3)
+
     save_bg_4bpp_multibank(bg_name, img, mpal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=490)
     save_bg_4bpp_multibank(fg_name, fg, mpal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=320)
 
@@ -8655,21 +8695,21 @@ def main():
              (7, 0), (7, 1), (7, 2), (7, 0), (7, 2), (7, 3), (7, 1), (7, 2), (7, 3)],
             ["alvida_boss", "alvida"], (224, 112, 168), max_h_px=31
         )
-    process_sprite_grid_custom("alvida_pirate_a", 32, 32, 15, 16,
+    process_sprite_grid_custom("alvida_pirate_a", 64, 64, 15, 16,
                                [(0, 0), (1, 0), (2, 0), (2, 2), (0, 12), (1, 12), (2, 12), (2, 14), (0, 8), (1, 8), (2, 8), (2, 10)],
-                               ["alvida_pirates", "pirates", "bandits"], (196, 72, 64), uniform_scale=False, max_h_px=32)
-    process_sprite_grid_custom("alvida_pirate_b", 32, 32, 15, 16,
+                               ["alvida_pirates", "pirates", "bandits"], (196, 72, 64), uniform_scale=False, max_h_px=40)
+    process_sprite_grid_custom("alvida_pirate_b", 64, 64, 15, 16,
                                [(3, 0), (4, 0), (5, 0), (5, 2), (3, 12), (4, 12), (5, 12), (5, 14), (3, 8), (4, 8), (5, 8), (5, 10)],
-                               ["alvida_pirates", "pirates", "bandits"], (152, 96, 64), uniform_scale=False, max_h_px=32)
-    process_sprite_grid_custom("alvida_pirate_c", 32, 32, 15, 16,
+                               ["alvida_pirates", "pirates", "bandits"], (152, 96, 64), uniform_scale=False, max_h_px=40)
+    process_sprite_grid_custom("alvida_pirate_c", 64, 64, 15, 16,
                                [(6, 0), (7, 0), (8, 0), (8, 2), (6, 12), (7, 12), (8, 12), (8, 14), (6, 8), (7, 8), (8, 8), (8, 10)],
-                               ["alvida_pirates", "pirates", "bandits"], (112, 88, 144), uniform_scale=False, max_h_px=32)
-    process_sprite_grid_custom("alvida_pirate_d", 32, 32, 15, 16,
+                               ["alvida_pirates", "pirates", "bandits"], (112, 88, 144), uniform_scale=False, max_h_px=40)
+    process_sprite_grid_custom("alvida_pirate_d", 64, 64, 15, 16,
                                [(9, 0), (10, 0), (11, 0), (11, 2), (9, 12), (10, 12), (11, 12), (11, 14), (9, 8), (10, 8), (11, 8), (11, 10)],
-                               ["alvida_pirates", "pirates", "bandits"], (72, 136, 112), uniform_scale=False, max_h_px=32)
-    process_sprite_grid_custom("alvida_pirate_e", 32, 32, 15, 16,
+                               ["alvida_pirates", "pirates", "bandits"], (72, 136, 112), uniform_scale=False, max_h_px=40)
+    process_sprite_grid_custom("alvida_pirate_e", 64, 64, 15, 16,
                                [(12, 0), (13, 0), (14, 0), (14, 2), (12, 12), (13, 12), (14, 12), (14, 14), (12, 8), (13, 8), (14, 8), (14, 10)],
-                               ["alvida_pirates", "pirates", "bandits"], (168, 64, 56), uniform_scale=False, max_h_px=32)
+                               ["alvida_pirates", "pirates", "bandits"], (168, 64, 56), uniform_scale=False, max_h_px=40)
 
     # Chapter 2 — Shells Town Sprites (Zoro, Rika, Helmeppo, Marine Grunt)
     process_sprite_ragged_rows(
@@ -8707,10 +8747,10 @@ def main():
         ["mohji", "richie", "1797143292830"], (224, 152, 64), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=58, strip_edge_bleed=True
     )
     process_sprite_ragged_rows(
-        "cabaji_boss", 32, 32, [8, 16, 10, 10],
+        "cabaji_boss", 64, 64, [8, 16, 10, 10],
         [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15),
          (2, 1), (2, 4), (2, 8), (3, 1), (3, 4), (3, 8), (3, 2), (3, 5), (3, 9)],
-        ["cabaji", "1797103128453"], (136, 88, 168), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=31, strip_edge_bleed=True
+        ["cabaji", "1797103128453"], (136, 88, 168), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=46, strip_edge_bleed=True
     )
     process_sprite_ragged_rows(
         "buggy_boss", 64, 64, [8, 16, 10, 10, 10],
@@ -8770,10 +8810,10 @@ def main():
         ["buchi", "bucchi", "1797149963136"], (192, 128, 80), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=54, strip_edge_bleed=True
     )
     process_sprite_ragged_rows(
-        "jango_boss", 32, 32, [12, 16, 16, 16],
+        "jango_boss", 64, 64, [12, 16, 16, 16],
         [(0, 0), (0, 6), (0, 9), (1, 0), (1, 2), (1, 8), (1, 10), (1, 12), (1, 14),
          (2, 1), (2, 9), (2, 14), (3, 1), (3, 9), (3, 14), (3, 2), (3, 10), (3, 15)],
-        ["jango", "1797148805871"], (96, 88, 128), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=31, strip_edge_bleed=True
+        ["jango", "1797148805871"], (96, 88, 128), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=46, strip_edge_bleed=True
     )
     process_sprite_ragged_rows(
         "kuro_boss", 64, 64, [8, 14, 12, 12, 12],
@@ -8819,10 +8859,10 @@ def main():
         ["smoker", "1797099354310"], (216, 224, 232), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=52, strip_edge_bleed=True
     )
     process_sprite_ragged_rows(
-        "tashigi_boss", 32, 32, [8, 16, 10, 10],
+        "tashigi_boss", 64, 64, [8, 16, 10, 10],
         [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15),
          (2, 1), (2, 4), (2, 8), (3, 1), (3, 4), (3, 8), (3, 2), (3, 5), (3, 9)],
-        ["tashigi", "tasigi", "1797103828652"], (104, 128, 176), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=30, strip_edge_bleed=True
+        ["tashigi", "tasigi", "1797103828652"], (104, 128, 176), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=44, strip_edge_bleed=True
     )
 
     generate_bg_ui_layers()
