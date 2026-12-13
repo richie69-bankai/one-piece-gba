@@ -81,6 +81,12 @@
 #include "bn_sprite_items_jango_boss.h"
 #include "bn_sprite_items_kuro_boss.h"
 #include "bn_sprite_items_going_merry.h"
+#include "bn_sprite_items_kuroobi_boss.h"
+#include "bn_sprite_items_chew_boss.h"
+#include "bn_sprite_items_hatchan_boss.h"
+#include "bn_sprite_items_arlong_boss.h"
+#include "bn_sprite_items_smoker_boss.h"
+#include "bn_sprite_items_tashigi_boss.h"
 
 #include "bn_regular_bg_items_bg_foosha.h"
 #include "bn_regular_bg_items_bg_foosha_fg.h"
@@ -135,6 +141,8 @@ namespace
         ORANGE_TOWN_BOSS_ARC,
         SYRUP_VILLAGE_BOSS_ARC,
         BARATIE_BOSS_ARC,
+        ARLONG_PARK_BOSS_ARC,
+        LOGUETOWN_BOSS_ARC,
         VICTORY_SCREEN
     };
 
@@ -179,6 +187,10 @@ namespace
         bool krieg_cleared;
         bool sanji_joined;
         int ch4_beat;
+        bool arlong_cleared;
+        int ch6_arlong_beat;
+        bool loguetown_cleared;
+        int ch7_logue_beat;
         int active_char; // 0=Luffy, 1=Zoro, 2=Nami, 3=Usopp, 4=Sanji
         bool spawn_sea_at_shells;
         bn::fixed sea_x;
@@ -631,7 +643,7 @@ namespace
         bn::sprite_ptr woop = bn::sprite_items::npc_woop.create_sprite(npc_x[1], npc_y[1], 0);
         bn::sprite_ptr dadan = bn::sprite_items::npc_dadan.create_sprite(npc_x[2], npc_y[2], 0);
         // Full-size 64x64 boat moored cleanly next to the SW pier tip!
-        bn::sprite_ptr boat = bn::sprite_items::boat_battle.create_sprite(-204, 20, 0);
+        bn::sprite_ptr boat = (prog.ship_tier >= 1) ? bn::sprite_items::going_merry.create_sprite(-204, 16, 3) : bn::sprite_items::boat_battle.create_sprite(-204, 20, 0);
 
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         bn::sprite_ptr mak_sh = bn::sprite_items::ui_fx.create_sprite(npc_x[0], npc_y[0] + 13, UI_GROUND_SHADOW);
@@ -717,9 +729,8 @@ namespace
             motes.update(tick);
             if(talk_cooldown > 0) --talk_cooldown;
 
-            boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4);
-            boat.set_y(20 + ((tick / 18) % 2));
-            set_tilt(boat, ((tick / 16) % 2 == 0) ? bn::fixed(3) : bn::fixed(-3));
+            if(prog.ship_tier >= 1) { boat.set_item(bn::sprite_items::going_merry, 3); boat.set_y(16 + ((tick / 18) % 2)); set_tilt(boat, ((tick / 18) % 2 == 0) ? bn::fixed(2) : bn::fixed(-2)); }
+            else { boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4); boat.set_y(20 + ((tick / 18) % 2)); set_tilt(boat, ((tick / 16) % 2 == 0) ? bn::fixed(3) : bn::fixed(-3)); }
 
             // Calm natural idle, expressive animation ONLY while talking!
             makino.set_item(bn::sprite_items::npc_makino, (active_npc == 0) ? (1 + ((tick / 14) % 2)) : 0);
@@ -2089,7 +2100,7 @@ namespace
         bn::sprite_ptr coby_sh = bn::sprite_items::ui_fx.create_sprite(cbx, cby + 13, UI_GROUND_SHADOW);
         coby_sh.set_visible(coby_follows || prog.ch2_beat == 4);
 
-        bn::sprite_ptr boat = bn::sprite_items::boat_battle.create_sprite(264, 218, 0);
+        bn::sprite_ptr boat = (prog.ship_tier >= 1) ? bn::sprite_items::going_merry.create_sprite(264, 214, 3) : bn::sprite_items::boat_battle.create_sprite(264, 218, 0);
         bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
         dust.set_visible(false);
 
@@ -2326,9 +2337,8 @@ namespace
                 continue;
             }
 
-            boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4);
-            boat.set_y(218 + ((tick / 18) % 2));
-            set_tilt(boat, ((tick / 16) % 2 == 0) ? bn::fixed(3) : bn::fixed(-3));
+            if(prog.ship_tier >= 1) { boat.set_item(bn::sprite_items::going_merry, 3); boat.set_y(214 + ((tick / 18) % 2)); set_tilt(boat, ((tick / 18) % 2 == 0) ? bn::fixed(2) : bn::fixed(-2)); }
+            else { boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4); boat.set_y(218 + ((tick / 18) % 2)); set_tilt(boat, ((tick / 16) % 2 == 0) ? bn::fixed(3) : bn::fixed(-3)); }
 
             if(dust_t > 0)
             {
@@ -3040,7 +3050,7 @@ namespace
         bn::sprite_ptr crew_b = bn::sprite_items::alvida_pirate_b.create_sprite(86, 114, 0);
         crew_b.set_visible(prog.ch3_beat == 0);
 
-        bn::sprite_ptr boat = bn::sprite_items::boat_battle.create_sprite(296, 240, 0);
+        bn::sprite_ptr boat = (prog.ship_tier >= 1) ? bn::sprite_items::going_merry.create_sprite(296, 236, 3) : bn::sprite_items::boat_battle.create_sprite(296, 240, 0);
         bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
         dust.set_visible(false);
         bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_PARRY_SPARK);
@@ -3178,9 +3188,8 @@ namespace
                 continue;
             }
 
-            boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4);
-            boat.set_y(240 + ((tick / 18) % 2));
-            set_tilt(boat, ((tick / 16) % 2 == 0) ? bn::fixed(3) : bn::fixed(-3));
+            if(prog.ship_tier >= 1) { boat.set_item(bn::sprite_items::going_merry, 3); boat.set_y(236 + ((tick / 18) % 2)); set_tilt(boat, ((tick / 18) % 2 == 0) ? bn::fixed(2) : bn::fixed(-2)); }
+            else { boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4); boat.set_y(240 + ((tick / 18) % 2)); set_tilt(boat, ((tick / 16) % 2 == 0) ? bn::fixed(3) : bn::fixed(-3)); }
 
             if(dust_t > 0)
             {
@@ -4900,7 +4909,8 @@ namespace
                        (prog.ch4_beat == 3 ? bn::fixed(16) : bn::fixed(48))));
         bn::fixed zx = lx + 18, zy = ly + 6;
         bn::fixed nx_p = lx - 18, ny_p = ly + 6;
-        bn::fixed sx_p = lx, sy_p = ly + 18;
+        bn::fixed ux_p = lx + 12, uy_p = ly + 18;
+        bn::fixed sx_p = lx - 12, sy_p = ly + 18;
 
         bn::fixed cx = clamp_fx(lx, bn::fixed(-648), bn::fixed(648));
         bn::fixed cy = clamp_fx(ly, bn::fixed(-688), bn::fixed(688));
@@ -4932,6 +4942,11 @@ namespace
         nami.set_visible(prog.nami_joined);
         nami_sh.set_visible(prog.nami_joined);
 
+        bn::sprite_ptr usopp = bn::sprite_items::npc_usopp.create_sprite(ux_p, uy_p, 0);
+        bn::sprite_ptr usopp_sh = bn::sprite_items::ui_fx.create_sprite(ux_p, uy_p + 13, UI_GROUND_SHADOW);
+        usopp.set_visible(prog.usopp_joined);
+        usopp_sh.set_visible(prog.usopp_joined);
+
         bn::sprite_ptr sanji = bn::sprite_items::npc_sanji.create_sprite(
             (prog.ch4_beat >= 4) ? sx_p : bn::fixed(96),
             (prog.ch4_beat >= 4) ? sy_p : bn::fixed(40),
@@ -4949,17 +4964,17 @@ namespace
         bn::sprite_ptr krieg_npc = bn::sprite_items::krieg_boss.create_sprite(-144, -72, 0);
         krieg_npc.set_visible(prog.ch4_beat == 3);
 
-        bn::sprite_ptr boat = bn::sprite_items::boat_battle.create_sprite(328, 164, 0);
+        bn::sprite_ptr boat = (prog.ship_tier >= 1) ? bn::sprite_items::going_merry.create_sprite(328, 160, 3) : bn::sprite_items::boat_battle.create_sprite(328, 164, 0);
         bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
         dust.set_visible(false);
         bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_PARRY_SPARK);
         vfx.set_visible(false);
 
-        bn::sprite_ptr* w_sprs[15] = {
-            &luffy, &luffy_sh, &zoro, &zoro_sh, &nami, &nami_sh, &sanji, &sanji_sh,
+        bn::sprite_ptr* w_sprs[17] = {
+            &luffy, &luffy_sh, &zoro, &zoro_sh, &nami, &nami_sh, &usopp, &usopp_sh, &sanji, &sanji_sh,
             &mihawk_npc, &pearl_npc, &gin_npc, &krieg_npc, &boat, &dust, &vfx
         };
-        for(int i = 0; i < 15; ++i)
+        for(int i = 0; i < 17; ++i)
         {
             w_sprs[i]->set_camera(cam);
             w_sprs[i]->set_bg_priority(2);
@@ -5063,21 +5078,28 @@ namespace
             motes.update(tick);
             if(dialog_cooldown > 0) --dialog_cooldown;
 
-            // Instant Character Swap [SELECT] (Luffy -> Zoro -> Nami -> Sanji!)
+            // Instant 5-Hero Character Swap [SELECT] (Luffy -> Zoro -> Nami -> Usopp -> Sanji!)
             if(!dialog_open && bn::keypad::select_pressed())
             {
-                int max_chars = prog.sanji_joined ? 4 : (prog.nami_joined ? 3 : 2);
-                prog.active_char = (prog.active_char + 1) % max_chars;
+                for(int tries = 0; tries < 5; ++tries)
+                {
+                    prog.active_char = (prog.active_char + 1) % 5;
+                    if(prog.active_char == 0 || prog.active_char == 1) break;
+                    if(prog.active_char == 2 && prog.nami_joined) break;
+                    if(prog.active_char == 3 && prog.usopp_joined) break;
+                    if(prog.active_char == 4 && prog.sanji_joined) break;
+                }
                 prog.playing_zoro = (prog.active_char == 1);
-                bn::fixed sx = (prog.active_char == 0) ? lx : ((prog.active_char == 1) ? zx : ((prog.active_char == 2) ? nx_p : sx_p));
-                bn::fixed sy = (prog.active_char == 0) ? ly : ((prog.active_char == 1) ? zy : ((prog.active_char == 2) ? ny_p : sy_p));
+                bn::fixed sx = (prog.active_char == 0) ? lx : ((prog.active_char == 1) ? zx : ((prog.active_char == 2) ? nx_p : ((prog.active_char == 3) ? ux_p : sx_p)));
+                bn::fixed sy = (prog.active_char == 0) ? ly : ((prog.active_char == 1) ? zy : ((prog.active_char == 2) ? ny_p : ((prog.active_char == 3) ? uy_p : sy_p)));
                 vfx.set_visible(true);
                 vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK);
                 vfx.set_position(sx, sy);
                 show_hud("CHARACTER SWAP!",
                          prog.active_char == 0 ? "Now controlling: LUFFY" :
                          (prog.active_char == 1 ? "Now controlling: ZORO" :
-                         (prog.active_char == 2 ? "Now controlling: NAMI" : "Now controlling: SANJI")),
+                         (prog.active_char == 2 ? "Now controlling: NAMI" :
+                         (prog.active_char == 3 ? "Now controlling: USOPP" : "Now controlling: SANJI"))),
                          prog.active_char == 0);
                 wait_frames(22);
                 vfx.set_visible(false);
@@ -5085,9 +5107,8 @@ namespace
                 continue;
             }
 
-            boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4);
-            boat.set_y(164 + ((tick / 18) % 2));
-            set_tilt(boat, ((tick / 16) % 2 == 0) ? bn::fixed(3) : bn::fixed(-3));
+            if(prog.ship_tier >= 1) { boat.set_item(bn::sprite_items::going_merry, 3); boat.set_y(160 + ((tick / 18) % 2)); set_tilt(boat, ((tick / 18) % 2 == 0) ? bn::fixed(2) : bn::fixed(-2)); }
+            else { boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4); boat.set_y(164 + ((tick / 18) % 2)); set_tilt(boat, ((tick / 16) % 2 == 0) ? bn::fixed(3) : bn::fixed(-3)); }
 
             if(dust_t > 0)
             {
@@ -5096,37 +5117,19 @@ namespace
                 if(dust_t == 0) dust.set_visible(false);
             }
 
-            bn::fixed& px = (prog.active_char == 0) ? lx : ((prog.active_char == 1) ? zx : ((prog.active_char == 2) ? nx_p : sx_p));
-            bn::fixed& py = (prog.active_char == 0) ? ly : ((prog.active_char == 1) ? zy : ((prog.active_char == 2) ? ny_p : sy_p));
+            bn::fixed& px = (prog.active_char == 0) ? lx : ((prog.active_char == 1) ? zx : ((prog.active_char == 2) ? nx_p : ((prog.active_char == 3) ? ux_p : sx_p)));
+            bn::fixed& py = (prog.active_char == 0) ? ly : ((prog.active_char == 1) ? zy : ((prog.active_char == 2) ? ny_p : ((prog.active_char == 3) ? uy_p : sy_p)));
 
-            if(prog.active_char == 0)
-            {
-                update_zoro_follower(zoro, zoro_sh, zx, zy, lx, ly, 26, tick);
-                if(prog.nami_joined) update_nami_follower(nami, nami_sh, nx_p, ny_p, zx, zy, 26, tick);
-                if(prog.ch4_beat >= 4) update_sanji_follower(sanji, sanji_sh, sx_p, sy_p, nx_p, ny_p, 26, tick);
-            }
-            else if(prog.active_char == 1)
-            {
-                update_luffy_follower(luffy, luffy_sh, lx, ly, zx, zy, 26, tick);
-                if(prog.nami_joined) update_nami_follower(nami, nami_sh, nx_p, ny_p, lx, ly, 26, tick);
-                if(prog.ch4_beat >= 4) update_sanji_follower(sanji, sanji_sh, sx_p, sy_p, nx_p, ny_p, 26, tick);
-            }
-            else if(prog.active_char == 2)
-            {
-                update_luffy_follower(luffy, luffy_sh, lx, ly, nx_p, ny_p, 26, tick);
-                update_zoro_follower(zoro, zoro_sh, zx, zy, lx, ly, 26, tick);
-                if(prog.ch4_beat >= 4) update_sanji_follower(sanji, sanji_sh, sx_p, sy_p, zx, zy, 26, tick);
-            }
-            else
-            {
-                update_luffy_follower(luffy, luffy_sh, lx, ly, sx_p, sy_p, 26, tick);
-                update_zoro_follower(zoro, zoro_sh, zx, zy, lx, ly, 26, tick);
-                if(prog.nami_joined) update_nami_follower(nami, nami_sh, nx_p, ny_p, zx, zy, 26, tick);
-            }
+            if(prog.active_char != 0) update_luffy_follower(luffy, luffy_sh, lx, ly, px, py, 24, tick);
+            if(prog.active_char != 1) update_zoro_follower(zoro, zoro_sh, zx, zy, (prog.active_char == 0 ? lx : px), (prog.active_char == 0 ? ly : py), 24, tick);
+            if(prog.nami_joined && prog.active_char != 2) update_nami_follower(nami, nami_sh, nx_p, ny_p, zx, zy, 24, tick);
+            if(prog.usopp_joined && prog.active_char != 3) update_usopp_follower(usopp, usopp_sh, ux_p, uy_p, (prog.nami_joined ? nx_p : zx), (prog.nami_joined ? ny_p : zy), 24, tick);
+            if(prog.ch4_beat >= 4 && prog.active_char != 4) update_sanji_follower(sanji, sanji_sh, sx_p, sy_p, (prog.usopp_joined ? ux_p : nx_p), (prog.usopp_joined ? uy_p : ny_p), 24, tick);
 
             luffy.set_z_order(-(ly.integer() + 14)); luffy_sh.set_position(lx, ly + 13); luffy_sh.set_z_order(200);
             zoro.set_z_order(-(zy.integer() + 14)); zoro_sh.set_position(zx, zy + 13); zoro_sh.set_z_order(200);
             if(nami.visible()) { nami.set_z_order(-(ny_p.integer() + 14)); nami_sh.set_position(nx_p, ny_p + 13); nami_sh.set_z_order(200); }
+            if(usopp.visible()) { usopp.set_z_order(-(uy_p.integer() + 14)); usopp_sh.set_position(ux_p, uy_p + 13); usopp_sh.set_z_order(200); }
             sanji.set_z_order(-(sanji.y().integer() + 14)); sanji_sh.set_position(sanji.x(), sanji.y() + 13); sanji_sh.set_z_order(200);
             mihawk_npc.set_z_order(-(mihawk_npc.y().integer() + 14));
             pearl_npc.set_z_order(-(pearl_npc.y().integer() + 14));
@@ -5215,6 +5218,7 @@ namespace
                 if(prog.active_char == 0) { set_luffy_walk(luffy, dir, WALK_SEQ[walk_s]); luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04)); }
                 else if(prog.active_char == 1) { set_zoro_walk(zoro, dir, walk_s, true); zoro.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
                 else if(prog.active_char == 2) { set_nami_walk(nami, dir, walk_s, true); nami.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
+                else if(prog.active_char == 3) { set_usopp_walk(usopp, dir, walk_s, true); usopp.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
                 else { set_sanji_walk(sanji, dir, walk_s, true); sanji.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
             }
             else
@@ -5223,11 +5227,13 @@ namespace
                 if(prog.active_char == 0) { set_luffy_walk(luffy, dir, 0); apply_breath(luffy, tick, 0); }
                 else if(prog.active_char == 1) { set_zoro_walk(zoro, dir, 0, false); apply_breath(zoro, tick, 0); }
                 else if(prog.active_char == 2) { set_nami_walk(nami, dir, 0, false); apply_breath(nami, tick, 0); }
+                else if(prog.active_char == 3) { set_usopp_walk(usopp, dir, 0, false); apply_breath(usopp, tick, 0); }
                 else { set_sanji_walk(sanji, dir, 0, false); apply_breath(sanji, tick, 0); }
             }
             luffy.set_position(lx, ly);
             zoro.set_position(zx, zy);
             if(prog.nami_joined) nami.set_position(nx_p, ny_p);
+            if(prog.usopp_joined) usopp.set_position(ux_p, uy_p);
             if(prog.ch4_beat >= 4) sanji.set_position(sx_p, sy_p);
 
             // Board dinghy at SE Boarding Gangplank -> Chapter 4 Clear Splash Card when done!
@@ -5705,81 +5711,147 @@ namespace
     {
         bn::bg_palettes::set_transparent_color(bn::colors::black);
 
-        // Spawn cleanly on SW Cocoyashi Wooden Pier (feet at (-336, 152) -> BFS verified!)
-        bn::fixed lx = -336, ly = 142;
+        // BFS-verified Arlong Park 1536x1536 coords:
+        //   SW Pier: (-336, 142) | Cocoyashi Square: (-144, 56) | Tangerine Grove: (-320, -80)
+        //   Arlong Gate: (32, -32) | Poolside Arena: (16, -136) | 5-Tier Pagoda Entry: (176, -104)
+        bn::fixed lx = (prog.ch6_arlong_beat == 0) ? bn::fixed(-336) :
+                       (prog.ch6_arlong_beat == 1 ? bn::fixed(32) :
+                       (prog.ch6_arlong_beat == 2 ? bn::fixed(16) :
+                       (prog.ch6_arlong_beat == 3 ? bn::fixed(96) : bn::fixed(-144))));
+        bn::fixed ly = (prog.ch6_arlong_beat == 0) ? bn::fixed(142) :
+                       (prog.ch6_arlong_beat == 1 ? bn::fixed(-32) :
+                       (prog.ch6_arlong_beat == 2 ? bn::fixed(-136) :
+                       (prog.ch6_arlong_beat == 3 ? bn::fixed(-120) : bn::fixed(56))));
+        bn::fixed zx = lx + 18, zy = ly + 6;
+        bn::fixed nx_p = lx - 18, ny_p = ly + 6;
+        bn::fixed ux_p = lx + 12, uy_p = ly + 18;
+        bn::fixed sx_p = lx - 12, sy_p = ly + 18;
+
         bn::fixed cx = clamp_fx(lx, bn::fixed(-648), bn::fixed(648));
         bn::fixed cy = clamp_fx(ly, bn::fixed(-688), bn::fixed(688));
         bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
 
         bn::regular_bg_ptr bg = bn::regular_bg_items::bg_arlong_park.create_bg(0, 0);
-        bg.set_camera(cam);
-        bg.set_priority(3);
+        bg.set_camera(cam); bg.set_priority(3);
         bn::bg_palette_ptr bg_pal = bg.palette();
 
-        // Priority 1 Walk-Behind Overhang Layer (shares identical 128-color 4bpp palette!)
         bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_arlong_park_fg.create_bg(0, 0);
-        bg_fg.set_camera(cam);
-        bg_fg.set_priority(1);
+        bg_fg.set_camera(cam); bg_fg.set_priority(1);
         AmbientMotes motes(0);
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
-        ui_bg.set_priority(0);
-        ui_bg.set_visible(false);
+        ui_bg.set_priority(0); ui_bg.set_visible(false);
 
         bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 8);
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
-        bn::sprite_ptr boat = bn::sprite_items::boat_battle.create_sprite(-436, 206, 0);
+        bn::sprite_ptr zoro = bn::sprite_items::npc_zoro.create_sprite(zx, zy, 0);
+        bn::sprite_ptr zoro_sh = bn::sprite_items::ui_fx.create_sprite(zx, zy + 13, UI_GROUND_SHADOW);
+        bn::sprite_ptr nami = bn::sprite_items::npc_nami.create_sprite(
+            (prog.ch6_arlong_beat == 0) ? bn::fixed(32) : nx_p,
+            (prog.ch6_arlong_beat == 0) ? bn::fixed(-32) : ny_p, 0);
+        bn::sprite_ptr nami_sh = bn::sprite_items::ui_fx.create_sprite(nami.x(), nami.y() + 13, UI_GROUND_SHADOW);
+        bn::sprite_ptr usopp = bn::sprite_items::npc_usopp.create_sprite(ux_p, uy_p, 0);
+        bn::sprite_ptr usopp_sh = bn::sprite_items::ui_fx.create_sprite(ux_p, uy_p + 13, UI_GROUND_SHADOW);
+        usopp.set_visible(prog.usopp_joined); usopp_sh.set_visible(prog.usopp_joined);
+        bn::sprite_ptr sanji = bn::sprite_items::npc_sanji.create_sprite(sx_p, sy_p, 0);
+        bn::sprite_ptr sanji_sh = bn::sprite_items::ui_fx.create_sprite(sx_p, sy_p + 13, UI_GROUND_SHADOW);
+        sanji.set_visible(prog.sanji_joined); sanji_sh.set_visible(prog.sanji_joined);
+
+        bn::sprite_ptr chew_npc = bn::sprite_items::chew_boss.create_sprite(56, -42, 0);
+        chew_npc.set_visible(prog.ch6_arlong_beat == 0);
+        bn::sprite_ptr hatchan_npc = bn::sprite_items::hatchan_boss.create_sprite(16, -140, 0);
+        hatchan_npc.set_visible(prog.ch6_arlong_beat == 1);
+        bn::sprite_ptr kuroobi_npc = bn::sprite_items::kuroobi_boss.create_sprite(42, -136, 0);
+        kuroobi_npc.set_visible(prog.ch6_arlong_beat == 2);
+        bn::sprite_ptr arlong_npc = bn::sprite_items::arlong_boss.create_sprite(176, -104, 0);
+        arlong_npc.set_visible(prog.ch6_arlong_beat == 3);
+
+        bn::sprite_ptr boat = (prog.ship_tier >= 1)
+            ? bn::sprite_items::going_merry.create_sprite(-436, 202, 3)
+            : bn::sprite_items::boat_battle.create_sprite(-436, 206, 0);
         bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
         dust.set_visible(false);
+        bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_PARRY_SPARK);
+        vfx.set_visible(false);
 
-        bn::sprite_ptr* w_sprs[4] = {&luffy, &luffy_sh, &boat, &dust};
-        for(int i = 0; i < 4; ++i)
-        {
-            w_sprs[i]->set_camera(cam);
-            w_sprs[i]->set_bg_priority(2);
-        }
+        bn::sprite_ptr* w_sprs[17] = {
+            &luffy, &luffy_sh, &zoro, &zoro_sh, &nami, &nami_sh, &usopp, &usopp_sh, &sanji, &sanji_sh,
+            &chew_npc, &hatchan_npc, &kuroobi_npc, &arlong_npc, &boat, &dust, &vfx
+        };
+        for(int i = 0; i < 17; ++i) { w_sprs[i]->set_camera(cam); w_sprs[i]->set_bg_priority(2); }
         boat.set_z_order(-40);
+        vfx.set_bg_priority(1); vfx.set_z_order(-250);
 
         bn::sprite_ptr portrait = bn::sprite_items::port_luffy.create_sprite(-96, 57, 0);
-        portrait.set_visible(false);
-        portrait.set_bg_priority(0);
-        portrait.set_z_order(-450);
+        portrait.set_visible(false); portrait.set_bg_priority(0); portrait.set_z_order(-450);
 
         bn::vector<bn::sprite_ptr, 64> hud;
         auto show_hud = [&](const char* l1, const char* l2, bool with_port) {
-            ui_bg.set_visible(true);
-            hud.clear();
-            text_gen.set_left_alignment();
+            ui_bg.set_visible(true); hud.clear(); text_gen.set_left_alignment();
             int tx = with_port ? -74 : -106;
-            text_gen.generate(tx, 50, l1, hud);
-            text_gen.generate(tx, 64, l2, hud);
+            text_gen.generate(tx, 50, l1, hud); text_gen.generate(tx, 64, l2, hud);
         };
-        auto hide_hud = [&]() {
-            hud.clear();
-            portrait.set_visible(false);
-            ui_bg.set_visible(false);
+        auto hide_hud = [&]() { hud.clear(); portrait.set_visible(false); ui_bg.set_visible(false); };
+        auto blocking_say = [&](const char* speaker, const char* line, bool luffy_port) {
+            set_portrait(portrait, luffy_port ? 0 : -1);
+            show_hud(speaker, line, luffy_port);
+            wait_frames(18);
+            while(true) { bn::core::update(); if(bn::keypad::a_pressed() || bn::keypad::b_pressed()) break; }
+            hide_hud();
         };
 
-        struct LandmarkInfo
-        {
-            int x;
-            int y;
-            const char* title;
-            const char* desc;
-        };
+        struct LandmarkInfo { int x; int y; const char* title; const char* desc; };
         const LandmarkInfo landmarks[5] = {
             {-144,   56, "COCOYASHI VILLAGE:", "Nami & Nojiko's hometown!"},
             {-320,  -80, "TANGERINE GROVE:",   "Bell-mere's citrus orchard!"},
             {  32,  -32, "ARLONG PARK GATE:",  "Walk to Arlong Park!"},
-            {  16, -136, "POOLSIDE ARENA:",    "Arlong Pirates' stronghold!"},
-            { 176, -104, "5-TIER PAGODA:",     "Arlong's tower & chart room!"}
+            {  16, -136, "POOLSIDE ARENA:",    "Arlong's Fish-Man Officers!"},
+            { 176, -104, "5-TIER PAGODA:",     "Saw-Tooth Arlong's Throne!"}
         };
 
         fade_in();
 
+        if(prog.ch6_arlong_beat == 0)
+        {
+            blocking_say("ZORO:", "Nami is near the Arlong Park Gate!", false);
+            blocking_say("LUFFY:", "Let's go find her!!", true);
+        }
+        else if(prog.ch6_arlong_beat == 1)
+        {
+            blocking_say("USOPP:", "Chew's down! Firebird Star wins!", false);
+            blocking_say("ZORO:", "Hatchan's at the Poolside Arena!", false);
+        }
+        else if(prog.ch6_arlong_beat == 2)
+        {
+            blocking_say("ZORO:", "Six swords weren't enough for Santoryu!", false);
+            blocking_say("SANJI:", "Kuroobi's waiting by the pool! My turn!", false);
+        }
+        else if(prog.ch6_arlong_beat == 3)
+        {
+            blocking_say("SANJI:", "Fish-Man Karate crushed! Go get Arlong!", false);
+            blocking_say("LUFFY:", "Arlong is at the 5-Tier Pagoda!", true);
+        }
+        else if(prog.ch6_arlong_beat == 4)
+        {
+            prog.ch6_arlong_beat = 5;
+            prog.arlong_cleared = true;
+            prog.log_pose_idx = 7; // Loguetown (Chapter 7)!
+            SaveSlot sv;
+            load_game_sram(sv);
+            if(sv.arlong_cleared == 0) sv.berries += 4000;
+            sv.bounty = 30000000;
+            sv.story_step = 7;
+            sv.arlong_cleared = 1;
+            save_game_sram(sv);
+
+            blocking_say("LUFFY:", "NAMI!! YOU ARE MY NAKAMA!!", true);
+            blocking_say("NAMI:", "...Yes!! Thank you, everyone!", false);
+            blocking_say("USOPP:", "WHOA! Luffy got a 30,000,000 BOUNTY!", false);
+            blocking_say("NAMI:", "Board Going Merry! Next: LOGUETOWN!", false);
+        }
+
         Facing dir = Facing::RIGHT;
-        int walk_t = 0, walk_s = 0, tick = 0, dust_t = 0;
-        int dialog_cooldown = 0;
+        int walk_t = 0, walk_s = 0, tick = 0, dust_t = 0, dialog_cooldown = 0;
         bool dialog_open = false;
 
         while(true)
@@ -5790,34 +5862,96 @@ namespace
             motes.update(tick);
             if(dialog_cooldown > 0) --dialog_cooldown;
 
-            boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4);
-            boat.set_y(206 + ((tick / 18) % 2));
-            set_tilt(boat, ((tick / 16) % 2 == 0) ? bn::fixed(3) : bn::fixed(-3));
-
-            if(dust_t > 0)
+            if(!dialog_open && bn::keypad::select_pressed())
             {
-                --dust_t;
-                dust.set_item(bn::sprite_items::ui_fx, (dust_t > 4) ? UI_DUST_SM : UI_DUST_LG);
-                if(dust_t == 0) dust.set_visible(false);
+                for(int tries = 0; tries < 5; ++tries)
+                {
+                    prog.active_char = (prog.active_char + 1) % 5;
+                    if(prog.active_char == 0 || prog.active_char == 1) break;
+                    if(prog.active_char == 2 && prog.nami_joined && prog.ch6_arlong_beat >= 1) break;
+                    if(prog.active_char == 3 && prog.usopp_joined) break;
+                    if(prog.active_char == 4 && prog.sanji_joined) break;
+                }
+                prog.playing_zoro = (prog.active_char == 1);
+                bn::fixed sx = (prog.active_char == 0) ? lx : ((prog.active_char == 1) ? zx : ((prog.active_char == 2) ? nx_p : ((prog.active_char == 3) ? ux_p : sx_p)));
+                bn::fixed sy = (prog.active_char == 0) ? ly : ((prog.active_char == 1) ? zy : ((prog.active_char == 2) ? ny_p : ((prog.active_char == 3) ? uy_p : sy_p)));
+                vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK); vfx.set_position(sx, sy);
+                show_hud("CHARACTER SWAP!",
+                         prog.active_char == 0 ? "Now controlling: LUFFY" :
+                         (prog.active_char == 1 ? "Now controlling: ZORO" :
+                         (prog.active_char == 2 ? "Now controlling: NAMI" :
+                         (prog.active_char == 3 ? "Now controlling: USOPP" : "Now controlling: SANJI"))),
+                         prog.active_char == 0);
+                wait_frames(22); vfx.set_visible(false); hide_hud();
+                continue;
             }
 
-            luffy.set_z_order(-(ly.integer() + 14));
-            luffy_sh.set_position(lx, ly + 13);
-            luffy_sh.set_z_order(200);
+            if(prog.ship_tier >= 1) { boat.set_item(bn::sprite_items::going_merry, 3); boat.set_y(202 + ((tick / 18) % 2)); set_tilt(boat, ((tick / 18) % 2 == 0) ? bn::fixed(2) : bn::fixed(-2)); }
+            else { boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4); boat.set_y(206 + ((tick / 18) % 2)); set_tilt(boat, ((tick / 16) % 2 == 0) ? bn::fixed(3) : bn::fixed(-3)); }
+
+            if(dust_t > 0) { --dust_t; dust.set_item(bn::sprite_items::ui_fx, (dust_t > 4) ? UI_DUST_SM : UI_DUST_LG); if(dust_t == 0) dust.set_visible(false); }
+
+            bn::fixed& px = (prog.active_char == 0) ? lx : ((prog.active_char == 1) ? zx : ((prog.active_char == 2) ? nx_p : ((prog.active_char == 3) ? ux_p : sx_p)));
+            bn::fixed& py = (prog.active_char == 0) ? ly : ((prog.active_char == 1) ? zy : ((prog.active_char == 2) ? ny_p : ((prog.active_char == 3) ? uy_p : sy_p)));
+
+            if(prog.active_char != 0) update_luffy_follower(luffy, luffy_sh, lx, ly, px, py, 24, tick);
+            if(prog.active_char != 1) update_zoro_follower(zoro, zoro_sh, zx, zy, (prog.active_char == 0 ? lx : px), (prog.active_char == 0 ? ly : py), 24, tick);
+            if(prog.ch6_arlong_beat >= 1 && prog.active_char != 2) update_nami_follower(nami, nami_sh, nx_p, ny_p, zx, zy, 24, tick);
+            if(prog.usopp_joined && prog.active_char != 3) update_usopp_follower(usopp, usopp_sh, ux_p, uy_p, zx, zy, 24, tick);
+            if(prog.sanji_joined && prog.active_char != 4) update_sanji_follower(sanji, sanji_sh, sx_p, sy_p, (prog.usopp_joined ? ux_p : zx), (prog.usopp_joined ? uy_p : zy), 24, tick);
+
+            luffy.set_z_order(-(ly.integer() + 14)); luffy_sh.set_position(lx, ly + 13); luffy_sh.set_z_order(200);
+            zoro.set_z_order(-(zy.integer() + 14)); zoro_sh.set_position(zx, zy + 13); zoro_sh.set_z_order(200);
+            nami.set_z_order(-(nami.y().integer() + 14)); nami_sh.set_position(nami.x(), nami.y() + 13); nami_sh.set_z_order(200);
+            if(usopp.visible()) { usopp.set_z_order(-(uy_p.integer() + 14)); usopp_sh.set_position(ux_p, uy_p + 13); usopp_sh.set_z_order(200); }
+            if(sanji.visible()) { sanji.set_z_order(-(sy_p.integer() + 14)); sanji_sh.set_position(sx_p, sy_p + 13); sanji_sh.set_z_order(200); }
+            chew_npc.set_z_order(-(chew_npc.y().integer() + 14));
+            hatchan_npc.set_z_order(-(hatchan_npc.y().integer() + 14));
+            kuroobi_npc.set_z_order(-(kuroobi_npc.y().integer() + 14));
+            arlong_npc.set_z_order(-(arlong_npc.y().integer() + 14));
 
             bn::fixed look_x = (dir == Facing::RIGHT) ? 16 : (dir == Facing::LEFT ? -16 : 0);
             bn::fixed look_y = (dir == Facing::DOWN) ? 20 : (dir == Facing::UP ? -8 : 8);
-            update_camera_1536(cam, cx, cy, lx + look_x, ly + look_y);
+            update_camera_1536(cam, cx, cy, px + look_x, py + look_y);
+
+            // STORY TRIGGER 1: Arlong Park Gate — Nami's Plea -> Usopp vs. Chew!
+            if(prog.ch6_arlong_beat == 0 && abs_fx(px - 32) < 62 && abs_fx(py + 32) < 58)
+            {
+                blocking_say("NAMI:", "...Luffy... help me!!", false);
+                blocking_say("LUFFY:", "OF COURSE I WILL!! LET'S GO!!", true);
+                blocking_say("CHEW:", "Chuu! Taste my Water Gun!", false);
+                blocking_say("USOPP:", "Leave this sniper to me!!", false);
+                fade_out();
+                return GameState::ARLONG_PARK_BOSS_ARC;
+            }
+            // STORY TRIGGER 2: Poolside Arena — Zoro vs. Hatchan!
+            if(prog.ch6_arlong_beat == 1 && abs_fx(px - 16) < 62 && abs_fx(py + 136) < 58)
+            {
+                blocking_say("HATCHAN:", "Nyu! Six-Sword Style Rokutoryu!", false);
+                blocking_say("ZORO:", "Three blades are all I need!", false);
+                fade_out();
+                return GameState::ARLONG_PARK_BOSS_ARC;
+            }
+            // STORY TRIGGER 3: Poolside Courtyard — Sanji vs. Kuroobi!
+            if(prog.ch6_arlong_beat == 2 && abs_fx(px - 42) < 64 && abs_fx(py + 136) < 58)
+            {
+                blocking_say("KUROOBI:", "40th Dan Fish-Man Karate!", false);
+                blocking_say("SANJI:", "You hurt Nami-swan! Unforgivable!", false);
+                fade_out();
+                return GameState::ARLONG_PARK_BOSS_ARC;
+            }
+            // STORY TRIGGER 4: 5-Tier Pagoda — Main Boss: Luffy vs. Arlong!
+            if(prog.ch6_arlong_beat == 3 && abs_fx(px - 176) < 66 && abs_fx(py + 104) < 62)
+            {
+                blocking_say("ARLONG:", "Shahaha! Humans are inferior!", false);
+                blocking_say("LUFFY:", "I'm gonna destroy this whole place!", true);
+                fade_out();
+                return GameState::ARLONG_PARK_BOSS_ARC;
+            }
 
             if(dialog_open)
             {
-                apply_breath(luffy, tick, 0);
-                if(dialog_cooldown == 0 && (bn::keypad::a_pressed() || bn::keypad::b_pressed()))
-                {
-                    dialog_open = false;
-                    dialog_cooldown = 14;
-                    hide_hud();
-                }
+                if(dialog_cooldown == 0 && (bn::keypad::a_pressed() || bn::keypad::b_pressed())) { dialog_open = false; dialog_cooldown = 14; hide_hud(); }
                 continue;
             }
 
@@ -5829,38 +5963,55 @@ namespace
 
             if(dx != 0 || dy != 0)
             {
-                bn::fixed nx = lx + dx;
-                if(map_box_walkable_1536(COLL_ARLONG_PARK_1536, nx.integer(), (ly + 10).integer(), 5, 4)) lx = nx;
-                bn::fixed ny = ly + dy;
-                if(map_box_walkable_1536(COLL_ARLONG_PARK_1536, lx.integer(), (ny + 10).integer(), 5, 4)) ly = ny;
+                bn::fixed nx = px + dx;
+                if(map_box_walkable_1536(COLL_ARLONG_PARK_1536, nx.integer(), (py + 10).integer(), 5, 4)) px = nx;
+                bn::fixed ny = py + dy;
+                if(map_box_walkable_1536(COLL_ARLONG_PARK_1536, px.integer(), (ny + 10).integer(), 5, 4)) py = ny;
                 if(++walk_t >= TICKS_PER_WALK_FRAME)
                 {
-                    walk_t = 0;
-                    walk_s = (walk_s + 1) & 3;
-                    if(walk_s == 0 || walk_s == 2)
-                    {
-                        dust.set_visible(true);
-                        dust.set_position(lx - dx * 3, ly + 12);
-                        dust.set_z_order(200);
-                        dust_t = 9;
-                    }
+                    walk_t = 0; walk_s = (walk_s + 1) & 3;
+                    if(walk_s == 0 || walk_s == 2) { dust.set_visible(true); dust.set_position(px - dx * 3, py + 12); dust.set_z_order(200); dust_t = 9; }
                 }
-                set_luffy_walk(luffy, dir, WALK_SEQ[walk_s]);
-                luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04));
+                if(prog.active_char == 0) set_luffy_walk(luffy, dir, WALK_SEQ[walk_s]);
+                else if(prog.active_char == 1) set_zoro_walk(zoro, dir, walk_s, true);
+                else if(prog.active_char == 2) set_nami_walk(nami, dir, walk_s, true);
+                else if(prog.active_char == 3) set_usopp_walk(usopp, dir, walk_s, true);
+                else set_sanji_walk(sanji, dir, walk_s, true);
             }
             else
             {
                 walk_t = 0; walk_s = 0;
-                set_luffy_walk(luffy, dir, 0);
-                apply_breath(luffy, tick, 0);
+                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, 0); apply_breath(luffy, tick, 0); }
+                else if(prog.active_char == 1) { set_zoro_walk(zoro, dir, 0, false); apply_breath(zoro, tick, 0); }
+                else if(prog.active_char == 2) { set_nami_walk(nami, dir, 0, false); apply_breath(nami, tick, 0); }
+                else if(prog.active_char == 3) { set_usopp_walk(usopp, dir, 0, false); apply_breath(usopp, tick, 0); }
+                else { set_sanji_walk(sanji, dir, 0, false); apply_breath(sanji, tick, 0); }
             }
-            luffy.set_position(lx, ly);
+            luffy.set_position(lx, ly); zoro.set_position(zx, zy);
+            if(prog.ch6_arlong_beat >= 1) nami.set_position(nx_p, ny_p);
+            if(prog.usopp_joined) usopp.set_position(ux_p, uy_p);
+            if(prog.sanji_joined) sanji.set_position(sx_p, sy_p);
 
-            // Board dinghy at SW Cocoyashi Wooden Pier
-            if(lx <= -316 && ly >= 132 && dialog_cooldown == 0 && bn::keypad::a_pressed())
+            if(px <= -316 && py >= 132 && dialog_cooldown == 0 && bn::keypad::a_pressed())
             {
-                show_hud("BOARDING DINGHY...", "Sailing into East Blue!", false);
-                wait_frames(26);
+                if(prog.ch6_arlong_beat == 5)
+                {
+                    blocking_say("NAMI:", "Cocoyashi is free! Set sail for Loguetown!", false);
+                    fade_out();
+                    bn::regular_bg_ptr ui_vic = bn::regular_bg_items::bg_ui_victory.create_bg(0, 0);
+                    ui_vic.set_priority(0); ui_bg.set_visible(false); hud.clear();
+                    text_gen.set_center_alignment();
+                    text_gen.generate(0, -38, "CHAPTER 6 CLEAR!", hud);
+                    text_gen.set_left_alignment();
+                    text_gen.generate(-44, -14, "BOUNTY: 30,000,000 B", hud);
+                    text_gen.generate(-44, 4, "NAMI IS FREE!", hud);
+                    text_gen.generate(-44, 20, "NEXT: LOGUETOWN (CH.7)", hud);
+                    text_gen.set_center_alignment();
+                    text_gen.generate(0, 42, "Press [A] to Set Sail!", hud);
+                    fade_in(); wait_frames(24);
+                    while(true) { bn::core::update(); if(bn::keypad::a_pressed() || bn::keypad::start_pressed()) break; }
+                }
+                else { show_hud("BOARDING SHIP...", "Sailing into East Blue!", false); wait_frames(26); }
                 set_sea_spawn_near_island(prog, 6, 165, 160);
                 fade_out();
                 return GameState::EAST_BLUE_SAILING;
@@ -5870,13 +6021,11 @@ namespace
             {
                 for(int i = 0; i < 5; ++i)
                 {
-                    if(abs_fx(lx - landmarks[i].x) < 58 && abs_fx(ly - landmarks[i].y) < 58)
+                    if(abs_fx(px - landmarks[i].x) < 58 && abs_fx(py - landmarks[i].y) < 58)
                     {
                         set_portrait(portrait, (i == 2 || i == 4) ? 0 : -1);
                         show_hud(landmarks[i].title, landmarks[i].desc, (i == 2 || i == 4));
-                        dialog_open = true;
-                        dialog_cooldown = 14;
-                        break;
+                        dialog_open = true; dialog_cooldown = 14; break;
                     }
                 }
             }
@@ -5884,75 +6033,516 @@ namespace
     }
 
     // =========================================================================
-    // ACT 4F: FULL 1536x1536 ISOMETRIC 2.5D LOGUETOWN EXPLORATION!
-    // - Main Harbor Pier -> Execution Plaza & Gold Roger's Scaffold ->
-    //   Marine/Town Hall -> Domed Cathedral -> Smoker's Base -> Weapon Shop -> Red Market Arch!
+    // CHAPTER 6 ARLONG PARK BOSS ARENA ARC:
+    //   beat 0: Playable Sniper Usopp (Pure Ranged + Firebird Star!) vs. Chew
+    //   beat 1: Playable Zoro vs. Hatchan (Six-Sword Style Rokutoryu!)
+    //   beat 2: Playable Sanji vs. Kuroobi (Fish-Man Karate!)
+    //   beat 3: Main Boss — Luffy vs. Saw-Tooth Arlong (Shark-On-Darts -> Kiribachi!)
+    // =========================================================================
+    GameState run_arlong_park_boss_arc(bn::sprite_text_generator& text_gen, WorldProgress& prog)
+    {
+        int beat = prog.ch6_arlong_beat;
+        int hero_id = (beat == 0) ? 3 : ((beat == 1) ? 1 : ((beat == 2) ? 4 : 0)); // 0=Luffy,1=Zoro,3=Usopp,4=Sanji
+
+        bn::bg_palettes::set_transparent_color(bn::colors::black);
+        bn::fixed lx = -72, ly = -56;
+        bn::fixed bx = 56, by = -56;
+        bn::fixed cx = 0, cy = -56;
+        bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
+
+        bn::regular_bg_ptr bg = bn::regular_bg_items::bg_shells.create_bg(0, 0);
+        bg.set_camera(cam); bg.set_priority(3);
+        bn::bg_palette_ptr bg_pal = bg.palette();
+        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_shells_fg.create_bg(0, 0);
+        bg_fg.set_camera(cam); bg_fg.set_priority(1);
+        bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_boss.create_bg(0, 0);
+        ui_bg.set_priority(0);
+
+        bn::sprite_ptr hero = (hero_id == 1) ? bn::sprite_items::npc_zoro.create_sprite(lx, ly, 6) :
+                              ((hero_id == 3) ? bn::sprite_items::npc_usopp.create_sprite(lx, ly, 5) :
+                              ((hero_id == 4) ? bn::sprite_items::npc_sanji.create_sprite(lx, ly, 5)
+                                              : bn::sprite_items::luffy_walk.create_sprite(lx, ly, 8)));
+        bn::sprite_ptr hero_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
+        hero.set_camera(cam); hero.set_bg_priority(2);
+        hero_sh.set_camera(cam); hero_sh.set_bg_priority(2);
+
+        bn::sprite_ptr boss = (beat == 0) ? bn::sprite_items::chew_boss.create_sprite(bx, by, 1) :
+                              ((beat == 1) ? bn::sprite_items::hatchan_boss.create_sprite(bx, by, 1) :
+                              ((beat == 2) ? bn::sprite_items::kuroobi_boss.create_sprite(bx, by, 1)
+                                           : bn::sprite_items::arlong_boss.create_sprite(bx, by, 1)));
+        boss.set_camera(cam); boss.set_bg_priority(2); boss.set_horizontal_flip(true);
+        bn::sprite_ptr boss_sh = bn::sprite_items::ui_fx.create_sprite(bx, by + 13, UI_GROUND_SHADOW);
+        boss_sh.set_camera(cam); boss_sh.set_bg_priority(2);
+        bn::sprite_palette_ptr b_pal = boss.palette();
+        b_pal.set_fade_intensity(0);
+
+        bn::vector<bn::sprite_ptr, 3> u_projs;
+        bool u_p_act[3] = {false, false, false};
+        bool u_p_fire[3] = {false, false, false};
+        bn::fixed u_px[3] = {0, 0, 0}, u_py[3] = {0, 0, 0}, u_pvx[3] = {0, 0, 0}, u_pvy[3] = {0, 0, 0};
+        for(int i = 0; i < 3; ++i)
+        {
+            bn::sprite_ptr sp = bn::sprite_items::firebird_proj.create_sprite(0, 0, 1);
+            sp.set_camera(cam); sp.set_bg_priority(2); sp.set_visible(false);
+            u_projs.push_back(sp);
+        }
+
+        bn::sprite_ptr proj = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_PARRY_SPARK);
+        proj.set_camera(cam); proj.set_bg_priority(2); proj.set_visible(false);
+        bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_HIT_STAR);
+        vfx.set_camera(cam); vfx.set_bg_priority(1); vfx.set_z_order(-250); vfx.set_visible(false);
+        bn::sprite_ptr vfx_ring = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_SHOCK_RING);
+        vfx_ring.set_camera(cam); vfx_ring.set_bg_priority(1); vfx_ring.set_z_order(-245); vfx_ring.set_visible(false);
+        bn::sprite_ptr danger = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
+        danger.set_camera(cam); danger.set_bg_priority(2); danger.set_z_order(180); danger.set_visible(false);
+        bn::sprite_ptr meat = bn::sprite_items::ui_fx.create_sprite(-16, -52, UI_MEAT);
+        meat.set_camera(cam); meat.set_bg_priority(2); meat.set_visible(false);
+
+        bn::vector<bn::sprite_ptr, 5> l_hp_bar;
+        for(int i = 0; i < 5; ++i)
+        {
+            bn::sprite_ptr s = bn::sprite_items::ui_fx.create_sprite(-103 + i * 16, -67, UI_HP_LUFFY_BASE + 4);
+            s.set_bg_priority(0); s.set_z_order(-420); l_hp_bar.push_back(s);
+        }
+        bn::vector<bn::sprite_ptr, 7> b_hp_bar;
+        bn::vector<bn::sprite_ptr, 7> b_poise_bar;
+        for(int i = 0; i < 7; ++i)
+        {
+            bn::sprite_ptr h = bn::sprite_items::ui_fx.create_sprite(8 + i * 16, -68, UI_HP_BOSS_BASE + 4);
+            h.set_bg_priority(0); h.set_z_order(-420); b_hp_bar.push_back(h);
+            bn::sprite_ptr p = bn::sprite_items::ui_fx.create_sprite(8 + i * 16, -59, UI_POISE_BASE + 4);
+            p.set_bg_priority(0); p.set_z_order(-420); b_poise_bar.push_back(p);
+        }
+
+        bn::vector<bn::sprite_ptr, 64> hud;
+        auto set_banner = [&](const char* msg) { hud.clear(); text_gen.set_center_alignment(); text_gen.generate(0, 68, msg, hud); };
+
+        fade_in();
+        set_banner(
+            beat == 0 ? "=== SNIPER USOPP VS. CHEW ===" :
+            (beat == 1 ? "=== ZORO VS. HATCHAN (6 SWORDS) ===" :
+            (beat == 2 ? "=== SANJI VS. KUROOBI ===" : "=== BOSS: SAW-TOOTH ARLONG ==="))
+        );
+        wait_frames(46);
+        set_banner(hero_id == 3 ? "USOPP: B:Shot A:3-Scatter R:FIREBIRD L:Dodge" :
+                  (hero_id == 1 ? "ZORO: B:Slash A:OniGiri R:Spin L:Parry" :
+                  (hero_id == 4 ? "SANJI: B:Kick A:PartyTable R:HighKick L:Parry" : "B:Pistol A:Gatling R:Whip L:Parry")));
+
+        Facing dir = Facing::RIGHT;
+        int l_hp = 120, l_max = 120, walk_t = 0, walk_s = 0;
+        int l_st = 0, l_tm = 0, l_cd = 0, l_inv = 0, parry_w = 0;
+        bool l_hit = false, meat_act = false;
+
+        int b_max = (beat == 0) ? 260 : (beat == 1 ? 290 : (beat == 2 ? 310 : 440));
+        int b_hp = b_max, b_poise = 120, b_max_poise = 120;
+        int b_st = 0, b_tm = 30, b_mv = 0, b_flash = 0;
+        bool b_hit = false, p2 = false, b_left = true;
+        bool proj_act = false, proj_reflected = false;
+        bn::fixed prx = 0, pry = 0, prvx = 0, prvy = 0;
+        int tick = 0, vfx_t = 0, ring_t = 0, shake = 0, hitstop = 0;
+
+        auto spawn_usopp_shot = [&](int slot, bn::fixed vx, bn::fixed vy, bool firebird) {
+            u_p_act[slot] = true; u_p_fire[slot] = firebird;
+            u_px[slot] = lx + (vx >= 0 ? 12 : -12); u_py[slot] = ly;
+            u_pvx[slot] = vx; u_pvy[slot] = vy;
+            u_projs[slot].set_visible(true);
+            u_projs[slot].set_item(bn::sprite_items::firebird_proj, firebird ? 0 : 1);
+            u_projs[slot].set_horizontal_flip(vx > 0);
+            u_projs[slot].set_position(u_px[slot], u_py[slot]);
+        };
+
+        while(true)
+        {
+            bn::core::update();
+            if(hitstop > 0) { --hitstop; cam.set_position(cx + ((hitstop & 1) ? 3 : -3), cy); continue; }
+            ++tick;
+            animate_boss_arena_palette(bg_pal, tick);
+            if(l_inv > 0) --l_inv;
+            if(l_cd > 0) --l_cd;
+            if(parry_w > 0) --parry_w;
+            if(vfx_t > 0 && --vfx_t == 0) vfx.set_visible(false);
+            if(ring_t > 0) { --ring_t; if(ring_t == 0) vfx_ring.set_visible(false); else { bn::fixed sc = bn::fixed(0.6) + bn::fixed(10 - ring_t) * bn::fixed(0.12); vfx_ring.set_scale(sc, sc); } }
+            if(b_flash > 0) { --b_flash; b_pal.set_fade(bn::colors::white, (b_flash > 0) ? bn::fixed(0.75) : bn::fixed(0)); }
+            else b_pal.set_fade_intensity(0);
+
+            update_bar(l_hp_bar, l_hp, l_max, UI_HP_LUFFY_BASE);
+            update_bar(b_hp_bar, max_i(0, b_hp), b_max, UI_HP_BOSS_BASE);
+            update_bar(b_poise_bar, b_poise, b_max_poise, UI_POISE_BASE);
+
+            if(!meat_act && b_hp <= b_max / 2 && b_hp > 0)
+            {
+                meat_act = true; meat.set_visible(true); meat.set_position(-16, -52);
+                if(beat == 3 && !p2) { p2 = true; set_banner("PHASE 2: ARLONG'S KIRIBACHI SAWBLADE!!"); }
+            }
+            if(meat_act)
+            {
+                meat.set_y(-52 + ((tick / 12) % 3));
+                if(abs_fx(lx + 16) < 22 && abs_fx(ly + 52) < 22) { meat_act = false; meat.set_visible(false); l_hp = min_i(l_max, l_hp + 40); }
+            }
+
+            if(l_st == 0)
+            {
+                bn::fixed dx = 0, dy = 0;
+                if(bn::keypad::left_held()) { dx = bn::fixed(-1.8); dir = Facing::LEFT; }
+                else if(bn::keypad::right_held()) { dx = bn::fixed(1.8); dir = Facing::RIGHT; }
+                if(bn::keypad::up_held()) { dy = bn::fixed(-1.6); dir = Facing::UP; }
+                else if(bn::keypad::down_held()) { dy = bn::fixed(1.6); dir = Facing::DOWN; }
+
+                if(bn::keypad::l_pressed()) { parry_w = 12; l_st = 4; l_tm = 12; l_inv = 14; }
+                if(l_st == 0 && l_cd == 0 && bn::keypad::b_pressed()) { l_st = 1; l_tm = (hero_id == 3 ? 14 : 18); l_hit = false; }
+                else if(l_st == 0 && l_cd == 0 && bn::keypad::a_pressed()) { l_st = 2; l_tm = (hero_id == 3 ? 20 : 26); l_hit = false; }
+                else if(l_st == 0 && l_cd == 0 && bn::keypad::r_pressed()) { l_st = 3; l_tm = (hero_id == 3 ? 24 : 20); l_hit = false; }
+                else if(l_st == 0)
+                {
+                    if(dx != 0 || dy != 0)
+                    {
+                        if(map_box_walkable(COLL_SHELLS_ARENA, (lx + dx).integer(), (ly + 10).integer(), 6, 4)) lx += dx;
+                        if(map_box_walkable(COLL_SHELLS_ARENA, lx.integer(), (ly + dy + 10).integer(), 6, 4)) ly += dy;
+                        if(++walk_t >= TICKS_PER_WALK_FRAME) { walk_t = 0; walk_s = (walk_s + 1) & 3; }
+                        if(hero_id == 1) set_zoro_walk(hero, dir, walk_s, true);
+                        else if(hero_id == 3) set_usopp_walk(hero, dir, walk_s, true);
+                        else if(hero_id == 4) set_sanji_walk(hero, dir, walk_s, true);
+                        else set_luffy_walk(hero, dir, WALK_SEQ[walk_s]);
+                    }
+                    else
+                    {
+                        if(hero_id == 1) set_zoro_walk(hero, dir, 0, false);
+                        else if(hero_id == 3) set_usopp_walk(hero, dir, 0, false);
+                        else if(hero_id == 4) set_sanji_walk(hero, dir, 0, false);
+                        else set_luffy_walk(hero, dir, 0);
+                        apply_breath(hero, tick, 0);
+                    }
+                }
+            }
+            else
+            {
+                --l_tm;
+                if(hero_id == 3)
+                {
+                    bool face_left = (bx < lx);
+                    if(l_st == 4)
+                    {
+                        bn::fixed step = face_left ? bn::fixed(3.0) : bn::fixed(-3.0);
+                        if(map_box_walkable(COLL_SHELLS_ARENA, (lx + step).integer(), (ly + 10).integer(), 6, 4)) lx += step;
+                        set_usopp_walk(hero, face_left ? Facing::RIGHT : Facing::LEFT, 1, true);
+                    }
+                    else
+                    {
+                        hero.set_item(bn::sprite_items::npc_usopp, (l_st == 3) ? ((l_tm > 12) ? 11 : 10) : 9);
+                        hero.set_horizontal_flip(face_left);
+                        if(!l_hit && l_tm == ((l_st == 3) ? 12 : 9))
+                        {
+                            l_hit = true;
+                            bn::fixed sx = face_left ? bn::fixed(-3.8) : bn::fixed(3.8);
+                            if(l_st == 1) spawn_usopp_shot(0, sx, 0, false);
+                            else if(l_st == 2) { spawn_usopp_shot(0, sx, bn::fixed(-1.1), false); spawn_usopp_shot(1, sx, 0, false); spawn_usopp_shot(2, sx, bn::fixed(1.1), false); }
+                            else if(l_st == 3) { spawn_usopp_shot(0, sx * bn::fixed(1.15), 0, true); set_banner("HISSATSU: FIREBIRD STAR!!"); shake = 5; }
+                        }
+                    }
+                    if(l_tm <= 0) { l_cd = (l_st == 3) ? 20 : ((l_st == 2) ? 14 : 8); l_st = 0; }
+                }
+                else
+                {
+                    if(hero_id == 1) { hero.set_item(bn::sprite_items::npc_zoro, (l_st == 4) ? 6 : 9); hero.set_horizontal_flip(dir == Facing::LEFT); }
+                    else if(hero_id == 4) { hero.set_item(bn::sprite_items::npc_sanji, (l_st == 2) ? 9 : ((l_st == 1) ? 10 : ((l_st == 3) ? 11 : 5))); hero.set_horizontal_flip(dir == Facing::LEFT); }
+                    else set_luffy_ship_combat_pose(hero, dir, l_st, l_tm);
+
+                    if(l_st == 4 || (hero_id != 0 && l_st == 2 && l_tm > 14))
+                    {
+                        bn::fixed ddx = (dir == Facing::RIGHT) ? bn::fixed(2.8) : (dir == Facing::LEFT ? bn::fixed(-2.8) : 0);
+                        bn::fixed ddy = (dir == Facing::DOWN) ? bn::fixed(2.4) : (dir == Facing::UP ? bn::fixed(-2.4) : 0);
+                        if(map_box_walkable(COLL_SHELLS_ARENA, (lx + ddx).integer(), (ly + 10).integer(), 6, 4)) lx += ddx;
+                        if(map_box_walkable(COLL_SHELLS_ARENA, lx.integer(), (ly + ddy + 10).integer(), 6, 4)) ly += ddy;
+                    }
+
+                    bool active_hit = ((l_st == 1 || l_st == 3) && !l_hit && l_tm <= 13 && l_tm >= 5) || (l_st == 2 && (l_tm % 8 == 0));
+                    if(active_hit && abs_fx(lx - bx) < 48 && abs_fx(ly - by) < 38)
+                    {
+                        l_hit = true;
+                        int dmg = (l_st == 1) ? 24 : ((l_st == 3) ? 20 : 8);
+                        b_hp -= (b_st == 4) ? (dmg + 12) : dmg;
+                        b_poise -= (l_st == 3) ? 26 : 16;
+                        b_flash = 6; hitstop = 3; shake = 5;
+                        vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_HIT_STAR); vfx.set_position(bx, by); vfx_t = 8;
+                    }
+                    if(l_tm <= 0) { l_cd = (l_st == 2) ? 10 : 5; l_st = 0; }
+                }
+            }
+
+            for(int i = 0; i < 3; ++i)
+            {
+                if(!u_p_act[i]) continue;
+                u_px[i] += u_pvx[i]; u_py[i] += u_pvy[i];
+                u_projs[i].set_position(u_px[i], u_py[i]);
+                u_projs[i].set_z_order(-(u_py[i].integer() + 16));
+                if(abs_fx(u_px[i] - bx) < 26 && abs_fx(u_py[i] - by) < 26)
+                {
+                    u_p_act[i] = false; u_projs[i].set_visible(false);
+                    int sdmg = u_p_fire[i] ? 38 : 16;
+                    b_hp -= (b_st == 4) ? (sdmg + 12) : sdmg;
+                    b_poise -= u_p_fire[i] ? 45 : 14;
+                    b_flash = 6; shake = u_p_fire[i] ? 7 : 3;
+                    vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_HIT_STAR); vfx.set_position(bx, by); vfx_t = 8;
+                    if(u_p_fire[i]) { vfx_ring.set_visible(true); vfx_ring.set_item(bn::sprite_items::ui_fx, UI_SHOCK_RING); vfx_ring.set_position(bx, by); ring_t = 10; }
+                }
+                else if(!map_box_walkable(COLL_SHELLS_ARENA, u_px[i].integer(), u_py[i].integer(), 2, 2))
+                {
+                    u_p_act[i] = false; u_projs[i].set_visible(false);
+                }
+            }
+
+            hero.set_position(lx, ly);
+            hero.set_visible((l_inv == 0) || ((l_inv & 2) == 0));
+            hero.set_z_order(-(ly.integer() + 14));
+            hero_sh.set_position(lx, ly + 13); hero_sh.set_z_order(200);
+
+            if(b_poise <= 0 && b_st < 4 && b_hp > 0)
+            {
+                b_st = 4; b_tm = 78; b_poise = b_max_poise; danger.set_visible(false);
+                set_banner("BOSS STAGGERED! ATTACK!");
+            }
+
+            if(b_hp <= 0)
+            {
+                b_pal.set_fade_intensity(0); danger.set_visible(false); proj.set_visible(false);
+                for(int i = 0; i < 3; ++i) u_projs[i].set_visible(false);
+                update_bar(b_hp_bar, 0, b_max, UI_HP_BOSS_BASE);
+                if(beat == 3)
+                {
+                    set_banner("GOMU GOMU NO BATTLE AXE!!");
+                    for(int k = 0; k < 44; ++k)
+                    {
+                        bn::core::update();
+                        boss.set_position(bx + k * bn::fixed(2.5), by - k * bn::fixed(1.9));
+                        set_tilt(boss, k * 18);
+                    }
+                }
+                else
+                {
+                    set_banner(beat == 0 ? "CHEW DEFEATED BY USOPP!" : (beat == 1 ? "HATCHAN CUT DOWN BY ZORO!" : "KUROOBI KO'D BY SANJI!"));
+                    wait_frames(64);
+                }
+                prog.ch6_arlong_beat = beat + 1;
+                fade_out();
+                return GameState::ARLONG_PARK_EXPLORE;
+            }
+
+            if(b_st == 0)
+            {
+                danger.set_visible(false);
+                bn::fixed spd = (beat == 3 && p2) ? bn::fixed(1.30) : bn::fixed(0.95);
+                bn::fixed dmx = lx - bx, dmy = ly - by;
+                bn::fixed sx = (dmx > 16) ? spd : ((dmx < -16) ? -spd : 0);
+                bn::fixed sy = (dmy > 14) ? spd : ((dmy < -14) ? -spd : 0);
+                if(map_box_walkable(COLL_SHELLS_ARENA, (bx + sx).integer(), (by + 10).integer(), 8, 5)) bx += sx;
+                if(map_box_walkable(COLL_SHELLS_ARENA, bx.integer(), (by + sy + 10).integer(), 8, 5)) by += sy;
+                b_left = (lx < bx);
+                int wf = (abs_fx(dmy) > abs_fx(dmx)) ? ((dmy >= 0 ? 3 : 7) + ((tick / 10) & 1)) : (5 + ((tick / 10) & 1));
+                if(beat == 0) boss.set_item(bn::sprite_items::chew_boss, wf);
+                else if(beat == 1) boss.set_item(bn::sprite_items::hatchan_boss, wf);
+                else if(beat == 2) boss.set_item(bn::sprite_items::kuroobi_boss, wf);
+                else boss.set_item(bn::sprite_items::arlong_boss, wf);
+                boss.set_horizontal_flip(b_left);
+                if(--b_tm <= 0)
+                {
+                    b_st = 1; b_mv = tick & 1; b_tm = (beat == 3 && p2) ? 20 : 26; b_hit = false;
+                    if(beat == 0) set_banner(b_mv == 0 ? "CHEW WATER GUN JET! [L]" : "WATER CANNON BURST! [L]");
+                    else if(beat == 1) set_banner(b_mv == 0 ? "ROKUTORYU 6-BLADE FLURRY! [L]" : "OCTOPUS SWORD SLAM! [L]");
+                    else if(beat == 2) set_banner(b_mv == 0 ? "FISH-MAN KARATE PALM! [L]" : "HYAKUMAIGAWARA KICK! [L]");
+                    else set_banner(p2 ? "KIRIBACHI SAWBLADE CLEAVE! [L]" : "SHARK-ON-DARTS TORPEDO! [L]");
+                }
+            }
+            else if(b_st == 1)
+            {
+                danger.set_visible((tick / 4) % 2 == 0);
+                danger.set_position(bx + (b_left ? -24 : 24), by + 10);
+                if(--b_tm <= 0)
+                {
+                    b_st = 2; b_tm = 18; shake = 5;
+                    if(beat == 0 || (beat == 2 && b_mv == 0))
+                    {
+                        proj_act = true; proj_reflected = false;
+                        prx = bx + (b_left ? -14 : 14); pry = by;
+                        prvx = b_left ? bn::fixed(-2.8) : bn::fixed(2.8);
+                        prvy = (ly > by + 12) ? bn::fixed(0.75) : ((ly < by - 12) ? bn::fixed(-0.75) : 0);
+                        proj.set_visible(true);
+                        proj.set_item(bn::sprite_items::ui_fx, (beat == 0) ? UI_WAVE_CREST : UI_PARRY_RING);
+                    }
+                }
+            }
+            else if(b_st == 2)
+            {
+                danger.set_visible(false);
+                if(beat == 0) boss.set_item(bn::sprite_items::chew_boss, (b_mv == 0) ? 9 : 10);
+                else if(beat == 1) boss.set_item(bn::sprite_items::hatchan_boss, (b_mv == 0) ? 9 : 10);
+                else if(beat == 2) boss.set_item(bn::sprite_items::kuroobi_boss, (b_mv == 0) ? 9 : 11);
+                else boss.set_item(bn::sprite_items::arlong_boss, p2 ? ((b_tm > 9) ? 10 : 11) : 9);
+                boss.set_horizontal_flip(b_left);
+
+                if(beat == 3 || (beat == 1 && b_mv == 1) || (beat == 2 && b_mv == 1))
+                {
+                    bn::fixed step = b_left ? (beat == 3 && !p2 ? bn::fixed(-3.5) : bn::fixed(-2.5))
+                                            : (beat == 3 && !p2 ? bn::fixed(3.5) : bn::fixed(2.5));
+                    if(map_box_walkable(COLL_SHELLS_ARENA, (bx + step).integer(), (by + 10).integer(), 6, 4)) bx += step;
+                }
+                if(b_tm == 8 && (beat == 1 || beat == 3))
+                {
+                    vfx_ring.set_visible(true); vfx_ring.set_item(bn::sprite_items::ui_fx, UI_SHOCK_RING);
+                    vfx_ring.set_position(bx, by + 10); ring_t = 10; shake = 8;
+                }
+                if(!b_hit && l_inv == 0 && abs_fx(lx - bx) < 46 && abs_fx(ly - by) < 36)
+                {
+                    b_hit = true;
+                    if(parry_w > 0)
+                    {
+                        b_poise -= 55; hitstop = 4; shake = 6;
+                        vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK); vfx.set_position(lx, ly); vfx_t = 10;
+                        set_banner("PERFECT PARRY! +55 POISE!");
+                    }
+                    else { l_hp -= 17; l_inv = 30; shake = 7; }
+                }
+                if(--b_tm <= 0) { b_st = 3; b_tm = 24; }
+            }
+            else if(b_st == 3) { if(--b_tm <= 0) { b_st = 0; b_tm = (beat == 3 && p2) ? 18 : 28; } }
+            else if(b_st == 4) { boss.set_x(bx + ((tick & 2) ? 1 : -1)); if(--b_tm <= 0) { b_st = 0; b_tm = 24; } }
+
+            if(proj_act)
+            {
+                prx += prvx; pry += prvy; proj.set_position(prx, pry);
+                if(!proj_reflected && abs_fx(prx - lx) < 20 && abs_fx(pry - ly) < 20)
+                {
+                    if(parry_w > 0)
+                    {
+                        proj_reflected = true; prvx = -prvx * bn::fixed(1.4); prvy = -prvy;
+                        vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK); vfx.set_position(lx, ly); vfx_t = 10;
+                        set_banner("DEFLECTED BACK!!");
+                    }
+                    else { proj_act = false; proj.set_visible(false); if(l_inv == 0) { l_hp -= 15; l_inv = 28; shake = 7; } }
+                }
+                else if(proj_reflected && abs_fx(prx - bx) < 26 && abs_fx(pry - by) < 26)
+                {
+                    proj_act = false; proj.set_visible(false); b_hp -= 28; b_poise -= 55; b_flash = 8; shake = 8;
+                    vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_HIT_STAR); vfx.set_position(bx, by); vfx_t = 10;
+                }
+                else if(!map_box_walkable(COLL_SHELLS_ARENA, prx.integer(), pry.integer(), 2, 2))
+                {
+                    proj_act = false; proj.set_visible(false);
+                }
+            }
+
+            if(b_st != 4) boss.set_position(bx, by);
+            boss.set_z_order(-(by.integer() + 14));
+            boss_sh.set_position(bx, by + 13); boss_sh.set_z_order(200);
+
+            if(l_hp <= 0)
+            {
+                l_hp = 0; update_bar(l_hp_bar, 0, l_max, UI_HP_LUFFY_BASE);
+                set_banner("DEFEATED! A:Retry B:Village");
+                while(true)
+                {
+                    bn::core::update();
+                    if(bn::keypad::a_pressed() || bn::keypad::start_pressed()) { fade_out(); return GameState::ARLONG_PARK_BOSS_ARC; }
+                    if(bn::keypad::b_pressed()) { fade_out(); return GameState::ARLONG_PARK_EXPLORE; }
+                }
+            }
+
+            update_camera_512(cam, cx, cy, (lx * 2 + bx) / 3, (ly * 2 + by) / 3 + 6);
+            if(shake > 0) { --shake; cam.set_position(cx + ((shake & 1) ? 3 : -3), cy); }
+        }
+    }
+
+    // =========================================================================
+    // ACT 4F: FULL 1536x1536 ISOMETRIC 2.5D LOGUETOWN (EAST BLUE FINALE!)
+    //   Beat 0: Weapon Shop (-176, -56) -> Playable Zoro vs. Tashigi
+    //   Beat 1: Execution Scaffold (0, -64) -> Buggy's Alliance Ambush (Buggy + Alvida + Cabaji + Mohji)
+    //   Beat 2: Marine Garrison (-256, -112) -> Main Boss: Luffy vs. Captain Smoker
+    //   Beat 3: Harbor Escape -> EAST BLUE SAGA COMPLETE! Log Pose -> Reverse Mountain!
     // =========================================================================
     GameState run_loguetown_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog)
     {
         bn::bg_palettes::set_transparent_color(bn::colors::black);
 
-        // Spawn cleanly on Main South Harbor Pier (feet at (48, 184) -> BFS verified!)
-        bn::fixed lx = 48, ly = 174;
+        bn::fixed lx = (prog.ch7_logue_beat == 0) ? bn::fixed(48) :
+                       (prog.ch7_logue_beat == 1 ? bn::fixed(-144) :
+                       (prog.ch7_logue_beat == 2 ? bn::fixed(-40) : bn::fixed(48)));
+        bn::fixed ly = (prog.ch7_logue_beat == 0) ? bn::fixed(174) :
+                       (prog.ch7_logue_beat == 1 ? bn::fixed(-48) :
+                       (prog.ch7_logue_beat == 2 ? bn::fixed(-64) : bn::fixed(140)));
+        bn::fixed zx = lx + 18, zy = ly + 6;
+        bn::fixed nx_p = lx - 18, ny_p = ly + 6;
+        bn::fixed ux_p = lx + 12, uy_p = ly + 18;
+        bn::fixed sx_p = lx - 12, sy_p = ly + 18;
+
         bn::fixed cx = clamp_fx(lx, bn::fixed(-648), bn::fixed(648));
         bn::fixed cy = clamp_fx(ly, bn::fixed(-688), bn::fixed(688));
         bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
 
         bn::regular_bg_ptr bg = bn::regular_bg_items::bg_loguetown.create_bg(0, 0);
-        bg.set_camera(cam);
-        bg.set_priority(3);
+        bg.set_camera(cam); bg.set_priority(3);
         bn::bg_palette_ptr bg_pal = bg.palette();
-
         bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_loguetown_fg.create_bg(0, 0);
-        bg_fg.set_camera(cam);
-        bg_fg.set_priority(1);
+        bg_fg.set_camera(cam); bg_fg.set_priority(1);
         AmbientMotes motes(0);
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
-        ui_bg.set_priority(0);
-        ui_bg.set_visible(false);
+        ui_bg.set_priority(0); ui_bg.set_visible(false);
 
         bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 4);
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
-        bn::sprite_ptr boat = bn::sprite_items::boat_battle.create_sprite(124, 218, 0);
+        bn::sprite_ptr zoro = bn::sprite_items::npc_zoro.create_sprite(zx, zy, 0);
+        bn::sprite_ptr zoro_sh = bn::sprite_items::ui_fx.create_sprite(zx, zy + 13, UI_GROUND_SHADOW);
+        bn::sprite_ptr nami = bn::sprite_items::npc_nami.create_sprite(nx_p, ny_p, 0);
+        bn::sprite_ptr nami_sh = bn::sprite_items::ui_fx.create_sprite(nx_p, ny_p + 13, UI_GROUND_SHADOW);
+        nami.set_visible(prog.nami_joined); nami_sh.set_visible(prog.nami_joined);
+        bn::sprite_ptr usopp = bn::sprite_items::npc_usopp.create_sprite(ux_p, uy_p, 0);
+        bn::sprite_ptr usopp_sh = bn::sprite_items::ui_fx.create_sprite(ux_p, uy_p + 13, UI_GROUND_SHADOW);
+        usopp.set_visible(prog.usopp_joined); usopp_sh.set_visible(prog.usopp_joined);
+        bn::sprite_ptr sanji = bn::sprite_items::npc_sanji.create_sprite(sx_p, sy_p, 0);
+        bn::sprite_ptr sanji_sh = bn::sprite_items::ui_fx.create_sprite(sx_p, sy_p + 13, UI_GROUND_SHADOW);
+        sanji.set_visible(prog.sanji_joined); sanji_sh.set_visible(prog.sanji_joined);
+
+        bn::sprite_ptr tashigi_npc = bn::sprite_items::tashigi_boss.create_sprite(-176, -56, 0);
+        tashigi_npc.set_visible(prog.ch7_logue_beat == 0);
+        bn::sprite_ptr buggy_npc = bn::sprite_items::buggy_boss.create_sprite(0, -64, 0);
+        buggy_npc.set_visible(prog.ch7_logue_beat == 1);
+        bn::sprite_ptr smoker_npc = bn::sprite_items::smoker_boss.create_sprite(-256, -112, 0);
+        smoker_npc.set_visible(prog.ch7_logue_beat == 2);
+
+        bn::sprite_ptr boat = (prog.ship_tier >= 1)
+            ? bn::sprite_items::going_merry.create_sprite(124, 214, 3)
+            : bn::sprite_items::boat_battle.create_sprite(124, 218, 0);
         bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
         dust.set_visible(false);
+        bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_PARRY_SPARK);
+        vfx.set_visible(false);
 
-        bn::sprite_ptr* w_sprs[4] = {&luffy, &luffy_sh, &boat, &dust};
-        for(int i = 0; i < 4; ++i)
-        {
-            w_sprs[i]->set_camera(cam);
-            w_sprs[i]->set_bg_priority(2);
-        }
+        bn::sprite_ptr* w_sprs[16] = {
+            &luffy, &luffy_sh, &zoro, &zoro_sh, &nami, &nami_sh, &usopp, &usopp_sh, &sanji, &sanji_sh,
+            &tashigi_npc, &buggy_npc, &smoker_npc, &boat, &dust, &vfx
+        };
+        for(int i = 0; i < 16; ++i) { w_sprs[i]->set_camera(cam); w_sprs[i]->set_bg_priority(2); }
         boat.set_z_order(-40);
+        vfx.set_bg_priority(1); vfx.set_z_order(-250);
 
         bn::sprite_ptr portrait = bn::sprite_items::port_luffy.create_sprite(-96, 57, 0);
-        portrait.set_visible(false);
-        portrait.set_bg_priority(0);
-        portrait.set_z_order(-450);
+        portrait.set_visible(false); portrait.set_bg_priority(0); portrait.set_z_order(-450);
 
         bn::vector<bn::sprite_ptr, 64> hud;
         auto show_hud = [&](const char* l1, const char* l2, bool with_port) {
-            ui_bg.set_visible(true);
-            hud.clear();
-            text_gen.set_left_alignment();
+            ui_bg.set_visible(true); hud.clear(); text_gen.set_left_alignment();
             int tx = with_port ? -74 : -106;
-            text_gen.generate(tx, 50, l1, hud);
-            text_gen.generate(tx, 64, l2, hud);
+            text_gen.generate(tx, 50, l1, hud); text_gen.generate(tx, 64, l2, hud);
         };
-        auto hide_hud = [&]() {
-            hud.clear();
-            portrait.set_visible(false);
-            ui_bg.set_visible(false);
+        auto hide_hud = [&]() { hud.clear(); portrait.set_visible(false); ui_bg.set_visible(false); };
+        auto blocking_say = [&](const char* speaker, const char* line, bool luffy_port) {
+            set_portrait(portrait, luffy_port ? 0 : -1);
+            show_hud(speaker, line, luffy_port);
+            wait_frames(18);
+            while(true) { bn::core::update(); if(bn::keypad::a_pressed() || bn::keypad::b_pressed()) break; }
+            hide_hud();
         };
 
-        struct LandmarkInfo
-        {
-            int x;
-            int y;
-            const char* title;
-            const char* desc;
-        };
+        struct LandmarkInfo { int x; int y; const char* title; const char* desc; };
         const LandmarkInfo landmarks[6] = {
             {    0,  -64, "EXECUTION SCAFFOLD:", "Where Gold Roger smiled!" },
             {    0, -144, "LOGUETOWN HALL:",     "Grand Plaza & Garden!"    },
@@ -5964,9 +6554,39 @@ namespace
 
         fade_in();
 
+        if(prog.ch7_logue_beat == 0)
+        {
+            blocking_say("ZORO:", "I need new swords at the West Weapon Shop!", false);
+            blocking_say("LUFFY:", "I'm gonna see the Execution Scaffold too!", true);
+        }
+        else if(prog.ch7_logue_beat == 1)
+        {
+            blocking_say("ZORO:", "Got Sandai Kitetsu & Yubashiri!", false);
+            blocking_say("LUFFY:", "Now let's head to Gold Roger's Scaffold!", true);
+        }
+        else if(prog.ch7_logue_beat == 2)
+        {
+            blocking_say("LUFFY:", "Lightning saved me from Buggy!!", true);
+            blocking_say("SANJI:", "Capt. Smoker is blocking the West Garrison!", false);
+        }
+        else if(prog.ch7_logue_beat == 3)
+        {
+            prog.ch7_logue_beat = 4;
+            prog.loguetown_cleared = true;
+            prog.log_pose_idx = 8; // Reverse Mountain (Grand Line!)
+            SaveSlot sv;
+            load_game_sram(sv);
+            if(sv.loguetown_cleared == 0) sv.berries += 5000;
+            sv.story_step = 8;
+            sv.loguetown_cleared = 1;
+            save_game_sram(sv);
+
+            blocking_say("DRAGON:", "The world awaits our answer... Set sail!", false);
+            blocking_say("LUFFY:", "RUN TO THE GOING MERRY! GRAND LINE!!", true);
+        }
+
         Facing dir = Facing::UP;
-        int walk_t = 0, walk_s = 0, tick = 0, dust_t = 0;
-        int dialog_cooldown = 0;
+        int walk_t = 0, walk_s = 0, tick = 0, dust_t = 0, dialog_cooldown = 0;
         bool dialog_open = false;
 
         while(true)
@@ -5977,34 +6597,85 @@ namespace
             motes.update(tick);
             if(dialog_cooldown > 0) --dialog_cooldown;
 
-            boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4);
-            boat.set_y(218 + ((tick / 18) % 2));
-            set_tilt(boat, ((tick / 16) % 2 == 0) ? bn::fixed(3) : bn::fixed(-3));
-
-            if(dust_t > 0)
+            if(!dialog_open && bn::keypad::select_pressed())
             {
-                --dust_t;
-                dust.set_item(bn::sprite_items::ui_fx, (dust_t > 4) ? UI_DUST_SM : UI_DUST_LG);
-                if(dust_t == 0) dust.set_visible(false);
+                for(int tries = 0; tries < 5; ++tries)
+                {
+                    prog.active_char = (prog.active_char + 1) % 5;
+                    if(prog.active_char == 0 || prog.active_char == 1) break;
+                    if(prog.active_char == 2 && prog.nami_joined) break;
+                    if(prog.active_char == 3 && prog.usopp_joined) break;
+                    if(prog.active_char == 4 && prog.sanji_joined) break;
+                }
+                prog.playing_zoro = (prog.active_char == 1);
+                bn::fixed sx = (prog.active_char == 0) ? lx : ((prog.active_char == 1) ? zx : ((prog.active_char == 2) ? nx_p : ((prog.active_char == 3) ? ux_p : sx_p)));
+                bn::fixed sy = (prog.active_char == 0) ? ly : ((prog.active_char == 1) ? zy : ((prog.active_char == 2) ? ny_p : ((prog.active_char == 3) ? uy_p : sy_p)));
+                vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK); vfx.set_position(sx, sy);
+                show_hud("CHARACTER SWAP!",
+                         prog.active_char == 0 ? "Now controlling: LUFFY" :
+                         (prog.active_char == 1 ? "Now controlling: ZORO" :
+                         (prog.active_char == 2 ? "Now controlling: NAMI" :
+                         (prog.active_char == 3 ? "Now controlling: USOPP" : "Now controlling: SANJI"))),
+                         prog.active_char == 0);
+                wait_frames(22); vfx.set_visible(false); hide_hud();
+                continue;
             }
 
-            luffy.set_z_order(-(ly.integer() + 14));
-            luffy_sh.set_position(lx, ly + 13);
-            luffy_sh.set_z_order(200);
+            if(prog.ship_tier >= 1) { boat.set_item(bn::sprite_items::going_merry, 3); boat.set_y(214 + ((tick / 18) % 2)); set_tilt(boat, ((tick / 18) % 2 == 0) ? bn::fixed(2) : bn::fixed(-2)); }
+            else { boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4); boat.set_y(218 + ((tick / 18) % 2)); set_tilt(boat, ((tick / 16) % 2 == 0) ? bn::fixed(3) : bn::fixed(-3)); }
+
+            if(dust_t > 0) { --dust_t; dust.set_item(bn::sprite_items::ui_fx, (dust_t > 4) ? UI_DUST_SM : UI_DUST_LG); if(dust_t == 0) dust.set_visible(false); }
+
+            bn::fixed& px = (prog.active_char == 0) ? lx : ((prog.active_char == 1) ? zx : ((prog.active_char == 2) ? nx_p : ((prog.active_char == 3) ? ux_p : sx_p)));
+            bn::fixed& py = (prog.active_char == 0) ? ly : ((prog.active_char == 1) ? zy : ((prog.active_char == 2) ? ny_p : ((prog.active_char == 3) ? uy_p : sy_p)));
+
+            if(prog.active_char != 0) update_luffy_follower(luffy, luffy_sh, lx, ly, px, py, 24, tick);
+            if(prog.active_char != 1) update_zoro_follower(zoro, zoro_sh, zx, zy, (prog.active_char == 0 ? lx : px), (prog.active_char == 0 ? ly : py), 24, tick);
+            if(prog.nami_joined && prog.active_char != 2) update_nami_follower(nami, nami_sh, nx_p, ny_p, zx, zy, 24, tick);
+            if(prog.usopp_joined && prog.active_char != 3) update_usopp_follower(usopp, usopp_sh, ux_p, uy_p, (prog.nami_joined ? nx_p : zx), (prog.nami_joined ? ny_p : zy), 24, tick);
+            if(prog.sanji_joined && prog.active_char != 4) update_sanji_follower(sanji, sanji_sh, sx_p, sy_p, (prog.usopp_joined ? ux_p : nx_p), (prog.usopp_joined ? uy_p : ny_p), 24, tick);
+
+            luffy.set_z_order(-(ly.integer() + 14)); luffy_sh.set_position(lx, ly + 13); luffy_sh.set_z_order(200);
+            zoro.set_z_order(-(zy.integer() + 14)); zoro_sh.set_position(zx, zy + 13); zoro_sh.set_z_order(200);
+            if(nami.visible()) { nami.set_z_order(-(ny_p.integer() + 14)); nami_sh.set_position(nx_p, ny_p + 13); nami_sh.set_z_order(200); }
+            if(usopp.visible()) { usopp.set_z_order(-(uy_p.integer() + 14)); usopp_sh.set_position(ux_p, uy_p + 13); usopp_sh.set_z_order(200); }
+            if(sanji.visible()) { sanji.set_z_order(-(sy_p.integer() + 14)); sanji_sh.set_position(sx_p, sy_p + 13); sanji_sh.set_z_order(200); }
+            tashigi_npc.set_z_order(-(tashigi_npc.y().integer() + 14));
+            buggy_npc.set_z_order(-(buggy_npc.y().integer() + 14));
+            smoker_npc.set_z_order(-(smoker_npc.y().integer() + 14));
 
             bn::fixed look_x = (dir == Facing::RIGHT) ? 16 : (dir == Facing::LEFT ? -16 : 0);
             bn::fixed look_y = (dir == Facing::DOWN) ? 20 : (dir == Facing::UP ? -8 : 8);
-            update_camera_1536(cam, cx, cy, lx + look_x, ly + look_y);
+            update_camera_1536(cam, cx, cy, px + look_x, py + look_y);
+
+            // STORY TRIGGER 1: Weapon Shop — Playable Zoro vs. Tashigi!
+            if(prog.ch7_logue_beat == 0 && abs_fx(px + 176) < 62 && abs_fx(py + 56) < 58)
+            {
+                blocking_say("TASHIGI:", "You're Roronoa Zoro! Draw your blade!", false);
+                blocking_say("ZORO:", "Why do you look just like Kuina?!", false);
+                fade_out();
+                return GameState::LOGUETOWN_BOSS_ARC;
+            }
+            // STORY TRIGGER 2: Execution Scaffold — Buggy's Alliance Ambush!
+            if(prog.ch7_logue_beat == 1 && abs_fx(px) < 64 && abs_fx(py + 64) < 60)
+            {
+                blocking_say("BUGGY & ALVIDA:", "Straw Hat! Payback at the Scaffold!", false);
+                blocking_say("LUFFY:", "Buggy?! And who's the lady with a mace?!", true);
+                fade_out();
+                return GameState::LOGUETOWN_BOSS_ARC;
+            }
+            // STORY TRIGGER 3: Marine Garrison — Main Boss: Luffy vs. Captain Smoker!
+            if(prog.ch7_logue_beat == 2 && abs_fx(px + 256) < 66 && abs_fx(py + 112) < 62)
+            {
+                blocking_say("CAPT. SMOKER:", "No pirate leaves Loguetown alive!", false);
+                blocking_say("LUFFY:", "I'm going to the Grand Line!!", true);
+                fade_out();
+                return GameState::LOGUETOWN_BOSS_ARC;
+            }
 
             if(dialog_open)
             {
-                apply_breath(luffy, tick, 0);
-                if(dialog_cooldown == 0 && (bn::keypad::a_pressed() || bn::keypad::b_pressed()))
-                {
-                    dialog_open = false;
-                    dialog_cooldown = 14;
-                    hide_hud();
-                }
+                if(dialog_cooldown == 0 && (bn::keypad::a_pressed() || bn::keypad::b_pressed())) { dialog_open = false; dialog_cooldown = 14; hide_hud(); }
                 continue;
             }
 
@@ -6016,37 +6687,55 @@ namespace
 
             if(dx != 0 || dy != 0)
             {
-                bn::fixed nx = lx + dx;
-                if(map_box_walkable_1536(COLL_LOGUETOWN_1536, nx.integer(), (ly + 10).integer(), 5, 4)) lx = nx;
-                bn::fixed ny = ly + dy;
-                if(map_box_walkable_1536(COLL_LOGUETOWN_1536, lx.integer(), (ny + 10).integer(), 5, 4)) ly = ny;
+                bn::fixed nx = px + dx;
+                if(map_box_walkable_1536(COLL_LOGUETOWN_1536, nx.integer(), (py + 10).integer(), 5, 4)) px = nx;
+                bn::fixed ny = py + dy;
+                if(map_box_walkable_1536(COLL_LOGUETOWN_1536, px.integer(), (ny + 10).integer(), 5, 4)) py = ny;
                 if(++walk_t >= TICKS_PER_WALK_FRAME)
                 {
-                    walk_t = 0;
-                    walk_s = (walk_s + 1) & 3;
-                    if(walk_s == 0 || walk_s == 2)
-                    {
-                        dust.set_visible(true);
-                        dust.set_position(lx - dx * 3, ly + 12);
-                        dust_t = 9;
-                    }
+                    walk_t = 0; walk_s = (walk_s + 1) & 3;
+                    if(walk_s == 0 || walk_s == 2) { dust.set_visible(true); dust.set_position(px - dx * 3, py + 12); dust_t = 9; }
                 }
-                set_luffy_walk(luffy, dir, WALK_SEQ[walk_s]);
-                luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04));
+                if(prog.active_char == 0) set_luffy_walk(luffy, dir, WALK_SEQ[walk_s]);
+                else if(prog.active_char == 1) set_zoro_walk(zoro, dir, walk_s, true);
+                else if(prog.active_char == 2) set_nami_walk(nami, dir, walk_s, true);
+                else if(prog.active_char == 3) set_usopp_walk(usopp, dir, walk_s, true);
+                else set_sanji_walk(sanji, dir, walk_s, true);
             }
             else
             {
                 walk_t = 0; walk_s = 0;
-                set_luffy_walk(luffy, dir, 0);
-                apply_breath(luffy, tick, 0);
+                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, 0); apply_breath(luffy, tick, 0); }
+                else if(prog.active_char == 1) { set_zoro_walk(zoro, dir, 0, false); apply_breath(zoro, tick, 0); }
+                else if(prog.active_char == 2) { set_nami_walk(nami, dir, 0, false); apply_breath(nami, tick, 0); }
+                else if(prog.active_char == 3) { set_usopp_walk(usopp, dir, 0, false); apply_breath(usopp, tick, 0); }
+                else { set_sanji_walk(sanji, dir, 0, false); apply_breath(sanji, tick, 0); }
             }
-            luffy.set_position(lx, ly);
+            luffy.set_position(lx, ly); zoro.set_position(zx, zy);
+            if(prog.nami_joined) nami.set_position(nx_p, ny_p);
+            if(prog.usopp_joined) usopp.set_position(ux_p, uy_p);
+            if(prog.sanji_joined) sanji.set_position(sx_p, sy_p);
 
-            // Board dinghy at Main Harbor Pier
-            if(lx >= 24 && ly >= 152 && dialog_cooldown == 0 && bn::keypad::a_pressed())
+            if(px >= 24 && py >= 152 && dialog_cooldown == 0 && bn::keypad::a_pressed())
             {
-                show_hud("BOARDING DINGHY...", "Sailing toward Grand Line!", false);
-                wait_frames(26);
+                if(prog.ch7_logue_beat == 4)
+                {
+                    blocking_say("LUFFY:", "TO THE GRAND LINE!! REVERSE MOUNTAIN!!", true);
+                    fade_out();
+                    bn::regular_bg_ptr ui_vic = bn::regular_bg_items::bg_ui_victory.create_bg(0, 0);
+                    ui_vic.set_priority(0); ui_bg.set_visible(false); hud.clear();
+                    text_gen.set_center_alignment();
+                    text_gen.generate(0, -38, "EAST BLUE COMPLETE!", hud);
+                    text_gen.set_left_alignment();
+                    text_gen.generate(-44, -14, "ALL 5 STRAW HATS READY", hud);
+                    text_gen.generate(-44, 4, "GOING MERRY AT FULL SAIL", hud);
+                    text_gen.generate(-44, 20, "NEXT: REVERSE MOUNTAIN!", hud);
+                    text_gen.set_center_alignment();
+                    text_gen.generate(0, 42, "Press [A] to Set Sail!", hud);
+                    fade_in(); wait_frames(24);
+                    while(true) { bn::core::update(); if(bn::keypad::a_pressed() || bn::keypad::start_pressed()) break; }
+                }
+                else { show_hud("BOARDING SHIP...", "Sailing toward Grand Line!", false); wait_frames(26); }
                 set_sea_spawn_near_island(prog, 7, 165, 160);
                 fade_out();
                 return GameState::EAST_BLUE_SAILING;
@@ -6056,16 +6745,391 @@ namespace
             {
                 for(int i = 0; i < 6; ++i)
                 {
-                    if(abs_fx(lx - landmarks[i].x) < 58 && abs_fx(ly - landmarks[i].y) < 58)
+                    if(abs_fx(px - landmarks[i].x) < 58 && abs_fx(py - landmarks[i].y) < 58)
                     {
                         set_portrait(portrait, (i == 0 || i == 3) ? 0 : -1);
                         show_hud(landmarks[i].title, landmarks[i].desc, (i == 0 || i == 3));
-                        dialog_open = true;
-                        dialog_cooldown = 14;
-                        break;
+                        dialog_open = true; dialog_cooldown = 14; break;
                     }
                 }
             }
+        }
+    }
+
+    // =========================================================================
+    // CHAPTER 7 LOGUETOWN BOSS ARENA ARC:
+    //   beat 0: Playable Zoro vs. Tashigi (Iaido Slashes & Thrusts!)
+    //   beat 1: Luffy vs. Buggy's Alliance (Buggy + Cabaji + Alvida Returning Tag-Team!)
+    //   beat 2: Main Boss — Luffy vs. Captain Smoker (White Out Smoke & Seastone Jitte!)
+    // =========================================================================
+    GameState run_loguetown_boss_arc(bn::sprite_text_generator& text_gen, WorldProgress& prog)
+    {
+        int beat = prog.ch7_logue_beat;
+        bool as_zoro = (beat == 0);
+
+        bn::bg_palettes::set_transparent_color(bn::colors::black);
+        bn::fixed lx = -72, ly = -56;
+        bn::fixed bx = 56, by = -56;
+        bn::fixed b2x = 56, b2y = -24; // Partner on beat 1 (Cabaji -> Alvida!)
+        bn::fixed cx = 0, cy = -56;
+        bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
+
+        bn::regular_bg_ptr bg = bn::regular_bg_items::bg_shells.create_bg(0, 0);
+        bg.set_camera(cam); bg.set_priority(3);
+        bn::bg_palette_ptr bg_pal = bg.palette();
+        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_shells_fg.create_bg(0, 0);
+        bg_fg.set_camera(cam); bg_fg.set_priority(1);
+        bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_boss.create_bg(0, 0);
+        ui_bg.set_priority(0);
+
+        bn::sprite_ptr hero = as_zoro ? bn::sprite_items::npc_zoro.create_sprite(lx, ly, 6)
+                                      : bn::sprite_items::luffy_walk.create_sprite(lx, ly, 8);
+        bn::sprite_ptr hero_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
+        hero.set_camera(cam); hero.set_bg_priority(2);
+        hero_sh.set_camera(cam); hero_sh.set_bg_priority(2);
+
+        bn::sprite_ptr boss = (beat == 0) ? bn::sprite_items::tashigi_boss.create_sprite(bx, by, 1) :
+                              ((beat == 1) ? bn::sprite_items::buggy_boss.create_sprite(bx, by, 1)
+                                           : bn::sprite_items::smoker_boss.create_sprite(bx, by, 1));
+        boss.set_camera(cam); boss.set_bg_priority(2); boss.set_horizontal_flip(true);
+        bn::sprite_ptr boss_sh = bn::sprite_items::ui_fx.create_sprite(bx, by + 13, UI_GROUND_SHADOW);
+        boss_sh.set_camera(cam); boss_sh.set_bg_priority(2);
+        bn::sprite_palette_ptr b_pal = boss.palette();
+        b_pal.set_fade_intensity(0);
+
+        // Returning Alliance Partner on Beat 1 (Cabaji + Alvida!)
+        bn::sprite_ptr boss2 = bn::sprite_items::cabaji_boss.create_sprite(b2x, b2y, 1);
+        boss2.set_camera(cam); boss2.set_bg_priority(2); boss2.set_horizontal_flip(true);
+        boss2.set_visible(beat == 1);
+        bn::sprite_ptr boss2_sh = bn::sprite_items::ui_fx.create_sprite(b2x, b2y + 13, UI_GROUND_SHADOW);
+        boss2_sh.set_camera(cam); boss2_sh.set_bg_priority(2);
+        boss2_sh.set_visible(beat == 1);
+
+        bn::sprite_ptr proj = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_PARRY_SPARK);
+        proj.set_camera(cam); proj.set_bg_priority(2); proj.set_visible(false);
+        bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_HIT_STAR);
+        vfx.set_camera(cam); vfx.set_bg_priority(1); vfx.set_z_order(-250); vfx.set_visible(false);
+        bn::sprite_ptr vfx_ring = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_SHOCK_RING);
+        vfx_ring.set_camera(cam); vfx_ring.set_bg_priority(1); vfx_ring.set_z_order(-245); vfx_ring.set_visible(false);
+        bn::sprite_ptr danger = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
+        danger.set_camera(cam); danger.set_bg_priority(2); danger.set_z_order(180); danger.set_visible(false);
+        bn::sprite_ptr meat = bn::sprite_items::ui_fx.create_sprite(-16, -52, UI_MEAT);
+        meat.set_camera(cam); meat.set_bg_priority(2); meat.set_visible(false);
+
+        bn::vector<bn::sprite_ptr, 5> l_hp_bar;
+        for(int i = 0; i < 5; ++i)
+        {
+            bn::sprite_ptr s = bn::sprite_items::ui_fx.create_sprite(-103 + i * 16, -67, UI_HP_LUFFY_BASE + 4);
+            s.set_bg_priority(0); s.set_z_order(-420); l_hp_bar.push_back(s);
+        }
+        bn::vector<bn::sprite_ptr, 7> b_hp_bar;
+        bn::vector<bn::sprite_ptr, 7> b_poise_bar;
+        for(int i = 0; i < 7; ++i)
+        {
+            bn::sprite_ptr h = bn::sprite_items::ui_fx.create_sprite(8 + i * 16, -68, UI_HP_BOSS_BASE + 4);
+            h.set_bg_priority(0); h.set_z_order(-420); b_hp_bar.push_back(h);
+            bn::sprite_ptr p = bn::sprite_items::ui_fx.create_sprite(8 + i * 16, -59, UI_POISE_BASE + 4);
+            p.set_bg_priority(0); p.set_z_order(-420); b_poise_bar.push_back(p);
+        }
+
+        bn::vector<bn::sprite_ptr, 64> hud;
+        auto set_banner = [&](const char* msg) { hud.clear(); text_gen.set_center_alignment(); text_gen.generate(0, 68, msg, hud); };
+
+        fade_in();
+        set_banner(
+            beat == 0 ? "=== ZORO VS. TASHIGI ===" :
+            (beat == 1 ? "=== BUGGY & ALVIDA ALLIANCE ===" : "=== BOSS: CAPTAIN SMOKER ===")
+        );
+        wait_frames(46);
+        set_banner(as_zoro ? "ZORO: B:Slash A:OniGiri R:Spin L:Parry" : "B:Pistol A:Gatling R:Whip L:Parry");
+
+        Facing dir = Facing::RIGHT;
+        int l_hp = 120, l_max = 120, walk_t = 0, walk_s = 0;
+        int l_st = 0, l_tm = 0, l_cd = 0, l_inv = 0, parry_w = 0;
+        bool l_hit = false, meat_act = false;
+
+        int b_hp = (beat == 0) ? 280 : (beat == 1 ? 220 : 420);
+        int b2_hp = (beat == 1) ? 180 : 0;
+        int b_total_max = b_hp + b2_hp;
+        int b_poise = 120, b_max_poise = 120;
+        int b_st = 0, b_tm = 30, b_mv = 0, b_flash = 0;
+        int b2_cd = 48, b2_atk = 0;
+        bool b_hit = false, p2 = false, b_left = true;
+        bool proj_act = false, proj_reflected = false;
+        bn::fixed prx = 0, pry = 0, prvx = 0, prvy = 0;
+        int tick = 0, vfx_t = 0, ring_t = 0, shake = 0, hitstop = 0;
+
+        while(true)
+        {
+            bn::core::update();
+            if(hitstop > 0) { --hitstop; cam.set_position(cx + ((hitstop & 1) ? 3 : -3), cy); continue; }
+            ++tick;
+            animate_boss_arena_palette(bg_pal, tick);
+            if(l_inv > 0) --l_inv;
+            if(l_cd > 0) --l_cd;
+            if(parry_w > 0) --parry_w;
+            if(vfx_t > 0 && --vfx_t == 0) vfx.set_visible(false);
+            if(ring_t > 0) { --ring_t; if(ring_t == 0) vfx_ring.set_visible(false); else { bn::fixed sc = bn::fixed(0.6) + bn::fixed(10 - ring_t) * bn::fixed(0.12); vfx_ring.set_scale(sc, sc); } }
+            if(b_flash > 0) { --b_flash; b_pal.set_fade(bn::colors::white, (b_flash > 0) ? bn::fixed(0.75) : bn::fixed(0)); }
+            else b_pal.set_fade_intensity(0);
+
+            int cur_b_hp = max_i(0, b_hp) + max_i(0, b2_hp);
+            update_bar(l_hp_bar, l_hp, l_max, UI_HP_LUFFY_BASE);
+            update_bar(b_hp_bar, cur_b_hp, b_total_max, UI_HP_BOSS_BASE);
+            update_bar(b_poise_bar, b_poise, b_max_poise, UI_POISE_BASE);
+
+            if(!meat_act && cur_b_hp <= b_total_max / 2 && cur_b_hp > 0)
+            {
+                meat_act = true; meat.set_visible(true); meat.set_position(-16, -52);
+                if(beat == 2 && !p2) { p2 = true; set_banner("PHASE 2: SMOKER'S WHITE LAUNCHER!!"); }
+            }
+            if(meat_act)
+            {
+                meat.set_y(-52 + ((tick / 12) % 3));
+                if(abs_fx(lx + 16) < 22 && abs_fx(ly + 52) < 22) { meat_act = false; meat.set_visible(false); l_hp = min_i(l_max, l_hp + 40); }
+            }
+
+            if(l_st == 0)
+            {
+                bn::fixed dx = 0, dy = 0;
+                if(bn::keypad::left_held()) { dx = bn::fixed(-1.8); dir = Facing::LEFT; }
+                else if(bn::keypad::right_held()) { dx = bn::fixed(1.8); dir = Facing::RIGHT; }
+                if(bn::keypad::up_held()) { dy = bn::fixed(-1.6); dir = Facing::UP; }
+                else if(bn::keypad::down_held()) { dy = bn::fixed(1.6); dir = Facing::DOWN; }
+
+                if(bn::keypad::l_pressed()) { parry_w = 12; l_st = 4; l_tm = 12; l_inv = 14; }
+                if(l_st == 0 && l_cd == 0 && bn::keypad::b_pressed()) { l_st = 1; l_tm = 18; l_hit = false; }
+                else if(l_st == 0 && l_cd == 0 && bn::keypad::a_pressed()) { l_st = 2; l_tm = 26; l_hit = false; }
+                else if(l_st == 0 && l_cd == 0 && bn::keypad::r_pressed()) { l_st = 3; l_tm = 20; l_hit = false; }
+                else if(l_st == 0)
+                {
+                    if(dx != 0 || dy != 0)
+                    {
+                        if(map_box_walkable(COLL_SHELLS_ARENA, (lx + dx).integer(), (ly + 10).integer(), 6, 4)) lx += dx;
+                        if(map_box_walkable(COLL_SHELLS_ARENA, lx.integer(), (ly + dy + 10).integer(), 6, 4)) ly += dy;
+                        if(++walk_t >= TICKS_PER_WALK_FRAME) { walk_t = 0; walk_s = (walk_s + 1) & 3; }
+                        if(as_zoro) set_zoro_walk(hero, dir, walk_s, true); else set_luffy_walk(hero, dir, WALK_SEQ[walk_s]);
+                    }
+                    else
+                    {
+                        if(as_zoro) set_zoro_walk(hero, dir, 0, false); else set_luffy_walk(hero, dir, 0);
+                        apply_breath(hero, tick, 0);
+                    }
+                }
+            }
+            else
+            {
+                --l_tm;
+                if(as_zoro) { hero.set_item(bn::sprite_items::npc_zoro, (l_st == 4) ? 6 : 9); hero.set_horizontal_flip(dir == Facing::LEFT); }
+                else set_luffy_ship_combat_pose(hero, dir, l_st, l_tm);
+
+                if(l_st == 4 || (as_zoro && l_st == 2 && l_tm > 14))
+                {
+                    bn::fixed ddx = (dir == Facing::RIGHT) ? bn::fixed(2.8) : (dir == Facing::LEFT ? bn::fixed(-2.8) : 0);
+                    bn::fixed ddy = (dir == Facing::DOWN) ? bn::fixed(2.4) : (dir == Facing::UP ? bn::fixed(-2.4) : 0);
+                    if(map_box_walkable(COLL_SHELLS_ARENA, (lx + ddx).integer(), (ly + 10).integer(), 6, 4)) lx += ddx;
+                    if(map_box_walkable(COLL_SHELLS_ARENA, lx.integer(), (ly + ddy + 10).integer(), 6, 4)) ly += ddy;
+                }
+
+                bool active_hit = ((l_st == 1 || l_st == 3) && !l_hit && l_tm <= 13 && l_tm >= 5) || (l_st == 2 && (l_tm % 8 == 0));
+                if(active_hit)
+                {
+                    int dmg = (l_st == 1) ? 24 : ((l_st == 3) ? 20 : 8);
+                    if(b_hp > 0 && abs_fx(lx - bx) < 48 && abs_fx(ly - by) < 38)
+                    {
+                        l_hit = true; b_hp -= (b_st == 4) ? (dmg + 12) : dmg; b_poise -= (l_st == 3) ? 26 : 16;
+                        b_flash = 6; hitstop = 3; shake = 5;
+                        vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_HIT_STAR); vfx.set_position(bx, by); vfx_t = 8;
+                        if(b_hp <= 0 && beat == 1) { boss.set_visible(false); boss_sh.set_visible(false); }
+                    }
+                    if(beat == 1 && b2_hp > 0 && abs_fx(lx - b2x) < 48 && abs_fx(ly - b2y) < 38)
+                    {
+                        l_hit = true; b2_hp -= dmg; hitstop = 3; shake = 5;
+                        vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_HIT_STAR); vfx.set_position(b2x, b2y); vfx_t = 8;
+                        if(b2_hp <= 0) { boss2.set_visible(false); boss2_sh.set_visible(false); }
+                    }
+                }
+                if(l_tm <= 0) { l_cd = (l_st == 2) ? 10 : 5; l_st = 0; }
+            }
+
+            hero.set_position(lx, ly);
+            hero.set_visible((l_inv == 0) || ((l_inv & 2) == 0));
+            hero.set_z_order(-(ly.integer() + 14));
+            hero_sh.set_position(lx, ly + 13); hero_sh.set_z_order(200);
+
+            if(b_hp > 0 && b_poise <= 0 && b_st < 4)
+            {
+                b_st = 4; b_tm = 78; b_poise = b_max_poise; danger.set_visible(false);
+                set_banner("BOSS STAGGERED! ATTACK!");
+            }
+
+            if(b_hp <= 0 && b2_hp <= 0)
+            {
+                b_pal.set_fade_intensity(0); danger.set_visible(false); proj.set_visible(false);
+                update_bar(b_hp_bar, 0, b_total_max, UI_HP_BOSS_BASE);
+                if(beat == 2)
+                {
+                    set_banner("A GREEN STORM GUST BREAKS THROUGH!!");
+                    wait_frames(72);
+                }
+                else
+                {
+                    set_banner(beat == 0 ? "TASHIGI DISARMED! ZORO WINS!" : "LIGHTNING STRIKES BUGGY'S ALLIANCE!");
+                    wait_frames(64);
+                }
+                prog.ch7_logue_beat = beat + 1;
+                fade_out();
+                return GameState::LOGUETOWN_EXPLORE;
+            }
+
+            if(b_hp > 0)
+            {
+                if(b_st == 0)
+                {
+                    danger.set_visible(false);
+                    bn::fixed spd = (beat == 2 && p2) ? bn::fixed(1.35) : bn::fixed(0.95);
+                    bn::fixed dmx = lx - bx, dmy = ly - by;
+                    bn::fixed sx = (dmx > 16) ? spd : ((dmx < -16) ? -spd : 0);
+                    bn::fixed sy = (dmy > 14) ? spd : ((dmy < -14) ? -spd : 0);
+                    if(map_box_walkable(COLL_SHELLS_ARENA, (bx + sx).integer(), (by + 10).integer(), 8, 5)) bx += sx;
+                    if(map_box_walkable(COLL_SHELLS_ARENA, bx.integer(), (by + sy + 10).integer(), 8, 5)) by += sy;
+                    b_left = (lx < bx);
+                    int wf = (abs_fx(dmy) > abs_fx(dmx)) ? ((dmy >= 0 ? 3 : 7) + ((tick / 10) & 1)) : (5 + ((tick / 10) & 1));
+                    if(beat == 0) boss.set_item(bn::sprite_items::tashigi_boss, wf);
+                    else if(beat == 1) boss.set_item(bn::sprite_items::buggy_boss, wf);
+                    else boss.set_item(bn::sprite_items::smoker_boss, p2 ? 11 : wf);
+                    boss.set_horizontal_flip(b_left);
+                    if(--b_tm <= 0)
+                    {
+                        b_st = 1; b_mv = tick & 1; b_tm = (beat == 2 && p2) ? 20 : 26; b_hit = false;
+                        if(beat == 0) set_banner(b_mv == 0 ? "TASHIGI IAIDO SLASH! [L]" : "SHIGURE LUNGING THRUST! [L]");
+                        else if(beat == 1) set_banner(b_mv == 0 ? "BUGGY BARA-BARA BLITZ! [L]" : "BUGGY BALL CANNON! [L]");
+                        else set_banner(p2 ? "WHITE LAUNCHER SMOKE RUSH! [L]" : "WHITE OUT & JITTE SLAM! [L]");
+                    }
+                }
+                else if(b_st == 1)
+                {
+                    danger.set_visible((tick / 4) % 2 == 0);
+                    danger.set_position(bx + (b_left ? -24 : 24), by + 10);
+                    if(--b_tm <= 0)
+                    {
+                        b_st = 2; b_tm = 18; shake = 5;
+                        if(beat == 1 || (beat == 2 && b_mv == 0))
+                        {
+                            proj_act = true; proj_reflected = false;
+                            prx = bx + (b_left ? -14 : 14); pry = by;
+                            prvx = b_left ? bn::fixed(-2.7) : bn::fixed(2.7);
+                            prvy = (ly > by + 12) ? bn::fixed(0.75) : ((ly < by - 12) ? bn::fixed(-0.75) : 0);
+                            proj.set_visible(true);
+                            proj.set_item(bn::sprite_items::ui_fx, (beat == 2) ? UI_DUST_LG : UI_DANGER);
+                        }
+                    }
+                }
+                else if(b_st == 2)
+                {
+                    danger.set_visible(false);
+                    if(beat == 0) boss.set_item(bn::sprite_items::tashigi_boss, (b_mv == 0) ? 9 : 10);
+                    else if(beat == 1) boss.set_item(bn::sprite_items::buggy_boss, (b_mv == 0) ? 10 : 11);
+                    else boss.set_item(bn::sprite_items::smoker_boss, p2 ? 11 : ((b_mv == 0) ? 9 : 10));
+                    boss.set_horizontal_flip(b_left);
+
+                    if(beat == 0 || beat == 2)
+                    {
+                        bn::fixed step = b_left ? (beat == 2 && p2 ? bn::fixed(-3.4) : bn::fixed(-2.5))
+                                                : (beat == 2 && p2 ? bn::fixed(3.4) : bn::fixed(2.5));
+                        if(map_box_walkable(COLL_SHELLS_ARENA, (bx + step).integer(), (by + 10).integer(), 6, 4)) bx += step;
+                    }
+                    if(b_tm == 8 && beat == 2)
+                    {
+                        vfx_ring.set_visible(true); vfx_ring.set_item(bn::sprite_items::ui_fx, UI_SHOCK_RING);
+                        vfx_ring.set_position(bx, by + 10); ring_t = 10; shake = 8;
+                    }
+                    if(!b_hit && l_inv == 0 && abs_fx(lx - bx) < 46 && abs_fx(ly - by) < 36)
+                    {
+                        b_hit = true;
+                        if(parry_w > 0)
+                        {
+                            b_poise -= 55; hitstop = 4; shake = 6;
+                            vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK); vfx.set_position(lx, ly); vfx_t = 10;
+                            set_banner("PERFECT PARRY! +55 POISE!");
+                        }
+                        else { l_hp -= 17; l_inv = 30; shake = 7; }
+                    }
+                    if(--b_tm <= 0) { b_st = 3; b_tm = 24; }
+                }
+                else if(b_st == 3) { if(--b_tm <= 0) { b_st = 0; b_tm = (beat == 2 && p2) ? 18 : 28; } }
+                else if(b_st == 4) { boss.set_x(bx + ((tick & 2) ? 1 : -1)); if(--b_tm <= 0) { b_st = 0; b_tm = 24; } }
+                if(b_st != 4) boss.set_position(bx, by);
+                boss.set_z_order(-(by.integer() + 14));
+                boss_sh.set_position(bx, by + 13); boss_sh.set_z_order(200);
+            }
+
+            if(beat == 1 && b2_hp > 0)
+            {
+                bn::fixed d2x = lx - b2x, d2y = ly - b2y;
+                bool b2_left = (d2x < 0);
+                if(b2_atk > 0)
+                {
+                    --b2_atk;
+                    boss2.set_item(bn::sprite_items::cabaji_boss, (b2_atk > 10) ? 9 : 11);
+                    boss2.set_horizontal_flip(b2_left);
+                    if(b2_atk == 8 && abs_fx(d2x) < 40 && abs_fx(d2y) < 32 && l_inv == 0 && parry_w == 0) { l_hp -= 15; l_inv = 28; shake = 6; }
+                }
+                else
+                {
+                    bn::fixed sx = (d2x > 18) ? bn::fixed(0.8) : ((d2x < -18) ? bn::fixed(-0.8) : 0);
+                    bn::fixed sy = (d2y > 14) ? bn::fixed(0.7) : ((d2y < -14) ? bn::fixed(-0.7) : 0);
+                    if(map_box_walkable(COLL_SHELLS_ARENA, (b2x + sx).integer(), (b2y + 10).integer(), 8, 5)) b2x += sx;
+                    if(map_box_walkable(COLL_SHELLS_ARENA, b2x.integer(), (b2y + sy + 10).integer(), 8, 5)) b2y += sy;
+                    int wf2 = (abs_fx(d2y) > abs_fx(d2x)) ? ((d2y >= 0 ? 3 : 7) + ((tick / 11) & 1)) : (5 + ((tick / 11) & 1));
+                    boss2.set_item(bn::sprite_items::cabaji_boss, wf2);
+                    boss2.set_horizontal_flip(b2_left);
+                    if(--b2_cd <= 0 && abs_fx(d2x) < 40 && abs_fx(d2y) < 32) { b2_cd = 60; b2_atk = 20; }
+                }
+                boss2.set_position(b2x, b2y); boss2.set_z_order(-(b2y.integer() + 14));
+                boss2_sh.set_position(b2x, b2y + 13); boss2_sh.set_z_order(200);
+            }
+
+            if(proj_act)
+            {
+                prx += prvx; pry += prvy; proj.set_position(prx, pry);
+                if(!proj_reflected && abs_fx(prx - lx) < 20 && abs_fx(pry - ly) < 20)
+                {
+                    if(parry_w > 0)
+                    {
+                        proj_reflected = true; prvx = -prvx * bn::fixed(1.4); prvy = -prvy;
+                        vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK); vfx.set_position(lx, ly); vfx_t = 10;
+                        set_banner("DEFLECTED BACK!!");
+                    }
+                    else { proj_act = false; proj.set_visible(false); if(l_inv == 0) { l_hp -= 15; l_inv = 28; shake = 7; } }
+                }
+                else if(proj_reflected && b_hp > 0 && abs_fx(prx - bx) < 26 && abs_fx(pry - by) < 26)
+                {
+                    proj_act = false; proj.set_visible(false); b_hp -= 28; b_poise -= 55; b_flash = 8; shake = 8;
+                    vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_HIT_STAR); vfx.set_position(bx, by); vfx_t = 10;
+                }
+                else if(!map_box_walkable(COLL_SHELLS_ARENA, prx.integer(), pry.integer(), 2, 2))
+                {
+                    proj_act = false; proj.set_visible(false);
+                }
+            }
+
+            if(l_hp <= 0)
+            {
+                l_hp = 0; update_bar(l_hp_bar, 0, l_max, UI_HP_LUFFY_BASE);
+                set_banner("DEFEATED! A:Retry B:Loguetown");
+                while(true)
+                {
+                    bn::core::update();
+                    if(bn::keypad::a_pressed() || bn::keypad::start_pressed()) { fade_out(); return GameState::LOGUETOWN_BOSS_ARC; }
+                    if(bn::keypad::b_pressed()) { fade_out(); return GameState::LOGUETOWN_EXPLORE; }
+                }
+            }
+
+            bn::fixed fx = (b_hp > 0) ? ((lx * 2 + bx) / 3) : ((lx * 2 + b2x) / 3);
+            bn::fixed fy = (b_hp > 0) ? ((ly * 2 + by) / 3 + 6) : ((ly * 2 + b2y) / 3 + 6);
+            update_camera_512(cam, cx, cy, fx, fy);
+            if(shake > 0) { --shake; cam.set_position(cx + ((shake & 1) ? 3 : -3), cy); }
         }
     }
 
@@ -8651,9 +9715,13 @@ int main()
         saved.krieg_cleared != 0,
         saved.sanji_joined != 0,
         (saved.krieg_cleared ? 5 : 0),
+        saved.arlong_cleared != 0,
+        (saved.arlong_cleared ? 5 : 0),
+        saved.loguetown_cleared != 0,
+        (saved.loguetown_cleared ? 4 : 0),
         0,
         false, bn::fixed(14850), bn::fixed(-3205), 206,
-        (saved.krieg_cleared ? 6 : (saved.kuro_cleared ? 5 : (saved.buggy_cleared ? 4 : (saved.morgan_cleared ? 3 : (saved.alvida_cleared ? 2 : 1))))), false
+        (saved.loguetown_cleared ? 8 : (saved.arlong_cleared ? 7 : (saved.krieg_cleared ? 6 : (saved.kuro_cleared ? 5 : (saved.buggy_cleared ? 4 : (saved.morgan_cleared ? 3 : (saved.alvida_cleared ? 2 : 1))))))), false
     };
 
     while(true)
@@ -8707,6 +9775,12 @@ int main()
                 break;
             case GameState::BARATIE_BOSS_ARC:
                 state = run_baratie_boss_arc(text_gen, prog);
+                break;
+            case GameState::ARLONG_PARK_BOSS_ARC:
+                state = run_arlong_park_boss_arc(text_gen, prog);
+                break;
+            case GameState::LOGUETOWN_BOSS_ARC:
+                state = run_loguetown_boss_arc(text_gen, prog);
                 break;
             case GameState::VICTORY_SCREEN:
                 state = run_victory_screen(text_gen, stats, prog);
