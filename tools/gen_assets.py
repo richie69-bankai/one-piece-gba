@@ -723,6 +723,33 @@ def process_sprite_ragged_rows(name, cell_w, cell_h, row_col_counts, cells_rc, k
 # 1. HARDWARE BG UI LAYERS (0 SPRITES! 100% READABLE WHITE FONT!)
 # ==============================================================================
 
+def process_firebird_proj(keywords):
+    """Extract Usopp's blazing Firebird Phoenix (frame 0) and Lead Star Spark (frame 1) cleanly from usopp.png."""
+    src_path = find_raw_file("usopp", keywords)
+    if src_path is None:
+        stacked = make_placeholder_sheet(32, 32, 2, (248, 128, 32))
+    else:
+        raw = Image.open(src_path).convert("RGBA")
+        rw, rh = raw.size
+        rpx = raw.load()
+        sheet_bg = (rpx[2, 2][0], rpx[2, 2][1], rpx[2, 2][2])
+        # Exact proportional crop on usopp.png Row 0 right side:
+        #   Phoenix bird: x in [0.71..0.82], y in [0.16..0.26]
+        #   Lead Star impact burst: x in [0.85..0.91], y in [0.09..0.16]
+        phx = raw.crop((int(rw * 0.71), int(rh * 0.16), int(rw * 0.82), int(rh * 0.26)))
+        phx = clean_cell_hq(phx, strip_floor_shadow=False, tol=36, sheet_bg_rgb=sheet_bg)
+        star = raw.crop((int(rw * 0.85), int(rh * 0.09), int(rw * 0.91), int(rh * 0.16)))
+        star = clean_cell_hq(star, strip_floor_shadow=False, tol=36, sheet_bg_rgb=sheet_bg)
+        stacked = Image.new("RGBA", (32, 64), (0, 0, 0, 0))
+        stacked.paste(downscale_cell_hq(phx, 32, 32, anchor_bottom=False, max_h_px=26), (0, 0))
+        stacked.paste(downscale_cell_hq(star, 32, 32, anchor_bottom=False, max_h_px=20), (0, 32))
+    indices, palette = quantize_rgba_to_4bpp_hq(stacked, reserve_ink=True)
+    write_bmp_4bpp(os.path.join(OUT_DIR, "firebird_proj.bmp"), indices, 32, 64, palette)
+    with open(os.path.join(OUT_DIR, "firebird_proj.json"), "w", encoding="utf-8") as jf:
+        json.dump({"type": "sprite", "height": 32, "bpp_mode": "bpp_4"}, jf, indent=4)
+    print("[OK]   Mana Cel-Shade firebird_proj.bmp (32x32 x 2f: Firebird Phoenix + Lead Star)")
+
+
 def process_giant_sea_king_128(keywords):
     """Build a colossal 128x128 anime-scale Lord of the Coast sliced into 4 seamless 64x64 quadrants."""
     src_path = find_raw_file("sea_king", keywords)
@@ -8502,6 +8529,39 @@ def main():
         "krieg_boss", 32, 32, [8, 16, 10, 10],
         [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15), (2, 4), (3, 1), (3, 4)],
         ["krieg", "1797102911192"], (224, 184, 56), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=32, strip_edge_bleed=True
+    )
+
+    # Chapter 4 — Syrup Village Sprites (Usopp, Sham, Buchi, Jango, Kuro, Going Merry + Firebird)
+    process_sprite_ragged_rows(
+        "npc_usopp", 32, 32, [10, 16, 10, 10],
+        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 8), (1, 10), (3, 3), (3, 4), (3, 8)],
+        ["usopp", "1797095605510"], (168, 136, 72), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=30, strip_edge_bleed=True
+    )
+    process_firebird_proj(["usopp", "1797095605510"])
+    process_sprite_ragged_rows(
+        "sham_boss", 32, 32, [12, 16, 16, 16],
+        [(0, 0), (0, 6), (0, 9), (1, 0), (1, 2), (1, 8), (1, 10), (1, 12), (1, 14), (2, 9), (3, 9), (3, 10)],
+        ["sham", "1797150040338"], (96, 152, 112), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=30, strip_edge_bleed=True
+    )
+    process_sprite_ragged_rows(
+        "buchi_boss", 32, 32, [12, 16, 16, 16],
+        [(0, 0), (0, 6), (0, 9), (1, 0), (1, 2), (1, 8), (1, 10), (1, 12), (1, 14), (2, 9), (3, 9), (3, 10)],
+        ["buchi", "1797149963136"], (192, 128, 80), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=32, strip_edge_bleed=True
+    )
+    process_sprite_ragged_rows(
+        "jango_boss", 32, 32, [12, 16, 16, 16],
+        [(0, 0), (0, 6), (0, 9), (1, 0), (1, 2), (1, 8), (1, 10), (1, 12), (1, 14), (2, 9), (3, 1), (3, 9)],
+        ["jango", "1797148805871"], (96, 88, 128), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=31, strip_edge_bleed=True
+    )
+    process_sprite_ragged_rows(
+        "kuro_boss", 32, 32, [8, 14, 12, 12, 12],
+        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 7), (1, 13), (2, 5), (3, 4), (4, 5)],
+        ["kuro", "1797097955285"], (64, 72, 96), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=31, strip_edge_bleed=True
+    )
+    process_sprite_ragged_rows(
+        "going_merry", 64, 64, [8, 8, 9, 9],
+        [(0, 7), (0, 5), (0, 6), (2, 3)],
+        ["going_merry", "1797097285250"], (240, 224, 184), clean_sparkle=True, uniform_scale=False, bg_tol=32, max_h_px=60, anchor_bottom=True, strip_edge_bleed=True
     )
 
     generate_bg_ui_layers()
