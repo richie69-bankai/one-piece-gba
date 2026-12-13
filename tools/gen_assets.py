@@ -4912,20 +4912,22 @@ def build_iso_shells_town(_legacy_pal=None):
         d.rectangle([cx - qb, base_y + 8, cx + qb - 1, base_y + 15], fill=pal[68], outline=pal[65])
         d.polygon([(cx + qb, base_y + 8), (cx + hb - 1, base_y), (cx + hb - 1, base_y + 8), (cx + qb, base_y + 16)], fill=pal[67], outline=pal[65])
 
+        # Paint the full spiral shell tower cleanly onto BG (pal[49..58] are in Bank 3)
+        # and lock its bounding footprint in lock_bg to Bank 3 (index 4) so no cobblestone
+        # or grass palette bank leaks into the spiral ridges.
         bg_px = img.load()
         for y in range(top_y, base_y + 8):
             dy = y - top_y
             hw = r_top + (min(dy, total_h) >> 2)
             qw = hw - 16
             x0 = cx - hw; x1 = cx + hw - 1
-            target_px = fg_px if y < split_y else bg_px
             for x in range(x0, x1 + 1):
                 dx = x - cx; adx = -dx if dx < 0 else dx
                 y_bot = (base_y + 7) if adx <= qw else (base_y + 7 - ((adx - qw) >> 1))
                 if y > y_bot:
                     continue
                 if x == x0 or x == x0 + 1 or x == x1 or x == x1 - 1 or y == y_bot:
-                    target_px[x, y] = pal[49]
+                    bg_px[x, y] = pal[49]
                     continue
                 if x < x0 + 8:   c = pal[58]
                 elif x < cx:     c = pal[57]
@@ -4935,7 +4937,8 @@ def build_iso_shells_town(_legacy_pal=None):
                 if ph == 0 or ph == 1:     c = pal[49]
                 elif ph == 2:              c = pal[55]
                 elif ph == 14 or ph == 15: c = pal[58]
-                target_px[x, y] = c
+                bg_px[x, y] = c
+        dl_bg.rectangle([cx - r_bot - 2, top_y - 10, cx + r_bot + 2, base_y + 16], fill=4)
 
         # Mid-tower projecting stone cornice band for architectural depth
         mid_y = (top_y + base_y) // 2
@@ -4945,23 +4948,21 @@ def build_iso_shells_town(_legacy_pal=None):
             dfg.line([(cx - hw_m, mid_y - 2), (cx + hw_m - 1, mid_y - 2)], fill=pal[58], width=1)
 
         rt = r_top; qt = 8
-        dfg.polygon([
+        d.polygon([
             (cx - rt, top_y - 4), (cx - qt, top_y - 8), (cx + qt, top_y - 8),
             (cx + rt - 1, top_y - 4), (cx + qt, top_y - 1), (cx - qt, top_y - 1)
         ], fill=pal[62], outline=pal[49])
-        dfg.rectangle([cx - qt + 1, top_y - 6, cx + qt - 2, top_y - 3], fill=pal[58])
-        dfg.point([(cx - qt + 1, top_y - 6)], fill=pal[63])
-        dl_fg.rectangle([cx - r_bot, top_y - 10, cx + r_bot, split_y], fill=4)  # Bank 3 Marine Blue!
-        dl_bg.rectangle([cx - r_bot, split_y, cx + r_bot, base_y + 8], fill=4)
+        d.rectangle([cx - qt + 1, top_y - 6, cx + qt - 2, top_y - 3], fill=pal[58])
+        d.point([(cx - qt + 1, top_y - 6)], fill=pal[63])
 
         if with_flag:
             fx, fy = cx, top_y - 6
-            dfg.line([(fx, fy), (fx, fy - 25)], fill=pal[49], width=2)
-            dfg.ellipse([fx - 2, fy - 27, fx + 2, fy - 23], fill=pal[63], outline=pal[49])
-            dfg.polygon([(fx, fy - 23), (fx + 23, fy - 18), (fx + 20, fy - 11), (fx, fy - 11)], fill=pal[62], outline=pal[49])
-            dfg.line([(fx + 1, fy - 22), (fx + 21, fy - 18)], fill=pal[58], width=1)
-            dfg.line([(fx + 4, fy - 17), (fx + 9, fy - 14), (fx + 14, fy - 17)], fill=pal[56], width=2)
-            dl_fg.rectangle([fx - 3, fy - 28, fx + 25, fy], fill=4)
+            d.line([(fx, fy), (fx, fy - 25)], fill=pal[49], width=2)
+            d.ellipse([fx - 2, fy - 27, fx + 2, fy - 23], fill=pal[63], outline=pal[49])
+            d.polygon([(fx, fy - 23), (fx + 23, fy - 18), (fx + 20, fy - 11), (fx, fy - 11)], fill=pal[62], outline=pal[49])
+            d.line([(fx + 1, fy - 22), (fx + 21, fy - 18)], fill=pal[58], width=1)
+            d.line([(fx + 4, fy - 17), (fx + 9, fy - 14), (fx + 14, fy - 17)], fill=pal[56], width=2)
+            dl_bg.rectangle([fx - 4, fy - 28, fx + 25, fy], fill=4)
 
         cd.rectangle([cx - r_bot + 4, base_y - 12, cx + r_bot - 4, base_y + 12], fill=255)
 
@@ -5296,6 +5297,7 @@ def build_iso_syrup_village_1536(_legacy_pal=None):
             d.line([(wx + 2, wy - dy), (sx - 2, sy - dy)], fill=pal[26], width=2)
             d.line([(wx + 2, wy - dy + 2), (sx - 2, sy - dy + 2)], fill=pal[29], width=1)
             d.line([(sx + 2, sy - dy), (ex - 2, ey - dy)], fill=pal[29], width=2)
+        dl_bg.polygon([(nx, ny - h_px - 2), (ex + 2, ey - h_px), (sx, sy + 2), (wx - 2, wy)], fill=2)
         mark_iso_prism_solid_px(cd, u0, v0, du, dv, h_px, ox, oy, roof_pitch=0, top_margin=2)
 
     def draw_slope_steps():
@@ -5324,12 +5326,13 @@ def build_iso_syrup_village_1536(_legacy_pal=None):
         d.polygon([(mx - 10, my - 5), (mx + 10, my + 5), (mx + 10, my - 15), (mx - 10, my - 25)], fill=pal[73], outline=pal[65])
         # Walk-behind Slate-Blue Gable Roof + Twin Pointed Turrets on Prio 1 (Bank 4)
         _mana_draw_scalloped_roof_fg(dfg, dl_fg, nx, ny, ex, ey, sx, sy, wx, wy, h_px, pitch, pal, roof_bank=4)
-        for tx, ty in ((nx + 16, ny - h_px), (ex - 16, ey - h_px)):
-            tx = (tx // 8) * 8; ty = (ty // 8) * 8
-            dfg.rectangle([tx - 8, ty - 16, tx + 7, ty - 1], fill=pal[68], outline=pal[65])
-            dfg.polygon([(tx - 8, ty - 16), (tx, ty - 32), (tx + 7, ty - 16)], fill=pal[75], outline=pal[65])
-            dfg.point([(tx, ty - 33)], fill=pal[79])
-            dl_fg.rectangle([tx - 8, ty - 34, tx + 8, ty], fill=5)
+        mx0_k = (nx + wx) // 2; my0_k = (ny + wy) // 2 - h_px - pitch
+        mx1_k = (ex + sx) // 2; my1_k = (ey + sy) // 2 - h_px - pitch
+        for tx, ty in ((mx0_k, my0_k + 4), (mx1_k, my1_k + 4)):
+            dfg.rectangle([tx - 5, ty - 10, tx + 5, ty], fill=pal[68], outline=pal[65])
+            dfg.polygon([(tx - 6, ty - 10), (tx, ty - 20), (tx + 6, ty - 10)], fill=pal[75], outline=pal[65])
+            dfg.point([(tx, ty - 21)], fill=pal[79])
+            dl_fg.rectangle([tx - 7, ty - 22, tx + 7, ty + 1], fill=5)
         mark_iso_prism_solid_px(cd, u0, v0, du, dv, 14, ox, oy, roof_pitch=0, top_margin=0)
 
     def draw_usopp_lookout_mana(u, v):
