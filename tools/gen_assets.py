@@ -600,6 +600,79 @@ def process_sprite_grid_custom(name, cell_w, cell_h, n_rows, n_cols, cells_rc, k
         json.dump({"type": "sprite", "height": cell_h, "bpp_mode": "bpp_4"}, jf, indent=4)
 
 
+
+
+def process_sprite_ragged_rows(name, cell_w, cell_h, row_col_counts, cells_rc, keywords, accent_rgb,
+                               clean_sparkle=True, strip_floor_shadow=False,
+                               anchor_bottom=True, uniform_scale=True, outline_mode="mana", bg_tol=32):
+    """Slice a non-uniform sprite sheet where each row has a different column count (e.g. Zoro, Marine Grunt)."""
+    src_path = find_raw_file(name, keywords)
+    num_frames = len(cells_rc)
+
+    if src_path is None:
+        print(f"[WARN] Missing raw image for '{name}' in {RAW_DIR}/ -> placeholder.")
+        stacked = make_placeholder_sheet(cell_w, cell_h, num_frames, accent_rgb)
+    else:
+        print(f"[OK]   Mana Cel-Shade {src_path} (ragged {row_col_counts}) -> {OUT_DIR}/{name}.bmp ({cell_w}x{cell_h} x {num_frames}f)")
+        raw = Image.open(src_path).convert("RGBA")
+        rw, rh = raw.size
+        rpx = raw.load()
+        if clean_sparkle:
+            bg_c = rpx[2, 2]
+            for yy in range(int(rh * 0.88), rh):
+                for xx in range(int(rw * 0.90), rw):
+                    rpx[xx, yy] = bg_c
+
+        s_corners = [rpx[2, 2], rpx[rw - 3, 2], rpx[2, rh - 3], rpx[rw - 3, rh - 3]]
+        sheet_bg = (
+            sorted(c[0] for c in s_corners)[1],
+            sorted(c[1] for c in s_corners)[1],
+            sorted(c[2] for c in s_corners)[1],
+        )
+
+        row_bands = _detect_sprite_bands(raw, len(row_col_counts), axis=0, tol=bg_tol)
+        per_row_cols = []
+        for r_idx, n_cols in enumerate(row_col_counts):
+            y0, y1 = row_bands[min(r_idx, len(row_bands) - 1)]
+            row_strip = raw.crop((0, max(0, y0 - 2), rw, min(rh, y1 + 2)))
+            per_row_cols.append(_detect_sprite_bands(row_strip, n_cols, axis=1, tol=bg_tol))
+
+        cleaned = []
+        max_cw = 1
+        max_ch = 1
+        for r, c in cells_rc:
+            y0, y1 = row_bands[min(r, len(row_bands) - 1)]
+            cols = per_row_cols[min(r, len(per_row_cols) - 1)]
+            x0, x1 = cols[min(c, len(cols) - 1)]
+            x0 = max(0, x0 - 2); y0 = max(0, y0 - 2)
+            x1 = min(rw, x1 + 2); y1 = min(rh, y1 + 2)
+            cell = raw.crop((x0, y0, x1, y1))
+
+            cell = clean_cell_hq(cell, strip_floor_shadow=strip_floor_shadow, tol=bg_tol, sheet_bg_rgb=sheet_bg)
+            bbox = cell.getbbox()
+            if bbox:
+                max_cw = max(max_cw, bbox[2] - bbox[0])
+                max_ch = max(max_ch, bbox[3] - bbox[1])
+            cleaned.append(cell)
+
+        shared_scale = min((cell_w - 2) / max_cw, (cell_h - 2) / max_ch) if uniform_scale else None
+        stacked = Image.new("RGBA", (cell_w, cell_h * num_frames), (0, 0, 0, 0))
+        for idx, cell in enumerate(cleaned):
+            framed = downscale_cell_hq(
+                cell, cell_w, cell_h, fixed_scale=shared_scale,
+                anchor_bottom=anchor_bottom, outline_mode=outline_mode
+            )
+            stacked.paste(framed, (0, idx * cell_h))
+
+    indices, palette = quantize_rgba_to_4bpp_hq(stacked, reserve_ink=(outline_mode == "mana"))
+    bmp_path = os.path.join(OUT_DIR, f"{name}.bmp")
+    json_path = os.path.join(OUT_DIR, f"{name}.json")
+    write_bmp_4bpp(bmp_path, indices, cell_w, cell_h * num_frames, palette)
+
+    with open(json_path, "w", encoding="utf-8") as jf:
+        json.dump({"type": "sprite", "height": cell_h, "bpp_mode": "bpp_4"}, jf, indent=4)
+
+
 # ==============================================================================
 # 1. HARDWARE BG UI LAYERS (0 SPRITES! 100% READABLE WHITE FONT!)
 # ==============================================================================
@@ -8184,6 +8257,28 @@ def main():
     process_sprite_grid_custom("alvida_pirate_e", 32, 32, 15, 16,
                                [(12, 0), (13, 0), (14, 0), (14, 2), (12, 12), (13, 12), (14, 12), (14, 14), (12, 8), (13, 8), (14, 8), (14, 10)],
                                ["alvida_pirates", "pirates", "bandits"], (168, 64, 56))
+
+    # Chapter 2 — Shells Town Sprites (Zoro, Rika, Helmeppo, Marine Grunt)
+    process_sprite_ragged_rows(
+        "npc_zoro", 32, 32, [9, 16, 12, 12],
+        [(0, 0), (0, 3), (0, 7), (0, 8), (1, 0), (1, 2), (1, 4), (1, 6), (1, 8), (2, 4)],
+        ["zoro"], (56, 168, 88), clean_sparkle=False, bg_tol=32
+    )
+    process_sprite_grid_custom(
+        "npc_rika", 32, 32, 2, 16,
+        [(0, 0), (1, 0), (0, 8), (1, 8), (0, 12), (1, 12)],
+        ["rika"], (240, 176, 192), clean_sparkle=True
+    )
+    process_sprite_grid_custom(
+        "npc_helmeppo", 32, 32, 2, 16,
+        [(0, 0), (1, 0), (0, 8), (1, 8), (0, 12), (1, 12)],
+        ["helmeppo"], (144, 72, 184), clean_sparkle=True
+    )
+    process_sprite_ragged_rows(
+        "marine_grunt", 32, 32, [8, 16, 10, 10],
+        [(1, 0), (1, 2), (1, 12), (1, 14), (1, 4), (1, 6), (2, 1), (2, 3), (3, 1), (3, 2)],
+        ["marine", "grunt"], (72, 136, 200), clean_sparkle=True, bg_tol=32
+    )
 
     generate_bg_ui_layers()
     generate_ui_fx_sheet()
