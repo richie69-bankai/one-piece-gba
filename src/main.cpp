@@ -56,6 +56,7 @@
 #include "bn_sprite_items_alvida_ship.h"
 #include "bn_sprite_items_npc_coby.h"
 #include "bn_sprite_items_alvida_boss.h"
+#include "bn_sprite_items_alvida_slim.h"
 #include "bn_sprite_items_alvida_pirate_a.h"
 #include "bn_sprite_items_alvida_pirate_b.h"
 #include "bn_sprite_items_alvida_pirate_c.h"
@@ -2057,6 +2058,160 @@ namespace
     void update_usopp_follower(bn::sprite_ptr& usopp, bn::sprite_ptr& usopp_sh,
                                bn::fixed& ux, bn::fixed& uy,
                                bn::fixed tx, bn::fixed ty, int min_dist, int tick);
+    template <typename CollMap>
+    void place_crew_safe_1536(const CollMap& coll, bn::fixed lx, bn::fixed ly,
+                              bn::fixed& x, bn::fixed& y, int slot)
+    {
+        static constexpr int OFF_X[5] = {-24, 24, -22, 22, 0};
+        static constexpr int OFF_Y[5] = {-12, -10, 18, 18, 26};
+        int ox = OFF_X[slot % 5];
+        int oy = OFF_Y[slot % 5];
+        if(map_box_walkable_1536(coll, (lx + ox).integer(), (ly + oy + 10).integer(), 5, 4))
+        {
+            x = lx + ox; y = ly + oy; return;
+        }
+        static constexpr int FALL_X[8] = {18, -18, 0, 0, 14, -14, 14, -14};
+        static constexpr int FALL_Y[8] = {0, 0, 18, -18, 14, 14, -14, -14};
+        for(int i = 0; i < 8; ++i)
+        {
+            int idx = (i + slot) & 7;
+            if(map_box_walkable_1536(coll, (lx + FALL_X[idx]).integer(), (ly + FALL_Y[idx] + 10).integer(), 5, 4))
+            {
+                x = lx + FALL_X[idx]; y = ly + FALL_Y[idx]; return;
+            }
+        }
+        x = lx; y = ly;
+    }
+
+    template <typename CollMap>
+    void update_crew_ai_1536(const CollMap& coll, int slot, int active_char,
+                             bn::sprite_ptr& spr, bn::sprite_ptr& sh,
+                             bn::fixed& x, bn::fixed& y,
+                             bn::fixed lead_x, bn::fixed lead_y,
+                             const bn::fixed* all_x, const bn::fixed* all_y,
+                             const bool* all_act, int tick)
+    {
+        // Independent personal flank + organic wandering around leader (NO single-file conga line!)
+        static constexpr int FLANK_X[5] = {-28, 28, -26, 28, 0};
+        static constexpr int FLANK_Y[5] = {-14, -12, 20, 20, 30};
+        int phase = ((tick >> 2) + slot * 53) & 255;
+        int wx_off = (lut_sin(phase) * 14) >> 8;
+        int wy_off = (lut_cos((phase + slot * 31) & 255) * 10) >> 8;
+        bn::fixed tx = lead_x + FLANK_X[slot] + wx_off;
+        bn::fixed ty = lead_y + FLANK_Y[slot] + wy_off;
+
+        // Soft separation from leader and other crewmates so they spread out like real players
+        for(int i = 0; i < 5; ++i)
+        {
+            if(i == slot || !all_act[i]) continue;
+            bn::fixed sdx = x - all_x[i];
+            bn::fixed sdy = y - all_y[i];
+            bn::fixed min_sep = (i == active_char) ? bn::fixed(20) : bn::fixed(22);
+            if(abs_fx(sdx) < min_sep && abs_fx(sdy) < min_sep)
+            {
+                tx += (sdx >= 0) ? bn::fixed(16) : bn::fixed(-16);
+                ty += (sdy >= 0) ? bn::fixed(14) : bn::fixed(-14);
+            }
+        }
+
+        bn::fixed dx = tx - x;
+        bn::fixed dy = ty - y;
+        bn::fixed adx = abs_fx(dx);
+        bn::fixed ady = abs_fx(dy);
+
+        // Catch-up relocation if separated far behind a large fortress/building
+        if(abs_fx(lead_x - x) > 155 || abs_fx(lead_y - y) > 155)
+        {
+            place_crew_safe_1536(coll, lead_x, lead_y, x, y, slot);
+            dx = 0; dy = 0; adx = 0; ady = 0;
+        }
+
+        bool moved = false;
+        bn::fixed mvx = 0, mvy = 0;
+        if(adx > 7 || ady > 7)
+        {
+            bn::fixed spd = (abs_fx(lead_x - x) > 64 || abs_fx(lead_y - y) > 64) ? bn::fixed(1.75) : bn::fixed(1.35);
+            bn::fixed vx = (adx > 4) ? ((dx > 0) ? spd : -spd) : bn::fixed(0);
+            bn::fixed vy = (ady > 4) ? ((dy > 0) ? spd : -spd) : bn::fixed(0);
+
+            // Real obstacle avoidance: test direct -> X-slide -> Y-slide -> tangent wrap around houses/walls/pools!
+            if(map_box_walkable_1536(coll, (x + vx).integer(), (y + vy + 10).integer(), 5, 4))
+            {
+                x += vx; y += vy; mvx = vx; mvy = vy; moved = true;
+            }
+            else if(vx != 0 && map_box_walkable_1536(coll, (x + vx).integer(), (y + 10).integer(), 5, 4))
+            {
+                x += vx; mvx = vx; moved = true;
+            }
+            else if(vy != 0 && map_box_walkable_1536(coll, x.integer(), (y + vy + 10).integer(), 5, 4))
+            {
+                y += vy; mvy = vy; moved = true;
+            }
+            else
+            {
+                // Perpendicular tangent steering around obstacle corners
+                bn::fixed side = (((tick >> 6) + slot) & 1) ? bn::fixed(1) : bn::fixed(-1);
+                bn::fixed tx1 = -vy * side, ty1 = vx * side;
+                if(tx1 == 0 && ty1 == 0) { tx1 = spd * side; ty1 = 0; }
+                if(map_box_walkable_1536(coll, (x + tx1).integer(), (y + ty1 + 10).integer(), 5, 4))
+                {
+                    x += tx1; y += ty1; mvx = tx1; mvy = ty1; moved = true;
+                }
+                else if(map_box_walkable_1536(coll, (x - tx1).integer(), (y - ty1 + 10).integer(), 5, 4))
+                {
+                    x -= tx1; y -= ty1; mvx = -tx1; mvy = -ty1; moved = true;
+                }
+            }
+        }
+
+        Facing fdir = Facing::DOWN;
+        if(moved)
+        {
+            fdir = (abs_fx(mvy) > abs_fx(mvx))
+                ? ((mvy >= 0) ? Facing::DOWN : Facing::UP)
+                : ((mvx >= 0) ? Facing::RIGHT : Facing::LEFT);
+        }
+        else
+        {
+            bn::fixed ldx = lead_x - x, ldy = lead_y - y;
+            fdir = (abs_fx(ldy) > abs_fx(ldx))
+                ? ((ldy >= 0) ? Facing::DOWN : Facing::UP)
+                : ((ldx >= 0) ? Facing::RIGHT : Facing::LEFT);
+        }
+
+        int step_f = (tick / 7) & 3;
+        if(slot == 0)
+        {
+            if(moved) set_luffy_walk(spr, fdir, WALK_SEQ[step_f]);
+            else { set_luffy_walk(spr, fdir, 0); apply_breath(spr, tick, 0); }
+        }
+        else if(slot == 1)
+        {
+            set_zoro_walk(spr, fdir, step_f, moved);
+            if(!moved) apply_breath(spr, tick, 8);
+        }
+        else if(slot == 2)
+        {
+            set_nami_walk(spr, fdir, step_f, moved);
+            if(!moved) apply_breath(spr, tick, 16);
+        }
+        else if(slot == 3)
+        {
+            set_usopp_walk(spr, fdir, step_f, moved);
+            if(!moved) apply_breath(spr, tick, 24);
+        }
+        else
+        {
+            set_sanji_walk(spr, fdir, step_f, moved);
+            if(!moved) apply_breath(spr, tick, 32);
+        }
+
+        spr.set_position(x, y);
+        spr.set_z_order(-(y.integer() + 14));
+        sh.set_position(x, y + 13);
+        sh.set_z_order(200);
+    }
+
 
     GameState run_shells_town_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog)
     {
@@ -2359,8 +2514,11 @@ namespace
             }
             else
             {
-                if(prog.playing_zoro) update_luffy_follower(luffy, luffy_sh, lx, ly, zx, zy, 26, tick);
-                else update_zoro_follower(zoro, zoro_sh, zx, zy, lx, ly, 26, tick);
+                bn::fixed cx_a[5] = {lx, zx, 0, 0, 0}; bn::fixed cy_a[5] = {ly, zy, 0, 0, 0};
+                bool ca_a[5] = {true, true, false, false, false};
+                int act_s = prog.playing_zoro ? 1 : 0;
+                if(prog.playing_zoro) update_crew_ai_1536(COLL_SHELLS_TOWN_1536, 0, act_s, luffy, luffy_sh, lx, ly, zx, zy, cx_a, cy_a, ca_a, tick);
+                else update_crew_ai_1536(COLL_SHELLS_TOWN_1536, 1, act_s, zoro, zoro_sh, zx, zy, lx, ly, cx_a, cy_a, ca_a, tick);
                 rika.set_z_order(-(rika.y().integer() + 14));
             }
 
@@ -3201,21 +3359,13 @@ namespace
             bn::fixed& px = (prog.active_char == 0) ? lx : ((prog.active_char == 1) ? zx : nx_p);
             bn::fixed& py = (prog.active_char == 0) ? ly : ((prog.active_char == 1) ? zy : ny_p);
 
-            // Smooth crewmate followers!
-            if(prog.active_char == 0)
+            // Autonomous obstacle-avoiding Straw Hat crew AI!
             {
-                update_zoro_follower(zoro, zoro_sh, zx, zy, lx, ly, 26, tick);
-                if(prog.ch3_beat >= 4) update_nami_follower(nami, nami_sh, nx_p, ny_p, zx, zy, 26, tick);
-            }
-            else if(prog.active_char == 1)
-            {
-                update_luffy_follower(luffy, luffy_sh, lx, ly, zx, zy, 26, tick);
-                if(prog.ch3_beat >= 4) update_nami_follower(nami, nami_sh, nx_p, ny_p, lx, ly, 26, tick);
-            }
-            else
-            {
-                update_luffy_follower(luffy, luffy_sh, lx, ly, nx_p, ny_p, 26, tick);
-                update_zoro_follower(zoro, zoro_sh, zx, zy, lx, ly, 26, tick);
+                bn::fixed cx_a[5] = {lx, zx, nx_p, 0, 0}; bn::fixed cy_a[5] = {ly, zy, ny_p, 0, 0};
+                bool ca_a[5] = {true, true, prog.ch3_beat >= 4, false, false};
+                if(prog.active_char != 0) update_crew_ai_1536(COLL_ORANGE_TOWN_1536, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 1) update_crew_ai_1536(COLL_ORANGE_TOWN_1536, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.ch3_beat >= 4 && prog.active_char != 2) update_crew_ai_1536(COLL_ORANGE_TOWN_1536, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
             }
 
             luffy.set_z_order(-(ly.integer() + 14));
@@ -4156,29 +4306,13 @@ namespace
             bn::fixed& px = (prog.active_char == 0) ? lx : ((prog.active_char == 1) ? zx : ((prog.active_char == 2) ? nx_p : ux_p));
             bn::fixed& py = (prog.active_char == 0) ? ly : ((prog.active_char == 1) ? zy : ((prog.active_char == 2) ? ny_p : uy_p));
 
-            if(prog.active_char == 0)
             {
-                update_zoro_follower(zoro, zoro_sh, zx, zy, lx, ly, 26, tick);
-                if(prog.nami_joined) update_nami_follower(nami, nami_sh, nx_p, ny_p, zx, zy, 26, tick);
-                if(prog.ch4_syrup_beat >= 3) update_usopp_follower(usopp, usopp_sh, ux_p, uy_p, nx_p, ny_p, 26, tick);
-            }
-            else if(prog.active_char == 1)
-            {
-                update_luffy_follower(luffy, luffy_sh, lx, ly, zx, zy, 26, tick);
-                if(prog.nami_joined) update_nami_follower(nami, nami_sh, nx_p, ny_p, lx, ly, 26, tick);
-                if(prog.ch4_syrup_beat >= 3) update_usopp_follower(usopp, usopp_sh, ux_p, uy_p, nx_p, ny_p, 26, tick);
-            }
-            else if(prog.active_char == 2)
-            {
-                update_luffy_follower(luffy, luffy_sh, lx, ly, nx_p, ny_p, 26, tick);
-                update_zoro_follower(zoro, zoro_sh, zx, zy, lx, ly, 26, tick);
-                if(prog.ch4_syrup_beat >= 3) update_usopp_follower(usopp, usopp_sh, ux_p, uy_p, zx, zy, 26, tick);
-            }
-            else
-            {
-                update_luffy_follower(luffy, luffy_sh, lx, ly, ux_p, uy_p, 26, tick);
-                update_zoro_follower(zoro, zoro_sh, zx, zy, lx, ly, 26, tick);
-                if(prog.nami_joined) update_nami_follower(nami, nami_sh, nx_p, ny_p, zx, zy, 26, tick);
+                bn::fixed cx_a[5] = {lx, zx, nx_p, ux_p, 0}; bn::fixed cy_a[5] = {ly, zy, ny_p, uy_p, 0};
+                bool ca_a[5] = {true, true, prog.nami_joined, prog.ch4_syrup_beat >= 3, false};
+                if(prog.active_char != 0) update_crew_ai_1536(COLL_SYRUP_VILLAGE_1536, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 1) update_crew_ai_1536(COLL_SYRUP_VILLAGE_1536, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_1536(COLL_SYRUP_VILLAGE_1536, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.ch4_syrup_beat >= 3 && prog.active_char != 3) update_crew_ai_1536(COLL_SYRUP_VILLAGE_1536, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
             }
 
             luffy.set_z_order(-(ly.integer() + 14)); luffy_sh.set_position(lx, ly + 13); luffy_sh.set_z_order(200);
@@ -5120,11 +5254,15 @@ namespace
             bn::fixed& px = (prog.active_char == 0) ? lx : ((prog.active_char == 1) ? zx : ((prog.active_char == 2) ? nx_p : ((prog.active_char == 3) ? ux_p : sx_p)));
             bn::fixed& py = (prog.active_char == 0) ? ly : ((prog.active_char == 1) ? zy : ((prog.active_char == 2) ? ny_p : ((prog.active_char == 3) ? uy_p : sy_p)));
 
-            if(prog.active_char != 0) update_luffy_follower(luffy, luffy_sh, lx, ly, px, py, 24, tick);
-            if(prog.active_char != 1) update_zoro_follower(zoro, zoro_sh, zx, zy, (prog.active_char == 0 ? lx : px), (prog.active_char == 0 ? ly : py), 24, tick);
-            if(prog.nami_joined && prog.active_char != 2) update_nami_follower(nami, nami_sh, nx_p, ny_p, zx, zy, 24, tick);
-            if(prog.usopp_joined && prog.active_char != 3) update_usopp_follower(usopp, usopp_sh, ux_p, uy_p, (prog.nami_joined ? nx_p : zx), (prog.nami_joined ? ny_p : zy), 24, tick);
-            if(prog.ch4_beat >= 4 && prog.active_char != 4) update_sanji_follower(sanji, sanji_sh, sx_p, sy_p, (prog.usopp_joined ? ux_p : nx_p), (prog.usopp_joined ? uy_p : ny_p), 24, tick);
+            {
+                bn::fixed cx_a[5] = {lx, zx, nx_p, ux_p, sx_p}; bn::fixed cy_a[5] = {ly, zy, ny_p, uy_p, sy_p};
+                bool ca_a[5] = {true, true, prog.nami_joined, prog.usopp_joined, prog.ch4_beat >= 4};
+                if(prog.active_char != 0) update_crew_ai_1536(COLL_BARATIE_1536, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 1) update_crew_ai_1536(COLL_BARATIE_1536, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_1536(COLL_BARATIE_1536, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_1536(COLL_BARATIE_1536, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.ch4_beat >= 4 && prog.active_char != 4) update_crew_ai_1536(COLL_BARATIE_1536, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
+            }
 
             luffy.set_z_order(-(ly.integer() + 14)); luffy_sh.set_position(lx, ly + 13); luffy_sh.set_z_order(200);
             zoro.set_z_order(-(zy.integer() + 14)); zoro_sh.set_position(zx, zy + 13); zoro_sh.set_z_order(200);
@@ -5717,15 +5855,16 @@ namespace
         bn::fixed lx = (prog.ch6_arlong_beat == 0) ? bn::fixed(-336) :
                        (prog.ch6_arlong_beat == 1 ? bn::fixed(32) :
                        (prog.ch6_arlong_beat == 2 ? bn::fixed(16) :
-                       (prog.ch6_arlong_beat == 3 ? bn::fixed(96) : bn::fixed(-144))));
+                       (prog.ch6_arlong_beat == 3 ? bn::fixed(16) : bn::fixed(-144))));
         bn::fixed ly = (prog.ch6_arlong_beat == 0) ? bn::fixed(142) :
                        (prog.ch6_arlong_beat == 1 ? bn::fixed(-32) :
                        (prog.ch6_arlong_beat == 2 ? bn::fixed(-136) :
-                       (prog.ch6_arlong_beat == 3 ? bn::fixed(-120) : bn::fixed(56))));
-        bn::fixed zx = lx + 18, zy = ly + 6;
-        bn::fixed nx_p = lx - 18, ny_p = ly + 6;
-        bn::fixed ux_p = lx + 12, uy_p = ly + 18;
-        bn::fixed sx_p = lx - 12, sy_p = ly + 18;
+                       (prog.ch6_arlong_beat == 3 ? bn::fixed(-136) : bn::fixed(56))));
+        bn::fixed zx = lx, zy = ly, nx_p = lx, ny_p = ly, ux_p = lx, uy_p = ly, sx_p = lx, sy_p = ly;
+        place_crew_safe_1536(COLL_ARLONG_PARK_1536, lx, ly, zx, zy, 1);
+        place_crew_safe_1536(COLL_ARLONG_PARK_1536, lx, ly, nx_p, ny_p, 2);
+        place_crew_safe_1536(COLL_ARLONG_PARK_1536, lx, ly, ux_p, uy_p, 3);
+        place_crew_safe_1536(COLL_ARLONG_PARK_1536, lx, ly, sx_p, sy_p, 4);
 
         bn::fixed cx = clamp_fx(lx, bn::fixed(-648), bn::fixed(648));
         bn::fixed cy = clamp_fx(ly, bn::fixed(-688), bn::fixed(688));
@@ -5763,7 +5902,7 @@ namespace
         hatchan_npc.set_visible(prog.ch6_arlong_beat == 1);
         bn::sprite_ptr kuroobi_npc = bn::sprite_items::kuroobi_boss.create_sprite(42, -136, 0);
         kuroobi_npc.set_visible(prog.ch6_arlong_beat == 2);
-        bn::sprite_ptr arlong_npc = bn::sprite_items::arlong_boss.create_sprite(176, -104, 0);
+        bn::sprite_ptr arlong_npc = bn::sprite_items::arlong_boss.create_sprite(192, -112, 0);
         arlong_npc.set_visible(prog.ch6_arlong_beat == 3);
 
         bn::sprite_ptr boat = (prog.ship_tier >= 1)
@@ -5894,11 +6033,15 @@ namespace
             bn::fixed& px = (prog.active_char == 0) ? lx : ((prog.active_char == 1) ? zx : ((prog.active_char == 2) ? nx_p : ((prog.active_char == 3) ? ux_p : sx_p)));
             bn::fixed& py = (prog.active_char == 0) ? ly : ((prog.active_char == 1) ? zy : ((prog.active_char == 2) ? ny_p : ((prog.active_char == 3) ? uy_p : sy_p)));
 
-            if(prog.active_char != 0) update_luffy_follower(luffy, luffy_sh, lx, ly, px, py, 24, tick);
-            if(prog.active_char != 1) update_zoro_follower(zoro, zoro_sh, zx, zy, (prog.active_char == 0 ? lx : px), (prog.active_char == 0 ? ly : py), 24, tick);
-            if(prog.ch6_arlong_beat >= 1 && prog.active_char != 2) update_nami_follower(nami, nami_sh, nx_p, ny_p, zx, zy, 24, tick);
-            if(prog.usopp_joined && prog.active_char != 3) update_usopp_follower(usopp, usopp_sh, ux_p, uy_p, zx, zy, 24, tick);
-            if(prog.sanji_joined && prog.active_char != 4) update_sanji_follower(sanji, sanji_sh, sx_p, sy_p, (prog.usopp_joined ? ux_p : zx), (prog.usopp_joined ? uy_p : zy), 24, tick);
+            {
+                bn::fixed cx_a[5] = {lx, zx, nx_p, ux_p, sx_p}; bn::fixed cy_a[5] = {ly, zy, ny_p, uy_p, sy_p};
+                bool ca_a[5] = {true, true, prog.ch6_arlong_beat >= 1, prog.usopp_joined, prog.sanji_joined};
+                if(prog.active_char != 0) update_crew_ai_1536(COLL_ARLONG_PARK_1536, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 1) update_crew_ai_1536(COLL_ARLONG_PARK_1536, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.ch6_arlong_beat >= 1 && prog.active_char != 2) update_crew_ai_1536(COLL_ARLONG_PARK_1536, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_1536(COLL_ARLONG_PARK_1536, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_1536(COLL_ARLONG_PARK_1536, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
+            }
 
             luffy.set_z_order(-(ly.integer() + 14)); luffy_sh.set_position(lx, ly + 13); luffy_sh.set_z_order(200);
             zoro.set_z_order(-(zy.integer() + 14)); zoro_sh.set_position(zx, zy + 13); zoro_sh.set_z_order(200);
@@ -5941,7 +6084,7 @@ namespace
                 return GameState::ARLONG_PARK_BOSS_ARC;
             }
             // STORY TRIGGER 4: 5-Tier Pagoda — Main Boss: Luffy vs. Arlong!
-            if(prog.ch6_arlong_beat == 3 && abs_fx(px - 176) < 66 && abs_fx(py + 104) < 62)
+            if(prog.ch6_arlong_beat == 3 && abs_fx(px - 192) < 66 && abs_fx(py + 112) < 62)
             {
                 blocking_say("ARLONG:", "Shahaha! Humans are inferior!", false);
                 blocking_say("LUFFY:", "I'm gonna destroy this whole place!", true);
@@ -6468,10 +6611,11 @@ namespace
         bn::fixed ly = (prog.ch7_logue_beat == 0) ? bn::fixed(174) :
                        (prog.ch7_logue_beat == 1 ? bn::fixed(-48) :
                        (prog.ch7_logue_beat == 2 ? bn::fixed(-64) : bn::fixed(140)));
-        bn::fixed zx = lx + 18, zy = ly + 6;
-        bn::fixed nx_p = lx - 18, ny_p = ly + 6;
-        bn::fixed ux_p = lx + 12, uy_p = ly + 18;
-        bn::fixed sx_p = lx - 12, sy_p = ly + 18;
+        bn::fixed zx = lx, zy = ly, nx_p = lx, ny_p = ly, ux_p = lx, uy_p = ly, sx_p = lx, sy_p = ly;
+        place_crew_safe_1536(COLL_LOGUETOWN_1536, lx, ly, zx, zy, 1);
+        place_crew_safe_1536(COLL_LOGUETOWN_1536, lx, ly, nx_p, ny_p, 2);
+        place_crew_safe_1536(COLL_LOGUETOWN_1536, lx, ly, ux_p, uy_p, 3);
+        place_crew_safe_1536(COLL_LOGUETOWN_1536, lx, ly, sx_p, sy_p, 4);
 
         bn::fixed cx = clamp_fx(lx, bn::fixed(-648), bn::fixed(648));
         bn::fixed cy = clamp_fx(ly, bn::fixed(-688), bn::fixed(688));
@@ -6505,6 +6649,12 @@ namespace
         tashigi_npc.set_visible(prog.ch7_logue_beat == 0);
         bn::sprite_ptr buggy_npc = bn::sprite_items::buggy_boss.create_sprite(0, -64, 0);
         buggy_npc.set_visible(prog.ch7_logue_beat == 1);
+        bn::sprite_ptr alvida_slim_npc = bn::sprite_items::alvida_slim.create_sprite(-28, -56, 0);
+        alvida_slim_npc.set_visible(prog.ch7_logue_beat == 1);
+        bn::sprite_ptr cabaji_npc = bn::sprite_items::cabaji_boss.create_sprite(28, -56, 0);
+        cabaji_npc.set_visible(prog.ch7_logue_beat == 1);
+        bn::sprite_ptr mohji_npc = bn::sprite_items::mohji_boss.create_sprite(0, -32, 0);
+        mohji_npc.set_visible(prog.ch7_logue_beat == 1);
         bn::sprite_ptr smoker_npc = bn::sprite_items::smoker_boss.create_sprite(-256, -112, 0);
         smoker_npc.set_visible(prog.ch7_logue_beat == 2);
 
@@ -6516,11 +6666,11 @@ namespace
         bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_PARRY_SPARK);
         vfx.set_visible(false);
 
-        bn::sprite_ptr* w_sprs[16] = {
+        bn::sprite_ptr* w_sprs[19] = {
             &luffy, &luffy_sh, &zoro, &zoro_sh, &nami, &nami_sh, &usopp, &usopp_sh, &sanji, &sanji_sh,
-            &tashigi_npc, &buggy_npc, &smoker_npc, &boat, &dust, &vfx
+            &tashigi_npc, &buggy_npc, &alvida_slim_npc, &cabaji_npc, &mohji_npc, &smoker_npc, &boat, &dust, &vfx
         };
-        for(int i = 0; i < 16; ++i) { w_sprs[i]->set_camera(cam); w_sprs[i]->set_bg_priority(2); }
+        for(int i = 0; i < 19; ++i) { w_sprs[i]->set_camera(cam); w_sprs[i]->set_bg_priority(2); }
         boat.set_z_order(-40);
         vfx.set_bg_priority(1); vfx.set_z_order(-250);
 
@@ -6629,11 +6779,15 @@ namespace
             bn::fixed& px = (prog.active_char == 0) ? lx : ((prog.active_char == 1) ? zx : ((prog.active_char == 2) ? nx_p : ((prog.active_char == 3) ? ux_p : sx_p)));
             bn::fixed& py = (prog.active_char == 0) ? ly : ((prog.active_char == 1) ? zy : ((prog.active_char == 2) ? ny_p : ((prog.active_char == 3) ? uy_p : sy_p)));
 
-            if(prog.active_char != 0) update_luffy_follower(luffy, luffy_sh, lx, ly, px, py, 24, tick);
-            if(prog.active_char != 1) update_zoro_follower(zoro, zoro_sh, zx, zy, (prog.active_char == 0 ? lx : px), (prog.active_char == 0 ? ly : py), 24, tick);
-            if(prog.nami_joined && prog.active_char != 2) update_nami_follower(nami, nami_sh, nx_p, ny_p, zx, zy, 24, tick);
-            if(prog.usopp_joined && prog.active_char != 3) update_usopp_follower(usopp, usopp_sh, ux_p, uy_p, (prog.nami_joined ? nx_p : zx), (prog.nami_joined ? ny_p : zy), 24, tick);
-            if(prog.sanji_joined && prog.active_char != 4) update_sanji_follower(sanji, sanji_sh, sx_p, sy_p, (prog.usopp_joined ? ux_p : nx_p), (prog.usopp_joined ? uy_p : ny_p), 24, tick);
+            {
+                bn::fixed cx_a[5] = {lx, zx, nx_p, ux_p, sx_p}; bn::fixed cy_a[5] = {ly, zy, ny_p, uy_p, sy_p};
+                bool ca_a[5] = {true, true, prog.nami_joined, prog.usopp_joined, prog.sanji_joined};
+                if(prog.active_char != 0) update_crew_ai_1536(COLL_LOGUETOWN_1536, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 1) update_crew_ai_1536(COLL_LOGUETOWN_1536, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_1536(COLL_LOGUETOWN_1536, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_1536(COLL_LOGUETOWN_1536, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_1536(COLL_LOGUETOWN_1536, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
+            }
 
             luffy.set_z_order(-(ly.integer() + 14)); luffy_sh.set_position(lx, ly + 13); luffy_sh.set_z_order(200);
             zoro.set_z_order(-(zy.integer() + 14)); zoro_sh.set_position(zx, zy + 13); zoro_sh.set_z_order(200);
@@ -6642,6 +6796,9 @@ namespace
             if(sanji.visible()) { sanji.set_z_order(-(sy_p.integer() + 14)); sanji_sh.set_position(sx_p, sy_p + 13); sanji_sh.set_z_order(200); }
             tashigi_npc.set_z_order(-(tashigi_npc.y().integer() + 14));
             buggy_npc.set_z_order(-(buggy_npc.y().integer() + 14));
+            alvida_slim_npc.set_z_order(-(alvida_slim_npc.y().integer() + 14));
+            cabaji_npc.set_z_order(-(cabaji_npc.y().integer() + 14));
+            mohji_npc.set_z_order(-(mohji_npc.y().integer() + 24));
             smoker_npc.set_z_order(-(smoker_npc.y().integer() + 14));
 
             bn::fixed look_x = (dir == Facing::RIGHT) ? 16 : (dir == Facing::LEFT ? -16 : 0);
@@ -6770,7 +6927,7 @@ namespace
         bn::bg_palettes::set_transparent_color(bn::colors::black);
         bn::fixed lx = -72, ly = -56;
         bn::fixed bx = 56, by = -56;
-        bn::fixed b2x = 56, b2y = -24; // Partner on beat 1 (Cabaji -> Alvida!)
+        bn::fixed b2x = 56, b2y = -24;
         bn::fixed cx = 0, cy = -56;
         bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
 
@@ -6788,8 +6945,10 @@ namespace
         hero.set_camera(cam); hero.set_bg_priority(2);
         hero_sh.set_camera(cam); hero_sh.set_bg_priority(2);
 
+        // Beat 1 Wave 0 = Mohji & Richie + Cabaji | Beat 1 Wave 1 = Buggy + Slim Alvida!
+        int wave = 0;
         bn::sprite_ptr boss = (beat == 0) ? bn::sprite_items::tashigi_boss.create_sprite(bx, by, 1) :
-                              ((beat == 1) ? bn::sprite_items::buggy_boss.create_sprite(bx, by, 1)
+                              ((beat == 1) ? bn::sprite_items::mohji_boss.create_sprite(bx, by, 1)
                                            : bn::sprite_items::smoker_boss.create_sprite(bx, by, 1));
         boss.set_camera(cam); boss.set_bg_priority(2); boss.set_horizontal_flip(true);
         bn::sprite_ptr boss_sh = bn::sprite_items::ui_fx.create_sprite(bx, by + 13, UI_GROUND_SHADOW);
@@ -6797,7 +6956,6 @@ namespace
         bn::sprite_palette_ptr b_pal = boss.palette();
         b_pal.set_fade_intensity(0);
 
-        // Returning Alliance Partner on Beat 1 (Cabaji + Alvida!)
         bn::sprite_ptr boss2 = bn::sprite_items::cabaji_boss.create_sprite(b2x, b2y, 1);
         boss2.set_camera(cam); boss2.set_bg_priority(2); boss2.set_horizontal_flip(true);
         boss2.set_visible(beat == 1);
@@ -6838,7 +6996,7 @@ namespace
         fade_in();
         set_banner(
             beat == 0 ? "=== ZORO VS. TASHIGI ===" :
-            (beat == 1 ? "=== BUGGY & ALVIDA ALLIANCE ===" : "=== BOSS: CAPTAIN SMOKER ===")
+            (beat == 1 ? "=== WAVE 1: MOHJI & CABAJI ===" : "=== BOSS: CAPTAIN SMOKER ===")
         );
         wait_frames(46);
         set_banner(as_zoro ? "ZORO: B:Slash A:OniGiri R:Spin L:Parry" : "B:Pistol A:Gatling R:Whip L:Parry");
@@ -6848,8 +7006,8 @@ namespace
         int l_st = 0, l_tm = 0, l_cd = 0, l_inv = 0, parry_w = 0;
         bool l_hit = false, meat_act = false;
 
-        int b_hp = (beat == 0) ? 280 : (beat == 1 ? 220 : 420);
-        int b2_hp = (beat == 1) ? 180 : 0;
+        int b_hp = (beat == 0) ? 280 : (beat == 1 ? 160 : 420);
+        int b2_hp = (beat == 1) ? 150 : 0;
         int b_total_max = b_hp + b2_hp;
         int b_poise = 120, b_max_poise = 120;
         int b_st = 0, b_tm = 30, b_mv = 0, b_flash = 0;
@@ -6965,6 +7123,22 @@ namespace
 
             if(b_hp <= 0 && b2_hp <= 0)
             {
+                // Beat 1 transitions seamlessly from Wave 0 (Mohji & Cabaji) -> Wave 1 (Buggy & Slim Alvida!)
+                if(beat == 1 && wave == 0)
+                {
+                    wave = 1;
+                    bx = 56; by = -56; b2x = 56; b2y = -24;
+                    b_hp = 200; b2_hp = 180; b_total_max = 380; b_poise = b_max_poise;
+                    b_st = 0; b_tm = 28; b2_cd = 42; b2_atk = 0; proj_act = false; proj.set_visible(false);
+                    boss.set_item(bn::sprite_items::buggy_boss, 1); boss.set_visible(true); boss_sh.set_visible(true);
+                    boss2.set_item(bn::sprite_items::alvida_slim, 1); boss2.set_visible(true); boss2_sh.set_visible(true);
+                    b_pal = boss.palette(); b_pal.set_fade_intensity(0);
+                    meat_act = false; meat.set_visible(false);
+                    set_banner("=== WAVE 2: BUGGY & SLIM ALVIDA ===");
+                    wait_frames(52);
+                    continue;
+                }
+
                 b_pal.set_fade_intensity(0); danger.set_visible(false); proj.set_visible(false);
                 update_bar(b_hp_bar, 0, b_total_max, UI_HP_BOSS_BASE);
                 if(beat == 2)
@@ -6974,7 +7148,7 @@ namespace
                 }
                 else
                 {
-                    set_banner(beat == 0 ? "TASHIGI DISARMED! ZORO WINS!" : "LIGHTNING STRIKES BUGGY'S ALLIANCE!");
+                    set_banner(beat == 0 ? "TASHIGI DISARMED! ZORO WINS!" : "LIGHTNING STRIKES BUGGY & ALVIDA!");
                     wait_frames(64);
                 }
                 prog.ch7_logue_beat = beat + 1;
@@ -6996,14 +7170,19 @@ namespace
                     b_left = (lx < bx);
                     int wf = (abs_fx(dmy) > abs_fx(dmx)) ? ((dmy >= 0 ? 3 : 7) + ((tick / 10) & 1)) : (5 + ((tick / 10) & 1));
                     if(beat == 0) boss.set_item(bn::sprite_items::tashigi_boss, wf);
-                    else if(beat == 1) boss.set_item(bn::sprite_items::buggy_boss, wf);
+                    else if(beat == 1)
+                    {
+                        if(wave == 0) boss.set_item(bn::sprite_items::mohji_boss, wf);
+                        else boss.set_item(bn::sprite_items::buggy_boss, wf);
+                    }
                     else boss.set_item(bn::sprite_items::smoker_boss, p2 ? 11 : wf);
                     boss.set_horizontal_flip(b_left);
                     if(--b_tm <= 0)
                     {
                         b_st = 1; b_mv = tick & 1; b_tm = (beat == 2 && p2) ? 20 : 26; b_hit = false;
                         if(beat == 0) set_banner(b_mv == 0 ? "TASHIGI IAIDO SLASH! [L]" : "SHIGURE LUNGING THRUST! [L]");
-                        else if(beat == 1) set_banner(b_mv == 0 ? "BUGGY BARA-BARA BLITZ! [L]" : "BUGGY BALL CANNON! [L]");
+                        else if(beat == 1 && wave == 0) set_banner(b_mv == 0 ? "RICHIE LION POUNCE! [L]" : "MOHJI & RICHIE CHARGE! [L]");
+                        else if(beat == 1 && wave == 1) set_banner(b_mv == 0 ? "BUGGY BARA-BARA BLITZ! [L]" : "BUGGY BALL CANNON! [L]");
                         else set_banner(p2 ? "WHITE LAUNCHER SMOKE RUSH! [L]" : "WHITE OUT & JITTE SLAM! [L]");
                     }
                 }
@@ -7014,7 +7193,7 @@ namespace
                     if(--b_tm <= 0)
                     {
                         b_st = 2; b_tm = 18; shake = 5;
-                        if(beat == 1 || (beat == 2 && b_mv == 0))
+                        if((beat == 1 && wave == 1) || (beat == 2 && b_mv == 0))
                         {
                             proj_act = true; proj_reflected = false;
                             prx = bx + (b_left ? -14 : 14); pry = by;
@@ -7029,11 +7208,15 @@ namespace
                 {
                     danger.set_visible(false);
                     if(beat == 0) boss.set_item(bn::sprite_items::tashigi_boss, (b_mv == 0) ? 9 : 10);
-                    else if(beat == 1) boss.set_item(bn::sprite_items::buggy_boss, (b_mv == 0) ? 10 : 11);
+                    else if(beat == 1)
+                    {
+                        if(wave == 0) boss.set_item(bn::sprite_items::mohji_boss, (b_mv == 0) ? 9 : 10);
+                        else boss.set_item(bn::sprite_items::buggy_boss, (b_mv == 0) ? 10 : 11);
+                    }
                     else boss.set_item(bn::sprite_items::smoker_boss, p2 ? 11 : ((b_mv == 0) ? 9 : 10));
                     boss.set_horizontal_flip(b_left);
 
-                    if(beat == 0 || beat == 2)
+                    if(beat == 0 || beat == 2 || (beat == 1 && wave == 0))
                     {
                         bn::fixed step = b_left ? (beat == 2 && p2 ? bn::fixed(-3.4) : bn::fixed(-2.5))
                                                 : (beat == 2 && p2 ? bn::fixed(3.4) : bn::fixed(2.5));
@@ -7064,6 +7247,7 @@ namespace
                 boss_sh.set_position(bx, by + 13); boss_sh.set_z_order(200);
             }
 
+            // Beat 1 Partner AI: Wave 0 = Cabaji, Wave 1 = Slim Alvida (Sube-Sube Glide & Iron Mace!)
             if(beat == 1 && b2_hp > 0)
             {
                 bn::fixed d2x = lx - b2x, d2y = ly - b2y;
@@ -7071,20 +7255,23 @@ namespace
                 if(b2_atk > 0)
                 {
                     --b2_atk;
-                    boss2.set_item(bn::sprite_items::cabaji_boss, (b2_atk > 10) ? 9 : 11);
+                    if(wave == 0) boss2.set_item(bn::sprite_items::cabaji_boss, (b2_atk > 10) ? 9 : 11);
+                    else boss2.set_item(bn::sprite_items::alvida_slim, (b2_atk > 10) ? 9 : 10);
                     boss2.set_horizontal_flip(b2_left);
-                    if(b2_atk == 8 && abs_fx(d2x) < 40 && abs_fx(d2y) < 32 && l_inv == 0 && parry_w == 0) { l_hp -= 15; l_inv = 28; shake = 6; }
+                    if(b2_atk == 8 && abs_fx(d2x) < 42 && abs_fx(d2y) < 34 && l_inv == 0 && parry_w == 0) { l_hp -= 15; l_inv = 28; shake = 6; }
                 }
                 else
                 {
-                    bn::fixed sx = (d2x > 18) ? bn::fixed(0.8) : ((d2x < -18) ? bn::fixed(-0.8) : 0);
-                    bn::fixed sy = (d2y > 14) ? bn::fixed(0.7) : ((d2y < -14) ? bn::fixed(-0.7) : 0);
+                    bn::fixed pspd = (wave == 1) ? bn::fixed(1.15) : bn::fixed(0.85);
+                    bn::fixed sx = (d2x > 18) ? pspd : ((d2x < -18) ? -pspd : 0);
+                    bn::fixed sy = (d2y > 14) ? bn::fixed(0.75) : ((d2y < -14) ? bn::fixed(-0.75) : 0);
                     if(map_box_walkable(COLL_SHELLS_ARENA, (b2x + sx).integer(), (b2y + 10).integer(), 8, 5)) b2x += sx;
                     if(map_box_walkable(COLL_SHELLS_ARENA, b2x.integer(), (b2y + sy + 10).integer(), 8, 5)) b2y += sy;
                     int wf2 = (abs_fx(d2y) > abs_fx(d2x)) ? ((d2y >= 0 ? 3 : 7) + ((tick / 11) & 1)) : (5 + ((tick / 11) & 1));
-                    boss2.set_item(bn::sprite_items::cabaji_boss, wf2);
+                    if(wave == 0) boss2.set_item(bn::sprite_items::cabaji_boss, wf2);
+                    else boss2.set_item(bn::sprite_items::alvida_slim, wf2);
                     boss2.set_horizontal_flip(b2_left);
-                    if(--b2_cd <= 0 && abs_fx(d2x) < 40 && abs_fx(d2y) < 32) { b2_cd = 60; b2_atk = 20; }
+                    if(--b2_cd <= 0 && abs_fx(d2x) < 42 && abs_fx(d2y) < 34) { b2_cd = 56; b2_atk = 20; }
                 }
                 boss2.set_position(b2x, b2y); boss2.set_z_order(-(b2y.integer() + 14));
                 boss2_sh.set_position(b2x, b2y + 13); boss2_sh.set_z_order(200);
