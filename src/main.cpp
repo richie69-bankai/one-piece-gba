@@ -3758,7 +3758,11 @@ namespace
         bn::sprite_ptr vfx_ring = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_SHOCK_RING);
         vfx_ring.set_camera(cam); vfx_ring.set_bg_priority(1); vfx_ring.set_z_order(-245); vfx_ring.set_visible(false);
         bn::sprite_ptr danger = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
-        danger.set_camera(cam); danger.set_bg_priority(2); danger.set_z_order(180); danger.set_visible(false);
+        danger.set_camera(cam); danger.set_bg_priority(2); danger.set_z_order(180); danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false);
+        bn::sprite_ptr danger2 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
+        danger2.set_camera(cam); danger2.set_bg_priority(2); danger2.set_z_order(180); danger2.set_visible(false);
+        bn::sprite_ptr danger3 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
+        danger3.set_camera(cam); danger3.set_bg_priority(2); danger3.set_z_order(180); danger3.set_visible(false);
         bn::sprite_ptr meat = bn::sprite_items::ui_fx.create_sprite(-16, -52, UI_MEAT);
         meat.set_camera(cam); meat.set_bg_priority(2); meat.set_visible(false);
 
@@ -3874,7 +3878,7 @@ namespace
                 if(bn::keypad::up_held()) { dy = bn::fixed(-1.55); dir = Facing::UP; }
                 else if(bn::keypad::down_held()) { dy = bn::fixed(1.55); dir = Facing::DOWN; }
 
-                if(bn::keypad::l_pressed()) { parry_w = 12; if(dx != 0 || dy != 0) { l_st = 4; l_tm = 11; l_inv = 13; } }
+                if(bn::keypad::l_pressed()) { parry_w = 14; if(dx != 0 || dy != 0) { l_st = 4; l_tm = 11; l_inv = 13; } }
                 if(l_st == 0 && l_cd == 0 && bn::keypad::b_pressed()) { l_st = 1; l_tm = 18; l_hit = false; }
                 else if(l_st == 0 && l_cd == 0 && bn::keypad::a_pressed()) { l_st = 2; l_tm = 26; l_hit = false; }
                 else if(l_st == 0 && l_cd == 0 && bn::keypad::r_pressed()) { l_st = 3; l_tm = 20; l_hit = false; }
@@ -3891,7 +3895,7 @@ namespace
                     else
                     {
                         if(as_zoro) set_zoro_walk(hero, dir, 0, false);
-                        else set_luffy_walk(hero, dir, 0);
+                        else if(parry_w > 0) { hero.set_item(bn::sprite_items::luffy_combat_side, 11); hero.set_horizontal_flip(dir == Facing::LEFT); } else set_luffy_walk(hero, dir, 0);
                         apply_breath(hero, tick, 0);
                     }
                 }
@@ -4026,14 +4030,14 @@ namespace
                 if(b_poise <= 0 && b_st < 4 && b_hp > 0)
                 {
                     b_st = 4; b_tm = 48; b_poise = b_max_poise;
-                    danger.set_visible(false);
-                    set_banner("BOSS STAGGERED! ATTACK!");
+                    danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false);
+                    set_banner("BOSS STAGGERED! 1.4x DMG!"); boss.set_scale(b_sc, b_sc);
                 }
 
                 if(b_hp <= 0)
                 {
                     b_pal.set_fade_intensity(0);
-                    danger.set_visible(false); proj.set_visible(false); proj2.set_visible(false); proj3.set_visible(false);
+                    danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false); proj.set_visible(false); proj2.set_visible(false); proj3.set_visible(false);
                     update_bar(b_hp_bar, 0, b_max, UI_HP_BOSS_BASE);
                     if(beat == 3)
                     {
@@ -4058,7 +4062,7 @@ namespace
                 // Boss State Machine (0=Chase, 1=Telegraph, 2=Attack, 3=Recover, 4=Stagger)
                 if(b_st == 0)
                 {
-                    danger.set_visible(false);
+                    danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false);
                     bn::fixed spd = (beat == 3 && p2) ? bn::fixed(1.25) : bn::fixed(0.92);
                     bn::fixed dmx = lx - bx, dmy = ly - by;
                     bn::fixed sx = (dmx > 16) ? spd : ((dmx < -16) ? -spd : 0);
@@ -4081,8 +4085,11 @@ namespace
                 }
                 else if(b_st == 1)
                 {
-                    danger.set_visible((tick / 4) % 2 == 0);
-                    danger.set_position(bx + (b_left ? -24 : 24), by + 10);
+                    bool d_vis = (tick / 4) % 2 == 0;
+                    int d_dir = b_left ? -1 : 1;
+                    danger.set_visible(d_vis); danger.set_position(bx + d_dir * 24, by + 10);
+                    danger2.set_visible(d_vis); danger2.set_position(bx + d_dir * 42, by + 10);
+                    danger3.set_visible(d_vis); danger3.set_position(bx + d_dir * 60, by + 10);
                     if(--b_tm <= 0)
                     {
                         b_st = 2; b_tm = 20; shake = 5;
@@ -4123,7 +4130,7 @@ namespace
                 }
                 else if(b_st == 2)
                 {
-                    danger.set_visible(false);
+                    danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false);
                     bool atk_flip = b_left;
                     int atk_row = (p2 || b_mv == 2) ? 15 : ((b_mv == 0) ? 9 : 12);
                     int atk_f = boss_dir_atk_frame(atk_row, lx - bx, ly - by, atk_flip);
@@ -4725,7 +4732,11 @@ namespace
         bn::sprite_ptr vfx_ring = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_SHOCK_RING);
         vfx_ring.set_camera(cam); vfx_ring.set_bg_priority(1); vfx_ring.set_z_order(-245); vfx_ring.set_visible(false);
         bn::sprite_ptr danger = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
-        danger.set_camera(cam); danger.set_bg_priority(2); danger.set_z_order(180); danger.set_visible(false);
+        danger.set_camera(cam); danger.set_bg_priority(2); danger.set_z_order(180); danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false);
+        bn::sprite_ptr danger2 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
+        danger2.set_camera(cam); danger2.set_bg_priority(2); danger2.set_z_order(180); danger2.set_visible(false);
+        bn::sprite_ptr danger3 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
+        danger3.set_camera(cam); danger3.set_bg_priority(2); danger3.set_z_order(180); danger3.set_visible(false);
         bn::sprite_ptr meat = bn::sprite_items::ui_fx.create_sprite(-16, -52, UI_MEAT);
         meat.set_camera(cam); meat.set_bg_priority(2); meat.set_visible(false);
 
@@ -4852,7 +4863,7 @@ namespace
                 if(bn::keypad::up_held()) { dy = bn::fixed(-1.6); dir = Facing::UP; }
                 else if(bn::keypad::down_held()) { dy = bn::fixed(1.6); dir = Facing::DOWN; }
 
-                if(bn::keypad::l_pressed()) { parry_w = 12; l_st = 4; l_tm = 12; l_inv = 14; }
+                if(bn::keypad::l_pressed()) { parry_w = 14; l_st = 4; l_tm = 12; l_inv = 14; }
                 if(l_st == 0 && l_cd == 0 && bn::keypad::b_pressed()) { l_st = 1; l_tm = (hero_id == 3 ? 14 : 18); l_hit = false; }
                 else if(l_st == 0 && l_cd == 0 && bn::keypad::a_pressed()) { l_st = 2; l_tm = (hero_id == 3 ? 20 : 26); l_hit = false; }
                 else if(l_st == 0 && l_cd == 0 && bn::keypad::r_pressed()) { l_st = 3; l_tm = (hero_id == 3 ? 24 : 20); l_hit = false; }
@@ -4871,7 +4882,7 @@ namespace
                     {
                         if(hero_id == 1) set_zoro_walk(hero, dir, 0, false);
                         else if(hero_id == 3) set_usopp_walk(hero, dir, 0, false);
-                        else set_luffy_walk(hero, dir, 0);
+                        else if(parry_w > 0) { hero.set_item(bn::sprite_items::luffy_combat_side, 11); hero.set_horizontal_flip(dir == Facing::LEFT); } else set_luffy_walk(hero, dir, 0);
                         apply_breath(hero, tick, 0);
                     }
                 }
@@ -5014,14 +5025,14 @@ namespace
             if(b_hp > 0 && b_poise <= 0 && b_st < 4)
             {
                 b_st = 4; b_tm = 48; b_poise = b_max_poise;
-                danger.set_visible(false);
-                set_banner("BOSS STAGGERED! ATTACK!");
+                danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false);
+                set_banner("BOSS STAGGERED! 1.4x DMG!"); boss.set_scale(b_sc, b_sc);
             }
 
             if(b_hp <= 0 && b2_hp <= 0)
             {
                 b_pal.set_fade_intensity(0);
-                danger.set_visible(false); proj.set_visible(false); proj2.set_visible(false);
+                danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false); proj.set_visible(false); proj2.set_visible(false);
                 for(int i = 0; i < 3; ++i) u_projs[i].set_visible(false);
                 update_bar(b_hp_bar, 0, b_total_max, UI_HP_BOSS_BASE);
                 if(beat == 2)
@@ -5049,7 +5060,7 @@ namespace
             {
                 if(b_st == 0)
                 {
-                    danger.set_visible(false);
+                    danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false);
                     bn::fixed spd = (beat == 2) ? (p2 ? bn::fixed(1.95) : bn::fixed(1.45)) : ((beat == 0) ? bn::fixed(1.38) : bn::fixed(1.15));
                     bn::fixed dmx = lx - bx, dmy = ly - by;
                     bn::fixed sx = (dmx > 16) ? spd : ((dmx < -16) ? -spd : 0);
@@ -5078,8 +5089,11 @@ namespace
                 }
                 else if(b_st == 1)
                 {
-                    danger.set_visible((tick / 4) % 2 == 0);
-                    danger.set_position(bx + (b_left ? -24 : 24), by + 10);
+                    bool d_vis = (tick / 4) % 2 == 0;
+                    int d_dir = b_left ? -1 : 1;
+                    danger.set_visible(d_vis); danger.set_position(bx + d_dir * 24, by + 10);
+                    danger2.set_visible(d_vis); danger2.set_position(bx + d_dir * 42, by + 10);
+                    danger3.set_visible(d_vis); danger3.set_position(bx + d_dir * 60, by + 10);
                     if(--b_tm <= 0)
                     {
                         b_st = 2; b_tm = 20; shake = 5;
@@ -5111,7 +5125,7 @@ namespace
                 }
                 else if(b_st == 2)
                 {
-                    danger.set_visible(false);
+                    danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false);
                     bool atk_flip = b_left;
                     int atk_row = (p2 || b_mv == 2) ? 15 : ((b_mv == 0) ? 9 : 12);
                     int atk_f = boss_dir_atk_frame(atk_row, lx - bx, ly - by, atk_flip);
@@ -5727,7 +5741,11 @@ namespace
         bn::sprite_ptr vfx_ring = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_SHOCK_RING);
         vfx_ring.set_camera(cam); vfx_ring.set_bg_priority(1); vfx_ring.set_z_order(-245); vfx_ring.set_visible(false);
         bn::sprite_ptr danger = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
-        danger.set_camera(cam); danger.set_bg_priority(2); danger.set_z_order(180); danger.set_visible(false);
+        danger.set_camera(cam); danger.set_bg_priority(2); danger.set_z_order(180); danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false);
+        bn::sprite_ptr danger2 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
+        danger2.set_camera(cam); danger2.set_bg_priority(2); danger2.set_z_order(180); danger2.set_visible(false);
+        bn::sprite_ptr danger3 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
+        danger3.set_camera(cam); danger3.set_bg_priority(2); danger3.set_z_order(180); danger3.set_visible(false);
         bn::sprite_ptr meat = bn::sprite_items::ui_fx.create_sprite(-16, -52, UI_MEAT);
         meat.set_camera(cam); meat.set_bg_priority(2); meat.set_visible(false);
 
@@ -5838,7 +5856,7 @@ namespace
                 if(bn::keypad::up_held()) { dy = bn::fixed(-1.55); dir = Facing::UP; }
                 else if(bn::keypad::down_held()) { dy = bn::fixed(1.55); dir = Facing::DOWN; }
 
-                if(bn::keypad::l_pressed()) { parry_w = 12; if(dx != 0 || dy != 0) { l_st = 4; l_tm = 11; l_inv = 13; } }
+                if(bn::keypad::l_pressed()) { parry_w = 14; if(dx != 0 || dy != 0) { l_st = 4; l_tm = 11; l_inv = 13; } }
                 if(l_st == 0 && l_cd == 0 && bn::keypad::b_pressed()) { l_st = 1; l_tm = 18; l_hit = false; }
                 else if(l_st == 0 && l_cd == 0 && bn::keypad::a_pressed()) { l_st = 2; l_tm = 26; l_hit = false; }
                 else if(l_st == 0 && l_cd == 0 && bn::keypad::r_pressed()) { l_st = 3; l_tm = 20; l_hit = false; }
@@ -5857,7 +5875,7 @@ namespace
                     {
                         if(hero_id == 1) set_zoro_walk(hero, dir, 0, false);
                         else if(hero_id == 3) set_sanji_walk(hero, dir, 0, false);
-                        else set_luffy_walk(hero, dir, 0);
+                        else if(parry_w > 0) { hero.set_item(bn::sprite_items::luffy_combat_side, 11); hero.set_horizontal_flip(dir == Facing::LEFT); } else set_luffy_walk(hero, dir, 0);
                         apply_breath(hero, tick, 0);
                     }
                 }
@@ -5921,14 +5939,14 @@ namespace
             if(b_poise <= 0 && b_st < 4 && b_hp > 0)
             {
                 b_st = 4; b_tm = 48; b_poise = b_max_poise;
-                danger.set_visible(false);
-                set_banner("BOSS STAGGERED! ATTACK!");
+                danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false);
+                set_banner("BOSS STAGGERED! 1.4x DMG!"); boss.set_scale(b_sc, b_sc);
             }
 
             if(b_hp <= 0)
             {
                 b_pal.set_fade_intensity(0);
-                danger.set_visible(false); proj.set_visible(false); proj2.set_visible(false); proj3.set_visible(false);
+                danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false); proj.set_visible(false); proj2.set_visible(false); proj3.set_visible(false);
                 update_bar(b_hp_bar, 0, b_max, UI_HP_BOSS_BASE);
                 if(beat == 0)
                 {
@@ -5958,7 +5976,7 @@ namespace
             // Boss State Machine (0=Chase, 1=Telegraph, 2=Attack, 3=Recover, 4=Stagger)
             if(b_st == 0)
             {
-                danger.set_visible(false);
+                danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false);
                 bn::fixed spd = p2 ? bn::fixed(1.22) : bn::fixed(0.94);
                 bn::fixed dmx = lx - bx, dmy = ly - by;
                 bn::fixed sx = (dmx > 16) ? spd : ((dmx < -16) ? -spd : 0);
@@ -5983,8 +6001,11 @@ namespace
             }
             else if(b_st == 1)
             {
-                danger.set_visible((tick / 4) % 2 == 0);
-                danger.set_position(bx + (b_left ? -24 : 24), by + 10);
+                bool d_vis = (tick / 4) % 2 == 0;
+                    int d_dir = b_left ? -1 : 1;
+                    danger.set_visible(d_vis); danger.set_position(bx + d_dir * 24, by + 10);
+                    danger2.set_visible(d_vis); danger2.set_position(bx + d_dir * 42, by + 10);
+                    danger3.set_visible(d_vis); danger3.set_position(bx + d_dir * 60, by + 10);
                 if(--b_tm <= 0)
                 {
                     b_st = 2; b_tm = 20; shake = 5;
@@ -6005,7 +6026,7 @@ namespace
             }
             else if(b_st == 2)
             {
-                danger.set_visible(false);
+                danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false);
                 bool atk_flip = b_left;
                 int atk_row = (p2 || b_mv == 2) ? 15 : ((b_mv == 0) ? 9 : 12);
                 int atk_f = boss_dir_atk_frame(atk_row, lx - bx, ly - by, atk_flip);
@@ -6524,7 +6545,11 @@ namespace
         bn::sprite_ptr vfx_ring = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_SHOCK_RING);
         vfx_ring.set_camera(cam); vfx_ring.set_bg_priority(1); vfx_ring.set_z_order(-245); vfx_ring.set_visible(false);
         bn::sprite_ptr danger = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
-        danger.set_camera(cam); danger.set_bg_priority(2); danger.set_z_order(180); danger.set_visible(false);
+        danger.set_camera(cam); danger.set_bg_priority(2); danger.set_z_order(180); danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false);
+        bn::sprite_ptr danger2 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
+        danger2.set_camera(cam); danger2.set_bg_priority(2); danger2.set_z_order(180); danger2.set_visible(false);
+        bn::sprite_ptr danger3 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
+        danger3.set_camera(cam); danger3.set_bg_priority(2); danger3.set_z_order(180); danger3.set_visible(false);
         bn::sprite_ptr meat = bn::sprite_items::ui_fx.create_sprite(-16, -52, UI_MEAT);
         meat.set_camera(cam); meat.set_bg_priority(2); meat.set_visible(false);
 
@@ -6620,7 +6645,7 @@ namespace
                 if(bn::keypad::up_held()) { dy = bn::fixed(-1.6); dir = Facing::UP; }
                 else if(bn::keypad::down_held()) { dy = bn::fixed(1.6); dir = Facing::DOWN; }
 
-                if(bn::keypad::l_pressed()) { parry_w = 12; l_st = 4; l_tm = 12; l_inv = 14; }
+                if(bn::keypad::l_pressed()) { parry_w = 14; l_st = 4; l_tm = 12; l_inv = 14; }
                 if(l_st == 0 && l_cd == 0 && bn::keypad::b_pressed()) { l_st = 1; l_tm = (hero_id == 3 ? 14 : 18); l_hit = false; }
                 else if(l_st == 0 && l_cd == 0 && bn::keypad::a_pressed()) { l_st = 2; l_tm = (hero_id == 3 ? 20 : 26); l_hit = false; }
                 else if(l_st == 0 && l_cd == 0 && bn::keypad::r_pressed()) { l_st = 3; l_tm = (hero_id == 3 ? 24 : 20); l_hit = false; }
@@ -6641,7 +6666,7 @@ namespace
                         if(hero_id == 1) set_zoro_walk(hero, dir, 0, false);
                         else if(hero_id == 3) set_usopp_walk(hero, dir, 0, false);
                         else if(hero_id == 4) set_sanji_walk(hero, dir, 0, false);
-                        else set_luffy_walk(hero, dir, 0);
+                        else if(parry_w > 0) { hero.set_item(bn::sprite_items::luffy_combat_side, 11); hero.set_horizontal_flip(dir == Facing::LEFT); } else set_luffy_walk(hero, dir, 0);
                         apply_breath(hero, tick, 0);
                     }
                 }
@@ -6744,13 +6769,13 @@ namespace
 
             if(b_poise <= 0 && b_st < 4 && b_hp > 0)
             {
-                b_st = 4; b_tm = 48; b_poise = b_max_poise; danger.set_visible(false);
-                set_banner("BOSS STAGGERED! ATTACK!");
+                b_st = 4; b_tm = 48; b_poise = b_max_poise; danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false);
+                set_banner("BOSS STAGGERED! 1.4x DMG!"); boss.set_scale(b_sc, b_sc);
             }
 
             if(b_hp <= 0)
             {
-                b_pal.set_fade_intensity(0); danger.set_visible(false); proj.set_visible(false); proj2.set_visible(false); proj3.set_visible(false);
+                b_pal.set_fade_intensity(0); danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false); proj.set_visible(false); proj2.set_visible(false); proj3.set_visible(false);
                 for(int i = 0; i < 3; ++i) u_projs[i].set_visible(false);
                 update_bar(b_hp_bar, 0, b_max, UI_HP_BOSS_BASE);
                 if(beat == 3)
@@ -6775,7 +6800,7 @@ namespace
 
             if(b_st == 0)
             {
-                danger.set_visible(false);
+                danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false);
                 bn::fixed spd = (beat == 3 && p2) ? bn::fixed(1.30) : bn::fixed(0.95);
                 bn::fixed dmx = lx - bx, dmy = ly - by;
                 bn::fixed sx = (dmx > 16) ? spd : ((dmx < -16) ? -spd : 0);
@@ -6801,8 +6826,11 @@ namespace
             }
             else if(b_st == 1)
             {
-                danger.set_visible((tick / 4) % 2 == 0);
-                danger.set_position(bx + (b_left ? -24 : 24), by + 10);
+                bool d_vis = (tick / 4) % 2 == 0;
+                    int d_dir = b_left ? -1 : 1;
+                    danger.set_visible(d_vis); danger.set_position(bx + d_dir * 24, by + 10);
+                    danger2.set_visible(d_vis); danger2.set_position(bx + d_dir * 42, by + 10);
+                    danger3.set_visible(d_vis); danger3.set_position(bx + d_dir * 60, by + 10);
                 if(--b_tm <= 0)
                 {
                     b_st = 2; b_tm = 20; shake = 5;
@@ -6826,7 +6854,7 @@ namespace
             }
             else if(b_st == 2)
             {
-                danger.set_visible(false);
+                danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false);
                 bool atk_flip = b_left;
                 int atk_row = (p2 || b_mv == 2) ? 15 : ((b_mv == 0) ? 9 : 12);
                 int atk_f = boss_dir_atk_frame(atk_row, lx - bx, ly - by, atk_flip);
@@ -7306,7 +7334,11 @@ namespace
         bn::sprite_ptr vfx_ring = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_SHOCK_RING);
         vfx_ring.set_camera(cam); vfx_ring.set_bg_priority(1); vfx_ring.set_z_order(-245); vfx_ring.set_visible(false);
         bn::sprite_ptr danger = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
-        danger.set_camera(cam); danger.set_bg_priority(2); danger.set_z_order(180); danger.set_visible(false);
+        danger.set_camera(cam); danger.set_bg_priority(2); danger.set_z_order(180); danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false);
+        bn::sprite_ptr danger2 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
+        danger2.set_camera(cam); danger2.set_bg_priority(2); danger2.set_z_order(180); danger2.set_visible(false);
+        bn::sprite_ptr danger3 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
+        danger3.set_camera(cam); danger3.set_bg_priority(2); danger3.set_z_order(180); danger3.set_visible(false);
         bn::sprite_ptr meat = bn::sprite_items::ui_fx.create_sprite(-16, -52, UI_MEAT);
         meat.set_camera(cam); meat.set_bg_priority(2); meat.set_visible(false);
 
@@ -7393,7 +7425,7 @@ namespace
                 if(bn::keypad::up_held()) { dy = bn::fixed(-1.6); dir = Facing::UP; }
                 else if(bn::keypad::down_held()) { dy = bn::fixed(1.6); dir = Facing::DOWN; }
 
-                if(bn::keypad::l_pressed()) { parry_w = 12; l_st = 4; l_tm = 12; l_inv = 14; }
+                if(bn::keypad::l_pressed()) { parry_w = 14; l_st = 4; l_tm = 12; l_inv = 14; }
                 if(l_st == 0 && l_cd == 0 && bn::keypad::b_pressed()) { l_st = 1; l_tm = 18; l_hit = false; }
                 else if(l_st == 0 && l_cd == 0 && bn::keypad::a_pressed()) { l_st = 2; l_tm = 26; l_hit = false; }
                 else if(l_st == 0 && l_cd == 0 && bn::keypad::r_pressed()) { l_st = 3; l_tm = 20; l_hit = false; }
@@ -7408,7 +7440,7 @@ namespace
                     }
                     else
                     {
-                        if(as_zoro) set_zoro_walk(hero, dir, 0, false); else set_luffy_walk(hero, dir, 0);
+                        if(as_zoro) set_zoro_walk(hero, dir, 0, false); else if(parry_w > 0) { hero.set_item(bn::sprite_items::luffy_combat_side, 11); hero.set_horizontal_flip(dir == Facing::LEFT); } else set_luffy_walk(hero, dir, 0);
                         apply_breath(hero, tick, 0);
                     }
                 }
@@ -7469,8 +7501,8 @@ namespace
 
             if(b_hp > 0 && b_poise <= 0 && b_st < 4)
             {
-                b_st = 4; b_tm = 48; b_poise = b_max_poise; danger.set_visible(false);
-                set_banner("BOSS STAGGERED! ATTACK!");
+                b_st = 4; b_tm = 48; b_poise = b_max_poise; danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false);
+                set_banner("BOSS STAGGERED! 1.4x DMG!"); boss.set_scale(b_sc, b_sc);
             }
 
             if(b_hp <= 0 && b2_hp <= 0)
@@ -7491,7 +7523,7 @@ namespace
                     continue;
                 }
 
-                b_pal.set_fade_intensity(0); danger.set_visible(false); proj.set_visible(false); proj2.set_visible(false); proj3.set_visible(false);
+                b_pal.set_fade_intensity(0); danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false); proj.set_visible(false); proj2.set_visible(false); proj3.set_visible(false);
                 update_bar(b_hp_bar, 0, b_total_max, UI_HP_BOSS_BASE);
                 if(beat == 2)
                 {
@@ -7512,7 +7544,7 @@ namespace
             {
                 if(b_st == 0)
                 {
-                    danger.set_visible(false);
+                    danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false);
                     bn::fixed spd = (beat == 2 && p2) ? bn::fixed(1.35) : bn::fixed(0.95);
                     bn::fixed dmx = lx - bx, dmy = ly - by;
                     bn::fixed sx = (dmx > 16) ? spd : ((dmx < -16) ? -spd : 0);
@@ -7540,8 +7572,11 @@ namespace
                 }
                 else if(b_st == 1)
                 {
-                    danger.set_visible((tick / 4) % 2 == 0);
-                    danger.set_position(bx + (b_left ? -24 : 24), by + 10);
+                    bool d_vis = (tick / 4) % 2 == 0;
+                    int d_dir = b_left ? -1 : 1;
+                    danger.set_visible(d_vis); danger.set_position(bx + d_dir * 24, by + 10);
+                    danger2.set_visible(d_vis); danger2.set_position(bx + d_dir * 42, by + 10);
+                    danger3.set_visible(d_vis); danger3.set_position(bx + d_dir * 60, by + 10);
                     if(--b_tm <= 0)
                     {
                         b_st = 2; b_tm = 18; shake = 5;
@@ -7562,7 +7597,7 @@ namespace
                 }
                 else if(b_st == 2)
                 {
-                    danger.set_visible(false);
+                    danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false);
                     bool atk_flip = b_left;
                     int atk_row = (p2 || b_mv == 2) ? 15 : ((b_mv == 0) ? 9 : 12);
                     int atk_f = boss_dir_atk_frame(atk_row, lx - bx, ly - by, atk_flip);
@@ -8233,7 +8268,7 @@ namespace
                             if(++walk_t >= TICKS_PER_WALK_FRAME) { walk_t = 0; walk_s = (walk_s + 1) & 3; }
                             set_luffy_walk(luffy, dir, WALK_SEQ[walk_s]);
                         }
-                        else { set_luffy_walk(luffy, dir, 0); apply_breath(luffy, tick, 0); }
+                        else if(parry_w > 0) { luffy.set_item(bn::sprite_items::luffy_combat_side, 11); luffy.set_horizontal_flip(dir == Facing::LEFT); } else { set_luffy_walk(luffy, dir, 0); apply_breath(luffy, tick, 0); }
                     }
                 }
                 else
@@ -8524,7 +8559,7 @@ namespace
                             if(++walk_t >= TICKS_PER_WALK_FRAME) { walk_t = 0; walk_s = (walk_s + 1) & 3; }
                             set_luffy_walk(luffy, dir, WALK_SEQ[walk_s]);
                         }
-                        else { set_luffy_walk(luffy, dir, 0); apply_breath(luffy, tick, 0); }
+                        else if(parry_w > 0) { luffy.set_item(bn::sprite_items::luffy_combat_side, 11); luffy.set_horizontal_flip(dir == Facing::LEFT); } else { set_luffy_walk(luffy, dir, 0); apply_breath(luffy, tick, 0); }
                     }
                 }
                 else
@@ -8766,7 +8801,11 @@ namespace
             bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_HIT_STAR);
             vfx.set_visible(false);
             bn::sprite_ptr danger = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
-            danger.set_visible(false);
+            danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false);
+            bn::sprite_ptr danger2 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
+            danger2.set_camera(cam); danger2.set_bg_priority(2); danger2.set_z_order(180); danger2.set_visible(false);
+            bn::sprite_ptr danger3 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
+            danger3.set_camera(cam); danger3.set_bg_priority(2); danger3.set_z_order(180); danger3.set_visible(false);
 
             bn::sprite_ptr* cam_sprs[11] = {&luffy, &luffy_sh, &coby, &coby_sh, &alvida, &alvida_sh, &crew1, &crew2, &meat, &vfx, &danger};
             for(int i = 0; i < 11; ++i) { cam_sprs[i]->set_camera(cam); cam_sprs[i]->set_bg_priority(2); }
@@ -8934,7 +8973,7 @@ namespace
                             if(++walk_t >= TICKS_PER_WALK_FRAME) { walk_t = 0; walk_s = (walk_s + 1) & 3; }
                             set_luffy_walk(luffy, dir, WALK_SEQ[walk_s]);
                         }
-                        else { set_luffy_walk(luffy, dir, 0); apply_breath(luffy, tick, 0); }
+                        else if(parry_w > 0) { luffy.set_item(bn::sprite_items::luffy_combat_side, 11); luffy.set_horizontal_flip(dir == Facing::LEFT); } else { set_luffy_walk(luffy, dir, 0); apply_breath(luffy, tick, 0); }
                     }
                 }
                 else
@@ -8964,14 +9003,14 @@ namespace
 
                 if(a_poise <= 0 && a_st < 4 && a_hp > 0)
                 {
-                    a_st = 4; a_tm = 75; a_poise = a_max_poise;
-                    danger.set_visible(false);
+                    a_st = 4; a_tm = 48; a_poise = a_max_poise; alvida.set_item(bn::sprite_items::alvida_boss, 0);
+                    danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false);
                     set_combat_banner("ALVIDA STAGGERED! ATTACK!");
                 }
 
                 if(a_st == 0)
                 {
-                    danger.set_visible(false);
+                    danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false);
                     bn::fixed spd = bn::fixed(0.90);
                     bn::fixed dmx = lx - ax, dmy = ly - ay;
                     bn::fixed sx = (dmx > 14) ? spd : ((dmx < -14) ? -spd : 0);
@@ -8991,13 +9030,16 @@ namespace
                 else if(a_st == 1)
                 {
                     alvida.set_item(bn::sprite_items::alvida_boss, 3); alvida.set_horizontal_flip(a_left);
-                    danger.set_visible((tick / 4) % 2 == 0);
-                    danger.set_position(ax + (a_left ? -24 : 24), ay + 10);
+                    bool d_vis = (tick / 4) % 2 == 0;
+                    int d_dir = a_left ? -1 : 1;
+                    danger.set_visible(d_vis); danger.set_position(ax + d_dir * 24, ay + 10);
+                    danger2.set_visible(d_vis); danger2.set_position(ax + d_dir * 42, ay + 10);
+                    danger3.set_visible(d_vis); danger3.set_position(ax + d_dir * 60, ay + 10);
                     if(--a_tm <= 0) { a_st = 2; a_tm = 16; shake = 6; }
                 }
                 else if(a_st == 2)
                 {
-                    danger.set_visible(false);
+                    danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false);
                     alvida.set_item(bn::sprite_items::alvida_boss, 15);
                     alvida.set_horizontal_flip(a_mv == 2 ? ((a_tm / 4) % 2 == 0) : a_left);
                     if(a_mv == 1)
