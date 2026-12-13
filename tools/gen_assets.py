@@ -6985,6 +6985,186 @@ def build_iso_morgan_chamber(_legacy_pal=None):
     return rows
 
 
+
+
+def process_laboon_whale():
+    """64x64 x 2f Laboon the Island Whale:
+    - If raw_png/laboon.png exists, slices/downscales it automatically.
+    - Otherwise draws a crisp cel-shaded 64x64 Laboon (f0: scarred head, f1: Luffy's Jolly Roger painted!)."""
+    src_path = find_raw_file("laboon_whale", ["laboon", "whale"])
+    if src_path is not None:
+        raw = Image.open(src_path).convert("RGBA")
+        rw, rh = raw.size
+        # Support either single-frame image or 2-frame horizontal/vertical sheet
+        if rw >= rh * 1.6:
+            c0 = clean_cell_hq(raw.crop((0, 0, rw // 2, rh)), strip_floor_shadow=False, tol=40)
+            c1 = clean_cell_hq(raw.crop((rw // 2, 0, rw, rh)), strip_floor_shadow=False, tol=40)
+        elif rh >= rw * 1.6:
+            c0 = clean_cell_hq(raw.crop((0, 0, rw, rh // 2)), strip_floor_shadow=False, tol=40)
+            c1 = clean_cell_hq(raw.crop((0, rh // 2, rw, rh)), strip_floor_shadow=False, tol=40)
+        else:
+            c0 = clean_cell_hq(raw, strip_floor_shadow=False, tol=40)
+            c1 = c0.copy()
+        stacked = Image.new("RGBA", (64, 128), (0, 0, 0, 0))
+        stacked.paste(downscale_cell_hq(c0, 64, 64, anchor_bottom=True, max_h_px=60), (0, 0))
+        stacked.paste(downscale_cell_hq(c1, 64, 64, anchor_bottom=True, max_h_px=60), (0, 64))
+        indices, palette = quantize_rgba_to_4bpp_hq(stacked, reserve_ink=True)
+        write_bmp_4bpp(os.path.join(OUT_DIR, "laboon_whale.bmp"), indices, 64, 128, palette)
+        with open(os.path.join(OUT_DIR, "laboon_whale.json"), "w", encoding="utf-8") as jf:
+            json.dump({"type": "sprite", "height": 64, "bpp_mode": "bpp_4"}, jf, indent=4)
+        print(f"[OK]   Custom Laboon {src_path} -> graphics/laboon_whale.bmp (64x64 x 2f)")
+        return
+
+    pal = [
+        TRANS_KEY,       # 0  transparent
+        (24, 24, 40),    # 1  deep indigo-black ink
+        (40, 48, 72),    # 2  whale dark slate shadow
+        (56, 72, 104),   # 3  whale deep blue-grey body
+        (80, 104, 136),  # 4  whale sunlit blue-grey brow
+        (112, 136, 168), # 5  whale top highlight
+        (184, 192, 200), # 6  scar pale grey
+        (224, 224, 224), # 7  belly / teeth / skull white
+        (248, 248, 240), # 8  bright specular / foam / skull highlight
+        (168, 224, 240), # 9  waterline surf collar
+        (64, 160, 216),  # 10 sea spray accent
+        (248, 208, 64),  # 11 Luffy painted straw hat yellow
+        (216, 48, 56),   # 12 Luffy painted straw hat red band
+        (152, 88, 96),   # 13 scar pink-brown recess
+        (128, 128, 144), # 14 lower jaw shade
+        (32, 32, 48),    # 15 eye pupil
+    ]
+    img = Image.new("RGB", (64, 128), TRANS_KEY)
+    d = ImageDraw.Draw(img)
+
+    for f_idx in (0, 1):
+        yo = f_idx * 64
+        # Massive dome-shaped Island Whale head rising out of the sea!
+        d.ellipse([4, yo + 6, 60, yo + 58], fill=pal[3], outline=pal[1])
+        d.chord([4, yo + 6, 60, yo + 58], start=180, end=360, fill=pal[4], outline=pal[1])
+        d.arc([8, yo + 8, 54, yo + 44], start=200, end=330, fill=pal[5], width=3)
+        # Shaded right flank
+        d.chord([4, yo + 6, 60, yo + 58], start=310, end=60, fill=pal[2])
+        # Wide smiling whale mouth & baleen teeth line
+        d.polygon([(8, yo + 46), (52, yo + 48), (50, yo + 56), (12, yo + 56)], fill=pal[7], outline=pal[1])
+        d.line([(8, yo + 46), (52, yo + 48)], fill=pal[1], width=2)
+        for tx in range(14, 48, 6):
+            d.line([(tx, yo + 47), (tx, yo + 55)], fill=pal[14], width=1)
+        # Big expressive Laboon eye (left-front)
+        d.ellipse([12, yo + 32, 22, yo + 41], fill=pal[8], outline=pal[1])
+        d.ellipse([14, yo + 34, 19, yo + 39], fill=pal[15])
+        d.point([(15, yo + 35)], fill=pal[8])
+        # Cross-hatched Red Line impact scars across Laboon's forehead
+        for sx0, sy0, sx1, sy1 in [(18, 14, 44, 28), (22, 28, 46, 14), (26, 12, 36, 30), (16, 22, 48, 22)]:
+            d.line([(sx0, yo + sy0), (sx1, yo + sy1)], fill=pal[13], width=2)
+            d.line([(sx0, yo + sy0 - 1), (sx1, yo + sy1 - 1)], fill=pal[6], width=1)
+        # Frame 1: Luffy's iconic crudely-painted Straw Hat Jolly Roger right on Laboon's forehead!
+        if f_idx == 1:
+            # Crossbones
+            d.line([(20, yo + 16), (44, yo + 32)], fill=pal[8], width=3)
+            d.line([(44, yo + 16), (20, yo + 32)], fill=pal[8], width=3)
+            # Skull
+            d.ellipse([25, yo + 18, 39, yo + 31], fill=pal[8], outline=pal[1])
+            d.ellipse([27, yo + 22, 30, yo + 25], fill=pal[1])
+            d.ellipse([34, yo + 22, 37, yo + 25], fill=pal[1])
+            d.line([(28, yo + 28), (36, yo + 28)], fill=pal[1], width=1)
+            # Straw Hat + Red Ribbon on top of the skull!
+            d.ellipse([24, yo + 13, 40, yo + 21], fill=pal[11], outline=pal[1])
+            d.line([(22, yo + 19), (42, yo + 19)], fill=pal[11], width=2)
+            d.line([(25, yo + 18), (39, yo + 18)], fill=pal[12], width=2)
+        # Sparkling waterline surf foam at Laboon's base
+        d.rectangle([2, yo + 56, 61, yo + 61], fill=pal[9])
+        d.line([(4, yo + 56), (59, yo + 56)], fill=pal[8], width=2)
+        d.line([(6, yo + 61), (57, yo + 61)], fill=pal[10], width=1)
+
+    c2i = {c: i for i, c in enumerate(pal)}
+    px = img.load()
+    indices = [c2i[px[x, y]] for y in range(128) for x in range(64)]
+    write_bmp_4bpp(os.path.join(OUT_DIR, "laboon_whale.bmp"), indices, 64, 128, pal)
+    with open(os.path.join(OUT_DIR, "laboon_whale.json"), "w", encoding="utf-8") as jf:
+        json.dump({"type": "sprite", "height": 64, "bpp_mode": "bpp_4"}, jf, indent=4)
+    print("[OK]   Placeholder Cel-Shaded Laboon -> graphics/laboon_whale.bmp (64x64 x 2f)")
+
+
+def build_reverse_mountain_canal():
+    """Vertical-scrolling 256x512 4bpp Reverse Mountain Canal BG:
+    - Towering crimson Red Line cliff walls on left (x=0..48) & right (x=208..255)
+    - Rushing bright azure-to-foam current down the center (x=48..208)
+    - Seamlessly tileable vertically (64px repeat period) for blazing 60fps uphill/downhill scroll!"""
+    pal = [
+        TRANS_KEY,       # 0  transparent
+        (48, 24, 32),    # 1  deep Red Line crevice ink
+        (112, 40, 40),   # 2  Red Line shaded cliff base
+        (160, 56, 48),   # 3  Red Line crimson rock mid
+        (200, 80, 56),   # 4  Red Line sunlit terracotta ridge
+        (232, 128, 88),  # 5  Red Line warm highlight ledge
+        (16, 64, 136),   # 6  deep canal current trough
+        (24, 96, 176),   # 7  mid canal rushing blue
+        (40, 136, 208),  # 8  bright azure current body
+        (72, 176, 232),  # 9  fast turquoise flow streak
+        (144, 216, 248), # 10 frothy aqua spray streak
+        (224, 248, 248), # 11 whitewater foam rib
+        (248, 248, 240), # 12 crisp white crest highlight
+        (80, 48, 56),    # 13 cliffside wet shadow edge
+        (56, 112, 168),  # 14 shaded canal wall edge
+        (248, 216, 128), # 15 warm sunlight rock glint
+    ]
+    W, H = 256, 512
+    img = Image.new("RGB", (W, H), pal[8])
+    d = ImageDraw.Draw(img)
+
+    # 1. Rushing Center Canal Current (x=44..212, 64px vertical repeat period)
+    d.rectangle([44, 0, 212, H - 1], fill=pal[8])
+    # Deeper edges next to the Red Line walls
+    d.rectangle([44, 0, 58, H - 1], fill=pal[7])
+    d.rectangle([198, 0, 212, H - 1], fill=pal[7])
+    d.rectangle([44, 0, 50, H - 1], fill=pal[6])
+    d.rectangle([206, 0, 212, H - 1], fill=pal[6])
+
+    for y0 in range(0, H, 64):
+        # Vertical rushing current bands & whitewater foam ribbons
+        for sx, sw, y_off, sh, c_i in [
+            (66,  6,  4, 26, 9),  (84,  4, 20, 30, 10), (104, 8,  8, 34, 9),
+            (124, 8,  0, 28, 11), (126, 4,  4, 20, 12), (146, 6, 24, 30, 9),
+            (166, 5, 10, 28, 10), (184, 6, 32, 24, 9),
+            (74,  4, 38, 20, 7),  (112, 5, 42, 18, 7),  (156, 5,  4, 18, 7),
+            (136, 4, 36, 22, 10), (96,  4, 46, 16, 11), (172, 4, 42, 18, 11),
+        ]:
+            yy0 = y0 + y_off
+            yy1 = min(H - 1, yy0 + sh)
+            d.rectangle([sx, yy0, sx + sw, yy1], fill=pal[c_i])
+        # Wall-side churning whitewater surf foam
+        for sy in range(0, 64, 8):
+            wob = 3 if ((sy // 8) & 1) else 0
+            d.rectangle([48, y0 + sy, 54 + wob, y0 + sy + 5], fill=pal[11])
+            d.rectangle([49, y0 + sy + 1, 52 + wob, y0 + sy + 3], fill=pal[12])
+            d.rectangle([202 - wob, y0 + sy, 208, y0 + sy + 5], fill=pal[11])
+            d.rectangle([204 - wob, y0 + sy + 1, 207, y0 + sy + 3], fill=pal[12])
+
+    # 2. Towering Crimson Red Line Cliff Walls (Left x=0..48, Right x=208..255, 64px vertical repeat)
+    d.rectangle([0, 0, 48, H - 1], fill=pal[3])
+    d.rectangle([208, 0, 255, H - 1], fill=pal[3])
+    d.rectangle([0, 0, 22, H - 1], fill=pal[4])
+    d.rectangle([234, 0, 255, H - 1], fill=pal[2])
+    for y0 in range(0, H, 64):
+        # Craggy stratified Red Line ledges (left wall)
+        d.polygon([(36, y0), (48, y0 + 12), (44, y0 + 32), (49, y0 + 48), (42, y0 + 63), (30, y0 + 63)], fill=pal[2], outline=pal[1])
+        d.line([(48, y0 + 12), (44, y0 + 32), (49, y0 + 48)], fill=pal[1], width=2)
+        d.line([(20, y0 + 8), (38, y0 + 14)], fill=pal[5], width=2)
+        d.line([(10, y0 + 34), (36, y0 + 40)], fill=pal[5], width=2)
+        d.line([(4, y0 + 20), (26, y0 + 24)], fill=pal[2], width=2)
+        d.line([(6, y0 + 50), (32, y0 + 54)], fill=pal[1], width=2)
+        d.point([(24, y0 + 8), (18, y0 + 34)], fill=pal[15])
+        # Craggy stratified Red Line ledges (right wall)
+        d.polygon([(220, y0), (208, y0 + 16), (212, y0 + 36), (207, y0 + 52), (214, y0 + 63), (226, y0 + 63)], fill=pal[4], outline=pal[1])
+        d.line([(208, y0 + 16), (212, y0 + 36), (207, y0 + 52)], fill=pal[1], width=2)
+        d.line([(216, y0 + 12), (238, y0 + 6)], fill=pal[5], width=2)
+        d.line([(218, y0 + 42), (244, y0 + 36)], fill=pal[5], width=2)
+        d.line([(226, y0 + 24), (252, y0 + 20)], fill=pal[1], width=2)
+        d.line([(224, y0 + 54), (250, y0 + 50)], fill=pal[1], width=2)
+
+    save_bg_4bpp_ui("bg_reverse_canal", img, pal)
+
+
 def build_alvida_deck_2d():
     """Dedicated 2D Side-View Miss Love Duck Ship Deck Overlay (256x256, 4bpp transparent!).
     Renders on BG1 over bg_sailing_sky (BG3) + bg_sailing_sea (BG2) so Luffy, Coby, and
@@ -8884,6 +9064,8 @@ def main():
     alvida_galley_coll = build_iso_alvida_galley(iso_pal)
     alvida_deck_coll = build_iso_alvida_deck(iso_pal)
     build_alvida_deck_2d()
+    build_reverse_mountain_canal()
+    process_laboon_whale()
     shells_arena_coll = build_iso_boss_arena(iso_pal)
     build_iso_themed_boss_arena("orange",  "bg_arena_orange",  "bg_arena_orange_fg")
     build_iso_themed_boss_arena("syrup",   "bg_arena_syrup",   "bg_arena_syrup_fg")
