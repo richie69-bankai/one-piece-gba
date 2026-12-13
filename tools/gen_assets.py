@@ -5566,8 +5566,8 @@ def build_iso_shells_town(_legacy_pal=None):
         fn()
     mark_ground_px(57, 49, 10, 3, 0)
 
-    save_bg_4bpp_multibank("bg_shells_town", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=640)
-    save_bg_4bpp_multibank("bg_shells_town_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=640)
+    save_bg_4bpp_multibank("bg_shells_town", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=512)
+    save_bg_4bpp_multibank("bg_shells_town_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=448)
     coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=10)
     rows = pack_coll_192(coll_192)
     # World coords = iso_to_px(u, v, 768, 48) - (768, 768)
@@ -5763,8 +5763,8 @@ def build_iso_orange_town_1536(_legacy_pal=None):
         fn()
     mark_ground_px(51, 48, 17, 3, 0)
 
-    save_bg_4bpp_multibank("bg_orange_town", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=640)
-    save_bg_4bpp_multibank("bg_orange_town_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=640)
+    save_bg_4bpp_multibank("bg_orange_town", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=512)
+    save_bg_4bpp_multibank("bg_orange_town_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=448)
     coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=10)
     rows = pack_coll_192(coll_192)
     verify_bfs_walkability("Orange Town 1536", rows, 192, 256, 200, [
@@ -5958,8 +5958,8 @@ def build_iso_syrup_village_1536(_legacy_pal=None):
     mark_ground_px(62, 62, 6, 6, 0)
     mark_ground_px(41, 31, 3, 3, 0)
 
-    save_bg_4bpp_multibank("bg_syrup_village", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=640)
-    save_bg_4bpp_multibank("bg_syrup_village_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=640)
+    save_bg_4bpp_multibank("bg_syrup_village", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=512)
+    save_bg_4bpp_multibank("bg_syrup_village_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=448)
     coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=10)
     rows = pack_coll_192(coll_192)
     verify_bfs_walkability("Syrup Village 1536", rows, 192, 0, 320, [
@@ -6157,8 +6157,8 @@ def build_iso_baratie_1536(_legacy_pal=None):
         fn()
     mark_ground_px(55, 44, 9, 3, 0)
 
-    save_bg_4bpp_multibank("bg_baratie", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=640)
-    save_bg_4bpp_multibank("bg_baratie_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=640)
+    save_bg_4bpp_multibank("bg_baratie", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=512)
+    save_bg_4bpp_multibank("bg_baratie_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=448)
     coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=10)
     rows = pack_coll_192(coll_192)
     verify_bfs_walkability("Baratie 1536", rows, 192, 272, 126, [
@@ -6393,8 +6393,8 @@ def build_iso_arlong_park_1536(_legacy_pal=None):
     mark_ground_px(42, 40, 4, 5, 0)
     mark_ground_px(42, 31, 5, 3, 0)
 
-    save_bg_4bpp_multibank("bg_arlong_park", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=640)
-    save_bg_4bpp_multibank("bg_arlong_park_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=640)
+    save_bg_4bpp_multibank("bg_arlong_park", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=512)
+    save_bg_4bpp_multibank("bg_arlong_park_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=448)
     coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=10)
     rows = pack_coll_192(coll_192)
     verify_bfs_walkability("Arlong Park 1536", rows, 192, -336, 152, [
@@ -6698,8 +6698,8 @@ def build_iso_loguetown_1536(_legacy_pal=None):
     mark_ground_px(48, 41, 5, 3, 0)
     mark_ground_px(27, 44, 10, 3, 0)
 
-    save_bg_4bpp_multibank("bg_loguetown", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=640)
-    save_bg_4bpp_multibank("bg_loguetown_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=640)
+    save_bg_4bpp_multibank("bg_loguetown", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=512)
+    save_bg_4bpp_multibank("bg_loguetown_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=448)
     coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=10)
     rows = pack_coll_192(coll_192)
     verify_bfs_walkability("Loguetown 1536", rows, 192, 48, 184, [
@@ -7186,44 +7186,7 @@ def build_iso_whisky_peak_1536(_legacy_pal=None):
     for _, fn in objs:
         fn()
 
-    # If raw_png/whisky_peak.png is provided, composite the full upgraded island cleanly
-    # into the 1536x1536 canvas (unclipped cactus peaks & beaches!) and let the 9-bank 4bpp
-    # encoder pick the optimal palette bank per 8x8 tile while keeping outer ocean animated.
-    raw_wp = find_raw_file("whisky_peak", ["whisky_peak", "whisky", "1797180053629"])
-    if raw_wp is not None:
-        wp_src = Image.open(raw_wp).convert("RGB")
-        rw_s, rh_s = wp_src.size
-        if rw_s > 64 and rh_s > 64:
-            # Strip bottom-right corner watermark cleanly by replacing it with sampled ocean
-            wp_px_raw = wp_src.load()
-            ocean_c = wp_px_raw[8, 8]
-            for wy in range(int(rh_s * 0.90), rh_s):
-                for wx in range(int(rw_s * 0.90), rw_s):
-                    wp_px_raw[wx, wy] = ocean_c
-        # Scale proportionally to match the 1536x1536 island footprint and center on canvas
-        scale_w = W
-        scale_h = int(round(rh_s * (W / float(rw_s))))
-        wp_scaled = wp_src.resize((scale_w, scale_h), Image.Resampling.LANCZOS)
-        wp_canvas = Image.new("RGB", (W, H), wp_src.getpixel((8, 8)))
-        y_off = (H - scale_h) // 2
-        wp_canvas.paste(wp_scaled, (0, y_off))
-
-        sp_px = wp_canvas.load()
-        ib_px = img.load()
-        lb_m = lock_bg.load()
-        for y in range(H):
-            for x in range(W):
-                r, g, b = sp_px[x, y]
-                ib_px[x, y] = snap_gba_rgb(r, g, b)
-                # Lock deep ocean pixels to Bank 1 (animated sea); unlock island/cactus/bridges for best bank match
-                if b > r + 42 and b > g + 16 and g < 175:
-                    lb_m[x, y] = 2
-                else:
-                    lb_m[x, y] = 0
-        # Keep FG layer clean (empty transparent) when using the full painted Whisky Peak map
-        # so legacy procedural roofs/cacti don't double-render over the upgraded artwork
-        fg = Image.new("RGB", (W, H), TRANS_KEY)
-        lock_fg = Image.new("L", (W, H), 0)
+    # Procedural tile-aligned Whisky Peak (fits cleanly within GBA 4bpp VRAM without blocky tile compression)
 
     # Keep bridges, jetties, west/east promenades, upper plateau & spawn walkable
     for (u, v) in sorted_land:
@@ -7231,8 +7194,8 @@ def build_iso_whisky_peak_1536(_legacy_pal=None):
             cx, cy = iso_to_px(u, v, ox, oy)
             draw_iso_diamond(cd, cx, cy, 0, edge=None)
 
-    save_bg_4bpp_multibank("bg_whisky_peak", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=640)
-    save_bg_4bpp_multibank("bg_whisky_peak_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=640)
+    save_bg_4bpp_multibank("bg_whisky_peak", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=512)
+    save_bg_4bpp_multibank("bg_whisky_peak_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=448)
     coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=10)
     rows = pack_coll_192(coll_192)
 
