@@ -3096,9 +3096,15 @@ namespace
             a_poise_bar.push_back(p);
         }
 
+        auto set_boss_hud_vis = [&](bool vis) {
+            ui_boss.set_visible(vis);
+            for(int i = 0; i < 5; ++i) l_hp_bar[i].set_visible(vis);
+            for(int i = 0; i < 7; ++i) { a_hp_bar[i].set_visible(vis); a_poise_bar[i].set_visible(vis); }
+        };
+
         bn::vector<bn::sprite_ptr, 64> hud;
         auto show_dialog = [&](const char* l1, const char* l2) {
-            ui_boss.set_visible(false);
+            set_boss_hud_vis(false);
             ui_dialog.set_visible(true);
             hud.clear();
             text_gen.set_left_alignment();
@@ -3303,7 +3309,7 @@ namespace
                     show_dialog("ALVIDA:", "Who is the fairest on all the seas?!");
                     show_dialog("COBY:", "A-Alvida is an ugly old hag!!");
                     show_dialog("LUFFY:", "Shishishi! Nice one Coby! My turn!");
-                    ui_boss.set_visible(true);
+                    set_boss_hud_vis(true);
                     set_combat_banner("IRON MACE ALVIDA! PARRY [L]!");
                 }
             }
@@ -3359,7 +3365,8 @@ namespace
                     if(map_box_walkable(COLL_ALVIDA_DECK, ax.integer(), (ay + sy + 10).integer(), 8, 5)) ay += sy;
                     a_left = (lx < ax);
                     int walk_row = 1 + ((tick / 12) & 1);
-                    alvida.set_item(bn::sprite_items::alvida_boss, walk_row * 4 + (a_left ? 2 : 3));
+                    alvida.set_item(bn::sprite_items::alvida_boss, walk_row * 4 + 3);
+                    alvida.set_horizontal_flip(a_left);
                     if(--a_tm <= 0 && abs_fx(dmx) < 62 && abs_fx(dmy) < 42)
                     {
                         a_st = 1; a_mv = (tick & 1); a_tm = 28; a_hit = false;
@@ -3368,7 +3375,7 @@ namespace
                 }
                 else if(a_st == 1)
                 {
-                    alvida.set_item(bn::sprite_items::alvida_boss, a_left ? 2 : 3);
+                    alvida.set_item(bn::sprite_items::alvida_boss, 3); alvida.set_horizontal_flip(a_left);
                     danger.set_visible((tick / 4) % 2 == 0);
                     danger.set_position(ax + (a_left ? -24 : 24), ay + 10);
                     if(--a_tm <= 0) { a_st = 2; a_tm = 14; shake = 6; }
@@ -3376,7 +3383,7 @@ namespace
                 else if(a_st == 2)
                 {
                     danger.set_visible(false);
-                    alvida.set_item(bn::sprite_items::alvida_boss, 12 + (a_left ? 2 : 3)); // Row 3 Mace Swing!
+                    alvida.set_item(bn::sprite_items::alvida_boss, 15); alvida.set_horizontal_flip(a_left); // Row 3 Mace Swing!
                     if(a_mv == 1)
                     {
                         bn::fixed step = a_left ? bn::fixed(-2.2) : bn::fixed(2.2);
@@ -3401,7 +3408,7 @@ namespace
                 }
                 else if(a_st == 3)
                 {
-                    alvida.set_item(bn::sprite_items::alvida_boss, a_left ? 2 : 3);
+                    alvida.set_item(bn::sprite_items::alvida_boss, 3); alvida.set_horizontal_flip(a_left);
                     if(--a_tm <= 0) { a_st = 0; a_tm = 28; }
                 }
                 else if(a_st == 4)
@@ -3411,6 +3418,11 @@ namespace
                     if(--a_tm <= 0) { a_st = 0; a_tm = 24; }
                 }
 
+                if(abs_fx(lx - ax) < 24 && abs_fx(ly - ay) < 18)
+                {
+                    bn::fixed push_x = (lx <= ax) ? bn::fixed(-1.6) : bn::fixed(1.6);
+                    if(map_box_walkable(COLL_ALVIDA_DECK, (lx + push_x).integer(), (ly + 10).integer(), 6, 4)) lx += push_x;
+                }
                 if(a_st != 4) alvida.set_position(ax, ay);
                 alvida.set_z_order(-(ay.integer() + 24));
                 alvida_sh.set_position(ax, ay + 24);
