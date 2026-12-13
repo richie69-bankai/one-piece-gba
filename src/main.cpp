@@ -2059,6 +2059,21 @@ namespace
                                bn::fixed& ux, bn::fixed& uy,
                                bn::fixed tx, bn::fixed ty, int min_dist, int tick);
 
+
+    // 4-Directional Boss Attack Frame Selector (18-frame standardized boss sheets):
+    //   base_row: 9 (Atk 1), 12 (Atk 2), or 15 (Special / Phase 2)
+    //   Returns base_row+0 (Down), base_row+1 (Side), or base_row+2 (Up), setting flip_x!
+    int boss_dir_atk_frame(int base_row, bn::fixed dx, bn::fixed dy, bool& flip_x)
+    {
+        if(abs_fx(dy) > abs_fx(dx))
+        {
+            flip_x = false;
+            return (dy >= 0) ? base_row : (base_row + 2);
+        }
+        flip_x = (dx < 0);
+        return base_row + 1;
+    }
+
     // Reusable Gomu Gomu no Pistol / Gatling Stretched Rubber Arm VFX (4 segments + clenched fist!)
     struct LuffyRubberArm
     {
@@ -4109,15 +4124,18 @@ namespace
                 else if(b_st == 2)
                 {
                     danger.set_visible(false);
+                    bool atk_flip = b_left;
+                    int atk_row = (p2 || b_mv == 2) ? 15 : ((b_mv == 0) ? 9 : 12);
+                    int atk_f = boss_dir_atk_frame(atk_row, lx - bx, ly - by, atk_flip);
                     if(beat == 1)
                     {
-                        boss.set_item(bn::sprite_items::mohji_boss, (b_mv == 0) ? 9 : ((b_tm > 8) ? 10 : 11));
+                        boss.set_item(bn::sprite_items::mohji_boss, atk_f);
                         if(b_mv == 1 && b_tm > 8)
                         {
                             bn::fixed step = b_left ? bn::fixed(-2.6) : bn::fixed(2.6);
                             if(map_box_walkable(COLL_SHELLS_ARENA, (bx + step).integer(), (by + 10).integer(), 8, 5)) bx += step;
                         }
-                        if(b_mv == 1 && b_tm == 8)
+                        if((b_mv == 1 || b_mv == 2) && b_tm == 8)
                         {
                             vfx_ring.set_visible(true); vfx_ring.set_item(bn::sprite_items::ui_fx, UI_SHOCK_RING);
                             vfx_ring.set_position(bx, by + 10); ring_t = 10; shake = 8;
@@ -4125,7 +4143,7 @@ namespace
                     }
                     else if(beat == 2)
                     {
-                        boss.set_item(bn::sprite_items::cabaji_boss, (b_mv == 0) ? 9 : 11);
+                        boss.set_item(bn::sprite_items::cabaji_boss, atk_f);
                         if(b_mv == 0)
                         {
                             bn::fixed step = b_left ? bn::fixed(-2.4) : bn::fixed(2.4);
@@ -4134,14 +4152,14 @@ namespace
                     }
                     else
                     {
-                        boss.set_item(bn::sprite_items::buggy_boss, p2 ? 13 : ((b_mv == 0) ? 10 : 11));
+                        boss.set_item(bn::sprite_items::buggy_boss, atk_f);
                         if(p2)
                         {
                             bn::fixed step = b_left ? bn::fixed(-2.5) : bn::fixed(2.5);
                             if(map_box_walkable(COLL_SHELLS_ARENA, (bx + step).integer(), (by + 10).integer(), 6, 4)) bx += step;
                         }
                     }
-                    boss.set_horizontal_flip(b_left);
+                    boss.set_horizontal_flip(atk_flip);
 
                     if(!b_hit && l_inv == 0 && abs_fx(lx - bx) < ((beat == 1) ? 52 : 42) && abs_fx(ly - by) < 36)
                     {
@@ -5094,10 +5112,13 @@ namespace
                 else if(b_st == 2)
                 {
                     danger.set_visible(false);
-                    if(beat == 0) boss.set_item(bn::sprite_items::sham_boss, (b_mv == 0) ? 9 : 10);
-                    else if(beat == 1) boss.set_item(bn::sprite_items::jango_boss, (b_mv == 0) ? 11 : 9);
-                    else boss.set_item(bn::sprite_items::kuro_boss, p2 ? 11 : ((b_tm > 9) ? 9 : 10));
-                    boss.set_horizontal_flip(b_left);
+                    bool atk_flip = b_left;
+                    int atk_row = (p2 || b_mv == 2) ? 15 : ((b_mv == 0) ? 9 : 12);
+                    int atk_f = boss_dir_atk_frame(atk_row, lx - bx, ly - by, atk_flip);
+                    if(beat == 0) boss.set_item(bn::sprite_items::sham_boss, atk_f);
+                    else if(beat == 1) boss.set_item(bn::sprite_items::jango_boss, atk_f);
+                    else boss.set_item(bn::sprite_items::kuro_boss, atk_f);
+                    boss.set_horizontal_flip(atk_flip);
 
                     if(beat == 0 || beat == 2)
                     {
@@ -5141,8 +5162,10 @@ namespace
                 if(b2_atk > 0)
                 {
                     --b2_atk;
-                    boss2.set_item(bn::sprite_items::buchi_boss, (b2_atk > 10) ? 9 : 10);
-                    boss2.set_horizontal_flip(b2_left);
+                    bool b2_af = b2_left;
+                    int b2_afrm = boss_dir_atk_frame((b2_atk > 10) ? 9 : 12, d2x, d2y, b2_af);
+                    boss2.set_item(bn::sprite_items::buchi_boss, b2_afrm);
+                    boss2.set_horizontal_flip(b2_af);
                     if(b2_atk == 8)
                     {
                         vfx_ring.set_visible(true); vfx_ring.set_item(bn::sprite_items::ui_fx, UI_SHOCK_RING);
@@ -5695,6 +5718,10 @@ namespace
 
         bn::sprite_ptr proj = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_HIT_STAR);
         proj.set_camera(cam); proj.set_bg_priority(2); proj.set_visible(false);
+        bn::sprite_ptr proj2 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_HIT_STAR);
+        proj2.set_camera(cam); proj2.set_bg_priority(2); proj2.set_visible(false);
+        bn::sprite_ptr proj3 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_HIT_STAR);
+        proj3.set_camera(cam); proj3.set_bg_priority(2); proj3.set_visible(false);
         bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_HIT_STAR);
         vfx.set_camera(cam); vfx.set_bg_priority(1); vfx.set_z_order(-250); vfx.set_visible(false);
         bn::sprite_ptr vfx_ring = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_SHOCK_RING);
@@ -5745,12 +5772,14 @@ namespace
         int l_st = 0, l_tm = 0, l_cd = 0, l_inv = 0, parry_w = 0;
         bool l_hit = false, meat_act = false;
 
-        int b_max = (beat == 0) ? 260 : (beat == 1 ? 270 : (beat == 2 ? 290 : 400));
-        int b_hp = b_max, b_poise = 115, b_max_poise = 115;
+        int b_max = (beat == 0) ? 460 : (beat == 1 ? 440 : (beat == 2 ? 460 : 600));
+        int b_hp = b_max, b_poise = 200, b_max_poise = 200;
         int b_st = 0, b_tm = 32, b_mv = 0, b_flash = 0;
         bool b_hit = false, p2 = false, b_left = true;
         bool proj_act = false, proj_reflected = false;
         bn::fixed prx = 0, pry = 0, prvx = 0, prvy = 0;
+        bool p2_act = false, p3_act = false;
+        bn::fixed p2x = 0, p2y = 0, p2vx = 0, p2vy = 0, p3x = 0, p3y = 0, p3vx = 0, p3vy = 0;
 
         int tick = 0, vfx_t = 0, ring_t = 0, shake = 0, hitstop = 0;
 
@@ -5862,7 +5891,7 @@ namespace
                     l_hit = true;
                     int dmg = (l_st == 1) ? 24 : ((l_st == 3) ? 20 : 8);
                     b_hp -= (b_st == 4) ? (dmg + 12) : dmg;
-                    b_poise -= (l_st == 3) ? 26 : 16;
+                    b_poise -= (l_st == 3) ? 16 : 9;
                     b_flash = 6; hitstop = 3; shake = 5;
                     vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_HIT_STAR);
                     vfx.set_position(bx, by); vfx_t = 8;
@@ -5879,7 +5908,7 @@ namespace
                 {
                     l_hit = true;
                     b_hp -= (b_st == 4) ? (admg + 12) : admg;
-                    b_poise -= 18; b_flash = 6; hitstop = 3; shake = 5;
+                    b_poise -= 10; b_flash = 6; hitstop = 3; shake = 5;
                     vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_HIT_STAR);
                     vfx.set_position(bx, by); vfx_t = 8;
                 }
@@ -5891,7 +5920,7 @@ namespace
 
             if(b_poise <= 0 && b_st < 4 && b_hp > 0)
             {
-                b_st = 4; b_tm = 78; b_poise = b_max_poise;
+                b_st = 4; b_tm = 48; b_poise = b_max_poise;
                 danger.set_visible(false);
                 set_banner("BOSS STAGGERED! ATTACK!");
             }
@@ -5899,7 +5928,7 @@ namespace
             if(b_hp <= 0)
             {
                 b_pal.set_fade_intensity(0);
-                danger.set_visible(false); proj.set_visible(false);
+                danger.set_visible(false); proj.set_visible(false); proj2.set_visible(false); proj3.set_visible(false);
                 update_bar(b_hp_bar, 0, b_max, UI_HP_BOSS_BASE);
                 if(beat == 0)
                 {
@@ -5945,11 +5974,11 @@ namespace
                 boss.set_horizontal_flip(b_left);
                 if(--b_tm <= 0)
                 {
-                    b_st = 1; b_mv = tick & 1; b_tm = p2 ? 22 : 28; b_hit = false;
-                    if(beat == 0) set_banner(b_mv == 0 ? "YORU GREEN SLASH WAVE! [L]" : "HAWK-EYE OVERHEAD CLEAVE! [L]");
-                    else if(beat == 1) set_banner(p2 ? "FIRE PEARL RUSH! [L]" : "IRON SHIELD BASH! [L]");
-                    else if(beat == 2) set_banner(b_mv == 0 ? "IRON TONFA COMBO! [L]" : "DEMON TONFA SLAM! [L]");
-                    else set_banner(p2 ? "DAISENSO GOLDEN SPEAR! [L]" : "GIANT HAMMER SLAM! [L]");
+                    b_st = 1; b_mv = (b_mv + 1) % 3; b_tm = p2 ? 20 : 26; b_hit = false;
+                    if(beat == 0) set_banner(b_mv == 0 ? "3-WAY YORU SLASH WAVE! [L]" : (b_mv == 1 ? "BLACK BLADE OVERHEAD! [L]" : "HAWK-EYE CROSS DASH! [L]"));
+                    else if(beat == 1) set_banner(p2 ? "FIRE PEARL 3-FLAME BURST! [L]" : (b_mv == 0 ? "IRON SHIELD BASH! [L]" : "PEARL GUARD SLAM! [L]"));
+                    else if(beat == 2) set_banner(b_mv == 0 ? "DEMON TONFA RUSH! [L]" : (b_mv == 1 ? "TONFA SHOCKWAVE SLAM! [L]" : "IRON-BALL SPIN COUNTER! [L]"));
+                    else set_banner(p2 ? "DAISENSO GOLDEN SPEAR! [L]" : (b_mv == 0 ? "MH5 STAKE 3-VOLLEY! [L]" : "GIANT BATTLE HAMMER! [L]"));
                 }
             }
             else if(b_st == 1)
@@ -5958,26 +5987,33 @@ namespace
                 danger.set_position(bx + (b_left ? -24 : 24), by + 10);
                 if(--b_tm <= 0)
                 {
-                    b_st = 2; b_tm = 18; shake = 5;
-                    if((beat == 0 && b_mv == 0) || (beat == 3 && !p2 && b_mv == 1))
+                    b_st = 2; b_tm = 20; shake = 5;
+                    if((beat == 0 && b_mv == 0) || (beat == 1 && p2) || (beat == 3 && b_mv == 0))
                     {
+                        int p_ico = (beat == 0) ? UI_PARRY_SPARK : ((beat == 1) ? UI_HIT_STAR : UI_DANGER);
                         proj_act = true; proj_reflected = false;
                         prx = bx + (b_left ? -14 : 14); pry = by;
-                        prvx = b_left ? bn::fixed(-2.7) : bn::fixed(2.7);
-                        prvy = (ly > by + 12) ? bn::fixed(0.75) : ((ly < by - 12) ? bn::fixed(-0.75) : 0);
-                        proj.set_visible(true);
-                        proj.set_item(bn::sprite_items::ui_fx, (beat == 0) ? UI_PARRY_SPARK : UI_DANGER);
+                        prvx = b_left ? bn::fixed(-3.0) : bn::fixed(3.0);
+                        prvy = (ly > by + 12) ? bn::fixed(0.65) : ((ly < by - 12) ? bn::fixed(-0.65) : 0);
+                        proj.set_visible(true); proj.set_item(bn::sprite_items::ui_fx, p_ico);
+                        p2_act = true; p2x = prx; p2y = pry; p2vx = prvx; p2vy = prvy - bn::fixed(1.25);
+                        proj2.set_visible(true); proj2.set_item(bn::sprite_items::ui_fx, p_ico);
+                        p3_act = true; p3x = prx; p3y = pry; p3vx = prvx; p3vy = prvy + bn::fixed(1.25);
+                        proj3.set_visible(true); proj3.set_item(bn::sprite_items::ui_fx, p_ico);
                     }
                 }
             }
             else if(b_st == 2)
             {
                 danger.set_visible(false);
-                if(beat == 0) boss.set_item(bn::sprite_items::mihawk_boss, (b_mv == 0) ? 9 : ((b_tm > 8) ? 10 : 11));
-                else if(beat == 1) boss.set_item(bn::sprite_items::pearl_boss, p2 ? 11 : 9);
-                else if(beat == 2) boss.set_item(bn::sprite_items::gin_boss, (b_mv == 0) ? 9 : 11);
-                else boss.set_item(bn::sprite_items::krieg_boss, p2 ? 9 : ((b_tm > 8) ? 10 : 11));
-                boss.set_horizontal_flip(b_left);
+                bool atk_flip = b_left;
+                int atk_row = (p2 || b_mv == 2) ? 15 : ((b_mv == 0) ? 9 : 12);
+                int atk_f = boss_dir_atk_frame(atk_row, lx - bx, ly - by, atk_flip);
+                if(beat == 0) boss.set_item(bn::sprite_items::mihawk_boss, atk_f);
+                else if(beat == 1) boss.set_item(bn::sprite_items::pearl_boss, atk_f);
+                else if(beat == 2) boss.set_item(bn::sprite_items::gin_boss, atk_f);
+                else boss.set_item(bn::sprite_items::krieg_boss, atk_f);
+                boss.set_horizontal_flip(atk_flip);
 
                 if((beat == 1 && p2) || (beat == 2 && b_mv == 1) || (beat == 3 && p2))
                 {
@@ -6046,6 +6082,19 @@ namespace
                     proj_act = false; proj.set_visible(false);
                 }
             }
+            auto upd_sub_proj = [&](bool& act, bn::fixed& sx, bn::fixed& sy, bn::fixed vx, bn::fixed vy, bn::sprite_ptr& sp) {
+                if(!act) return;
+                sx += vx; sy += vy; sp.set_position(sx, sy);
+                if(abs_fx(sx - lx) < 18 && abs_fx(sy - ly) < 18)
+                {
+                    act = false; sp.set_visible(false);
+                    if(parry_w > 0) { b_poise -= 22; vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK); vfx.set_position(lx, ly); vfx_t = 8; }
+                    else if(l_inv == 0) { l_hp -= 12; l_inv = 26; shake = 5; }
+                }
+                else if(!map_box_walkable(COLL_SHELLS_ARENA, sx.integer(), sy.integer(), 2, 2)) { act = false; sp.set_visible(false); }
+            };
+            upd_sub_proj(p2_act, p2x, p2y, p2vx, p2vy, proj2);
+            upd_sub_proj(p3_act, p3x, p3y, p3vx, p3vy, proj3);
 
             if(b_st != 4) boss.set_position(bx, by);
             boss.set_z_order(-(by.integer() + 14));
@@ -6466,6 +6515,10 @@ namespace
 
         bn::sprite_ptr proj = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_PARRY_SPARK);
         proj.set_camera(cam); proj.set_bg_priority(2); proj.set_visible(false);
+        bn::sprite_ptr proj2 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_WAVE_CREST);
+        proj2.set_camera(cam); proj2.set_bg_priority(2); proj2.set_visible(false);
+        bn::sprite_ptr proj3 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_WAVE_CREST);
+        proj3.set_camera(cam); proj3.set_bg_priority(2); proj3.set_visible(false);
         bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_HIT_STAR);
         vfx.set_camera(cam); vfx.set_bg_priority(1); vfx.set_z_order(-250); vfx.set_visible(false);
         bn::sprite_ptr vfx_ring = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_SHOCK_RING);
@@ -6510,12 +6563,14 @@ namespace
         int l_st = 0, l_tm = 0, l_cd = 0, l_inv = 0, parry_w = 0;
         bool l_hit = false, meat_act = false;
 
-        int b_max = (beat == 0) ? 260 : (beat == 1 ? 290 : (beat == 2 ? 310 : 440));
-        int b_hp = b_max, b_poise = 120, b_max_poise = 120;
+        int b_max = (beat == 0) ? 400 : (beat == 1 ? 460 : (beat == 2 ? 480 : 640));
+        int b_hp = b_max, b_poise = 210, b_max_poise = 210;
         int b_st = 0, b_tm = 30, b_mv = 0, b_flash = 0;
         bool b_hit = false, p2 = false, b_left = true;
         bool proj_act = false, proj_reflected = false;
         bn::fixed prx = 0, pry = 0, prvx = 0, prvy = 0;
+        bool p2_act = false, p3_act = false;
+        bn::fixed p2x = 0, p2y = 0, p2vx = 0, p2vy = 0, p3x = 0, p3y = 0, p3vx = 0, p3vy = 0;
         int tick = 0, vfx_t = 0, ring_t = 0, shake = 0, hitstop = 0;
 
         auto spawn_usopp_shot = [&](int slot, bn::fixed vx, bn::fixed vy, bool firebird) {
@@ -6638,7 +6693,7 @@ namespace
                         l_hit = true;
                         int dmg = (l_st == 1) ? 24 : ((l_st == 3) ? 20 : 8);
                         b_hp -= (b_st == 4) ? (dmg + 12) : dmg;
-                        b_poise -= (l_st == 3) ? 26 : 16;
+                        b_poise -= (l_st == 3) ? 16 : 9;
                         b_flash = 6; hitstop = 3; shake = 5;
                         vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_HIT_STAR); vfx.set_position(bx, by); vfx_t = 8;
                     }
@@ -6657,7 +6712,7 @@ namespace
                     u_p_act[i] = false; u_projs[i].set_visible(false);
                     int sdmg = u_p_fire[i] ? 38 : 16;
                     b_hp -= (b_st == 4) ? (sdmg + 12) : sdmg;
-                    b_poise -= u_p_fire[i] ? 45 : 14;
+                    b_poise -= u_p_fire[i] ? 32 : 8;
                     b_flash = 6; shake = u_p_fire[i] ? 7 : 3;
                     vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_HIT_STAR); vfx.set_position(bx, by); vfx_t = 8;
                     if(u_p_fire[i]) { vfx_ring.set_visible(true); vfx_ring.set_item(bn::sprite_items::ui_fx, UI_SHOCK_RING); vfx_ring.set_position(bx, by); ring_t = 10; }
@@ -6677,7 +6732,7 @@ namespace
                 {
                     l_hit = true;
                     b_hp -= (b_st == 4) ? (admg + 12) : admg;
-                    b_poise -= 18; b_flash = 6; hitstop = 3; shake = 5;
+                    b_poise -= 10; b_flash = 6; hitstop = 3; shake = 5;
                     vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_HIT_STAR);
                     vfx.set_position(bx, by); vfx_t = 8;
                 }
@@ -6689,13 +6744,13 @@ namespace
 
             if(b_poise <= 0 && b_st < 4 && b_hp > 0)
             {
-                b_st = 4; b_tm = 78; b_poise = b_max_poise; danger.set_visible(false);
+                b_st = 4; b_tm = 48; b_poise = b_max_poise; danger.set_visible(false);
                 set_banner("BOSS STAGGERED! ATTACK!");
             }
 
             if(b_hp <= 0)
             {
-                b_pal.set_fade_intensity(0); danger.set_visible(false); proj.set_visible(false);
+                b_pal.set_fade_intensity(0); danger.set_visible(false); proj.set_visible(false); proj2.set_visible(false); proj3.set_visible(false);
                 for(int i = 0; i < 3; ++i) u_projs[i].set_visible(false);
                 update_bar(b_hp_bar, 0, b_max, UI_HP_BOSS_BASE);
                 if(beat == 3)
@@ -6724,6 +6779,7 @@ namespace
                 bn::fixed spd = (beat == 3 && p2) ? bn::fixed(1.30) : bn::fixed(0.95);
                 bn::fixed dmx = lx - bx, dmy = ly - by;
                 bn::fixed sx = (dmx > 16) ? spd : ((dmx < -16) ? -spd : 0);
+                if(beat == 0 && abs_fx(dmx) < 68) sx = -sx;
                 bn::fixed sy = (dmy > 14) ? spd : ((dmy < -14) ? -spd : 0);
                 if(map_box_walkable(COLL_SHELLS_ARENA, (bx + sx).integer(), (by + 10).integer(), 8, 5)) bx += sx;
                 if(map_box_walkable(COLL_SHELLS_ARENA, bx.integer(), (by + sy + 10).integer(), 8, 5)) by += sy;
@@ -6736,11 +6792,11 @@ namespace
                 boss.set_horizontal_flip(b_left);
                 if(--b_tm <= 0)
                 {
-                    b_st = 1; b_mv = tick & 1; b_tm = (beat == 3 && p2) ? 20 : 26; b_hit = false;
-                    if(beat == 0) set_banner(b_mv == 0 ? "CHEW WATER GUN JET! [L]" : "WATER CANNON BURST! [L]");
-                    else if(beat == 1) set_banner(b_mv == 0 ? "ROKUTORYU 6-BLADE FLURRY! [L]" : "OCTOPUS SWORD SLAM! [L]");
-                    else if(beat == 2) set_banner(b_mv == 0 ? "FISH-MAN KARATE PALM! [L]" : "HYAKUMAIGAWARA KICK! [L]");
-                    else set_banner(p2 ? "KIRIBACHI SAWBLADE CLEAVE! [L]" : "SHARK-ON-DARTS TORPEDO! [L]");
+                    b_st = 1; b_mv = (b_mv + 1) % 3; b_tm = (beat == 3 && p2) ? 18 : 25; b_hit = false;
+                    if(beat == 0) set_banner(b_mv == 0 ? "3-WAY WATER GUN JET! [L]" : (b_mv == 1 ? "HIGH-PRESSURE WATER CANNON! [L]" : "CHUU RAPID SPIT! [L]"));
+                    else if(beat == 1) set_banner(b_mv == 0 ? "ROKUTORYU 6-BLADE CYCLONE! [L]" : (b_mv == 1 ? "OCTOPUS SWORD CHARGE! [L]" : "6-SWORD SLAM SHOCKWAVE! [L]"));
+                    else if(beat == 2) set_banner(b_mv == 0 ? "FISH-MAN KARATE SHOCKWAVE! [L]" : (b_mv == 1 ? "HYAKUMAIGAWARA DASH KICK! [L]" : "THOUSAND-TILE TRUE PUNCH! [L]"));
+                    else set_banner(p2 ? "KIRIBACHI SAWBLADE CLEAVE! [L]" : (b_mv == 0 ? "SHARK-ON-DARTS TORPEDO! [L]" : "3-WAY SHARK TOOTH SPREAD! [L]"));
                 }
             }
             else if(b_st == 1)
@@ -6749,26 +6805,36 @@ namespace
                 danger.set_position(bx + (b_left ? -24 : 24), by + 10);
                 if(--b_tm <= 0)
                 {
-                    b_st = 2; b_tm = 18; shake = 5;
-                    if(beat == 0 || (beat == 2 && b_mv == 0))
+                    b_st = 2; b_tm = 20; shake = 5;
+                    if(beat == 0 || (beat == 2 && b_mv == 0) || (beat == 3 && !p2 && b_mv >= 1))
                     {
+                        int p_ico = (beat == 0) ? UI_WAVE_CREST : ((beat == 2) ? UI_PARRY_RING : UI_HIT_STAR);
                         proj_act = true; proj_reflected = false;
                         prx = bx + (b_left ? -14 : 14); pry = by;
-                        prvx = b_left ? bn::fixed(-2.8) : bn::fixed(2.8);
-                        prvy = (ly > by + 12) ? bn::fixed(0.75) : ((ly < by - 12) ? bn::fixed(-0.75) : 0);
-                        proj.set_visible(true);
-                        proj.set_item(bn::sprite_items::ui_fx, (beat == 0) ? UI_WAVE_CREST : UI_PARRY_RING);
+                        prvx = b_left ? bn::fixed(-3.1) : bn::fixed(3.1);
+                        prvy = (ly > by + 12) ? bn::fixed(0.65) : ((ly < by - 12) ? bn::fixed(-0.65) : 0);
+                        proj.set_visible(true); proj.set_item(bn::sprite_items::ui_fx, p_ico);
+                        if((beat == 0 && b_mv == 0) || (beat == 3 && !p2 && b_mv >= 1))
+                        {
+                            p2_act = true; p2x = prx; p2y = pry; p2vx = prvx; p2vy = prvy - bn::fixed(1.25);
+                            proj2.set_visible(true); proj2.set_item(bn::sprite_items::ui_fx, p_ico);
+                            p3_act = true; p3x = prx; p3y = pry; p3vx = prvx; p3vy = prvy + bn::fixed(1.25);
+                            proj3.set_visible(true); proj3.set_item(bn::sprite_items::ui_fx, p_ico);
+                        }
                     }
                 }
             }
             else if(b_st == 2)
             {
                 danger.set_visible(false);
-                if(beat == 0) boss.set_item(bn::sprite_items::chew_boss, (b_mv == 0) ? 9 : 10);
-                else if(beat == 1) boss.set_item(bn::sprite_items::hatchan_boss, (b_mv == 0) ? 9 : 10);
-                else if(beat == 2) boss.set_item(bn::sprite_items::kuroobi_boss, (b_mv == 0) ? 9 : 11);
-                else boss.set_item(bn::sprite_items::arlong_boss, p2 ? ((b_tm > 9) ? 10 : 11) : 9);
-                boss.set_horizontal_flip(b_left);
+                bool atk_flip = b_left;
+                int atk_row = (p2 || b_mv == 2) ? 15 : ((b_mv == 0) ? 9 : 12);
+                int atk_f = boss_dir_atk_frame(atk_row, lx - bx, ly - by, atk_flip);
+                if(beat == 0) boss.set_item(bn::sprite_items::chew_boss, atk_f);
+                else if(beat == 1) boss.set_item(bn::sprite_items::hatchan_boss, atk_f);
+                else if(beat == 2) boss.set_item(bn::sprite_items::kuroobi_boss, atk_f);
+                else boss.set_item(bn::sprite_items::arlong_boss, atk_f);
+                boss.set_horizontal_flip(atk_flip);
 
                 if(beat == 3 || (beat == 1 && b_mv == 1) || (beat == 2 && b_mv == 1))
                 {
@@ -6820,6 +6886,19 @@ namespace
                     proj_act = false; proj.set_visible(false);
                 }
             }
+            auto upd_sub_proj = [&](bool& act, bn::fixed& sx, bn::fixed& sy, bn::fixed vx, bn::fixed vy, bn::sprite_ptr& sp) {
+                if(!act) return;
+                sx += vx; sy += vy; sp.set_position(sx, sy);
+                if(abs_fx(sx - lx) < 18 && abs_fx(sy - ly) < 18)
+                {
+                    act = false; sp.set_visible(false);
+                    if(parry_w > 0) { b_poise -= 22; vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK); vfx.set_position(lx, ly); vfx_t = 8; }
+                    else if(l_inv == 0) { l_hp -= 12; l_inv = 26; shake = 5; }
+                }
+                else if(!map_box_walkable(COLL_SHELLS_ARENA, sx.integer(), sy.integer(), 2, 2)) { act = false; sp.set_visible(false); }
+            };
+            upd_sub_proj(p2_act, p2x, p2y, p2vx, p2vy, proj2);
+            upd_sub_proj(p3_act, p3x, p3y, p3vx, p3vy, proj3);
 
             if(b_st != 4) boss.set_position(bx, by);
             boss.set_z_order(-(by.integer() + 14));
@@ -7218,6 +7297,10 @@ namespace
 
         bn::sprite_ptr proj = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_PARRY_SPARK);
         proj.set_camera(cam); proj.set_bg_priority(2); proj.set_visible(false);
+        bn::sprite_ptr proj2 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DUST_LG);
+        proj2.set_camera(cam); proj2.set_bg_priority(2); proj2.set_visible(false);
+        bn::sprite_ptr proj3 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DUST_LG);
+        proj3.set_camera(cam); proj3.set_bg_priority(2); proj3.set_visible(false);
         bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_HIT_STAR);
         vfx.set_camera(cam); vfx.set_bg_priority(1); vfx.set_z_order(-250); vfx.set_visible(false);
         bn::sprite_ptr vfx_ring = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_SHOCK_RING);
@@ -7259,15 +7342,17 @@ namespace
         int l_st = 0, l_tm = 0, l_cd = 0, l_inv = 0, parry_w = 0;
         bool l_hit = false, meat_act = false;
 
-        int b_hp = (beat == 0) ? 280 : (beat == 1 ? 160 : 420);
-        int b2_hp = (beat == 1) ? 150 : 0;
+        int b_hp = (beat == 0) ? 420 : (beat == 1 ? 280 : 640);
+        int b2_hp = (beat == 1) ? 260 : 0;
         int b_total_max = b_hp + b2_hp;
-        int b_poise = 120, b_max_poise = 120;
+        int b_poise = 210, b_max_poise = 210;
         int b_st = 0, b_tm = 30, b_mv = 0, b_flash = 0;
         int b2_cd = 48, b2_atk = 0;
         bool b_hit = false, p2 = false, b_left = true;
         bool proj_act = false, proj_reflected = false;
         bn::fixed prx = 0, pry = 0, prvx = 0, prvy = 0;
+        bool p2_act = false, p3_act = false;
+        bn::fixed p2x = 0, p2y = 0, p2vx = 0, p2vy = 0, p3x = 0, p3y = 0, p3vx = 0, p3vy = 0;
         int tick = 0, vfx_t = 0, ring_t = 0, shake = 0, hitstop = 0;
 
         while(true)
@@ -7348,7 +7433,7 @@ namespace
                     int dmg = (l_st == 1) ? 24 : ((l_st == 3) ? 20 : 8);
                     if(b_hp > 0 && abs_fx(lx - bx) < 48 && abs_fx(ly - by) < 38)
                     {
-                        l_hit = true; b_hp -= (b_st == 4) ? (dmg + 12) : dmg; b_poise -= (l_st == 3) ? 26 : 16;
+                        l_hit = true; b_hp -= (b_st == 4) ? (dmg + 12) : dmg; b_poise -= (l_st == 3) ? 16 : 9;
                         b_flash = 6; hitstop = 3; shake = 5;
                         vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_HIT_STAR); vfx.set_position(bx, by); vfx_t = 8;
                         if(b_hp <= 0 && beat == 1) { boss.set_visible(false); boss_sh.set_visible(false); }
@@ -7372,7 +7457,7 @@ namespace
                 {
                     l_hit = true;
                     b_hp -= (b_st == 4) ? (admg + 12) : admg;
-                    b_poise -= 18; b_flash = 6; hitstop = 3; shake = 5;
+                    b_poise -= 10; b_flash = 6; hitstop = 3; shake = 5;
                     vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_HIT_STAR);
                     vfx.set_position(bx, by); vfx_t = 8;
                 }
@@ -7384,7 +7469,7 @@ namespace
 
             if(b_hp > 0 && b_poise <= 0 && b_st < 4)
             {
-                b_st = 4; b_tm = 78; b_poise = b_max_poise; danger.set_visible(false);
+                b_st = 4; b_tm = 48; b_poise = b_max_poise; danger.set_visible(false);
                 set_banner("BOSS STAGGERED! ATTACK!");
             }
 
@@ -7395,7 +7480,7 @@ namespace
                 {
                     wave = 1;
                     bx = 56; by = -56; b2x = 56; b2y = -24;
-                    b_hp = 200; b2_hp = 180; b_total_max = 380; b_poise = b_max_poise;
+                    b_hp = 340; b2_hp = 300; b_total_max = 640; b_poise = b_max_poise;
                     b_st = 0; b_tm = 28; b2_cd = 42; b2_atk = 0; proj_act = false; proj.set_visible(false);
                     boss.set_item(bn::sprite_items::buggy_boss, 1); boss.set_visible(true); boss_sh.set_visible(true);
                     boss2.set_item(bn::sprite_items::alvida_slim, 1); boss2.set_visible(true); boss2_sh.set_visible(true);
@@ -7406,7 +7491,7 @@ namespace
                     continue;
                 }
 
-                b_pal.set_fade_intensity(0); danger.set_visible(false); proj.set_visible(false);
+                b_pal.set_fade_intensity(0); danger.set_visible(false); proj.set_visible(false); proj2.set_visible(false); proj3.set_visible(false);
                 update_bar(b_hp_bar, 0, b_total_max, UI_HP_BOSS_BASE);
                 if(beat == 2)
                 {
@@ -7462,26 +7547,33 @@ namespace
                         b_st = 2; b_tm = 18; shake = 5;
                         if((beat == 1 && wave == 1) || (beat == 2 && b_mv == 0))
                         {
+                            int p_ico = (beat == 2) ? UI_DUST_LG : UI_DANGER;
                             proj_act = true; proj_reflected = false;
                             prx = bx + (b_left ? -14 : 14); pry = by;
-                            prvx = b_left ? bn::fixed(-2.7) : bn::fixed(2.7);
-                            prvy = (ly > by + 12) ? bn::fixed(0.75) : ((ly < by - 12) ? bn::fixed(-0.75) : 0);
-                            proj.set_visible(true);
-                            proj.set_item(bn::sprite_items::ui_fx, (beat == 2) ? UI_DUST_LG : UI_DANGER);
+                            prvx = b_left ? bn::fixed(-3.0) : bn::fixed(3.0);
+                            prvy = (ly > by + 12) ? bn::fixed(0.65) : ((ly < by - 12) ? bn::fixed(-0.65) : 0);
+                            proj.set_visible(true); proj.set_item(bn::sprite_items::ui_fx, p_ico);
+                            p2_act = true; p2x = prx; p2y = pry; p2vx = prvx; p2vy = prvy - bn::fixed(1.25);
+                            proj2.set_visible(true); proj2.set_item(bn::sprite_items::ui_fx, p_ico);
+                            p3_act = true; p3x = prx; p3y = pry; p3vx = prvx; p3vy = prvy + bn::fixed(1.25);
+                            proj3.set_visible(true); proj3.set_item(bn::sprite_items::ui_fx, p_ico);
                         }
                     }
                 }
                 else if(b_st == 2)
                 {
                     danger.set_visible(false);
-                    if(beat == 0) boss.set_item(bn::sprite_items::tashigi_boss, (b_mv == 0) ? 9 : 10);
+                    bool atk_flip = b_left;
+                    int atk_row = (p2 || b_mv == 2) ? 15 : ((b_mv == 0) ? 9 : 12);
+                    int atk_f = boss_dir_atk_frame(atk_row, lx - bx, ly - by, atk_flip);
+                    if(beat == 0) boss.set_item(bn::sprite_items::tashigi_boss, atk_f);
                     else if(beat == 1)
                     {
-                        if(wave == 0) boss.set_item(bn::sprite_items::mohji_boss, (b_mv == 0) ? 9 : 10);
-                        else boss.set_item(bn::sprite_items::buggy_boss, (b_mv == 0) ? 10 : 11);
+                        if(wave == 0) boss.set_item(bn::sprite_items::mohji_boss, atk_f);
+                        else boss.set_item(bn::sprite_items::buggy_boss, atk_f);
                     }
-                    else boss.set_item(bn::sprite_items::smoker_boss, p2 ? 11 : ((b_mv == 0) ? 9 : 10));
-                    boss.set_horizontal_flip(b_left);
+                    else boss.set_item(bn::sprite_items::smoker_boss, atk_f);
+                    boss.set_horizontal_flip(atk_flip);
 
                     if(beat == 0 || beat == 2 || (beat == 1 && wave == 0))
                     {
@@ -7522,9 +7614,11 @@ namespace
                 if(b2_atk > 0)
                 {
                     --b2_atk;
-                    if(wave == 0) boss2.set_item(bn::sprite_items::cabaji_boss, (b2_atk > 10) ? 9 : 11);
-                    else boss2.set_item(bn::sprite_items::alvida_slim, (b2_atk > 10) ? 9 : 10);
-                    boss2.set_horizontal_flip(b2_left);
+                    bool b2_af = b2_left;
+                    int b2_afrm = boss_dir_atk_frame((b2_atk > 10) ? 9 : 12, d2x, d2y, b2_af);
+                    if(wave == 0) boss2.set_item(bn::sprite_items::cabaji_boss, b2_afrm);
+                    else boss2.set_item(bn::sprite_items::alvida_slim, b2_afrm);
+                    boss2.set_horizontal_flip(b2_af);
                     if(b2_atk == 8 && abs_fx(d2x) < 42 && abs_fx(d2y) < 34 && l_inv == 0 && parry_w == 0) { l_hp -= 15; l_inv = 28; shake = 6; }
                 }
                 else
@@ -7567,6 +7661,19 @@ namespace
                     proj_act = false; proj.set_visible(false);
                 }
             }
+            auto upd_sub_proj = [&](bool& act, bn::fixed& sx, bn::fixed& sy, bn::fixed vx, bn::fixed vy, bn::sprite_ptr& sp) {
+                if(!act) return;
+                sx += vx; sy += vy; sp.set_position(sx, sy);
+                if(abs_fx(sx - lx) < 18 && abs_fx(sy - ly) < 18)
+                {
+                    act = false; sp.set_visible(false);
+                    if(parry_w > 0) { b_poise -= 22; vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK); vfx.set_position(lx, ly); vfx_t = 8; }
+                    else if(l_inv == 0) { l_hp -= 12; l_inv = 26; shake = 5; }
+                }
+                else if(!map_box_walkable(COLL_SHELLS_ARENA, sx.integer(), sy.integer(), 2, 2)) { act = false; sp.set_visible(false); }
+            };
+            upd_sub_proj(p2_act, p2x, p2y, p2vx, p2vy, proj2);
+            upd_sub_proj(p3_act, p3x, p3y, p3vx, p3vy, proj3);
 
             if(l_hp <= 0)
             {
