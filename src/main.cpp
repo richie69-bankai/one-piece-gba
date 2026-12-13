@@ -149,6 +149,7 @@ namespace
         bool coby_rescued;
         bool zoro_joined;
         int ch2_beat;
+        bool playing_zoro;
         bool spawn_sea_at_shells;
         bn::fixed sea_x;
         bn::fixed sea_z;
@@ -1951,23 +1952,27 @@ namespace
     void update_zoro_follower(bn::sprite_ptr& zoro, bn::sprite_ptr& zoro_sh,
                               bn::fixed& zx, bn::fixed& zy,
                               bn::fixed tx, bn::fixed ty, int min_dist, int tick);
+    void update_luffy_follower(bn::sprite_ptr& luffy, bn::sprite_ptr& luffy_sh,
+                               bn::fixed& lx, bn::fixed& ly,
+                               bn::fixed tx, bn::fixed ty, int min_dist, int tick);
+    void set_zoro_walk(bn::sprite_ptr& zoro, Facing dir, int step_f, bool moving);
 
     GameState run_shells_town_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog)
     {
         bn::bg_palettes::set_transparent_color(bn::colors::black);
 
-        // Spawn coordinates based on Chapter 2 beat:
-        // Beat 3 (Tower crash-land) or Beat 4 (Post-Morgan Epilogue) -> Execution Yard
-        // Otherwise -> SE Wooden Harbor Pier
+        // 1536x1536 Shells Town World Coords:
+        //   SE Harbor Pier: (176, 168) | Food Foo Tavern: (-16, 40)
+        //   Execution Yard: (-244, -84) [Zoro Cross at (-288, -108)] | Tallest Tower Gate: (64, -240)
         bool at_yard = (prog.ch2_beat == 3 || prog.ch2_beat == 4);
-        bn::fixed lx = at_yard ? bn::fixed(-188) : bn::fixed(96);
-        bn::fixed ly = at_yard ? bn::fixed(4) : bn::fixed(150);
-        bn::fixed cbx = at_yard ? bn::fixed(-150) : bn::fixed(114);
-        bn::fixed cby = at_yard ? bn::fixed(14) : bn::fixed(158);
-        bn::fixed zx = at_yard ? bn::fixed(-214) : bn::fixed(112);
-        bn::fixed zy = at_yard ? bn::fixed(-4) : bn::fixed(156);
-        bn::fixed cx = clamp_fx(lx, bn::fixed(-392), bn::fixed(392));
-        bn::fixed cy = clamp_fx(ly, bn::fixed(-432), bn::fixed(432));
+        bn::fixed lx = at_yard ? bn::fixed(-244) : bn::fixed(176);
+        bn::fixed ly = at_yard ? bn::fixed(-84) : bn::fixed(168);
+        bn::fixed cbx = at_yard ? bn::fixed(-204) : bn::fixed(194);
+        bn::fixed cby = at_yard ? bn::fixed(-72) : bn::fixed(176);
+        bn::fixed zx = at_yard ? bn::fixed(-272) : bn::fixed(192);
+        bn::fixed zy = at_yard ? bn::fixed(-92) : bn::fixed(174);
+        bn::fixed cx = clamp_fx(lx, bn::fixed(-648), bn::fixed(648));
+        bn::fixed cy = clamp_fx(ly, bn::fixed(-688), bn::fixed(688));
         bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
 
         bn::regular_bg_ptr bg = bn::regular_bg_items::bg_shells_town.create_bg(0, 0);
@@ -1984,7 +1989,9 @@ namespace
         ui_bg.set_priority(0);
         ui_bg.set_visible(false);
 
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 8);
+        bool as_zoro = prog.playing_zoro;
+        bn::sprite_ptr luffy = as_zoro ? bn::sprite_items::npc_zoro.create_sprite(lx, ly, 6)
+                                       : bn::sprite_items::luffy_walk.create_sprite(lx, ly, 8);
         luffy.set_horizontal_flip(true);
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
 
@@ -1994,37 +2001,35 @@ namespace
         bn::sprite_ptr coby_sh = bn::sprite_items::ui_fx.create_sprite(cbx, cby + 13, UI_GROUND_SHADOW);
         coby_sh.set_visible(coby_follows || prog.ch2_beat == 4);
 
-        bn::sprite_ptr boat = bn::sprite_items::boat_battle.create_sprite(184, 214, 0);
+        bn::sprite_ptr boat = bn::sprite_items::boat_battle.create_sprite(264, 218, 0);
         bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
         dust.set_visible(false);
 
-        // Zoro on cross (-224, -18) during Beats 0..3; follows Luffy in Beat 5!
         bn::sprite_ptr zoro = bn::sprite_items::npc_zoro.create_sprite(
-            (prog.ch2_beat <= 3) ? bn::fixed(-224) : zx,
-            (prog.ch2_beat <= 3) ? bn::fixed(-18) : zy,
+            (prog.ch2_beat <= 3) ? bn::fixed(-288) : zx,
+            (prog.ch2_beat <= 3) ? bn::fixed(-108) : zy,
             (prog.ch2_beat <= 3) ? 3 : 0
         );
         bn::sprite_ptr zoro_sh = bn::sprite_items::ui_fx.create_sprite(zx, zy + 13, UI_GROUND_SHADOW);
         zoro_sh.set_visible(prog.ch2_beat >= 4);
 
         bn::sprite_ptr rika = bn::sprite_items::npc_rika.create_sprite(
-            (prog.ch2_beat >= 4) ? bn::fixed(-26) : bn::fixed(-178),
-            (prog.ch2_beat >= 4) ? bn::fixed(78) : bn::fixed(12),
+            (prog.ch2_beat >= 4) ? bn::fixed(-8) : bn::fixed(-236),
+            (prog.ch2_beat >= 4) ? bn::fixed(48) : bn::fixed(-72),
             0
         );
         rika.set_visible(prog.ch2_beat == 0 || prog.ch2_beat >= 4);
 
-        bn::sprite_ptr helmeppo = bn::sprite_items::npc_helmeppo.create_sprite(-160, -4, 0);
+        bn::sprite_ptr helmeppo = bn::sprite_items::npc_helmeppo.create_sprite(-218, -88, 0);
         helmeppo.set_visible(prog.ch2_beat == 0);
 
-        // Cutscene actors for Beat 4 Rescue & Post-Boss Epilogue
-        bn::sprite_ptr morgan_cs = bn::sprite_items::morgan_boss.create_sprite(-104, -56, 8);
+        bn::sprite_ptr morgan_cs = bn::sprite_items::morgan_boss.create_sprite(-128, -180, 8);
         morgan_cs.set_horizontal_flip(true);
         morgan_cs.set_visible(false);
         bn::vector<bn::sprite_ptr, 3> cs_grunts;
         for(int i = 0; i < 3; ++i)
         {
-            bn::sprite_ptr g = bn::sprite_items::marine_grunt.create_sprite(-96 + i * 16, -40 + i * 8, 4);
+            bn::sprite_ptr g = bn::sprite_items::marine_grunt.create_sprite(-120 + i * 16, -160 + i * 8, 4);
             g.set_camera(cam);
             g.set_bg_priority(2);
             g.set_horizontal_flip(true);
@@ -2067,7 +2072,7 @@ namespace
         auto blocking_say = [&](const char* speaker, const char* line, bool luffy_port) {
             set_portrait(portrait, luffy_port ? 0 : -1);
             show_hud(speaker, line, luffy_port);
-            wait_frames(12);
+            wait_frames(18);
             while(true)
             {
                 bn::core::update();
@@ -2078,54 +2083,57 @@ namespace
 
         struct LandmarkInfo { int x; int y; const char* title; const char* desc; };
         const LandmarkInfo landmarks[4] = {
-            {  16,  110, "SHELLS HARBOR:",  "People whisper about Morgan!"},
-            { -32,   70, "FOOD FOO TAVERN:", "Rika's mom: Zoro saved Rika!"},
-            {-224,  -16, "EXECUTION YARD:",  "Zoro's 3-week bet ended here!"},
-            {  48, -136, "TALLEST TOWER:",   "153rd Marine Base HQ Gate!"}
+            { 112,  112, "SHELLS HARBOR:",  "People whisper about Morgan!"},
+            { -16,   40, "FOOD FOO TAVERN:", "Rika's mom: Zoro saved Rika!"},
+            {-288, -108, "EXECUTION YARD:",  "Zoro's 3-week bet ended here!"},
+            {  64, -240, "TALLEST TOWER:",   "153rd Marine Base HQ Gate!"}
         };
 
         bool banquet_done = false;
         fade_in();
 
         // ---------------------------------------------------------------------
-        // BEAT 4: Crash-landed next to Zoro -> Marching Cinematic & Rescue!
+        // BEAT 4: Crash-landed next to Zoro -> Slow Cinematic Marine March & Rescue!
         // ---------------------------------------------------------------------
         if(prog.ch2_beat == 3)
         {
             luffy.set_position(lx, ly);
             luffy_sh.set_position(lx, ly + 13);
+            wait_frames(20);
             blocking_say("LUFFY:", "Ow! Here's your 3 swords!", true);
             zoro.set_item(bn::sprite_items::npc_zoro, 0);
-            zoro.set_position(-214, -4);
+            zoro.set_position(-272, -92);
+            wait_frames(18);
             blocking_say("ZORO:", "Heh... right on time.", false);
 
-            // Cinematic: Morgan, Helmeppo & Marine Squad MARCH in from the NE Tower path!
+            // Slow, deliberate 84-frame Marine March from the NE Tower path!
             morgan_cs.set_visible(true);
             helmeppo.set_visible(true);
             for(int i = 0; i < 3; ++i) cs_grunts[i].set_visible(true);
-            for(int k = 0; k < 32; ++k)
+            for(int k = 0; k < 84; ++k)
             {
                 bn::core::update();
-                morgan_cs.set_position(-76 - k * bn::fixed(1.6), -64 + k * bn::fixed(1.4));
-                morgan_cs.set_item(bn::sprite_items::morgan_boss, 8 + ((k / 6) & 3));
-                helmeppo.set_position(-60 - k * bn::fixed(1.5), -44 + k * bn::fixed(1.4));
-                helmeppo.set_item(bn::sprite_items::npc_helmeppo, (k / 6) & 1);
+                morgan_cs.set_position(-128 - k * bn::fixed(0.75), -180 + k * bn::fixed(0.85));
+                morgan_cs.set_item(bn::sprite_items::morgan_boss, 8 + ((k / 10) & 3));
+                helmeppo.set_position(-110 - k * bn::fixed(0.70), -160 + k * bn::fixed(0.85));
+                helmeppo.set_item(bn::sprite_items::npc_helmeppo, (k / 10) & 1);
                 for(int i = 0; i < 3; ++i)
                 {
-                    cs_grunts[i].set_position(-84 + i * 16 - k * bn::fixed(1.5), -32 + i * 8 + k * bn::fixed(1.3));
-                    cs_grunts[i].set_item(bn::sprite_items::marine_grunt, 4 + ((k / 6) & 1));
+                    cs_grunts[i].set_position(-136 + i * 16 - k * bn::fixed(0.70), -148 + i * 8 + k * bn::fixed(0.80));
+                    cs_grunts[i].set_item(bn::sprite_items::marine_grunt, 4 + ((k / 10) & 1));
                 }
             }
             morgan_cs.set_item(bn::sprite_items::morgan_boss, 8);
+            wait_frames(24);
             blocking_say("MORGAN:", "Firing squad! Shoot them!", false);
 
             // Luffy leaps in front and bounces bullets back!
-            lx = -188; ly = 4;
+            lx = -244; ly = -84;
             luffy.set_position(lx, ly);
             luffy_sh.set_position(lx, ly + 13);
             luffy.set_item(bn::sprite_items::luffy_combat_side, 11);
             luffy.set_horizontal_flip(false);
-            for(int k = 0; k < 18; ++k)
+            for(int k = 0; k < 30; ++k)
             {
                 bn::core::update();
                 vfx.set_visible(true);
@@ -2133,27 +2141,30 @@ namespace
                 vfx.set_position(lx + 10 + ((k & 2) ? 4 : -4), ly - 2);
             }
             vfx.set_visible(false);
+            wait_frames(16);
             blocking_say("LUFFY:", "Bullets don't work on rubber!", true);
 
-            // Zoro draws Santoryu and dashes through the Marine squad!
+            // Zoro draws Santoryu and slashes through the Marine squad (42f with hitstop!)
             zoro.set_item(bn::sprite_items::npc_zoro, 9);
             blocking_say("ZORO:", "Three-Sword Style!!", false);
-            for(int k = 0; k < 18; ++k)
+            for(int k = 0; k < 42; ++k)
             {
                 bn::core::update();
-                zoro.set_position(-214 + k * 6, -4 + k);
-                if(k == 8 || k == 12 || k == 16)
+                zoro.set_position(-272 + k * bn::fixed(2.5), -92 + k * bn::fixed(0.5));
+                if(k == 14 || k == 24 || k == 34)
                 {
-                    int gi = (k - 8) / 4;
+                    int gi = (k - 14) / 10;
                     vfx.set_visible(true);
                     vfx.set_item(bn::sprite_items::ui_fx, UI_HIT_STAR);
                     vfx.set_position(cs_grunts[gi].x(), cs_grunts[gi].y());
                     cs_grunts[gi].set_visible(false);
+                    wait_frames(8);
                 }
             }
             vfx.set_visible(false);
             helmeppo.set_visible(false);
             zoro.set_item(bn::sprite_items::npc_zoro, 0);
+            wait_frames(20);
             blocking_say("ZORO:", "I'll join your crew, Luffy!", false);
             blocking_say("MORGAN:", "Fools! Rank is everything!", false);
             blocking_say("LUFFY:", "Leave Axe-Hand to me, Zoro!", true);
@@ -2162,21 +2173,22 @@ namespace
         }
 
         // ---------------------------------------------------------------------
-        // BEAT 5 EPILOGUE: Morgan's Cruelty Monologue, Helmeppo Crying & Marines Cheer!
+        // BEAT 5 EPILOGUE: Morgan's Cruelty Monologue, Helmeppo Crying & Zoro Swap Unlock!
         // ---------------------------------------------------------------------
         if(prog.ch2_beat == 4)
         {
             prog.ch2_beat = 5;
             morgan_cs.set_visible(true);
-            morgan_cs.set_position(-136, -12);
+            morgan_cs.set_position(-192, -100);
             morgan_cs.set_item(bn::sprite_items::morgan_boss, 15);
             helmeppo.set_visible(true);
-            helmeppo.set_position(-116, 4);
+            helmeppo.set_position(-172, -84);
             for(int i = 0; i < 3; ++i)
             {
                 cs_grunts[i].set_visible(true);
-                cs_grunts[i].set_position(-128 + i * 16, 26);
+                cs_grunts[i].set_position(-184 + i * 16, -62);
             }
+            wait_frames(20);
             blocking_say("MORGAN:", "Gah! Why did I lose?!", false);
             blocking_say("MORGAN:", "Only the strong deserve rank!", false);
             blocking_say("MORGAN:", "Fear kept this base in line!", false);
@@ -2187,11 +2199,11 @@ namespace
             helmeppo.set_visible(false);
             for(int i = 0; i < 3; ++i) cs_grunts[i].set_visible(false);
 
-            blocking_say("COBY:", "Let's visit Rika at the Tavern!", false);
+            blocking_say("COBY:", "Visit Rika at the Tavern!", false);
             blocking_say("COBY:", "Then meet me at the Harbor!", false);
             coby.set_visible(false);
             coby_sh.set_visible(false);
-            blocking_say("ZORO:", "Lead the way, Captain!", false);
+            blocking_say("ZORO:", "Press [SELECT] to swap us!", false);
         }
 
         if(prog.ch2_beat == 0)
@@ -2212,8 +2224,22 @@ namespace
             motes.update(tick);
             if(dialog_cooldown > 0) --dialog_cooldown;
 
+            // Instant Character Swap [SELECT] between Luffy & Zoro after Beat 5!
+            if(prog.ch2_beat >= 5 && !dialog_open && bn::keypad::select_pressed())
+            {
+                prog.playing_zoro = !prog.playing_zoro;
+                vfx.set_visible(true);
+                vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK);
+                vfx.set_position(prog.playing_zoro ? zx : lx, prog.playing_zoro ? zy : ly);
+                show_hud("CHARACTER SWAP!", prog.playing_zoro ? "Now controlling: ZORO" : "Now controlling: LUFFY", !prog.playing_zoro);
+                wait_frames(22);
+                vfx.set_visible(false);
+                hide_hud();
+                continue;
+            }
+
             boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4);
-            boat.set_y(214 + ((tick / 18) % 2));
+            boat.set_y(218 + ((tick / 18) % 2));
             set_tilt(boat, ((tick / 16) % 2 == 0) ? bn::fixed(3) : bn::fixed(-3));
 
             if(dust_t > 0)
@@ -2222,6 +2248,9 @@ namespace
                 dust.set_item(bn::sprite_items::ui_fx, (dust_t > 4) ? UI_DUST_SM : UI_DUST_LG);
                 if(dust_t == 0) dust.set_visible(false);
             }
+
+            bn::fixed& px = (prog.ch2_beat >= 5 && prog.playing_zoro) ? zx : lx;
+            bn::fixed& py = (prog.ch2_beat >= 5 && prog.playing_zoro) ? zy : ly;
 
             if(prog.ch2_beat < 4)
             {
@@ -2232,33 +2261,40 @@ namespace
             }
             else
             {
-                update_zoro_follower(zoro, zoro_sh, zx, zy, lx, ly, 26, tick);
+                if(prog.playing_zoro) update_luffy_follower(luffy, luffy_sh, lx, ly, zx, zy, 26, tick);
+                else update_zoro_follower(zoro, zoro_sh, zx, zy, lx, ly, 26, tick);
                 rika.set_z_order(-(rika.y().integer() + 14));
             }
 
             luffy.set_z_order(-(ly.integer() + 14));
             luffy_sh.set_position(lx, ly + 13);
             luffy_sh.set_z_order(200);
+            if(prog.ch2_beat >= 4)
+            {
+                zoro.set_z_order(-(zy.integer() + 14));
+                zoro_sh.set_position(zx, zy + 13);
+                zoro_sh.set_z_order(200);
+            }
 
             bn::fixed look_x = (dir == Facing::RIGHT) ? 16 : (dir == Facing::LEFT ? -16 : 0);
             bn::fixed look_y = (dir == Facing::DOWN) ? 20 : (dir == Facing::UP ? -8 : 8);
-            update_camera_1024(cam, cx, cy, lx + look_x, ly + look_y);
+            update_camera_1536(cam, cx, cy, px + look_x, py + look_y);
 
             if(debug_skip_pressed()) { fade_out(); return GameState::SHELLS_TOWN_MORGAN; }
 
             // BEAT 2: Execution Yard — Rika's Rice Balls & Helmeppo
-            if(prog.ch2_beat == 0 && abs_fx(lx + 196) < 68 && abs_fx(ly + 10) < 58)
+            if(prog.ch2_beat == 0 && abs_fx(lx + 244) < 72 && abs_fx(ly + 84) < 64)
             {
                 prog.ch2_beat = 1;
                 set_luffy_walk(luffy, Facing::LEFT, 0);
                 blocking_say("RIKA:", "Zoro! I made rice balls!", false);
                 blocking_say("HELMEPPO:", "Feeding a criminal? *STOMP*", false);
-                for(int k = 0; k < 18; ++k)
+                for(int k = 0; k < 24; ++k)
                 {
                     bn::core::update();
-                    helmeppo.set_y(-4 - ((k / 3) & 1) * 3);
+                    helmeppo.set_y(-88 - ((k / 4) & 1) * 3);
                 }
-                helmeppo.set_y(-4);
+                helmeppo.set_y(-88);
                 blocking_say("HELMEPPO:", "We're executing him tomorrow!", false);
                 blocking_say("HELMEPPO:", "His swords are in the Tower!", false);
                 helmeppo.set_visible(false);
@@ -2270,8 +2306,8 @@ namespace
                 continue;
             }
 
-            // BEAT 3 ENTRY: Touch the Grand Arched Gate of the Tallest Marine Tower (48, -136)!
-            if(prog.ch2_beat == 1 && abs_fx(lx - 48) < 34 && abs_fx(ly + 136) < 28)
+            // BEAT 3 ENTRY: Touch the Grand Arched Gate of the Tallest Marine Tower (64, -240)!
+            if(prog.ch2_beat == 1 && abs_fx(lx - 64) < 38 && abs_fx(ly + 240) < 32)
             {
                 blocking_say("LUFFY:", "Into the tallest Marine Tower!", true);
                 fade_out();
@@ -2280,7 +2316,8 @@ namespace
 
             if(dialog_open)
             {
-                apply_breath(luffy, tick, 0);
+                if(prog.ch2_beat >= 5 && prog.playing_zoro) apply_breath(zoro, tick, 0);
+                else apply_breath(luffy, tick, 0);
                 if(dialog_cooldown == 0 && (bn::keypad::a_pressed() || bn::keypad::b_pressed()))
                 {
                     dialog_open = false;
@@ -2298,10 +2335,10 @@ namespace
 
             if(dx != 0 || dy != 0)
             {
-                bn::fixed nx = lx + dx;
-                if(map_box_walkable_1024(COLL_SHELLS_TOWN_1024, nx.integer(), (ly + 10).integer(), 5, 4)) lx = nx;
-                bn::fixed ny = ly + dy;
-                if(map_box_walkable_1024(COLL_SHELLS_TOWN_1024, lx.integer(), (ny + 10).integer(), 5, 4)) ly = ny;
+                bn::fixed nx = px + dx;
+                if(map_box_walkable_1536(COLL_SHELLS_TOWN_1536, nx.integer(), (py + 10).integer(), 5, 4)) px = nx;
+                bn::fixed ny = py + dy;
+                if(map_box_walkable_1536(COLL_SHELLS_TOWN_1536, px.integer(), (ny + 10).integer(), 5, 4)) py = ny;
                 if(++walk_t >= TICKS_PER_WALK_FRAME)
                 {
                     walk_t = 0;
@@ -2309,36 +2346,81 @@ namespace
                     if(walk_s == 0 || walk_s == 2)
                     {
                         dust.set_visible(true);
-                        dust.set_position(lx - dx * 3, ly + 12);
+                        dust.set_position(px - dx * 3, py + 12);
                         dust.set_z_order(200);
                         dust_t = 9;
                     }
                 }
-                set_luffy_walk(luffy, dir, WALK_SEQ[walk_s]);
-                luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04));
+                if(prog.ch2_beat >= 5 && prog.playing_zoro)
+                {
+                    set_zoro_walk(zoro, dir, walk_s, true);
+                    zoro.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04));
+                }
+                else
+                {
+                    set_luffy_walk(luffy, dir, WALK_SEQ[walk_s]);
+                    luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04));
+                }
             }
             else
             {
                 walk_t = 0; walk_s = 0;
-                set_luffy_walk(luffy, dir, 0);
-                apply_breath(luffy, tick, 0);
+                if(prog.ch2_beat >= 5 && prog.playing_zoro)
+                {
+                    set_zoro_walk(zoro, dir, 0, false);
+                    apply_breath(zoro, tick, 0);
+                }
+                else
+                {
+                    set_luffy_walk(luffy, dir, 0);
+                    apply_breath(luffy, tick, 0);
+                }
             }
             luffy.set_position(lx, ly);
+            if(prog.ch2_beat >= 4) zoro.set_position(zx, zy);
 
-            // Board dinghy at SE Harbor Pier (Player's own free will to depart!)
-            if(lx >= 80 && ly >= 136 && dialog_cooldown == 0 && bn::keypad::a_pressed())
+            // Board dinghy at SE Harbor Pier (176, 168) -> Player's own free will!
+            if(px >= 156 && py >= 152 && dialog_cooldown == 0 && bn::keypad::a_pressed())
             {
                 if(prog.ch2_beat == 5)
                 {
-                    // Full Harbor Farewell & Coby's Enlistment Salute!
                     coby.set_visible(true);
-                    coby.set_position(64, 134);
+                    coby.set_position(144, 152);
                     blocking_say("MARINES:", "Pirates! Leave this island!", false);
                     blocking_say("MARINES:", "...Wait. Thank you, Luffy!", false);
-                    blocking_say("COBY:", "Luffy! I'm joining the Marines!", false);
-                    blocking_say("COBY:", "Next time we meet, I'll be strong!", false);
-                    blocking_say("LUFFY:", "Shishishi! See ya, Coby!", true);
+                    if(prog.playing_zoro)
+                    {
+                        blocking_say("COBY:", "Zoro! Take care of Luffy!", false);
+                        blocking_say("ZORO:", "Heh. Good luck, Marine.", false);
+                    }
+                    else
+                    {
+                        blocking_say("COBY:", "Luffy! I'm joining the Marines!", false);
+                        blocking_say("LUFFY:", "Shishishi! See ya, Coby!", true);
+                    }
                     blocking_say("ZORO:", "Set sail for Orange Town!", false);
+                    fade_out();
+
+                    // Anime CHAPTER 2 CLEAR Splash Card!
+                    bn::regular_bg_ptr ui_vic = bn::regular_bg_items::bg_ui_victory.create_bg(0, 0);
+                    ui_vic.set_priority(0);
+                    ui_bg.set_visible(false);
+                    hud.clear();
+                    text_gen.set_center_alignment();
+                    text_gen.generate(0, -38, "CHAPTER 2 CLEAR!", hud);
+                    text_gen.set_left_alignment();
+                    text_gen.generate(-44, -14, "FIRST MATE ZORO!", hud);
+                    text_gen.generate(-44, 4, "ZORO PLAYABLE [SEL]", hud);
+                    text_gen.generate(-44, 20, "NEXT: ORANGE TOWN", hud);
+                    text_gen.set_center_alignment();
+                    text_gen.generate(0, 42, "Press [A] to Set Sail!", hud);
+                    fade_in();
+                    wait_frames(24);
+                    while(true)
+                    {
+                        bn::core::update();
+                        if(bn::keypad::a_pressed() || bn::keypad::start_pressed()) break;
+                    }
                 }
                 else
                 {
@@ -2353,14 +2435,22 @@ namespace
 
             if(dialog_cooldown == 0 && bn::keypad::a_pressed())
             {
-                // Post-Boss Food Foo Tavern Banquet with Rika!
-                if(prog.ch2_beat == 5 && !banquet_done && abs_fx(lx + 32) < 46 && abs_fx(ly - 70) < 46)
+                // Post-Boss Food Foo Tavern Banquet with Rika (-16, 40)!
+                if(prog.ch2_beat == 5 && !banquet_done && abs_fx(px + 16) < 48 && abs_fx(py - 40) < 48)
                 {
                     banquet_done = true;
-                    blocking_say("RIKA:", "Thank you for saving me, Zoro!", false);
-                    blocking_say("RIKA:", "Eat all the rice balls you want!", false);
-                    blocking_say("ZORO:", "Best meal I've had in weeks!", false);
-                    blocking_say("LUFFY:", "MEAT & RICE BALLS! +500B!", true);
+                    if(prog.playing_zoro)
+                    {
+                        blocking_say("RIKA:", "Mister Zoro! You're okay!!", false);
+                        blocking_say("ZORO:", "Those rice balls saved me.", false);
+                        blocking_say("RIKA:", "Have a feast! +500 Berries!", false);
+                    }
+                    else
+                    {
+                        blocking_say("RIKA:", "Thank you for saving Zoro!", false);
+                        blocking_say("ZORO:", "Best meal I've had in weeks!", false);
+                        blocking_say("LUFFY:", "MEAT & RICE BALLS! +500B!", true);
+                    }
                     SaveSlot sv;
                     load_game_sram(sv);
                     sv.berries += 500;
@@ -2371,10 +2461,10 @@ namespace
 
                 for(int i = 0; i < 4; ++i)
                 {
-                    if(abs_fx(lx - landmarks[i].x) < 46 && abs_fx(ly - landmarks[i].y) < 46)
+                    if(abs_fx(px - landmarks[i].x) < 48 && abs_fx(py - landmarks[i].y) < 48)
                     {
-                        set_portrait(portrait, (i == 2) ? 0 : -1);
-                        show_hud(landmarks[i].title, landmarks[i].desc, i == 2);
+                        set_portrait(portrait, (i == 2 && !prog.playing_zoro) ? 0 : -1);
+                        show_hud(landmarks[i].title, landmarks[i].desc, i == 2 && !prog.playing_zoro);
                         dialog_open = true;
                         dialog_cooldown = 14;
                         break;
@@ -2747,13 +2837,14 @@ namespace
             peak_say("MORGAN:", "GET OUT OF MY TOWER!!");
 
             morgan.set_item(bn::sprite_items::morgan_boss, 13);
-            for(int k = 0; k < 10; ++k) { bn::core::update(); morgan.set_y(-16 + k * 4); }
+            for(int k = 0; k < 18; ++k) { bn::core::update(); morgan.set_y(-16 + k * bn::fixed(2.2)); }
             vfx.set_visible(true); vfx.set_position(0, 44);
             luffy.set_item(bn::sprite_items::luffy_combat_side, 12);
-            for(int k = 0; k < 22; ++k)
+            wait_frames(10);
+            for(int k = 0; k < 36; ++k)
             {
                 bn::core::update();
-                luffy.set_position(k * bn::fixed(3.0), 64 - k * bn::fixed(5.0));
+                luffy.set_position(k * bn::fixed(1.8), 64 - k * bn::fixed(3.0));
                 cam.set_position((k & 1) ? 4 : -4, 0);
             }
             fade_out();
@@ -2780,11 +2871,11 @@ namespace
             text_gen.generate(0, 68, "FLYING TO EXECUTION YARD!", hud);
 
             fade_in(6);
-            for(int k = 0; k < 58; ++k)
+            for(int k = 0; k < 105; ++k)
             {
                 bn::core::update();
-                luffy.set_position(6 - k * bn::fixed(2.2), -12 - k * bn::fixed(0.4) + (k * k) / 48);
-                set_tilt(luffy, k * 24);
+                luffy.set_position(6 - k * bn::fixed(1.25), -12 - k * bn::fixed(0.25) + (k * k) / 140);
+                set_tilt(luffy, k * 14);
             }
             fade_out(6);
         }
@@ -3804,6 +3895,23 @@ namespace
     }
 
 
+    void set_zoro_walk(bn::sprite_ptr& zoro, Facing dir, int step_f, bool moving)
+    {
+        if(!moving)
+        {
+            zoro.set_item(bn::sprite_items::npc_zoro, 0);
+            zoro.set_horizontal_flip(dir == Facing::LEFT);
+            return;
+        }
+        int frame = 4;
+        bool flip = false;
+        if(dir == Facing::DOWN) frame = 4 + (step_f & 1);
+        else if(dir == Facing::UP) frame = (step_f & 1) ? 10 : 8;
+        else { frame = 6 + (step_f & 1); flip = (dir == Facing::LEFT); }
+        zoro.set_item(bn::sprite_items::npc_zoro, frame);
+        zoro.set_horizontal_flip(flip);
+    }
+
     void update_zoro_follower(bn::sprite_ptr& zoro, bn::sprite_ptr& zoro_sh,
                               bn::fixed& zx, bn::fixed& zy,
                               bn::fixed tx, bn::fixed ty, int min_dist, int tick)
@@ -3814,17 +3922,13 @@ namespace
         bn::fixed ady = abs_fx(dy);
         if(adx > min_dist || ady > min_dist)
         {
-            bn::fixed spd = bn::fixed(1.45);
+            bn::fixed spd = bn::fixed(1.50);
             if(adx > 4) zx += (dx > 0) ? spd : -spd;
             if(ady > 4) zy += (dy > 0) ? spd : -spd;
-            int step_f = (tick / 6) & 1;
-            int frame = 4;
-            bool flip = false;
-            if(ady > adx) frame = (dy >= 0) ? (4 + step_f) : (8);
-            else { frame = 6 + step_f; flip = (dx < 0); }
-            zoro.set_item(bn::sprite_items::npc_zoro, frame);
-            zoro.set_horizontal_flip(flip);
-            zoro.set_position(zx, zy - step_f);
+            int step_f = (tick / 7) & 1;
+            Facing fdir = (ady > adx) ? ((dy >= 0) ? Facing::DOWN : Facing::UP) : ((dx >= 0) ? Facing::RIGHT : Facing::LEFT);
+            set_zoro_walk(zoro, fdir, step_f, true);
+            zoro.set_position(zx, zy);
         }
         else
         {
@@ -3835,6 +3939,34 @@ namespace
         zoro.set_z_order(-(zy.integer() + 14));
         zoro_sh.set_position(zx, zy + 13);
         zoro_sh.set_z_order(200);
+    }
+
+    void update_luffy_follower(bn::sprite_ptr& luffy, bn::sprite_ptr& luffy_sh,
+                               bn::fixed& lx, bn::fixed& ly,
+                               bn::fixed tx, bn::fixed ty, int min_dist, int tick)
+    {
+        bn::fixed dx = tx - lx;
+        bn::fixed dy = ty - ly;
+        bn::fixed adx = abs_fx(dx);
+        bn::fixed ady = abs_fx(dy);
+        if(adx > min_dist || ady > min_dist)
+        {
+            bn::fixed spd = bn::fixed(1.50);
+            if(adx > 4) lx += (dx > 0) ? spd : -spd;
+            if(ady > 4) ly += (dy > 0) ? spd : -spd;
+            int step_f = (tick / 7) & 3;
+            Facing fdir = (ady > adx) ? ((dy >= 0) ? Facing::DOWN : Facing::UP) : ((dx >= 0) ? Facing::RIGHT : Facing::LEFT);
+            set_luffy_walk(luffy, fdir, WALK_SEQ[step_f]);
+            luffy.set_position(lx, ly);
+        }
+        else
+        {
+            set_luffy_walk(luffy, Facing::DOWN, 0);
+            luffy.set_position(lx, ly);
+        }
+        luffy.set_z_order(-(ly.integer() + 14));
+        luffy_sh.set_position(lx, ly + 13);
+        luffy_sh.set_z_order(200);
     }
 
     GameState run_alvida_ship_arc(bn::sprite_text_generator& text_gen, WorldProgress& prog)
@@ -5309,7 +5441,8 @@ namespace
         dust.set_z_order(200);
         bn::sprite_ptr m_dust = bn::sprite_items::ui_fx.create_sprite(mx, my + 24, UI_DUST_LG);
         // Spectators watching from the Boss Arena perimeter (Zoro, Coby & 2 Marines!)
-        bn::sprite_ptr spec_zoro = bn::sprite_items::npc_zoro.create_sprite(-104, -104, 0);
+        bn::sprite_ptr spec_zoro = as_zoro ? bn::sprite_items::luffy_walk.create_sprite(-104, -104, 0)
+                                           : bn::sprite_items::npc_zoro.create_sprite(-104, -104, 0);
         spec_zoro.set_camera(cam); spec_zoro.set_bg_priority(2); spec_zoro.set_z_order(90);
         bn::sprite_ptr spec_coby = bn::sprite_items::npc_coby.create_sprite(-80, -112, 0);
         spec_coby.set_camera(cam); spec_coby.set_bg_priority(2); spec_coby.set_z_order(90);
@@ -5406,7 +5539,7 @@ namespace
             text_gen.set_center_alignment();
             text_gen.generate(0, 68, msg, hud);
         };
-        set_banner("B:Pistol A:Gatling R:Whip L:Parry");
+        set_banner(as_zoro ? "ZORO: B:Slash A:OniGiri R:Spin L:Parry" : "B:Pistol A:Gatling R:Whip L:Parry");
         fade_in();
 
         Facing dir = Facing::RIGHT;
@@ -5559,13 +5692,13 @@ namespace
                                 dust_t = 8;
                             }
                         }
-                        set_luffy_walk(luffy, dir, WALK_SEQ[walk_s]);
+                        if(as_zoro) set_zoro_walk(luffy, dir, walk_s, true); else set_luffy_walk(luffy, dir, WALK_SEQ[walk_s]);
                         luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04));
                     }
                     else
                     {
                         walk_t = 0; walk_s = 0;
-                        set_luffy_walk(luffy, dir, 0);
+                        if(as_zoro) set_zoro_walk(luffy, dir, 0, false); else set_luffy_walk(luffy, dir, 0);
                         apply_breath(luffy, tick, 0);
                     }
                 }
@@ -5579,12 +5712,13 @@ namespace
                 if(l_st == 1) // Gomu Gomu Pistol (High-Reward Safe Mid-Range Punisher: 24 dmg / 20 poise!)
                 {
                     int f = min_i(3, (20 - l_tm) / 5);
-                    if(dir == Facing::DOWN) { luffy.set_item(bn::sprite_items::luffy_combat_ud, f); luffy.set_horizontal_flip(false); }
+                    if(as_zoro) { luffy.set_item(bn::sprite_items::npc_zoro, 9); luffy.set_horizontal_flip(dir == Facing::LEFT); }
+                    else if(dir == Facing::DOWN) { luffy.set_item(bn::sprite_items::luffy_combat_ud, f); luffy.set_horizontal_flip(false); }
                     else if(dir == Facing::UP) { luffy.set_item(bn::sprite_items::luffy_combat_ud, 8 + f); luffy.set_horizontal_flip(false); }
                     else { luffy.set_item(bn::sprite_items::luffy_combat_side, f); luffy.set_horizontal_flip(dir == Facing::LEFT); }
                     luffy.set_scale((l_tm > 14) ? bn::fixed(0.92) : bn::fixed(1.10), (l_tm > 14) ? bn::fixed(1.08) : bn::fixed(0.94));
 
-                    if(l_tm <= 15 && l_tm >= 4)
+                    if(!as_zoro && l_tm <= 15 && l_tm >= 4)
                     {
                         int ext = (l_tm >= 12) ? 1 : ((l_tm >= 7) ? 2 : 1);
                         int sx = (dir == Facing::RIGHT) ? 1 : (dir == Facing::LEFT ? -1 : 0);
@@ -5632,7 +5766,8 @@ namespace
                 {
                     hide_arm();
                     int f = ((34 - l_tm) / 4) % 4;
-                    if(dir == Facing::DOWN) { luffy.set_item(bn::sprite_items::luffy_combat_ud, 4 + f); luffy.set_horizontal_flip(false); }
+                    if(as_zoro) { luffy.set_item(bn::sprite_items::npc_zoro, 9); luffy.set_horizontal_flip(dir == Facing::LEFT); }
+                    else if(dir == Facing::DOWN) { luffy.set_item(bn::sprite_items::luffy_combat_ud, 4 + f); luffy.set_horizontal_flip(false); }
                     else if(dir == Facing::UP) { luffy.set_item(bn::sprite_items::luffy_combat_ud, 12 + f); luffy.set_horizontal_flip(false); }
                     else { luffy.set_item(bn::sprite_items::luffy_combat_side, 4 + f); luffy.set_horizontal_flip(dir == Facing::LEFT); }
                     luffy.set_scale((tick & 2) ? bn::fixed(1.06) : bn::fixed(0.98), (tick & 2) ? bn::fixed(0.96) : bn::fixed(1.04));
@@ -6115,6 +6250,7 @@ int main()
         saved.coby_rescued != 0,
         saved.zoro_joined != 0,
         (saved.morgan_cleared ? 5 : 0),
+        false,
         false, bn::fixed(14850), bn::fixed(-3205), 206,
         (saved.morgan_cleared ? 3 : (saved.alvida_cleared ? 2 : 1)), false
     };
