@@ -8440,6 +8440,163 @@ def write_world_registry_header():
     print(f"[OK]   Generated {path} (6 LIVE East Blue Towns: Foosha/Shells/Orange/Syrup/Baratie/Arlong!)")
 
 
+
+
+def build_iso_themed_boss_arena(theme, bg_name, fg_name):
+    """Island-Specific 512x512 2.5D Isometric Boss Arena (Dual-Layer 4bpp, 128-color 8-bank palette).
+    Matches exact COLL_SHELLS_ARENA playable courtyard (u in 3..14, v in 3..14) so all boss AI,
+    projectiles, and camera framing work identically across every East Blue island!
+    Themes: 'orange', 'syrup', 'baratie', 'arlong', 'logue'
+    """
+    mpal = make_mana_boss_arena_palette()
+    if theme == "orange":
+        mpal[5]  = (176, 168, 152); mpal[6]  = (204, 196, 176); mpal[7]  = (228, 220, 200)
+        mpal[51] = (152, 48, 40);   mpal[52] = (196, 72, 48);   mpal[53] = (232, 112, 56);  mpal[54] = (248, 168, 88)
+        mpal[45] = (176, 56, 48);   mpal[46] = (224, 96, 56)
+    elif theme == "syrup":
+        mpal[4]  = (152, 120, 80);  mpal[5]  = (184, 148, 96);  mpal[6]  = (208, 172, 112); mpal[7]  = (232, 200, 144)
+        mpal[36] = (128, 96, 68);   mpal[38] = (168, 128, 88);  mpal[40] = (104, 176, 72);  mpal[41] = (152, 212, 88)
+        mpal[45] = (72, 128, 56);   mpal[46] = (104, 168, 64)
+    elif theme == "baratie":
+        mpal[4]  = (120, 72, 48);   mpal[5]  = (160, 104, 64);  mpal[6]  = (196, 140, 84);  mpal[7]  = (224, 176, 112)
+        mpal[10] = (168, 120, 48);  mpal[11] = (216, 168, 56);  mpal[12] = (248, 224, 112)
+        mpal[36] = (40, 104, 112);  mpal[38] = (64, 144, 144);  mpal[40] = (224, 176, 56);  mpal[41] = (248, 232, 128)
+        mpal[45] = (184, 48, 56);   mpal[46] = (224, 176, 48)
+        mpal[51] = (24, 96, 112);   mpal[52] = (48, 144, 144);  mpal[53] = (96, 192, 184);  mpal[54] = (152, 224, 216)
+    elif theme == "arlong":
+        mpal[4]  = (72, 84, 108);   mpal[5]  = (96, 112, 136);  mpal[6]  = (120, 136, 160); mpal[7]  = (156, 172, 192)
+        mpal[10] = (168, 180, 196); mpal[11] = (212, 220, 232); mpal[12] = (244, 248, 248)
+        mpal[45] = (184, 48, 56);   mpal[46] = (48, 152, 152)
+        mpal[51] = (24, 96, 108);   mpal[52] = (44, 148, 148);  mpal[53] = (88, 192, 184);  mpal[54] = (144, 224, 212)
+    elif theme == "logue":
+        mpal[4]  = (144, 148, 164); mpal[5]  = (184, 188, 200); mpal[6]  = (212, 216, 224); mpal[7]  = (236, 240, 244)
+        mpal[45] = (168, 48, 48);   mpal[46] = (224, 176, 56)
+        mpal[51] = (44, 68, 116);   mpal[52] = (64, 100, 156);  mpal[53] = (104, 144, 196); mpal[54] = (152, 192, 224)
+
+    W, H = 512, 512
+    bg_fill = mpal[99] if theme in ("baratie", "arlong") else (mpal[25] if theme == "logue" else mpal[19])
+    img = Image.new("RGB", (W, H), bg_fill)
+    fg = Image.new("RGB", (W, H), TRANS_KEY)
+    lock_bg = Image.new("L", (W, H), 7 if theme in ("baratie", "arlong") else 2)
+    lock_fg = Image.new("L", (W, H), 0)
+    d = ImageDraw.Draw(img); dfg = ImageDraw.Draw(fg)
+    dl_bg = ImageDraw.Draw(lock_bg); dl_fg = ImageDraw.Draw(lock_fg)
+    ox, oy = 256, 64
+
+    if theme in ("baratie", "arlong"):
+        for y in range(0, H, 16):
+            for x in range(0, W, 16):
+                d.line([(x + 2, y + 4), (x + 9, y + 4)], fill=mpal[101])
+                d.point([(x + 5, y + 3)], fill=mpal[102])
+                d.line([(x + 8, y + 12), (x + 14, y + 12)], fill=mpal[98])
+    elif theme == "logue":
+        for y in range(0, H, 16):
+            for x in range(0, W, 16):
+                d.rectangle([x, y, x + 15, y + 15], fill=mpal[25], outline=mpal[23])
+                d.line([(x + 1, y + 1), (x + 13, y + 1)], fill=mpal[27])
+    else:
+        for y in range(0, H, 16):
+            for x in range(0, W, 16):
+                d.point([(x + 2, y + 3), (x + 10, y + 8), (x + 6, y + 13)], fill=mpal[20])
+                d.point([(x + 3, y + 2), (x + 11, y + 7)], fill=mpal[21])
+                d.point([(x + 13, y + 12)], fill=mpal[18])
+
+    if theme == "syrup":
+        for u in range(0, 26):
+            for v in range(0, 26):
+                if u >= 16 or v >= 16:
+                    cx, cy = iso_to_px(u, v, ox, oy)
+                    if -24 <= cx <= W + 24 and -16 <= cy <= H + 16:
+                        pts = [(cx, cy - 8), (cx + 16, cy), (cx, cy + 8), (cx - 16, cy)]
+                        d.polygon(pts, fill=mpal[100] if max(u, v) <= 17 else mpal[99])
+                        if max(u, v) == 16:
+                            d.line([(cx - 8, cy - 2), (cx + 8, cy - 2)], fill=mpal[103])
+                        dl_bg.polygon(pts, fill=7)
+
+    for u in range(3, 15):
+        for v in range(3, 15):
+            cx, cy = iso_to_px(u, v, ox, oy)
+            pts = [(cx, cy - 8), (cx + 16, cy), (cx, cy + 8), (cx - 16, cy)]
+            is_ring = (u == 3 or u == 14 or v == 3 or v == 14)
+            if is_ring:
+                base_c = mpal[11] if ((u + v) & 1) == 0 else mpal[10]
+                d.polygon(pts, fill=base_c, outline=mpal[9])
+                d.line([(cx - 11, cy - 1), (cx, cy - 6), (cx + 11, cy - 1)], fill=mpal[12])
+            else:
+                h_seed = (u * 37 + v * 17) & 7
+                base_c = mpal[6] if (h_seed < 5) else mpal[5]
+                d.polygon(pts, fill=base_c, outline=(mpal[4] if theme in ("orange", "baratie", "arlong", "logue") else None))
+                if theme == "baratie":
+                    d.line([(cx - 10, cy), (cx + 10, cy)], fill=mpal[4])
+                    d.line([(cx - 8, cy - 2), (cx + 8, cy - 2)], fill=mpal[7])
+                elif h_seed in (0, 3):
+                    d.point([(cx - 4, cy - 1), (cx + 5, cy + 2)], fill=mpal[7])
+                elif h_seed == 2:
+                    d.line([(cx - 5, cy + 1), (cx - 2, cy + 1)], fill=mpal[4])
+            dl_bg.polygon(pts, fill=1)
+
+    def draw_border_wall(u0, v0, du, dv, h_px):
+        nx, ny = iso_to_px(u0, v0, ox, oy); ex, ey = iso_to_px(u0 + du, v0, ox, oy)
+        sx, sy = iso_to_px(u0 + du, v0 + dv, ox, oy); wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
+        d.polygon([(wx, wy - h_px), (sx, sy - h_px), (sx, sy), (wx, wy)], fill=mpal[38], outline=mpal[33])
+        d.polygon([(sx, sy - h_px), (ex, ey - h_px), (ex, ey), (sx, sy)], fill=mpal[36], outline=mpal[33])
+        d.polygon([(nx, ny - h_px), (ex, ey - h_px), (sx, sy - h_px), (wx, wy - h_px)], fill=mpal[40], outline=mpal[33])
+        st_y = max(4, h_px - 6)
+        d.line([(wx + 1, wy - st_y), (sx - 1, sy - st_y)], fill=mpal[46], width=2)
+        d.line([(sx + 1, sy - st_y), (ex - 1, ey - st_y)], fill=mpal[45], width=2)
+        dl_bg.polygon([(nx, ny - h_px), (ex, ey - h_px), (sx, sy), (wx, wy)], fill=3)
+        fg_h = min(10, h_px)
+        dfg.polygon([(nx, ny - h_px), (ex, ey - h_px), (sx, sy - h_px), (wx, wy - h_px)], fill=mpal[40], outline=mpal[33])
+        dfg.polygon([(wx, wy - h_px), (sx, sy - h_px), (sx, sy - h_px + fg_h), (wx, wy - h_px + fg_h)], fill=mpal[38], outline=mpal[33])
+        dfg.polygon([(sx, sy - h_px), (ex, ey - h_px), (ex, ey - h_px + fg_h), (sx, sy - h_px + fg_h)], fill=mpal[36], outline=mpal[33])
+        dl_fg.polygon([(nx - 2, ny - h_px - 2), (ex + 2, ey - h_px), (sx, sy - h_px + fg_h + 2), (wx - 2, wy - h_px + fg_h)], fill=3)
+
+    wall_h = 14 if theme == "baratie" else (24 if theme == "syrup" else 22)
+    draw_border_wall(2, 2, 13, 1, wall_h)
+    draw_border_wall(2, 3, 1, 12, wall_h)
+
+    ax, ay = iso_to_px(2.5, 2.5, ox, oy)
+    if theme == "orange":
+        dfg.polygon([(ax - 28, ay - 22), (ax, ay - 56), (ax + 28, ay - 22)], fill=mpal[52], outline=mpal[49])
+        dfg.polygon([(ax - 12, ay - 22), (ax, ay - 56), (ax + 4, ay - 22)], fill=mpal[56])
+        dfg.line([(ax, ay - 56), (ax, ay - 66)], fill=mpal[49], width=2)
+        dfg.polygon([(ax, ay - 66), (ax + 12, ay - 62), (ax, ay - 58)], fill=mpal[60], outline=mpal[49])
+        dl_fg.rectangle([ax - 30, ay - 68, ax + 30, ay - 20], fill=4)
+    elif theme == "syrup":
+        dfg.rectangle([ax - 22, ay - 40, ax + 22, ay - 22], fill=mpal[56], outline=mpal[49])
+        dfg.polygon([(ax - 26, ay - 39), (ax, ay - 56), (ax + 26, ay - 39)], fill=mpal[52], outline=mpal[49])
+        dl_fg.rectangle([ax - 28, ay - 58, ax + 28, ay - 20], fill=4)
+    elif theme == "baratie":
+        dfg.ellipse([ax - 22, ay - 46, ax + 22, ay - 16], fill=mpal[52], outline=mpal[49])
+        dfg.ellipse([ax - 14, ay - 44, ax + 6, ay - 24], fill=mpal[53])
+        dfg.rectangle([ax - 3, ay - 54, ax + 3, ay - 45], fill=mpal[60], outline=mpal[49])
+        dl_fg.rectangle([ax - 24, ay - 56, ax + 24, ay - 14], fill=4)
+    elif theme == "arlong":
+        for hw, ty in [(28, ay - 24), (20, ay - 36), (13, ay - 48)]:
+            dfg.polygon([(ax - hw - 4, ty), (ax, ty - 10), (ax + hw + 4, ty), (ax + hw, ty + 4), (ax - hw, ty + 4)],
+                        fill=mpal[52], outline=mpal[49])
+            dfg.line([(ax - hw, ty - 1), (ax + hw, ty - 1)], fill=mpal[54])
+        dl_fg.rectangle([ax - 34, ay - 60, ax + 34, ay - 18], fill=4)
+    elif theme == "logue":
+        dfg.rectangle([ax - 16, ay - 54, ax - 12, ay - 18], fill=mpal[67], outline=mpal[65])
+        dfg.rectangle([ax + 12, ay - 54, ax + 16, ay - 18], fill=mpal[67], outline=mpal[65])
+        dfg.line([(ax - 14, ay - 22), (ax + 14, ay - 50)], fill=mpal[66], width=2)
+        dfg.line([(ax + 14, ay - 22), (ax - 14, ay - 50)], fill=mpal[66], width=2)
+        dfg.rectangle([ax - 20, ay - 58, ax + 20, ay - 52], fill=mpal[69], outline=mpal[65])
+        dl_fg.rectangle([ax - 22, ay - 60, ax + 22, ay - 16], fill=5)
+
+    for bu, bv in [(5, 2.5), (12, 2.5), (2.5, 5), (2.5, 12)]:
+        bx, by = iso_to_px(bu, bv, ox, oy)
+        dfg.rectangle([bx - 4, by - wall_h - 6, bx + 4, by - wall_h + 1], fill=mpal[82], outline=mpal[81])
+        dfg.ellipse([bx - 4, by - wall_h - 14, bx + 4, by - wall_h - 5], fill=mpal[91])
+        dfg.ellipse([bx - 3, by - wall_h - 13, bx + 3, by - wall_h - 6], fill=mpal[92])
+        dfg.ellipse([bx - 2, by - wall_h - 11, bx + 2, by - wall_h - 7], fill=mpal[94])
+        dl_fg.rectangle([bx - 6, by - wall_h - 16, bx + 6, by - wall_h + 2], fill=6)
+
+    save_bg_4bpp_multibank(bg_name, img, mpal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=490)
+    save_bg_4bpp_multibank(fg_name, fg, mpal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=320)
+
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     for f in os.listdir(OUT_DIR):
@@ -8688,6 +8845,11 @@ def main():
     alvida_deck_coll = build_iso_alvida_deck(iso_pal)
     build_alvida_deck_2d()
     shells_arena_coll = build_iso_boss_arena(iso_pal)
+    build_iso_themed_boss_arena("orange",  "bg_arena_orange",  "bg_arena_orange_fg")
+    build_iso_themed_boss_arena("syrup",   "bg_arena_syrup",   "bg_arena_syrup_fg")
+    build_iso_themed_boss_arena("baratie", "bg_arena_baratie", "bg_arena_baratie_fg")
+    build_iso_themed_boss_arena("arlong",  "bg_arena_arlong",  "bg_arena_arlong_fg")
+    build_iso_themed_boss_arena("logue",   "bg_arena_logue",   "bg_arena_logue_fg")
     marine_floor_coll = build_iso_marine_floor(iso_pal)
     morgan_chamber_coll = build_iso_morgan_chamber(iso_pal)
     write_collision_header(
