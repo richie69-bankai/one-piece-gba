@@ -323,7 +323,7 @@ namespace
         cam.set_position(cx, cy);
     }
 
-    void update_camera_1024(bn::camera_ptr& cam, bn::fixed& cx, bn::fixed& cy, bn::fixed tx, bn::fixed ty)
+    [[maybe_unused]] void update_camera_1024(bn::camera_ptr& cam, bn::fixed& cx, bn::fixed& cy, bn::fixed tx, bn::fixed ty)
     {
         bn::fixed goal_x = clamp_fx(tx, bn::fixed(-392), bn::fixed(392));
         bn::fixed goal_y = clamp_fx(ty, bn::fixed(-432), bn::fixed(432));
@@ -1989,9 +1989,7 @@ namespace
         ui_bg.set_priority(0);
         ui_bg.set_visible(false);
 
-        bool as_zoro = prog.playing_zoro;
-        bn::sprite_ptr luffy = as_zoro ? bn::sprite_items::npc_zoro.create_sprite(lx, ly, 6)
-                                       : bn::sprite_items::luffy_walk.create_sprite(lx, ly, 8);
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 8);
         luffy.set_horizontal_flip(true);
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
 
@@ -5431,7 +5429,9 @@ namespace
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_boss.create_bg(0, 0);
         ui_bg.set_priority(0);
 
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 8);
+        bool as_zoro = prog.playing_zoro;
+        bn::sprite_ptr luffy = as_zoro ? bn::sprite_items::npc_zoro.create_sprite(lx, ly, 6)
+                                       : bn::sprite_items::luffy_walk.create_sprite(lx, ly, 8);
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         bn::sprite_ptr morgan = bn::sprite_items::morgan_boss.create_sprite(mx, my, 8);
         bn::sprite_ptr morgan_sh = bn::sprite_items::ui_fx.create_sprite(mx, my + 25, UI_GROUND_SHADOW);
