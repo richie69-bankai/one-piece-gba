@@ -285,7 +285,9 @@ def strip_edge_fragments(rgba_img):
                 comps.append((pts, touches_lr, touches_mid))
     if total_px > 0 and len(comps) > 1:
         for pts, touches_lr, touches_mid in comps:
-            if touches_lr and not touches_mid and len(pts) < total_px * 0.14:
+            xs = [p[0] for p in pts]
+            comp_w = (max(xs) - min(xs) + 1) if xs else 0
+            if touches_lr and not touches_mid and comp_w <= 6 and len(pts) < total_px * 0.16:
                 for cx, cy in pts:
                     px[cx, cy] = (0, 0, 0, 0)
     return rgba_img
@@ -8515,8 +8517,8 @@ def main():
     )
     process_sprite_ragged_rows(
         "mohji_boss", 64, 64, [12, 16, 16, 16],
-        [(0, 0), (0, 6), (0, 9), (1, 0), (1, 2), (1, 8), (1, 10), (1, 12), (1, 14),
-         (2, 1), (2, 9), (2, 14), (3, 1), (3, 9), (3, 14), (3, 2), (3, 10), (3, 15)],
+        [(0, 0), (0, 6), (0, 9), (1, 0), (1, 2), (1, 7), (1, 9), (1, 12), (1, 14),
+         (2, 0), (2, 8), (2, 14), (3, 0), (3, 8), (3, 14), (3, 1), (3, 9), (3, 15)],
         ["mohji", "richie", "1797143292830"], (224, 152, 64), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=58, strip_edge_bleed=True
     )
     process_sprite_ragged_rows(
