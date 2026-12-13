@@ -2063,6 +2063,13 @@ namespace
     // 4-Directional Boss Attack Frame Selector (18-frame standardized boss sheets):
     //   base_row: 9 (Atk 1), 12 (Atk 2), or 15 (Special / Phase 2)
     //   Returns base_row+0 (Down), base_row+1 (Side), or base_row+2 (Up), setting flip_x!
+    Facing face_toward(bn::fixed sx, bn::fixed sy, bn::fixed tx, bn::fixed ty)
+    {
+        bn::fixed dx = tx - sx, dy = ty - sy;
+        if(abs_fx(dy) > abs_fx(dx)) return (dy >= 0) ? Facing::DOWN : Facing::UP;
+        return (dx >= 0) ? Facing::RIGHT : Facing::LEFT;
+    }
+
     int boss_dir_atk_frame(int base_row, bn::fixed dx, bn::fixed dy, bool& flip_x)
     {
         if(abs_fx(dy) > abs_fx(dx))
@@ -3879,7 +3886,7 @@ namespace
                 if(bn::keypad::up_held()) { dy = bn::fixed(-1.55); dir = Facing::UP; }
                 else if(bn::keypad::down_held()) { dy = bn::fixed(1.55); dir = Facing::DOWN; }
 
-                if(bn::keypad::l_pressed()) { parry_w = 14; if(dx != 0 || dy != 0) { l_st = 4; l_tm = 11; l_inv = 13; } }
+                if(bn::keypad::l_pressed()) { parry_w = 14; if(dx != 0 || dy != 0) { l_st = 4; l_tm = 11; l_inv = 13; } else { dir = face_toward(lx, ly, bx, by); } }
                 if(l_st == 0 && l_cd == 0 && bn::keypad::b_pressed()) { l_st = 1; l_tm = 18; l_hit = false; }
                 else if(l_st == 0 && l_cd == 0 && bn::keypad::a_pressed()) { l_st = 2; l_tm = 26; l_hit = false; }
                 else if(l_st == 0 && l_cd == 0 && bn::keypad::r_pressed()) { l_st = 3; l_tm = 20; l_hit = false; }
@@ -3895,7 +3902,7 @@ namespace
                     }
                     else
                     {
-                        if(as_zoro) { if(parry_w > 0) { hero.set_item(bn::sprite_items::npc_zoro, 15); hero.set_horizontal_flip(dir == Facing::LEFT); } else set_zoro_walk(hero, dir, 0, false); }
+                        if(as_zoro) { if(parry_w > 0) { hero.set_item(bn::sprite_items::npc_zoro, 15); hero.set_horizontal_flip(dir != Facing::LEFT); } else set_zoro_walk(hero, dir, 0, false); }
                         else if(parry_w > 0) { hero.set_item(bn::sprite_items::luffy_combat_side, 11); hero.set_horizontal_flip(dir == Facing::LEFT); } else set_luffy_walk(hero, dir, 0);
                         apply_breath(hero, tick, 0);
                     }
@@ -4178,7 +4185,7 @@ namespace
                             b_poise -= 55; hitstop = 4; shake = 6;
                             vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK);
                             vfx.set_position(lx, ly); vfx_t = 10;
-                            set_banner("PERFECT PARRY! +55 POISE!");
+                            dir = face_toward(lx, ly, bx, by); set_banner("PERFECT PARRY! +55 POISE!");
                         }
                         else { l_hp -= 16; l_inv = 30; shake = 7; }
                     }
@@ -4206,7 +4213,7 @@ namespace
                             prvx = -prvx * bn::fixed(1.4); prvy = -prvy;
                             vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK);
                             vfx.set_position(lx, ly); vfx_t = 10;
-                            set_banner("BOUNCED BACK! DIRECT HIT!");
+                            dir = face_toward(lx, ly, bx, by); set_banner("BOUNCED BACK! DIRECT HIT!");
                         }
                         else
                         {
@@ -4873,7 +4880,7 @@ namespace
                 if(bn::keypad::up_held()) { dy = bn::fixed(-1.6); dir = Facing::UP; }
                 else if(bn::keypad::down_held()) { dy = bn::fixed(1.6); dir = Facing::DOWN; }
 
-                if(bn::keypad::l_pressed()) { parry_w = 14; if(dx != 0 || dy != 0) { l_st = 4; l_tm = 11; l_inv = 13; } }
+                if(bn::keypad::l_pressed()) { parry_w = 14; if(dx != 0 || dy != 0) { l_st = 4; l_tm = 11; l_inv = 13; } else { dir = face_toward(lx, ly, bx, by); } }
                 if(l_st == 0 && l_cd == 0 && bn::keypad::b_pressed()) { l_st = 1; l_tm = (hero_id == 3 ? 14 : 18); l_hit = false; }
                 else if(l_st == 0 && l_cd == 0 && bn::keypad::a_pressed()) { l_st = 2; l_tm = (hero_id == 3 ? 20 : 26); l_hit = false; }
                 else if(l_st == 0 && l_cd == 0 && bn::keypad::r_pressed()) { l_st = 3; l_tm = (hero_id == 3 ? 24 : 20); l_hit = false; }
@@ -4890,7 +4897,7 @@ namespace
                     }
                     else
                     {
-                        if(hero_id == 1) { if(parry_w > 0) { hero.set_item(bn::sprite_items::npc_zoro, 15); hero.set_horizontal_flip(dir == Facing::LEFT); } else set_zoro_walk(hero, dir, 0, false); }
+                        if(hero_id == 1) { if(parry_w > 0) { hero.set_item(bn::sprite_items::npc_zoro, 15); hero.set_horizontal_flip(dir != Facing::LEFT); } else set_zoro_walk(hero, dir, 0, false); }
                         else if(hero_id == 3) { if(parry_w > 0) { hero.set_item(bn::sprite_items::npc_usopp, 12); hero.set_horizontal_flip(bx < lx); } else set_usopp_walk(hero, dir, 0, false); }
                         else if(parry_w > 0) { hero.set_item(bn::sprite_items::luffy_combat_side, 11); hero.set_horizontal_flip(dir == Facing::LEFT); } else set_luffy_walk(hero, dir, 0);
                         apply_breath(hero, tick, 0);
@@ -5193,7 +5200,7 @@ namespace
                             b_poise -= 55; hitstop = 4; shake = 6;
                             vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK);
                             vfx.set_position(lx, ly); vfx_t = 10;
-                            set_banner("PERFECT PARRY! +55 POISE!");
+                            dir = face_toward(lx, ly, bx, by); set_banner("PERFECT PARRY! +55 POISE!");
                         }
                         else { l_hp -= 16; l_inv = 30; shake = 7; }
                     }
@@ -5264,7 +5271,7 @@ namespace
                         prvx = -prvx * bn::fixed(1.4); prvy = -prvy;
                         vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK);
                         vfx.set_position(lx, ly); vfx_t = 10;
-                        set_banner("DEFLECTED BACK!!");
+                        dir = face_toward(lx, ly, bx, by); set_banner("DEFLECTED BACK!!");
                     }
                     else
                     {
@@ -5768,10 +5775,10 @@ namespace
                                            : bn::sprite_items::krieg_boss.create_sprite(bx, by, 1)));
         boss.set_camera(cam); boss.set_bg_priority(2);
         boss.set_horizontal_flip(true);
-        bn::fixed b_sc = (beat == 0) ? bn::fixed(1.24) : ((beat == 1) ? bn::fixed(1.26) : ((beat == 2) ? bn::fixed(1.16) : bn::fixed(1.0)));
+        bn::fixed b_sc = bn::fixed(1.0);
         boss.set_scale(b_sc, b_sc);
-        bn::sprite_ptr boss_sh = bn::sprite_items::ui_fx.create_sprite(bx, by + ((beat == 3) ? 24 : 13), UI_GROUND_SHADOW);
-        if(beat == 3) boss_sh.set_scale(bn::fixed(1.75), bn::fixed(1.25));
+        bn::sprite_ptr boss_sh = bn::sprite_items::ui_fx.create_sprite(bx, by + 24, UI_GROUND_SHADOW);
+        boss_sh.set_scale(bn::fixed(1.75), bn::fixed(1.25));
         boss_sh.set_camera(cam); boss_sh.set_bg_priority(2);
         bn::sprite_palette_ptr b_pal = boss.palette();
         b_pal.set_fade_intensity(0);
@@ -5902,7 +5909,7 @@ namespace
                 if(bn::keypad::up_held()) { dy = bn::fixed(-1.55); dir = Facing::UP; }
                 else if(bn::keypad::down_held()) { dy = bn::fixed(1.55); dir = Facing::DOWN; }
 
-                if(bn::keypad::l_pressed()) { parry_w = 14; if(dx != 0 || dy != 0) { l_st = 4; l_tm = 11; l_inv = 13; } }
+                if(bn::keypad::l_pressed()) { parry_w = 14; if(dx != 0 || dy != 0) { l_st = 4; l_tm = 11; l_inv = 13; } else { dir = face_toward(lx, ly, bx, by); } }
                 if(l_st == 0 && l_cd == 0 && bn::keypad::b_pressed()) { l_st = 1; l_tm = 18; l_hit = false; }
                 else if(l_st == 0 && l_cd == 0 && bn::keypad::a_pressed()) { l_st = 2; l_tm = 26; l_hit = false; }
                 else if(l_st == 0 && l_cd == 0 && bn::keypad::r_pressed()) { l_st = 3; l_tm = 20; l_hit = false; }
@@ -5919,7 +5926,7 @@ namespace
                     }
                     else
                     {
-                        if(hero_id == 1) { if(parry_w > 0) { hero.set_item(bn::sprite_items::npc_zoro, 15); hero.set_horizontal_flip(dir == Facing::LEFT); } else set_zoro_walk(hero, dir, 0, false); }
+                        if(hero_id == 1) { if(parry_w > 0) { hero.set_item(bn::sprite_items::npc_zoro, 15); hero.set_horizontal_flip(dir != Facing::LEFT); } else set_zoro_walk(hero, dir, 0, false); }
                         else if(hero_id == 3) { if(parry_w > 0) { hero.set_item(bn::sprite_items::npc_sanji, 12); hero.set_horizontal_flip(dir == Facing::LEFT); } else set_sanji_walk(hero, dir, 0, false); }
                         else if(parry_w > 0) { hero.set_item(bn::sprite_items::luffy_combat_side, 11); hero.set_horizontal_flip(dir == Facing::LEFT); } else set_luffy_walk(hero, dir, 0);
                         apply_breath(hero, tick, 0);
@@ -5951,7 +5958,7 @@ namespace
                 }
 
                 bool active_hit = ((l_st == 1 || l_st == 3) && !l_hit && l_tm <= 13 && l_tm >= 5) || (l_st == 2 && (l_tm % 8 == 0));
-                if(active_hit && abs_fx(lx - bx) < ((beat == 3) ? 56 : 48) && abs_fx(ly - by) < ((beat == 3) ? 46 : 38))
+                if(active_hit && abs_fx(lx - bx) < 56 && abs_fx(ly - by) < 46)
                 {
                     l_hit = true;
                     int dmg = (l_st == 1) ? 24 : ((l_st == 3) ? 20 : 8);
@@ -6048,6 +6055,7 @@ namespace
             }
             else if(b_st == 1)
             {
+                if(b_tm > 8) { b_left = (lx < bx); boss.set_horizontal_flip(b_left); }
                 bool d_vis = (tick / 4) % 2 == 0;
                     int d_dir = b_left ? -1 : 1;
                     danger.set_visible(d_vis); danger.set_position(bx + d_dir * 24, by + 10);
@@ -6083,10 +6091,12 @@ namespace
                 else boss.set_item(bn::sprite_items::krieg_boss, atk_f);
                 boss.set_horizontal_flip(atk_flip);
 
-                if((beat == 1 && p2) || (beat == 2 && b_mv == 1) || (beat == 3 && (p2 || b_mv >= 1)))
+                if((beat == 0 && b_mv >= 1) || (beat == 1) || (beat == 2 && b_mv <= 1) || (beat == 3 && (p2 || b_mv >= 1)))
                 {
-                    bn::fixed step = b_left ? bn::fixed(-2.5) : bn::fixed(2.5);
-                    if(map_box_walkable(COLL_SHELLS_ARENA, (bx + step).integer(), (by + 10).integer(), 6, 4)) bx += step;
+                    bn::fixed step_x = (lx > bx + 12) ? bn::fixed(2.7) : ((lx < bx - 12) ? bn::fixed(-2.7) : 0);
+                    bn::fixed step_y = (ly > by + 10) ? bn::fixed(1.2) : ((ly < by - 10) ? bn::fixed(-1.2) : 0);
+                    if(map_box_walkable(COLL_SHELLS_ARENA, (bx + step_x).integer(), (by + 10).integer(), 6, 4)) bx += step_x;
+                    if(map_box_walkable(COLL_SHELLS_ARENA, bx.integer(), (by + step_y + 10).integer(), 6, 4)) by += step_y;
                 }
                 if(b_tm == 8 && (beat == 2 || beat == 3))
                 {
@@ -6104,7 +6114,7 @@ namespace
                         b_poise -= 55; hitstop = 4; shake = 6;
                         vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK);
                         vfx.set_position(lx, ly); vfx_t = 10;
-                        set_banner("PERFECT PARRY! +55 POISE!");
+                        dir = face_toward(lx, ly, bx, by); set_banner("PERFECT PARRY! +55 POISE!");
                     }
                     else { l_hp -= 16; l_inv = 30; shake = 7; }
                 }
@@ -6132,7 +6142,7 @@ namespace
                         prvx = -prvx * bn::fixed(1.4); prvy = -prvy;
                         vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK);
                         vfx.set_position(lx, ly); vfx_t = 10;
-                        set_banner("DEFLECTED BACK!!");
+                        dir = face_toward(lx, ly, bx, by); set_banner("DEFLECTED BACK!!");
                     }
                     else
                     {
@@ -6167,8 +6177,8 @@ namespace
             upd_sub_proj(p3_act, p3x, p3y, p3vx, p3vy, proj3);
 
             if(b_st != 4) boss.set_position(bx, by);
-            boss.set_z_order(-(by.integer() + ((beat == 3) ? 24 : 14)));
-            boss_sh.set_position(bx, by + ((beat == 3) ? 24 : 13));
+            boss.set_z_order(-(by.integer() + 24));
+            boss_sh.set_position(bx, by + 24);
             boss_sh.set_z_order(200);
 
             if(l_hp <= 0)
@@ -6695,7 +6705,7 @@ namespace
                 if(bn::keypad::up_held()) { dy = bn::fixed(-1.6); dir = Facing::UP; }
                 else if(bn::keypad::down_held()) { dy = bn::fixed(1.6); dir = Facing::DOWN; }
 
-                if(bn::keypad::l_pressed()) { parry_w = 14; if(dx != 0 || dy != 0) { l_st = 4; l_tm = 11; l_inv = 13; } }
+                if(bn::keypad::l_pressed()) { parry_w = 14; if(dx != 0 || dy != 0) { l_st = 4; l_tm = 11; l_inv = 13; } else { dir = face_toward(lx, ly, bx, by); } }
                 if(l_st == 0 && l_cd == 0 && bn::keypad::b_pressed()) { l_st = 1; l_tm = (hero_id == 3 ? 14 : 18); l_hit = false; }
                 else if(l_st == 0 && l_cd == 0 && bn::keypad::a_pressed()) { l_st = 2; l_tm = (hero_id == 3 ? 20 : 26); l_hit = false; }
                 else if(l_st == 0 && l_cd == 0 && bn::keypad::r_pressed()) { l_st = 3; l_tm = (hero_id == 3 ? 24 : 20); l_hit = false; }
@@ -6713,7 +6723,7 @@ namespace
                     }
                     else
                     {
-                        if(hero_id == 1) { if(parry_w > 0) { hero.set_item(bn::sprite_items::npc_zoro, 15); hero.set_horizontal_flip(dir == Facing::LEFT); } else set_zoro_walk(hero, dir, 0, false); }
+                        if(hero_id == 1) { if(parry_w > 0) { hero.set_item(bn::sprite_items::npc_zoro, 15); hero.set_horizontal_flip(dir != Facing::LEFT); } else set_zoro_walk(hero, dir, 0, false); }
                         else if(hero_id == 3) { if(parry_w > 0) { hero.set_item(bn::sprite_items::npc_usopp, 12); hero.set_horizontal_flip(bx < lx); } else set_usopp_walk(hero, dir, 0, false); }
                         else if(hero_id == 4) { if(parry_w > 0) { hero.set_item(bn::sprite_items::npc_sanji, 12); hero.set_horizontal_flip(dir == Facing::LEFT); } else set_sanji_walk(hero, dir, 0, false); }
                         else if(parry_w > 0) { hero.set_item(bn::sprite_items::luffy_combat_side, 11); hero.set_horizontal_flip(dir == Facing::LEFT); } else set_luffy_walk(hero, dir, 0);
@@ -6932,7 +6942,7 @@ namespace
                     {
                         b_poise -= 55; hitstop = 4; shake = 6;
                         vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK); vfx.set_position(lx, ly); vfx_t = 10;
-                        set_banner("PERFECT PARRY! +55 POISE!");
+                        dir = face_toward(lx, ly, bx, by); set_banner("PERFECT PARRY! +55 POISE!");
                     }
                     else { l_hp -= 17; l_inv = 30; shake = 7; }
                 }
@@ -6950,7 +6960,7 @@ namespace
                     {
                         proj_reflected = true; prvx = -prvx * bn::fixed(1.4); prvy = -prvy;
                         vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK); vfx.set_position(lx, ly); vfx_t = 10;
-                        set_banner("DEFLECTED BACK!!");
+                        dir = face_toward(lx, ly, bx, by); set_banner("DEFLECTED BACK!!");
                     }
                     else { proj_act = false; proj.set_visible(false); if(l_inv == 0) { l_hp -= 15; l_inv = 28; shake = 7; } }
                 }
@@ -7484,7 +7494,7 @@ namespace
                 if(bn::keypad::up_held()) { dy = bn::fixed(-1.6); dir = Facing::UP; }
                 else if(bn::keypad::down_held()) { dy = bn::fixed(1.6); dir = Facing::DOWN; }
 
-                if(bn::keypad::l_pressed()) { parry_w = 14; if(dx != 0 || dy != 0) { l_st = 4; l_tm = 11; l_inv = 13; } }
+                if(bn::keypad::l_pressed()) { parry_w = 14; if(dx != 0 || dy != 0) { l_st = 4; l_tm = 11; l_inv = 13; } else { dir = face_toward(lx, ly, bx, by); } }
                 if(l_st == 0 && l_cd == 0 && bn::keypad::b_pressed()) { l_st = 1; l_tm = 18; l_hit = false; }
                 else if(l_st == 0 && l_cd == 0 && bn::keypad::a_pressed()) { l_st = 2; l_tm = 26; l_hit = false; }
                 else if(l_st == 0 && l_cd == 0 && bn::keypad::r_pressed()) { l_st = 3; l_tm = 20; l_hit = false; }
@@ -7499,7 +7509,7 @@ namespace
                     }
                     else
                     {
-                        if(as_zoro) { if(parry_w > 0) { hero.set_item(bn::sprite_items::npc_zoro, 15); hero.set_horizontal_flip(dir == Facing::LEFT); } else set_zoro_walk(hero, dir, 0, false); } else if(parry_w > 0) { hero.set_item(bn::sprite_items::luffy_combat_side, 11); hero.set_horizontal_flip(dir == Facing::LEFT); } else set_luffy_walk(hero, dir, 0);
+                        if(as_zoro) { if(parry_w > 0) { hero.set_item(bn::sprite_items::npc_zoro, 15); hero.set_horizontal_flip(dir != Facing::LEFT); } else set_zoro_walk(hero, dir, 0, false); } else if(parry_w > 0) { hero.set_item(bn::sprite_items::luffy_combat_side, 11); hero.set_horizontal_flip(dir == Facing::LEFT); } else set_luffy_walk(hero, dir, 0);
                         apply_breath(hero, tick, 0);
                     }
                 }
@@ -7721,7 +7731,7 @@ namespace
                         {
                             b_poise -= 55; hitstop = 4; shake = 6;
                             vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK); vfx.set_position(lx, ly); vfx_t = 10;
-                            set_banner("PERFECT PARRY! +55 POISE!");
+                            dir = face_toward(lx, ly, bx, by); set_banner("PERFECT PARRY! +55 POISE!");
                         }
                         else { l_hp -= 17; l_inv = 30; shake = 7; }
                     }
@@ -7775,7 +7785,7 @@ namespace
                     {
                         proj_reflected = true; prvx = -prvx * bn::fixed(1.4); prvy = -prvy;
                         vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK); vfx.set_position(lx, ly); vfx_t = 10;
-                        set_banner("DEFLECTED BACK!!");
+                        dir = face_toward(lx, ly, bx, by); set_banner("DEFLECTED BACK!!");
                     }
                     else { proj_act = false; proj.set_visible(false); if(l_inv == 0) { l_hp -= 15; l_inv = 28; shake = 7; } }
                 }
@@ -8639,7 +8649,7 @@ namespace
                     if(bn::keypad::up_held()) { dy = bn::fixed(-1.5); dir = Facing::UP; }
                     else if(bn::keypad::down_held()) { dy = bn::fixed(1.5); dir = Facing::DOWN; }
 
-                    if(bn::keypad::l_pressed()) { parry_w = 12; if(dx != 0 || dy != 0) { l_st = 4; l_tm = 10; l_inv = 12; } }
+                    if(bn::keypad::l_pressed()) { parry_w = 14; if(dx != 0 || dy != 0) { l_st = 4; l_tm = 10; l_inv = 12; } else { dir = face_toward(lx, ly, ax, ay); } }
                     if(l_st == 0 && bn::keypad::b_pressed()) { l_st = 1; l_tm = 18; l_hit = false; }
                     else if(l_st == 0 && bn::keypad::a_pressed()) { l_st = 2; l_tm = 26; l_hit = false; }
                     else if(l_st == 0 && bn::keypad::r_pressed()) { l_st = 3; l_tm = 20; l_hit = false; }
@@ -9053,7 +9063,7 @@ namespace
                     if(bn::keypad::up_held()) { dy = bn::fixed(-1.5); dir = Facing::UP; }
                     else if(bn::keypad::down_held()) { dy = bn::fixed(1.5); dir = Facing::DOWN; }
 
-                    if(bn::keypad::l_pressed()) { parry_w = 12; if(dx != 0 || dy != 0) { l_st = 4; l_tm = 10; l_inv = 12; } }
+                    if(bn::keypad::l_pressed()) { parry_w = 14; if(dx != 0 || dy != 0) { l_st = 4; l_tm = 10; l_inv = 12; } else { dir = face_toward(lx, ly, ax, ay); } }
                     if(l_st == 0 && bn::keypad::b_pressed()) { l_st = 1; l_tm = 18; l_hit = false; }
                     else if(l_st == 0 && bn::keypad::a_pressed()) { l_st = 2; l_tm = 26; l_hit = false; }
                     else if(l_st == 0 && bn::keypad::r_pressed()) { l_st = 3; l_tm = 20; l_hit = false; }
@@ -10208,7 +10218,7 @@ namespace
                             vfx.set_position(lx, ly);
                             vfx_t = 12;
                             spawn_shock_ring(lx, ly, UI_PARRY_RING);
-                            spec_cheer = 24; set_banner("PERFECT PARRY! +55 POISE!");
+                            spec_cheer = 24; dir = face_toward(lx, ly, bx, by); set_banner("PERFECT PARRY! +55 POISE!");
                             banner_hold = 50;
                         }
                         else
