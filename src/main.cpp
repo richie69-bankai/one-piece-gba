@@ -11484,6 +11484,7 @@ int main()
     FightStats stats = {120, 0, 1};
     WorldProgress prog = {};
     GameState state = run_title_menu(text_gen, prog);
+    bn::core::update(); // Flush title screen BG/sprite VRAM before entering first scene
 
     while(true)
     {
@@ -11559,6 +11560,7 @@ int main()
                 state = GameState::FOOSHA_VILLAGE;
                 break;
         }
+        bn::core::update(); // Flush previous scene BG/sprite/palette VRAM before next scene allocates
     }
 }
 // === END OF 6-ISLAND EAST BLUE 1536x1536 V4 MAIN.CPP ===
