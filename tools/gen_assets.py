@@ -6760,6 +6760,125 @@ def build_iso_alvida_deck(_legacy_pal=None):
     return rows
 
 
+
+
+def _paint_ortho_marine_tiles(img, lock_bg, x0, y0, x1, y1, pal):
+    """Fill an orthogonal rectangle with crisp Marine marble/limestone floor tiles (Bank 4)."""
+    px = img.load()
+    lpx = lock_bg.load()
+    for y in range(y0, y1):
+        rm = y & 15
+        for x in range(x0, x1):
+            cm = x & 15
+            if rm == 0 or cm == 0:
+                c = pal[66]
+            elif rm == 1 or cm == 1:
+                c = pal[69]
+            elif rm == 15 or cm == 15:
+                c = pal[67]
+            else:
+                c = pal[68]
+            px[x, y] = c
+            lpx[x, y] = 5  # Bank 4
+
+
+def build_iso_marine_floor(_legacy_pal=None):
+    """Marine Tower Floors 1 & 2: Orthogonal 2.5D Barracks / Armory (512x512, 4bpp)."""
+    pal = make_mana_island_palette("shells")
+    W, H = 512, 512
+    img = Image.new("RGB", (W, H), pal[49])
+    lock_bg = Image.new("L", (W, H), 4)
+    d = ImageDraw.Draw(img)
+    dl_bg = ImageDraw.Draw(lock_bg)
+    coll = Image.new("L", (64, 64), 255)
+
+    rx0, ry0, rx1, ry1 = 96, 128, 416, 376
+    d.rectangle([rx0 - 12, ry0 - 12, rx1 + 12, ry1 + 12], fill=pal[55], outline=pal[49])
+    d.rectangle([rx0, ry0, rx1, ry0 + 40], fill=pal[67], outline=pal[65])
+    # Iconic Marine blue stripe along upper limestone wall
+    d.rectangle([rx0, ry0 + 10, rx1, ry0 + 18], fill=pal[56], outline=pal[49])
+    for bx in range(rx0 + 32, rx1 - 16, 64):
+        d.rectangle([bx - 5, ry0, bx + 5, ry0 + 40], fill=pal[68], outline=pal[65])
+    d.rectangle([rx0 - 8, ry0 - 8, rx1 + 8, ry0 + 4], fill=pal[57], outline=pal[49])
+
+    _paint_ortho_marine_tiles(img, lock_bg, rx0, ry0 + 40, rx1, ry1, pal)
+    d.rectangle([rx0, ry0 + 40, rx1, ry0 + 46], fill=pal[66])
+    _mark_ortho_coll(coll, rx0 + 8, ry0 + 48, rx1 - 8, ry1 - 8, 0)
+
+    # Marine Blue & Gold Carpet Runner
+    d.rectangle([128, 248, 384, 296], fill=pal[56], outline=pal[49])
+    d.rectangle([132, 252, 380, 292], fill=pal[57], outline=pal[63])
+    dl_bg.rectangle([128, 248, 384, 296], fill=4)
+
+    # Supply crates & weapon racks
+    _draw_ortho_barrel_crate(d, dl_bg, coll, 124, 192, pal, with_crate=True)
+    _draw_ortho_barrel_crate(d, dl_bg, coll, 368, 336, pal, with_crate=True)
+
+    # Stairs UP (NE: x=368..400, y=172..204)
+    _draw_ortho_stairs(d, dl_bg, 368, 172, pal, going_up=True)
+
+    # Wall Lanterns
+    _draw_ortho_lantern(d, dl_bg, 160, 148, pal)
+    _draw_ortho_lantern(d, dl_bg, 256, 148, pal)
+    _draw_ortho_lantern(d, dl_bg, 352, 148, pal)
+
+    save_bg_4bpp_multibank("bg_marine_floor", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=490)
+    rows = pack_coll_64(coll)
+    verify_bfs_walkability("Marine Floor", rows, 64, -104, 80, [
+        ("Start", -104, 80),
+        ("Center", 0, 16),
+        ("Stairs Up", 120, -64),
+    ])
+    return rows
+
+
+def build_iso_morgan_chamber(_legacy_pal=None):
+    """Marine Tower Floor 3: Captain Morgan's Peak Chamber (512x512, 4bpp)."""
+    pal = make_mana_island_palette("shells")
+    W, H = 512, 512
+    img = Image.new("RGB", (W, H), pal[49])
+    lock_bg = Image.new("L", (W, H), 4)
+    d = ImageDraw.Draw(img)
+    dl_bg = ImageDraw.Draw(lock_bg)
+    coll = Image.new("L", (64, 64), 255)
+
+    rx0, ry0, rx1, ry1 = 104, 128, 408, 376
+    d.rectangle([rx0 - 12, ry0 - 12, rx1 + 12, ry1 + 12], fill=pal[55], outline=pal[49])
+    d.rectangle([rx0, ry0, rx1, ry0 + 44], fill=pal[68], outline=pal[65])
+    d.rectangle([rx0, ry0 + 10, rx1, ry0 + 18], fill=pal[56], outline=pal[49])
+    # Tall arched tower-peak balcony window on North wall (looking out to East Blue sky!)
+    d.rectangle([216, ry0 + 4, 296, ry0 + 40], fill=pal[20], outline=pal[49])
+    d.rectangle([222, ry0 + 8, 290, ry0 + 36], fill=pal[21])
+    d.line([(256, ry0 + 4), (256, ry0 + 40)], fill=pal[49], width=2)
+    dl_bg.rectangle([214, ry0 + 2, 298, ry0 + 42], fill=2)
+
+    _paint_ortho_marine_tiles(img, lock_bg, rx0, ry0 + 44, rx1, ry1, pal)
+    d.rectangle([rx0, ry0 + 44, rx1, ry0 + 50], fill=pal[66])
+    _mark_ortho_coll(coll, rx0 + 8, ry0 + 52, rx1 - 8, ry1 - 8, 0)
+
+    # Grand Crimson & Gold Captain's Carpet
+    d.rectangle([168, 200, 344, 340], fill=pal[115], outline=pal[113])
+    d.rectangle([174, 206, 338, 334], fill=pal[114], outline=pal[121])
+    dl_bg.rectangle([168, 200, 344, 340], fill=8)
+
+    # Morgan's Heavy Oak Desk (North-Center)
+    d.rectangle([216, 184, 296, 208], fill=pal[51], outline=pal[49])
+    d.rectangle([220, 186, 292, 202], fill=pal[53], outline=pal[49])
+    _mark_ortho_coll(coll, 216, 184, 296, 208, 255)
+
+    # Wall Lanterns
+    _draw_ortho_lantern(d, dl_bg, 148, 148, pal)
+    _draw_ortho_lantern(d, dl_bg, 364, 148, pal)
+
+    save_bg_4bpp_multibank("bg_morgan_chamber", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=490)
+    rows = pack_coll_64(coll)
+    verify_bfs_walkability("Morgan Chamber", rows, 64, 0, 88, [
+        ("Entry", 0, 88),
+        ("Center", 0, 16),
+    ])
+    return rows
+
+
 def build_alvida_deck_2d():
     """Dedicated 2D Side-View Miss Love Duck Ship Deck Overlay (256x256, 4bpp transparent!).
     Renders on BG1 over bg_sailing_sky (BG3) + bg_sailing_sea (BG2) so Luffy, Coby, and
@@ -7719,7 +7838,7 @@ def build_tps_sailing_bgs(pal=None):
     save_bg_4bpp_multibank("bg_sailing_sea", sea, spal, bank_lock_img=lock_sea, allow_transparent=True, max_tiles=160)
 
 
-def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, alvida_hold_64, alvida_galley_64, alvida_deck_64, shells_arena_64):
+def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, alvida_hold_64, alvida_galley_64, alvida_deck_64, shells_arena_64, marine_floor_64, morgan_chamber_64):
     os.makedirs(SRC_DIR, exist_ok=True)
     path = os.path.join(SRC_DIR, "world_maps.h")
 
@@ -7769,6 +7888,10 @@ def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, ba
         fmt64("COLL_ALVIDA_DECK", alvida_deck_64),
         "",
         fmt64("COLL_SHELLS_ARENA", shells_arena_64),
+        "",
+        fmt64("COLL_MARINE_FLOOR", marine_floor_64),
+        "",
+        fmt64("COLL_MORGAN_CHAMBER", morgan_chamber_64),
         "",
         "inline bool map_point_walkable(const unsigned long long grid[64], int wx, int wy)",
         "{",
@@ -8300,10 +8423,13 @@ def main():
     alvida_deck_coll = build_iso_alvida_deck(iso_pal)
     build_alvida_deck_2d()
     shells_arena_coll = build_iso_boss_arena(iso_pal)
+    marine_floor_coll = build_iso_marine_floor(iso_pal)
+    morgan_chamber_coll = build_iso_morgan_chamber(iso_pal)
     write_collision_header(
         foosha_coll, shells_town_coll,
         orange_1536_coll, syrup_1536_coll, baratie_1536_coll, arlong_1536_coll, loguetown_1536_coll,
-        alvida_hold_coll, alvida_galley_coll, alvida_deck_coll, shells_arena_coll
+        alvida_hold_coll, alvida_galley_coll, alvida_deck_coll, shells_arena_coll,
+        marine_floor_coll, morgan_chamber_coll
     )
     build_tps_sailing_bgs(iso_pal)
     build_world_sea_chart_bg(iso_pal)
