@@ -218,6 +218,7 @@ namespace
         int sea_yaw;       // 0..255 (0=N, 64=E, 128=S, 192=W)
         int log_pose_idx;  // Target island index in WORLD_ISLANDS
         bool sea_pos_init;
+        bool free_roam;
     };
 
     constexpr int WALK_SEQ[4] = {1, 2, 3, 2};
@@ -887,7 +888,7 @@ namespace
             // Walk all the way to the SW pier tip to hop into the moored 64x64 boat!
             if(lx <= -160 && ly >= -6)
             {
-                if(!(met[0] && met[1] && met[2]))
+                if(!prog.free_roam && !(met[0] && met[1] && met[2]))
                 {
                     set_portrait(portrait, 0);
                     show_hud("LUFFY:", "I should say bye to Makino, Woop & Dadan!", true);
@@ -11372,6 +11373,106 @@ namespace
         }
     }
 
+    // =========================================================================
+    // TITLE MENU: 1. STORY MODE  |  2. EXPLORATION MODE (FREE ROAM, NO .SAV)
+    // =========================================================================
+    GameState run_title_menu(bn::sprite_text_generator& text_gen, WorldProgress& prog)
+    {
+        bn::bg_palettes::set_transparent_color(bn::colors::black);
+        bn::regular_bg_ptr sky = bn::regular_bg_items::bg_sailing_sky.create_bg(0, 0);
+        sky.set_priority(3);
+        bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_victory.create_bg(0, 0);
+        ui_bg.set_priority(0);
+
+        bn::sprite_ptr luffy_port = bn::sprite_items::port_luffy.create_sprite(-74, -6, 0);
+        luffy_port.set_bg_priority(0);
+        luffy_port.set_z_order(-450);
+
+        bn::sprite_ptr star_l = bn::sprite_items::ui_fx.create_sprite(-86, -38, UI_STAR_BADGE);
+        star_l.set_bg_priority(0);
+        star_l.set_z_order(-450);
+        bn::sprite_ptr star_r = bn::sprite_items::ui_fx.create_sprite(86, -38, UI_STAR_BADGE);
+        star_r.set_bg_priority(0);
+        star_r.set_z_order(-450);
+
+        int sel = 0; // 0 = Story Mode, 1 = Exploration Mode (Free Roam)
+        bn::vector<bn::sprite_ptr, 96> hud;
+
+        auto draw_menu = [&]() {
+            hud.clear();
+            text_gen.set_center_alignment();
+            text_gen.generate(0, -38, "ONE PIECE: GRAND LINE", hud);
+            text_gen.set_left_alignment();
+            text_gen.generate(-44, -18, sel == 0 ? "> 1. STORY MODE" : "  1. STORY MODE", hud);
+            text_gen.generate(-44,  -2, sel == 1 ? "> 2. EXPLORATION" : "  2. EXPLORATION", hud);
+            text_gen.generate(-44,  14, sel == 0 ? "Full story from Foosha"
+                                                 : "Free Roam: All Islands", hud);
+            text_gen.set_center_alignment();
+            text_gen.generate(0, 38, "UP/DN:Pick  [A]:Start", hud);
+        };
+
+        draw_menu();
+        fade_in();
+
+        while(true)
+        {
+            bn::core::update();
+            sky.set_x(sky.x() - bn::fixed(0.25));
+
+            if(bn::keypad::up_pressed() || bn::keypad::down_pressed() || bn::keypad::select_pressed())
+            {
+                sel = 1 - sel;
+                draw_menu();
+            }
+
+            if(bn::keypad::a_pressed() || bn::keypad::start_pressed())
+            {
+                fade_out();
+                prog = {};
+                if(sel == 0)
+                {
+                    // Story Mode: fresh start at Foosha Village (no .sav required)
+                    prog.sea_x = bn::fixed(14850);
+                    prog.sea_z = bn::fixed(-3205);
+                    prog.sea_yaw = 206;
+                    prog.log_pose_idx = 1;
+                    prog.sea_pos_init = false;
+                    prog.free_roam = false;
+                    return GameState::FOOSHA_VILLAGE;
+                }
+                else
+                {
+                    // Exploration Mode (Free Roam): Going Merry, full crew, all East Blue gates cleared
+                    prog.sea_king_cleared  = true;
+                    prog.alvida_cleared    = true;
+                    prog.morgan_cleared    = true;
+                    prog.coby_rescued      = true;
+                    prog.zoro_joined       = true;
+                    prog.ch2_beat          = 5;
+                    prog.buggy_cleared     = true;
+                    prog.nami_joined       = true;
+                    prog.ch3_beat          = 5;
+                    prog.ship_tier         = 1; // Going Merry
+                    prog.kuro_cleared      = true;
+                    prog.usopp_joined      = true;
+                    prog.ch4_syrup_beat    = 4;
+                    prog.krieg_cleared     = true;
+                    prog.sanji_joined      = true;
+                    prog.ch4_beat          = 5;
+                    prog.arlong_cleared    = true;
+                    prog.ch6_arlong_beat   = 5;
+                    prog.loguetown_cleared = true;
+                    prog.ch7_logue_beat    = 4;
+                    prog.active_char       = 0;
+                    prog.log_pose_idx      = 10; // Whisky Peak (SELECT -> World Map, R -> Fast-Sail anywhere)
+                    prog.free_roam         = true;
+                    set_sea_spawn_near_island(prog, 10, 165, 0);
+                    return GameState::EAST_BLUE_SAILING;
+                }
+            }
+        }
+    }
+
 int main()
 {
     bn::core::init();
@@ -11380,36 +11481,9 @@ int main()
     text_gen.set_bg_priority(0);
     text_gen.set_z_order(-500);
 
-    GameState state = GameState::FOOSHA_VILLAGE;
     FightStats stats = {120, 0, 1};
-    SaveSlot saved;
-    load_game_sram(saved);
-    WorldProgress prog = {
-        saved.sea_king_cleared != 0,
-        saved.alvida_cleared != 0,
-        saved.morgan_cleared != 0,
-        saved.coby_rescued != 0,
-        saved.zoro_joined != 0,
-        (saved.morgan_cleared ? 5 : 0),
-        false,
-        saved.buggy_cleared != 0,
-        saved.nami_joined != 0,
-        (saved.buggy_cleared ? 5 : 0),
-        saved.ship_tier,
-        saved.kuro_cleared != 0,
-        saved.usopp_joined != 0,
-        (saved.kuro_cleared ? 4 : 0),
-        saved.krieg_cleared != 0,
-        saved.sanji_joined != 0,
-        (saved.krieg_cleared ? 5 : 0),
-        saved.arlong_cleared != 0,
-        (saved.arlong_cleared ? 5 : 0),
-        saved.loguetown_cleared != 0,
-        (saved.loguetown_cleared ? 4 : 0),
-        0,
-        false, bn::fixed(14850), bn::fixed(-3205), 206,
-        (saved.loguetown_cleared ? 8 : (saved.arlong_cleared ? 7 : (saved.krieg_cleared ? 6 : (saved.kuro_cleared ? 5 : (saved.buggy_cleared ? 4 : (saved.morgan_cleared ? 3 : (saved.alvida_cleared ? 2 : 1))))))), false
-    };
+    WorldProgress prog = {};
+    GameState state = run_title_menu(text_gen, prog);
 
     while(true)
     {
