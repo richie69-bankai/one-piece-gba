@@ -61,6 +61,10 @@
 #include "bn_sprite_items_alvida_pirate_c.h"
 #include "bn_sprite_items_alvida_pirate_d.h"
 #include "bn_sprite_items_alvida_pirate_e.h"
+#include "bn_sprite_items_npc_zoro.h"
+#include "bn_sprite_items_npc_rika.h"
+#include "bn_sprite_items_npc_helmeppo.h"
+#include "bn_sprite_items_marine_grunt.h"
 
 #include "bn_regular_bg_items_bg_foosha.h"
 #include "bn_regular_bg_items_bg_foosha_fg.h"
@@ -140,6 +144,7 @@ namespace
         bool alvida_cleared;
         bool morgan_cleared;
         bool coby_rescued;
+        bool zoro_joined;
         bool spawn_sea_at_shells;
         bn::fixed sea_x;
         bn::fixed sea_z;
@@ -1165,7 +1170,13 @@ namespace
         coby_boat.set_bg_priority(1);
         coby_boat.set_z_order(-44);
         coby_boat.set_scale(bn::fixed(0.85), bn::fixed(0.85));
-        coby_boat.set_visible(prog.coby_rescued);
+        coby_boat.set_visible(prog.coby_rescued && !prog.zoro_joined);
+
+        bn::sprite_ptr zoro_boat = bn::sprite_items::npc_zoro.create_sprite(12, 20, 2);
+        zoro_boat.set_bg_priority(1);
+        zoro_boat.set_z_order(-44);
+        zoro_boat.set_scale(bn::fixed(0.90), bn::fixed(0.90));
+        zoro_boat.set_visible(prog.zoro_joined);
 
         bn::sprite_ptr stern_wake = bn::sprite_items::ui_fx.create_sprite(0, 56, UI_STERN_WAKE);
         stern_wake.set_bg_priority(1);
@@ -1446,11 +1457,20 @@ namespace
             boat.set_scale(bn::fixed(1.0) + (abs_fx(speed) / 60), bn::fixed(1.0) - (bob ? bn::fixed(0.03) : bn::fixed(0)));
 
             // Luffy (+ Coby after Chapter 1!) counter-lean cleanly into the carving turn!
-            luffy.set_position(boat_sway + turn_vel * bn::fixed(1.8) - (prog.coby_rescued ? 4 : 0), 18 + bob);
+            bool has_mate = prog.coby_rescued || prog.zoro_joined;
+            luffy.set_position(boat_sway + turn_vel * bn::fixed(1.8) - (has_mate ? 4 : 0), 18 + bob);
             set_tilt(luffy, bank_angle * bn::fixed(0.65));
             apply_breath(luffy, tick, 0);
-            if(prog.coby_rescued)
+            if(prog.zoro_joined)
             {
+                coby_boat.set_visible(false);
+                zoro_boat.set_visible(true);
+                zoro_boat.set_position(boat_sway + turn_vel * bn::fixed(1.8) + 10, 19 + bob);
+                set_tilt(zoro_boat, bank_angle * bn::fixed(0.65));
+            }
+            else if(prog.coby_rescued)
+            {
+                zoro_boat.set_visible(false);
                 coby_boat.set_visible(true);
                 coby_boat.set_position(boat_sway + turn_vel * bn::fixed(1.8) + 10, 21 + bob);
                 set_tilt(coby_boat, bank_angle * bn::fixed(0.65));
@@ -1924,9 +1944,9 @@ namespace
     {
         bn::bg_palettes::set_transparent_color(bn::colors::black);
 
-        // Spawn cleanly on the Isometric 2.5D SE Wooden Harbor Pier!
-        // (Feet at (96, 160) -> verified 100% BFS-connected to entire island!)
+        // Spawn on SE Wooden Harbor Pier (BFS-verified!)
         bn::fixed lx = 96, ly = 150;
+        bn::fixed cbx = 114, cby = 158;
         bn::fixed cx = clamp_fx(lx, bn::fixed(-392), bn::fixed(392));
         bn::fixed cy = clamp_fx(ly, bn::fixed(-432), bn::fixed(432));
         bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
@@ -1936,39 +1956,96 @@ namespace
         bg.set_priority(3);
         bn::bg_palette_ptr bg_pal = bg.palette();
 
-        // Priority 1 Walk-Behind Overhang Layer (shares identical 128-color 4bpp palette!)
         bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_shells_town_fg.create_bg(0, 0);
         bg_fg.set_camera(cam);
         bg_fg.set_priority(1);
         AmbientMotes motes(0);
 
+        // Single Prio 0 UI BG (swapped between bg_ui_dialog and bg_ui_boss -> max 3 BGs total!)
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
         ui_bg.set_priority(0);
-        ui_bg.set_visible(false); // Clean free-roam exploration: dialog opens only when inspecting!
+        ui_bg.set_visible(false);
 
         bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 8);
-        luffy.set_horizontal_flip(true); // Facing NW along Harbor Boulevard into Shells Town!
+        luffy.set_horizontal_flip(true);
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
-        // Moored dinghy bobbing right beside the SE Wooden Harbor Pier tip!
+        bn::sprite_ptr coby = bn::sprite_items::npc_coby.create_sprite(cbx, cby, 4);
+        coby.set_visible(!prog.morgan_cleared);
+        bn::sprite_ptr coby_sh = bn::sprite_items::ui_fx.create_sprite(cbx, cby + 13, UI_GROUND_SHADOW);
+        coby_sh.set_visible(!prog.morgan_cleared);
+
         bn::sprite_ptr boat = bn::sprite_items::boat_battle.create_sprite(184, 214, 0);
         bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
         dust.set_visible(false);
 
-        bn::sprite_ptr* w_sprs[4] = {&luffy, &luffy_sh, &boat, &dust};
-        for(int i = 0; i < 4; ++i)
+        // Chapter 2 Story Cast: Zoro (tied on cross), Rika, Helmeppo, 3 Marine Grunts
+        bn::sprite_ptr zoro = bn::sprite_items::npc_zoro.create_sprite(-192, -16, 3);
+        zoro.set_visible(!prog.morgan_cleared);
+        bn::sprite_ptr rika = bn::sprite_items::npc_rika.create_sprite(-156, 12, 0);
+        rika.set_visible(!prog.morgan_cleared);
+        bn::sprite_ptr helmeppo = bn::sprite_items::npc_helmeppo.create_sprite(-144, -6, 0);
+        helmeppo.set_visible(!prog.morgan_cleared);
+
+        bn::fixed gx[3] = {52, 84, 114};
+        bn::fixed gy[3] = {-112, -96, -116};
+        int g_hp[3] = {75, 75, 85};
+        int g_cd[3] = {36, 52, 68};
+        int g_atk[3] = {0, 0, 0};
+        bn::vector<bn::sprite_ptr, 3> grunts;
+        for(int i = 0; i < 3; ++i)
+        {
+            bn::sprite_ptr g = bn::sprite_items::marine_grunt.create_sprite(gx[i], gy[i], 0);
+            g.set_camera(cam);
+            g.set_bg_priority(2);
+            g.set_visible(false);
+            grunts.push_back(g);
+        }
+
+        bn::sprite_ptr bullet = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_HIT_STAR);
+        bullet.set_visible(false);
+        bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_HIT_STAR);
+        vfx.set_visible(false);
+
+        bn::sprite_ptr* w_sprs[11] = {&luffy, &luffy_sh, &coby, &coby_sh, &boat, &dust, &zoro, &rika, &helmeppo, &bullet, &vfx};
+        for(int i = 0; i < 11; ++i)
         {
             w_sprs[i]->set_camera(cam);
             w_sprs[i]->set_bg_priority(2);
         }
         boat.set_z_order(-40);
+        vfx.set_bg_priority(1);
+        vfx.set_z_order(-250);
 
         bn::sprite_ptr portrait = bn::sprite_items::port_luffy.create_sprite(-96, 57, 0);
         portrait.set_visible(false);
         portrait.set_bg_priority(0);
         portrait.set_z_order(-450);
 
+        bn::vector<bn::sprite_ptr, 5> l_hp_bar;
+        for(int i = 0; i < 5; ++i)
+        {
+            bn::sprite_ptr s = bn::sprite_items::ui_fx.create_sprite(-103 + i * 16, -67, UI_HP_LUFFY_BASE + 4);
+            s.set_bg_priority(0); s.set_z_order(-420); s.set_visible(false);
+            l_hp_bar.push_back(s);
+        }
+        bn::vector<bn::sprite_ptr, 7> m_hp_bar;
+        for(int i = 0; i < 7; ++i)
+        {
+            bn::sprite_ptr h = bn::sprite_items::ui_fx.create_sprite(8 + i * 16, -68, UI_HP_BOSS_BASE + 4);
+            h.set_bg_priority(0); h.set_z_order(-420); h.set_visible(false);
+            m_hp_bar.push_back(h);
+        }
+
         bn::vector<bn::sprite_ptr, 64> hud;
+        auto set_combat_hud = [&](bool vis) {
+            ui_bg.set_item(bn::regular_bg_items::bg_ui_boss);
+            ui_bg.set_visible(vis);
+            for(int i = 0; i < 5; ++i) l_hp_bar[i].set_visible(vis);
+            for(int i = 0; i < 7; ++i) m_hp_bar[i].set_visible(vis);
+        };
         auto show_hud = [&](const char* l1, const char* l2, bool with_port) {
+            set_combat_hud(false);
+            ui_bg.set_item(bn::regular_bg_items::bg_ui_dialog);
             ui_bg.set_visible(true);
             hud.clear();
             text_gen.set_left_alignment();
@@ -1981,29 +2058,42 @@ namespace
             portrait.set_visible(false);
             ui_bg.set_visible(false);
         };
-
-        // Interactive Isometric 2.5D Shells Town Landmarks (Press [A] near any landmark to inspect!)
-        // Story triggers (Zoro rescue & Capt. Morgan fight on Execution Platform) will be wired after all island maps!
-        struct LandmarkInfo
-        {
-            int x;
-            int y;
-            const char* title;
-            const char* desc;
+        auto blocking_say = [&](const char* speaker, const char* line, bool luffy_port) {
+            set_portrait(portrait, luffy_port ? 0 : -1);
+            show_hud(speaker, line, luffy_port);
+            wait_frames(12);
+            while(true)
+            {
+                bn::core::update();
+                if(bn::keypad::a_pressed() || bn::keypad::b_pressed()) break;
+            }
+            hide_hud();
         };
+
+        struct LandmarkInfo { int x; int y; const char* title; const char* desc; };
         const LandmarkInfo landmarks[4] = {
-            {  16,  110, "SHELLS TOWN HARBOR:", "Home of 153rd Marine Base!"},
-            { -32,   70, "FOOD FOO TAVERN:",    "Rika makes rice balls here!"},
-            {-192,  -10, "EXECUTION PLATFORM:", "Zoro & Morgan fight later!"},
-            {  80, -100, "153RD MARINE BASE:",  "Upper HQ & Shell Towers!"}
+            {  16,  110, "SHELLS TOWN HARBOR:", "People whisper in fear of Morgan!"},
+            { -32,   70, "FOOD FOO TAVERN:",    "Rika's mom: Don't anger Capt. Morgan!"},
+            {-192,  -10, "EXECUTION PLATFORM:", "Zoro was freed from this cross!"},
+            {  80, -100, "153RD MARINE BASE:",  "Morgan's former Marine HQ!"}
         };
 
         fade_in();
 
+        int ch2_beat = prog.morgan_cleared ? 4 : 0;
+        if(ch2_beat == 0)
+        {
+            blocking_say("COBY:", "This is Shells Town! Everyone's scared...", false);
+            blocking_say("LUFFY:", "Let's check the Execution Yard for Zoro!", true);
+        }
+
         Facing dir = Facing::LEFT;
-        int walk_t = 0, walk_s = 0, tick = 0, dust_t = 0;
-        int dialog_cooldown = 0;
+        int walk_t = 0, walk_s = 0, tick = 0, dust_t = 0, dialog_cooldown = 0;
         bool dialog_open = false;
+
+        int l_hp = 120, l_max = 120, l_st = 0, l_tm = 0, l_inv = 0, parry_w = 0, vfx_t = 0, shake = 0;
+        bool l_hit = false, bul_act = false;
+        bn::fixed bx = 0, by = 0, bvx = 0, bvy = 0;
 
         while(true)
         {
@@ -2012,6 +2102,9 @@ namespace
             animate_mana_island_palette(bg_pal, tick);
             motes.update(tick);
             if(dialog_cooldown > 0) --dialog_cooldown;
+            if(l_inv > 0) --l_inv;
+            if(parry_w > 0) --parry_w;
+            if(vfx_t > 0 && --vfx_t == 0) vfx.set_visible(false);
 
             boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4);
             boat.set_y(214 + ((tick / 18) % 2));
@@ -2024,6 +2117,14 @@ namespace
                 if(dust_t == 0) dust.set_visible(false);
             }
 
+            if(!prog.morgan_cleared)
+            {
+                update_coby_follower(coby, coby_sh, cbx, cby, lx, ly, 26, tick);
+                zoro.set_z_order(-(zoro.y().integer() + 14));
+                rika.set_z_order(-(rika.y().integer() + 14));
+                helmeppo.set_z_order(-(helmeppo.y().integer() + 14));
+            }
+
             luffy.set_z_order(-(ly.integer() + 14));
             luffy_sh.set_position(lx, ly + 13);
             luffy_sh.set_z_order(200);
@@ -2031,8 +2132,82 @@ namespace
             bn::fixed look_x = (dir == Facing::RIGHT) ? 16 : (dir == Facing::LEFT ? -16 : 0);
             bn::fixed look_y = (dir == Facing::DOWN) ? 20 : (dir == Facing::UP ? -8 : 8);
             update_camera_1024(cam, cx, cy, lx + look_x, ly + look_y);
+            if(shake > 0) { --shake; cam.set_position(cx + ((shake & 1) ? 3 : -3), cy); }
 
             if(debug_skip_pressed()) { fade_out(); return GameState::SHELLS_TOWN_MORGAN; }
+
+            // BEAT 2: Execution Yard — Rika's Rice Balls & Helmeppo
+            if(ch2_beat == 0 && abs_fx(lx + 192) < 68 && abs_fx(ly + 10) < 58)
+            {
+                ch2_beat = 1;
+                l_st = 0;
+                set_luffy_walk(luffy, Facing::UP, 0);
+                blocking_say("RIKA:", "Mister Zoro! I made you rice balls!", false);
+                blocking_say("HELMEPPO:", "Hah! Feeding a criminal? *STOMP*", false);
+                for(int k = 0; k < 18; ++k)
+                {
+                    bn::core::update();
+                    helmeppo.set_y(-6 - ((k / 3) & 1) * 3);
+                }
+                helmeppo.set_y(-6);
+                blocking_say("HELMEPPO:", "I lied! We're executing him tomorrow!", false);
+                blocking_say("HELMEPPO:", "And I'm keeping his 3 swords at the Base!", false);
+                helmeppo.set_position(84, -132);
+                rika.set_visible(false);
+                blocking_say("ZORO:", "Hey kid... pick up that rice ball.", false);
+                blocking_say("ZORO:", "Tell her... it was delicious.", false);
+                blocking_say("LUFFY:", "I've decided! Join my crew, Zoro!", true);
+                blocking_say("LUFFY:", "I'll go beat up that idiot for your swords!", true);
+                blocking_say("COBY:", "Climb the stairs to the Marine Base!", false);
+                continue;
+            }
+
+            // BEAT 3: 153rd Marine Base Plateau — Squad Fight & Swords
+            if(ch2_beat == 1 && abs_fx(lx - 80) < 64 && abs_fx(ly + 100) < 48)
+            {
+                ch2_beat = 2;
+                l_hp = l_max;
+                for(int i = 0; i < 3; ++i)
+                {
+                    g_hp[i] = (i == 2) ? 85 : 75;
+                    grunts[i].set_visible(true);
+                    grunts[i].set_position(gx[i], gy[i]);
+                }
+                blocking_say("HELMEPPO:", "Marines! Stop that Straw Hat brat!", false);
+                blocking_say("LUFFY:", "Give back Zoro's 3 swords!!", true);
+                set_combat_hud(true);
+                hud.clear();
+                text_gen.set_center_alignment();
+                text_gen.generate(0, 68, "DEFEAT THE MARINE SQUAD! B/A/R/L", hud);
+                continue;
+            }
+
+            // BEAT 4: Return to Execution Yard — Rescue & Bullet Bounce!
+            if(ch2_beat == 3 && abs_fx(lx + 192) < 64 && abs_fx(ly + 10) < 56)
+            {
+                l_st = 0;
+                set_luffy_walk(luffy, Facing::UP, 0);
+                blocking_say("LUFFY:", "Zoro! I brought your 3 katanas!", true);
+                zoro.set_item(bn::sprite_items::npc_zoro, 0);
+                blocking_say("MORGAN:", "Firing squad! Execute them both!!", false);
+
+                luffy.set_position(-188, 6);
+                luffy.set_item(bn::sprite_items::luffy_combat_side, 11);
+                for(int k = 0; k < 18; ++k)
+                {
+                    bn::core::update();
+                    vfx.set_visible(true);
+                    vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK);
+                    vfx.set_position(-184 + ((k & 2) ? 6 : -6), 2);
+                }
+                vfx.set_visible(false);
+                blocking_say("LUFFY:", "Gomu Gomu no... BOUNCE!!", true);
+                zoro.set_item(bn::sprite_items::npc_zoro, 9);
+                blocking_say("ZORO:", "Fine! I'll join your pirate crew!", false);
+                blocking_say("ZORO:", "Now let's take down Axe-Hand Morgan!", false);
+                fade_out();
+                return GameState::SHELLS_TOWN_MORGAN;
+            }
 
             if(dialog_open)
             {
@@ -2046,42 +2221,167 @@ namespace
                 continue;
             }
 
-            bn::fixed dx = 0, dy = 0;
-            if(bn::keypad::left_held()) { dx = bn::fixed(-1.8); dir = Facing::LEFT; }
-            else if(bn::keypad::right_held()) { dx = bn::fixed(1.8); dir = Facing::RIGHT; }
-            if(bn::keypad::up_held()) { dy = bn::fixed(-1.8); dir = Facing::UP; }
-            else if(bn::keypad::down_held()) { dy = bn::fixed(1.8); dir = Facing::DOWN; }
-
-            if(dx != 0 || dy != 0)
+            if(ch2_beat == 2)
             {
-                bn::fixed nx = lx + dx;
-                if(map_box_walkable_1024(COLL_SHELLS_TOWN_1024, nx.integer(), (ly + 10).integer(), 5, 4)) lx = nx;
-                bn::fixed ny = ly + dy;
-                if(map_box_walkable_1024(COLL_SHELLS_TOWN_1024, lx.integer(), (ny + 10).integer(), 5, 4)) ly = ny;
-                if(++walk_t >= TICKS_PER_WALK_FRAME)
+                update_bar(l_hp_bar, l_hp, l_max, UI_HP_LUFFY_BASE);
+                update_bar(m_hp_bar, max_i(0, g_hp[0]) + max_i(0, g_hp[1]) + max_i(0, g_hp[2]), 235, UI_HP_BOSS_BASE);
+            }
+
+            if(l_st == 0)
+            {
+                bn::fixed dx = 0, dy = 0;
+                if(bn::keypad::left_held()) { dx = bn::fixed(-1.8); dir = Facing::LEFT; }
+                else if(bn::keypad::right_held()) { dx = bn::fixed(1.8); dir = Facing::RIGHT; }
+                if(bn::keypad::up_held()) { dy = bn::fixed(-1.8); dir = Facing::UP; }
+                else if(bn::keypad::down_held()) { dy = bn::fixed(1.8); dir = Facing::DOWN; }
+
+                if(ch2_beat == 2 && bn::keypad::l_pressed()) { parry_w = 12; if(dx != 0 || dy != 0) { l_st = 4; l_tm = 10; l_inv = 12; } }
+                if(ch2_beat == 2 && l_st == 0 && bn::keypad::b_pressed()) { l_st = 1; l_tm = 18; l_hit = false; }
+                else if(ch2_beat == 2 && l_st == 0 && bn::keypad::a_pressed()) { l_st = 2; l_tm = 26; l_hit = false; }
+                else if(ch2_beat == 2 && l_st == 0 && bn::keypad::r_pressed()) { l_st = 3; l_tm = 20; l_hit = false; }
+                else if(l_st == 0)
                 {
-                    walk_t = 0;
-                    walk_s = (walk_s + 1) & 3;
-                    if(walk_s == 0 || walk_s == 2)
+                    if(dx != 0 || dy != 0)
                     {
-                        dust.set_visible(true);
-                        dust.set_position(lx - dx * 3, ly + 12);
-                        dust.set_z_order(200);
-                        dust_t = 9;
+                        bn::fixed nx = lx + dx;
+                        if(map_box_walkable_1024(COLL_SHELLS_TOWN_1024, nx.integer(), (ly + 10).integer(), 5, 4)) lx = nx;
+                        bn::fixed ny = ly + dy;
+                        if(map_box_walkable_1024(COLL_SHELLS_TOWN_1024, lx.integer(), (ny + 10).integer(), 5, 4)) ly = ny;
+                        if(++walk_t >= TICKS_PER_WALK_FRAME)
+                        {
+                            walk_t = 0;
+                            walk_s = (walk_s + 1) & 3;
+                            if(walk_s == 0 || walk_s == 2)
+                            {
+                                dust.set_visible(true);
+                                dust.set_position(lx - dx * 3, ly + 12);
+                                dust.set_z_order(200);
+                                dust_t = 9;
+                            }
+                        }
+                        set_luffy_walk(luffy, dir, WALK_SEQ[walk_s]);
+                        luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04));
+                    }
+                    else
+                    {
+                        walk_t = 0; walk_s = 0;
+                        set_luffy_walk(luffy, dir, 0);
+                        apply_breath(luffy, tick, 0);
                     }
                 }
-                set_luffy_walk(luffy, dir, WALK_SEQ[walk_s]);
-                luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04));
             }
             else
             {
-                walk_t = 0; walk_s = 0;
-                set_luffy_walk(luffy, dir, 0);
-                apply_breath(luffy, tick, 0);
+                --l_tm;
+                set_luffy_ship_combat_pose(luffy, dir, l_st, l_tm);
+                if(l_st == 4)
+                {
+                    bn::fixed ddx = (dir == Facing::RIGHT) ? bn::fixed(2.8) : (dir == Facing::LEFT ? bn::fixed(-2.8) : 0);
+                    bn::fixed ddy = (dir == Facing::DOWN) ? bn::fixed(2.4) : (dir == Facing::UP ? bn::fixed(-2.4) : 0);
+                    if(map_box_walkable_1024(COLL_SHELLS_TOWN_1024, (lx + ddx).integer(), (ly + 10).integer(), 5, 4)) lx += ddx;
+                    if(map_box_walkable_1024(COLL_SHELLS_TOWN_1024, lx.integer(), (ly + ddy + 10).integer(), 5, 4)) ly += ddy;
+                }
+                bool active_hit = ((l_st == 1 || l_st == 3) && !l_hit && l_tm <= 12 && l_tm >= 5) || (l_st == 2 && (l_tm % 8 == 0));
+                if(ch2_beat == 2 && active_hit)
+                {
+                    int dmg = (l_st == 1) ? 22 : ((l_st == 3) ? 18 : 8);
+                    for(int i = 0; i < 3; ++i)
+                    {
+                        if(g_hp[i] > 0 && abs_fx(lx - gx[i]) < 42 && abs_fx(ly - gy[i]) < 34)
+                        {
+                            l_hit = true; g_hp[i] -= dmg; shake = 4;
+                            vfx.set_visible(true); vfx.set_position(gx[i], gy[i]); vfx_t = 7;
+                            if(g_hp[i] <= 0) grunts[i].set_visible(false);
+                        }
+                    }
+                }
+                if(l_tm <= 0) l_st = 0;
             }
             luffy.set_position(lx, ly);
 
-            // Walk to the SE Wooden Harbor Pier & press [A] to board dinghy and sail back into East Blue!
+            if(ch2_beat == 2)
+            {
+                int alive = 0;
+                for(int i = 0; i < 3; ++i)
+                {
+                    if(g_hp[i] <= 0) continue;
+                    ++alive;
+                    bool is_rifle = (i == 2);
+                    bn::fixed ddx = lx - gx[i], ddy = ly - gy[i];
+                    bool flip = (ddx < 0);
+                    if(g_atk[i] > 0)
+                    {
+                        --g_atk[i];
+                        grunts[i].set_item(bn::sprite_items::marine_grunt, is_rifle ? (g_atk[i] > 10 ? 8 : 9) : (g_atk[i] > 10 ? 6 : 7));
+                        grunts[i].set_horizontal_flip(flip);
+                        if(is_rifle && g_atk[i] == 10 && !bul_act)
+                        {
+                            bul_act = true; bx = gx[i]; by = gy[i];
+                            bvx = (ddx >= 0) ? bn::fixed(2.3) : bn::fixed(-2.3);
+                            bvy = (ddy > 16) ? bn::fixed(0.7) : ((ddy < -16) ? bn::fixed(-0.7) : 0);
+                            bullet.set_visible(true);
+                        }
+                        else if(!is_rifle && g_atk[i] == 8 && abs_fx(ddx) < 32 && abs_fx(ddy) < 28)
+                        {
+                            if(l_inv == 0 && parry_w == 0) { l_hp -= 12; l_inv = 26; shake = 5; }
+                        }
+                    }
+                    else
+                    {
+                        bn::fixed sx = (ddx > 20) ? bn::fixed(0.85) : ((ddx < -20) ? bn::fixed(-0.85) : 0);
+                        bn::fixed sy = (ddy > 14) ? bn::fixed(0.75) : ((ddy < -14) ? bn::fixed(-0.75) : 0);
+                        if(is_rifle && abs_fx(ddx) < 60) sx = -sx;
+                        if(map_box_walkable_1024(COLL_SHELLS_TOWN_1024, (gx[i] + sx).integer(), (gy[i] + 10).integer(), 5, 4)) gx[i] += sx;
+                        if(map_box_walkable_1024(COLL_SHELLS_TOWN_1024, gx[i].integer(), (gy[i] + sy + 10).integer(), 5, 4)) gy[i] += sy;
+                        int step = (tick / 10) & 1;
+                        int f = (abs_fx(ddy) > abs_fx(ddx)) ? ((ddy >= 0 ? 0 : 2) + step) : (4 + step);
+                        grunts[i].set_item(bn::sprite_items::marine_grunt, f);
+                        grunts[i].set_horizontal_flip(abs_fx(ddy) <= abs_fx(ddx) && flip);
+                        if(--g_cd[i] <= 0 && (is_rifle || (abs_fx(ddx) < 32 && abs_fx(ddy) < 28)))
+                        {
+                            g_cd[i] = is_rifle ? 78 : 50;
+                            g_atk[i] = 20;
+                        }
+                    }
+                    grunts[i].set_position(gx[i], gy[i]);
+                    grunts[i].set_z_order(-(gy[i].integer() + 14));
+                }
+
+                if(bul_act)
+                {
+                    bx += bvx; by += bvy;
+                    bullet.set_position(bx, by);
+                    if(abs_fx(bx - lx) < 16 && abs_fx(by - ly) < 16)
+                    {
+                        bul_act = false; bullet.set_visible(false);
+                        if(l_inv == 0 && parry_w == 0) { l_hp -= 12; l_inv = 26; shake = 5; }
+                    }
+                    else if(!map_box_walkable_1024(COLL_SHELLS_TOWN_1024, bx.integer(), by.integer(), 2, 2))
+                    {
+                        bul_act = false; bullet.set_visible(false);
+                    }
+                }
+
+                if(l_hp <= 0)
+                {
+                    set_combat_hud(false);
+                    blocking_say("DEFEATED!", "Press A to retry Shells Town!", false);
+                    fade_out();
+                    return GameState::SHELLS_TOWN_EXPLORE;
+                }
+
+                if(alive == 0)
+                {
+                    ch2_beat = 3;
+                    bul_act = false; bullet.set_visible(false);
+                    set_combat_hud(false);
+                    blocking_say("HELMEPPO:", "Eek!! Take the 3 swords, don't hit me!", false);
+                    helmeppo.set_visible(false);
+                    blocking_say("GOT ZORO'S 3 KATANAS!", "Return to the Execution Yard!", true);
+                }
+                continue;
+            }
+
             if(lx >= 80 && ly >= 136 && dialog_cooldown == 0 && bn::keypad::a_pressed())
             {
                 show_hud("BOARDING DINGHY...", "Sailing into East Blue!", false);
@@ -2092,7 +2392,6 @@ namespace
                 return GameState::EAST_BLUE_SAILING;
             }
 
-            // Inspect isometric town landmarks with [A]
             if(dialog_cooldown == 0 && bn::keypad::a_pressed())
             {
                 for(int i = 0; i < 4; ++i)
@@ -5315,9 +5614,20 @@ namespace
         text_gen.set_left_alignment();
         text_gen.generate(-44, -18, stat_line, hud);
         text_gen.generate(-44, -2, time_line, hud);
-        text_gen.generate(-44, 14, "NEXT: ALVIDA & COBY!", hud);
+        text_gen.generate(-44, 14, "ZORO JOINED! NEXT: ORANGE", hud);
         text_gen.set_center_alignment();
         text_gen.generate(0, 38, "A:Rematch   B:Open Sea", hud);
+
+        prog.morgan_cleared = true;
+        prog.zoro_joined = true;
+        prog.log_pose_idx = 3;
+        SaveSlot sv;
+        load_game_sram(sv);
+        sv.story_step = 3;
+        sv.morgan_cleared = 1;
+        sv.zoro_joined = 1;
+        sv.berries += 2000;
+        save_game_sram(sv);
         fade_in();
 
         int tick = 0;
@@ -5337,6 +5647,12 @@ namespace
             }
             if(bn::keypad::b_pressed())
             {
+                hud.clear();
+                text_gen.set_center_alignment();
+                text_gen.generate(0, -16, "COBY SALUTES AT THE HARBOR!", hud);
+                text_gen.generate(0, 4, "COBY: I'LL BECOME A MARINE!", hud);
+                text_gen.generate(0, 24, "ZORO BOARDS THE DINGHY!", hud);
+                wait_frames(95);
                 prog.spawn_sea_at_shells = true;
                 set_sea_spawn_near_island(prog, 2, 165, 160); // Spawn off Shells Town Harbor facing West!
                 fade_out();
@@ -5363,8 +5679,9 @@ int main()
         saved.alvida_cleared != 0,
         saved.morgan_cleared != 0,
         saved.coby_rescued != 0,
+        saved.zoro_joined != 0,
         false, bn::fixed(14850), bn::fixed(-3205), 206,
-        (saved.alvida_cleared ? 2 : 1), false
+        (saved.morgan_cleared ? 3 : (saved.alvida_cleared ? 2 : 1)), false
     };
 
     while(true)

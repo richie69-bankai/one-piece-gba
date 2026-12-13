@@ -18,7 +18,8 @@ struct SaveSlot
     unsigned char morgan_cleared;
     unsigned char coby_rescued;
     unsigned char ship_tier;   // 0=Dinghy, 1=Going Merry
-    unsigned char reserved[3];
+    unsigned char zoro_joined;
+    unsigned char reserved[2];
 };
 
 inline void init_default_save(SaveSlot& s)
@@ -33,9 +34,9 @@ inline void init_default_save(SaveSlot& s)
     s.morgan_cleared = 0;
     s.coby_rescued = 0;
     s.ship_tier = 0;
+    s.zoro_joined = 0;
     s.reserved[0] = 0;
     s.reserved[1] = 0;
-    s.reserved[2] = 0;
 }
 
 inline bool load_game_sram(SaveSlot& out)
