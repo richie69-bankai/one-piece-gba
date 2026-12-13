@@ -2641,29 +2641,78 @@ def save_bg_4bpp_multibank(name, rgb_img, palette_rgb, bank_lock_img=None, allow
                     assert (indices[off + dx] >> 4) == b0, f"{name}: mixed 4bpp banks at tile ({tx//8},{ty//8})!"
                 off += w
 
-        count = len(unique_4bit)
+    raw_count = len(unique_4bit)
+    count = raw_count
     if count > max_tiles:
-        # Build a reduced tile dictionary capping unique canonical 4bpp tiles to max_tiles
-        # by mapping excess tiles to nearest existing canonical tile in L1 space.
-        canon_list = list(unique_4bit)
-        kept = canon_list[:max_tiles]
-        kept_set = set(kept)
+        # Rank tiles by frequency * visual detail variance so crisp building/landmark outlines & roofs
+        # are ALWAYS preserved intact while near-duplicate low-contrast interior tiles merge cleanly.
+        freq = {}
+        rep_bank = {}
+        for ty in range(0, h, 8):
+            for tx in range(0, w, 8):
+                b0 = indices[ty * w + tx] >> 4
+                t4 = bytearray(64)
+                for dy in range(8):
+                    for dx in range(8):
+                        t4[dy * 8 + dx] = indices[(ty + dy) * w + (tx + dx)] & 0x0F
+                ck = _canonical_4bpp_tile_key(t4)
+                freq[ck] = freq.get(ck, 0) + 1
+                if ck not in rep_bank:
+                    rep_bank[ck] = b0
+
+        def tile_score(tk):
+            if tk == bytes(64):
+                return 1 << 60
+            # Edge contrast inside 8x8 tile (protects ink lines, roof ridges, window mullions)
+            edges = 0
+            for r in range(8):
+                for c in range(7):
+                    if tk[r * 8 + c] != tk[r * 8 + c + 1]:
+                        edges += 1
+            for r in range(7):
+                for c in range(8):
+                    if tk[r * 8 + c] != tk[(r + 1) * 8 + c]:
+                        edges += 1
+            return freq.get(tk, 1) * (16 + edges * 3)
+
+        canon_sorted = sorted(unique_4bit, key=tile_score, reverse=True)
+        kept = canon_sorted[:max_tiles]
+        # Precompute 64-pixel RGB tuples for kept tiles using their representative palette bank
+        kept_rgb = []
+        for kk in kept:
+            b_k = rep_bank.get(kk, 0) * 16
+            kept_rgb.append([palette_rgb[b_k + (kk[i] & 0x0F)] for i in range(64)])
+
         remap = {}
-        for t_key in canon_list[max_tiles:]:
+        for t_key in canon_sorted[max_tiles:]:
+            b_t = rep_bank.get(t_key, 0) * 16
+            t_rgb_64 = [palette_rgb[b_t + (t_key[i] & 0x0F)] for i in range(64)]
             best_k = kept[0]
-            best_d = 1 << 30
-            for kk in kept:
-                dist = sum(abs(t_key[i] - kk[i]) for i in range(64))
+            best_d = 1 << 60
+            for idx_k, kk in enumerate(kept):
+                kr = kept_rgb[idx_k]
+                dist = 0
+                for i in range(64):
+                    c1 = t_rgb_64[i]; c2 = kr[i]
+                    if c1 == c2:
+                        continue
+                    if (c1 == TRANS_KEY) != (c2 == TRANS_KEY):
+                        dist += 1 << 24
+                        continue
+                    dr = c1[0] - c2[0]; dg = c1[1] - c2[1]; db = c1[2] - c2[2]
+                    dist += 2 * dr * dr + 4 * dg * dg + 3 * db * db
+                    if dist >= best_d:
+                        break
                 if dist < best_d:
                     best_d = dist
                     best_k = kk
                     if dist == 0:
                         break
             remap[t_key] = best_k
+
         if remap:
             for ty in range(0, h, 8):
                 for tx in range(0, w, 8):
-                    # Check if this 8x8 tile's canonical 4bit form was remapped
                     b0 = indices[ty * w + tx] >> 4
                     t4 = bytearray(64)
                     for dy in range(8):
@@ -2682,7 +2731,7 @@ def save_bg_4bpp_multibank(name, rgb_img, palette_rgb, bank_lock_img=None, allow
     write_bmp_8bpp(bmp_path, indices, w, h, palette_rgb)
     with open(json_path, "w", encoding="utf-8") as jf:
         json.dump({"type": "regular_bg", "bpp_mode": "bpp_4_manual", "colors_count": num_colors}, jf, indent=4)
-    print(f"[OK]   bpp_4_manual BG {bmp_path:28s} ({w}x{h}, {count:3d}/{max_tiles} tiles, {num_colors}c/{num_banks}b)")
+    print(f"[OK]   bpp_4_manual BG {bmp_path:28s} ({w}x{h}, raw={raw_count:3d} -> {count:3d}/{max_tiles} tiles, {num_colors}c/{num_banks}b)")
     return count
 
 
@@ -4198,8 +4247,10 @@ def mana_warehouse(d, dfg, dl_bg, dl_fg, cd, u0, v0, pal, ox, oy, roof_bank=4, e
 
 
 def draw_mana_market_stall(d, dfg, dl_bg, dl_fg, cd, u, v, pal, ox, oy, color="red"):
-    """Painterly 2.5D Open-Air Market Stall with striped canopy, wooden counter & goods (8x8 snapped)."""
-    cx, cy = iso_to_px(u, v, ox, oy)
+    """Painterly 2.5D Open-Air Market Stall with striped canopy, wooden counter & goods (16x8 phase snapped)."""
+    raw_cx, raw_cy = iso_to_px(u, v, ox, oy)
+    cx = (raw_cx // 16) * 16
+    cy = (raw_cy // 8) * 8
     d.ellipse([cx - 8, cy - 1, cx + 16, cy + 7], fill=pal[46])
     # Wooden counter base on BG
     d.polygon([(cx - 12, cy - 2), (cx, cy + 4), (cx + 12, cy - 2), (cx, cy - 8)], fill=pal[120], outline=pal[113])
@@ -4713,35 +4764,39 @@ def mana_palm(d, dfg, dl_bg, dl_fg, cd, u, v, pal, ox, oy,
 
 
 def mana_lamp(d, dfg, dl_bg, dl_fg, cd, u, v, pal, ox, oy):
-    """Iron Streetlamp (post Prio 3, animated Bank 5 warm glowing lantern head Prio 1!)."""
-    cx, cy = iso_to_px(u, v, ox, oy)
+    """8x8-snapped Iron Streetlamp (post Prio 3, animated Bank 5 glowing lantern head Prio 1 -> 100% tile reuse!)."""
+    raw_cx, raw_cy = iso_to_px(u, v, ox, oy)
+    cx = ((raw_cx + 4) // 16) * 16 + 8
+    cy = ((raw_cy + 4) // 8) * 8 + 4
     d.ellipse([cx - 3, cy - 1, cx + 7, cy + 3], fill=pal[82])
-    d.rectangle([cx - 2, cy - 11, cx + 2, cy + 1], fill=pal[81])
-    dfg.rectangle([cx - 1, cy - 22, cx + 1, cy - 11], fill=pal[81])
+    d.rectangle([cx - 2, cy - 12, cx + 2, cy + 1], fill=pal[81])
+    dfg.rectangle([cx - 1, cy - 22, cx + 1, cy - 12], fill=pal[81])
     dfg.polygon([(cx - 5, cy - 25), (cx, cy - 29), (cx + 5, cy - 25)], fill=pal[81])
     dfg.rectangle([cx - 4, cy - 25, cx + 4, cy - 18], fill=pal[92], outline=pal[81])
     dfg.rectangle([cx - 2, cy - 24, cx + 2, cy - 20], fill=pal[94])
     dfg.point([(cx - 3, cy - 20), (cx + 3, cy - 20)], fill=pal[91])
-    dl_fg.rectangle([cx - 6, cy - 30, cx + 6, cy - 11], fill=6)
+    dl_fg.rectangle([cx - 8, cy - 32, cx + 7, cy - 13], fill=6)
     cd.rectangle([cx - 4, cy - 3, cx + 4, cy + 3], fill=255)
 
 
 def scatter_mana_wildflowers(d, cell_kinds, pal, ox, oy, mod_step=19):
-    """Scatter 8x8-grid-snapped Sword of Mana meadow daisies, poppies & bluebells across grassy hills (Bank 0)."""
+    """Scatter 16x8-phase-locked Sword of Mana meadow daisies & poppies (100% tile reuse, zero tile bloat)."""
     for (u, v), k in cell_kinds.items():
         if k != "grass":
+            continue
+        if (u & 1) != (v & 1):
             continue
         h = (u * 17 + v * 11) % mod_step
         if h == 0:
             cx, cy = iso_to_px(u, v, ox, oy)
-            sx = ((cx - 3) // 8) * 8 + 1
-            sy = ((cy - 2) // 8) * 8 + 1
+            sx = (cx // 16) * 16 + 1
+            sy = (cy // 8) * 8 + 1
             d.point([(sx + 1, sy + 1), (sx + 3, sy + 1), (sx + 2, sy), (sx + 2, sy + 2)], fill=pal[10])
             d.point([(sx + 2, sy + 1)], fill=pal[11])
         elif h == 5:
             cx, cy = iso_to_px(u, v, ox, oy)
-            sx = ((cx - 2) // 8) * 8 + 1
-            sy = ((cy - 1) // 8) * 8 + 1
+            sx = (cx // 16) * 16 + 9
+            sy = (cy // 8) * 8 + 1
             d.rectangle([sx + 1, sy + 1, sx + 2, sy + 2], fill=pal[12])
             d.point([(sx + 1, sy + 1)], fill=pal[10])
 
