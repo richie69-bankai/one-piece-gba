@@ -8477,6 +8477,33 @@ def main():
         ["buggy", "1797097515417"], (216, 56, 72), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=31
     )
 
+    # Chapter 4 — Baratie Sprites (Sanji, Gin, Pearl, Mihawk, Don Krieg)
+    process_sprite_ragged_rows(
+        "npc_sanji", 32, 32, [8, 16, 12, 12],
+        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 12), (1, 14), (2, 2), (3, 1), (3, 2)],
+        ["sanji", "1797095785490"], (240, 200, 72), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=30, strip_edge_bleed=True
+    )
+    process_sprite_ragged_rows(
+        "gin_boss", 32, 32, [12, 16, 16, 16],
+        [(0, 0), (0, 6), (0, 9), (1, 0), (1, 2), (1, 8), (1, 10), (1, 12), (1, 14), (2, 9), (3, 1), (3, 9)],
+        ["gin", "1797147202428"], (160, 168, 184), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=30, strip_edge_bleed=True
+    )
+    process_sprite_ragged_rows(
+        "pearl_boss", 32, 32, [12, 16, 16, 16],
+        [(0, 0), (0, 6), (0, 9), (1, 0), (1, 2), (1, 8), (1, 10), (1, 12), (1, 14), (2, 9), (3, 1), (3, 9)],
+        ["pearl", "1797147125020"], (216, 128, 72), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=31, strip_edge_bleed=True
+    )
+    process_sprite_ragged_rows(
+        "mihawk_boss", 32, 32, [4, 6, 4, 4, 4],
+        [(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2), (1, 4), (1, 3), (1, 5), (2, 1), (3, 1), (4, 1)],
+        ["mihawk", "1797099839488"], (168, 48, 72), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=31
+    )
+    process_sprite_ragged_rows(
+        "krieg_boss", 32, 32, [8, 16, 10, 10],
+        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15), (2, 4), (3, 1), (3, 4)],
+        ["krieg", "1797102911192"], (224, 184, 56), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=32, strip_edge_bleed=True
+    )
+
     generate_bg_ui_layers()
     generate_ui_fx_sheet()
     generate_barrel_prop_sheet()
