@@ -10,7 +10,7 @@ struct SaveSlot
 {
     unsigned int magic;
     unsigned short version;
-    unsigned short story_step; // 0=Foosha, 1=SeaKingClear, 2=AlvidaClear, 3=MorganClear
+    unsigned short story_step; // 0=Foosha, 1=SeaKingClear, 2=AlvidaClear, 3=MorganClear, 4=BuggyClear
     unsigned int bounty;
     unsigned int berries;
     unsigned char sea_king_cleared;
@@ -19,7 +19,8 @@ struct SaveSlot
     unsigned char coby_rescued;
     unsigned char ship_tier;   // 0=Dinghy, 1=Going Merry
     unsigned char zoro_joined;
-    unsigned char reserved[2];
+    unsigned char buggy_cleared;
+    unsigned char nami_joined;
 };
 
 inline void init_default_save(SaveSlot& s)
@@ -35,8 +36,8 @@ inline void init_default_save(SaveSlot& s)
     s.coby_rescued = 0;
     s.ship_tier = 0;
     s.zoro_joined = 0;
-    s.reserved[0] = 0;
-    s.reserved[1] = 0;
+    s.buggy_cleared = 0;
+    s.nami_joined = 0;
 }
 
 inline bool load_game_sram(SaveSlot& out)
