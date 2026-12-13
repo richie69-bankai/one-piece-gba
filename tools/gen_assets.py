@@ -3826,12 +3826,16 @@ def _mana_draw_window_bg(d, dl_bg, wx, wy, sx, sy, count, pal, y_off=8, glowing=
         x1 = int(wx + (sx - wx) * t1); y1 = int(wy + (sy - wy) * t1)
         poly = [(x0, y0 - y_off), (x1, y1 - y_off), (x1, y1 - y_off - 8), (x0, y0 - y_off - 8)]
         if glowing:
+            # Side wooden shutters + stone sill + warm mullioned pane
+            d.line([(x0 - 1, y0 - y_off), (x0 - 1, y0 - y_off - 8)], fill=pal[87], width=1)
+            d.line([(x1 + 1, y1 - y_off), (x1 + 1, y1 - y_off - 8)], fill=pal[87], width=1)
             d.polygon(poly, fill=pal[93], outline=pal[81])
             d.line([(x0 + 2, y0 - y_off - 6), (x1 - 2, y1 - y_off - 6)], fill=pal[94])
             d.line([(x0 + 1, y0 - y_off - 2), (x1 - 1, y1 - y_off - 2)], fill=pal[92])
             mx_w = (x0 + x1) // 2; my_w = (y0 + y1) // 2 - y_off
             d.line([(mx_w, my_w), (mx_w, my_w - 8)], fill=pal[87])
-            dl_bg.polygon(poly, fill=6)  # Lock to Bank 5 animated emissive!
+            d.line([(x0 - 1, y0 - y_off + 1), (x1 + 1, y1 - y_off + 1)], fill=pal[86], width=1)
+            dl_bg.polygon([(x0 - 1, y0 - y_off + 1), (x1 + 1, y1 - y_off + 1), (x1 + 1, y1 - y_off - 8), (x0 - 1, y0 - y_off - 8)], fill=6)
         else:
             d.polygon(poly, fill=pal[56], outline=pal[49])
             d.line([(x0 + 2, y0 - y_off - 6), (x1 - 2, y1 - y_off - 6)], fill=pal[58])
@@ -3839,10 +3843,10 @@ def _mana_draw_window_bg(d, dl_bg, wx, wy, sx, sy, count, pal, y_off=8, glowing=
 
 def _mana_draw_scalloped_roof_fg(dfg, dl_fg, nx, ny, ex, ey, sx, sy, wx, wy, h_px, pitch, pal,
                                  roof_bank=4, ridge_dir="nw_se", roof_style="shingle"):
-    """Draw a painterly FFTA x Sword of Mana pitched roof onto Priority 1 FG layer:
-    - ridge_dir="nw_se": ridge runs parallel to NW-SE axis (left-top to right-bottom)
-    - ridge_dir="ne_sw": ridge runs parallel to NE-SW axis (cross-gabled orientation!)
-    - roof_style: "shingle" (scalloped terracotta/slate courses + ridge cap) or "thatch" (mossy golden straw)
+    """Step 1 Storybook FFTA x Sword of Mana Pitched Roof (Priority 1 FG layer):
+    - Gentle eave overhang & curved storybook ridge-end flare (no rigid prism slabs)
+    - Layered staggered terracotta/slate shingle scallops or mossy thatch tiers
+    - Timber bargeboard gable trim + warm upper-left sunlit ridge cap & eave rim
     """
     if roof_bank == 3:
         c_ink, c_sh, c_mid, c_lit, c_rim, lk = pal[49], pal[55], pal[56], pal[57], pal[58], 4
@@ -3850,65 +3854,99 @@ def _mana_draw_scalloped_roof_fg(dfg, dl_fg, nx, ny, ex, ey, sx, sy, wx, wy, h_p
         c_ink, c_sh, c_mid, c_lit, c_rim, lk = pal[65], pal[73], pal[74], pal[75], pal[76], 5
 
     if ridge_dir == "ne_sw":
-        # Ridge runs NE-SW (midpoints of NW-NE and SW-SE edges)
+        # Ridge runs NE-SW with gentle storybook sway & generous eave overhang
         mx0, my0 = (nx + ex) // 2, (ny + ey) // 2 - h_px - pitch
         mx1, my1 = (wx + sx) // 2, (wy + sy) // 2 - h_px - pitch
-        # NW sunlit slope (left) & SE shaded slope (right) + SW front gable triangle
-        dfg.polygon([(nx, ny - h_px - 1), (wx - 2, wy - h_px + 1), (mx1, my1), (mx0, my0)], fill=c_lit, outline=c_ink)
-        dfg.polygon([(ex + 2, ey - h_px), (sx + 2, sy - h_px + 2), (mx1, my1), (mx0, my0)], fill=c_sh, outline=c_ink)
-        dfg.polygon([(wx - 2, wy - h_px + 1), (sx + 2, sy - h_px + 2), (mx1, my1)], fill=c_mid, outline=c_ink)
-        # Warm upper-left sunlit ridge cap + eave rim
+        ov_nx, ov_ny = nx - 2, ny - h_px
+        ov_wx, ov_wy = wx - 4, wy - h_px + 2
+        ov_ex, ov_ey = ex + 4, ey - h_px + 1
+        ov_sx, ov_sy = sx + 3, sy - h_px + 3
+
+        # Main slopes + recessed timber bargeboard gable
+        dfg.polygon([(ov_nx, ov_ny), (ov_wx, ov_wy), (mx1, my1), (mx0, my0)], fill=c_lit, outline=c_ink)
+        dfg.polygon([(ov_ex, ov_ey), (ov_sx, ov_sy), (mx1, my1), (mx0, my0)], fill=c_sh, outline=c_ink)
+        dfg.polygon([(ov_wx + 1, ov_wy), (ov_sx - 1, ov_sy), (mx1, my1 + 1)], fill=pal[68], outline=c_ink)
+        # Timber gable king-post & collar beam inside the front gable
+        gmx = (ov_wx + ov_sx) // 2; gmy = (ov_wy + ov_sy) // 2
+        dfg.line([(mx1, my1 + 2), (gmx, gmy - 1)], fill=pal[70], width=1)
+        dfg.line([(gmx - 5, gmy - 4), (gmx + 5, gmy - 4)], fill=pal[70], width=1)
+        # Bargeboard rafters framing the gable edge
+        dfg.line([(ov_wx, ov_wy), (mx1, my1)], fill=pal[71], width=2)
+        dfg.line([(mx1, my1), (ov_sx, ov_sy)], fill=pal[70], width=1)
+
+        # Warm upper-left sunlit ridge cap + tile course lines + scalloped edge dabs
         dfg.line([(mx0, my0 + 1), (mx1, my1 + 1)], fill=c_rim, width=2)
-        dfg.line([(nx, ny - h_px), (mx0, my0)], fill=c_rim, width=1)
-        # Scalloped shingle / thatch courses along both slopes
-        for frac in (0.30, 0.56, 0.80):
-            l0x = int(mx0 + (nx - mx0) * frac); l0y = int(my0 + (ny - h_px - my0) * frac)
-            l1x = int(mx1 + (wx - mx1) * frac); l1y = int(my1 + (wy - h_px - my1) * frac)
+        dfg.line([(ov_nx, ov_ny), (mx0, my0)], fill=c_rim, width=1)
+        for idx_c, frac in enumerate((0.26, 0.50, 0.74, 0.92)):
+            l0x = int(mx0 + (ov_nx - mx0) * frac); l0y = int(my0 + (ov_ny - my0) * frac)
+            l1x = int(mx1 + (ov_wx - mx1) * frac); l1y = int(my1 + (ov_wy - my1) * frac)
             dfg.line([(l0x, l0y), (l1x, l1y)], fill=c_mid, width=1)
-            r0x = int(mx0 + (ex - mx0) * frac); r0y = int(my0 + (ey - h_px - my0) * frac)
-            r1x = int(mx1 + (sx - mx1) * frac); r1y = int(my1 + (sy - h_px - my1) * frac)
+            r0x = int(mx0 + (ov_ex - mx0) * frac); r0y = int(my0 + (ov_ey - my0) * frac)
+            r1x = int(mx1 + (ov_sx - mx1) * frac); r1y = int(my1 + (ov_sy - my1) * frac)
             dfg.line([(r0x, r0y), (r1x, r1y)], fill=c_ink if roof_style == "shingle" else c_mid, width=1)
-            if roof_style == "shingle":
-                for st_k in range(1, 5):
-                    tf = st_k / 5.0
-                    scx = int(l0x + (l1x - l0x) * tf); scy = int(l0y + (l1y - l0y) * tf)
+            n_tabs = 6
+            for st_k in range(1, n_tabs):
+                tf = (st_k + (0.35 if (idx_c & 1) else 0.0)) / float(n_tabs)
+                if tf >= 0.96:
+                    continue
+                scx = int(l0x + (l1x - l0x) * tf); scy = int(l0y + (l1y - l0y) * tf)
+                if roof_style == "shingle":
                     dfg.point([(scx, scy + 1)], fill=c_rim)
-        dl_fg.polygon([(nx - 4, my0 - 4), (ex + 5, ey - h_px + 4), (sx + 4, sy - h_px + 4), (wx - 5, wy - h_px + 4)], fill=lk)
+                    dfg.point([(scx + 1, scy)], fill=c_sh)
+                else:
+                    # Mossy golden thatch tufts & organic fringe
+                    dfg.line([(scx, scy), (scx - 1, scy + 2)], fill=c_rim if (st_k & 1) else pal[100], width=1)
+        dl_fg.polygon([(ov_nx - 3, my0 - 4), (ov_ex + 3, ov_ey + 4), (ov_sx + 2, ov_sy + 4), (ov_wx - 3, ov_wy + 4)], fill=lk)
         return mx0, my0, mx1, my1
     else:
-        # Standard NW-SE ridge (midpoints of NW-SW and NE-SE edges)
+        # Standard NW-SE ridge with storybook eave overhang & layered tile/thatch courses
         mx0, my0 = (nx + wx) // 2, (ny + wy) // 2 - h_px - pitch
         mx1, my1 = (ex + sx) // 2, (ey + sy) // 2 - h_px - pitch
-        dfg.polygon([(nx, ny - h_px - 1), (ex + 2, ey - h_px), (mx1, my1), (mx0, my0)], fill=c_lit, outline=c_ink)
-        dfg.polygon([(wx - 2, wy - h_px + 2), (sx, sy - h_px + 2), (mx1, my1), (mx0, my0)], fill=c_mid, outline=c_ink)
-        dfg.polygon([(sx, sy - h_px + 2), (ex + 2, ey - h_px), (mx1, my1)], fill=c_sh, outline=c_ink)
+        ov_nx, ov_ny = nx, ny - h_px - 2
+        ov_ex, ov_ey = ex + 4, ey - h_px + 1
+        ov_sx, ov_sy = sx + 1, sy - h_px + 4
+        ov_wx, ov_wy = wx - 4, wy - h_px + 3
+
+        dfg.polygon([(ov_nx, ov_ny), (ov_ex, ov_ey), (mx1, my1), (mx0, my0)], fill=c_lit, outline=c_ink)
+        dfg.polygon([(ov_wx, ov_wy), (ov_sx, ov_sy), (mx1, my1), (mx0, my0)], fill=c_mid, outline=c_ink)
+        # Right gable end with timber bargeboard & warm plaster infill
+        dfg.polygon([(ov_sx, ov_sy - 1), (ov_ex - 1, ov_ey), (mx1, my1 + 1)], fill=c_sh, outline=c_ink)
+        dfg.line([(mx1, my1), (ov_sx, ov_sy)], fill=pal[70], width=1)
         # Warm upper-left sunlit ridge cap & eave highlight
         dfg.line([(mx0, my0 + 1), (mx1, my1 + 1)], fill=c_rim, width=2)
-        dfg.line([(nx, ny - h_px), (mx0, my0)], fill=c_rim, width=1)
-        for frac in (0.30, 0.56, 0.80):
-            p0x = int(mx0 + (wx - mx0) * frac); p0y = int(my0 + (wy - h_px - my0) * frac)
-            p1x = int(mx1 + (sx - mx1) * frac); p1y = int(my1 + (sy - h_px - my1) * frac)
+        dfg.line([(ov_nx, ov_ny), (mx0, my0)], fill=c_rim, width=1)
+
+        for idx_c, frac in enumerate((0.26, 0.50, 0.74, 0.92)):
+            p0x = int(mx0 + (ov_wx - mx0) * frac); p0y = int(my0 + (ov_wy - my0) * frac)
+            p1x = int(mx1 + (ov_sx - mx1) * frac); p1y = int(my1 + (ov_sy - my1) * frac)
             dfg.line([(p0x, p0y), (p1x, p1y)], fill=c_sh, width=1)
-            b0x = int(mx0 + (nx - mx0) * frac); b0y = int(my0 + (ny - h_px - my0) * frac)
-            b1x = int(mx1 + (ex - mx1) * frac); b1y = int(my1 + (ey - h_px - my1) * frac)
-            dfg.line([(b0x, b0y), (b1x, b1y)], fill=c_mid, width=1)
-            if roof_style == "shingle":
-                for st_k in range(1, 6):
-                    tf = st_k / 6.0
-                    scx = int(p0x + (p1x - p0x) * tf); scy = int(p0y + (p1y - p0y) * tf)
+            b0x = int(mx0 + (ov_nx - mx0) * frac); b0y = int(my0 + (ov_ny - my0) * frac)
+            b1x = int(mx1 + (ov_ex - mx1) * frac); b1y = int(my1 + (ov_ey - my1) * frac)
+            dfg.line([(b0x, b0y), (b1x, b1y)], fill=c_lit, width=1)
+            n_tabs = 7
+            for st_k in range(1, n_tabs):
+                tf = (st_k + (0.4 if (idx_c & 1) else 0.0)) / float(n_tabs)
+                if tf >= 0.96:
+                    continue
+                scx = int(p0x + (p1x - p0x) * tf); scy = int(p0y + (p1y - p0y) * tf)
+                bx = int(b0x + (b1x - b0x) * tf); by = int(b0y + (b1y - b0y) * tf)
+                if roof_style == "shingle":
                     dfg.point([(scx, scy - 1)], fill=c_lit)
-            else:
-                # Mossy thatch irregular fringe dabs along eave
-                for st_k in range(1, 6):
-                    tf = st_k / 6.0
-                    scx = int(p0x + (p1x - p0x) * tf); scy = int(p0y + (p1y - p0y) * tf)
-                    dfg.point([(scx, scy + 1)], fill=c_rim)
-        dl_fg.polygon([(nx - 4, my0 - 4), (ex + 4, ey - h_px + 4), (sx + 2, sy - h_px + 4), (wx - 4, wy - h_px + 4)], fill=lk)
+                    dfg.point([(bx, by + 1)], fill=c_rim)
+                else:
+                    # Golden-moss thatch bundles & irregular overhanging thatch fringe
+                    dfg.line([(scx, scy), (scx, scy + 2)], fill=c_rim if (st_k & 1) else pal[100], width=1)
+                    dfg.point([(bx, by + 1)], fill=c_rim)
+        dl_fg.polygon([(ov_nx - 3, my0 - 4), (ov_ex + 3, ov_ey + 4), (ov_sx + 2, ov_sy + 4), (ov_wx - 3, ov_wy + 4)], fill=lk)
         return mx0, my0, mx1, my1
 
 
 def _mana_draw_wall_surface(d, wx, wy, sx, sy, ex, ey, h_px, pal, wall_style="plaster"):
-    """Render FFTA x Sword of Mana textured walls with stone plinth, dark eave AO, and timber/masonry."""
+    """Step 1 Storybook FFTA x Sword of Mana Wall Joinery & Masonry:
+    - Stepped ashlar stone plinth with individual stone joints & sunlit top bevel
+    - Deep under-eave AO shadow + diagonal/vertical half-timber framing or weathered wood planks
+    - Tactile plaster/masonry mottling & corner quoins so zero walls look like flat prism slabs
+    """
     if wall_style == "wood":
         c_l, c_r, c_pl, c_ink = pal[53], pal[52], pal[51], pal[49]
     elif wall_style == "stone":
@@ -3918,45 +3956,73 @@ def _mana_draw_wall_surface(d, wx, wy, sx, sy, ex, ey, h_px, pal, wall_style="pl
 
     d.polygon([(wx, wy), (sx, sy), (sx, sy - h_px), (wx, wy - h_px)], fill=c_l, outline=c_ink)
     d.polygon([(sx, sy), (ex, ey), (ex, ey - h_px), (sx, sy - h_px)], fill=c_r, outline=c_ink)
-    # Stone foundation plinth + dark base contact AO
+    # Dressed stone foundation plinth (4px) + sunlit top bevel + mortar ticks
     d.polygon([(wx, wy), (sx, sy), (sx, sy - 4), (wx, wy - 4)], fill=c_pl, outline=c_ink)
     d.polygon([(sx, sy), (ex, ey), (ex, ey - 4), (sx, sy - 4)], fill=c_pl, outline=c_ink)
-    # Dark under-eave AO shadow band directly below roof overhang
+    d.line([(wx + 1, wy - 4), (sx - 1, sy - 4)], fill=pal[68], width=1)
+    for frac in (0.25, 0.50, 0.75):
+        px_l = int(wx + (sx - wx) * frac); py_l = int(wy + (sy - wy) * frac)
+        d.line([(px_l, py_l - 3), (px_l, py_l - 1)], fill=c_ink, width=1)
+        px_r = int(sx + (ex - sx) * frac); py_r = int(sy + (ey - sy) * frac)
+        d.line([(px_r, py_r - 3), (px_r, py_r - 1)], fill=c_ink, width=1)
+
+    # Deep under-eave AO shadow band directly below roof overhang
     d.line([(wx + 1, wy - h_px + 1), (sx - 1, sy - h_px + 1)], fill=c_ink, width=2)
     d.line([(sx + 1, sy - h_px + 1), (ex - 1, ey - h_px + 1)], fill=c_ink, width=2)
     # Warm sunlit upper-left corner rim highlight
     d.line([(wx + 2, wy - 5), (wx + 2, wy - h_px + 2)], fill=pal[69], width=1)
 
     if wall_style == "wood":
-        for dy in range(7, h_px - 2, 5):
+        for idx_p, dy in enumerate(range(7, h_px - 2, 4)):
             d.line([(wx + 1, wy - dy), (sx - 1, sy - dy)], fill=pal[50], width=1)
             d.line([(sx + 1, sy - dy), (ex - 1, ey - dy)], fill=pal[49], width=1)
+            # Staggered vertical plank butt-joint notches
+            t_b = 0.35 if (idx_p & 1) else 0.68
+            bx = int(wx + (sx - wx) * t_b); by = int(wy + (sy - wy) * t_b) - dy
+            d.line([(bx, by), (bx, by - 3)], fill=pal[50], width=1)
+        for bx0, by0 in [(wx + 1, wy), (sx, sy), (ex - 1, ey)]:
+            d.line([(bx0, by0 - 4), (bx0, by0 - h_px + 1)], fill=pal[49], width=2)
     elif wall_style == "stone":
-        for dy in range(8, h_px - 3, 6):
+        for idx_s, dy in enumerate(range(8, h_px - 3, 5)):
             d.line([(wx + 1, wy - dy), (sx - 1, sy - dy)], fill=pal[66], width=1)
             d.line([(sx + 1, sy - dy), (ex - 1, ey - dy)], fill=pal[66], width=1)
+            t_s = 0.30 if (idx_s & 1) else 0.65
+            qx = int(wx + (sx - wx) * t_s); qy = int(wy + (sy - wy) * t_s) - dy
+            d.line([(qx, qy), (qx, qy - 4)], fill=pal[66], width=1)
+        # Alternating corner stone quoins on center & left edges
+        for dy_q in range(5, h_px - 3, 6):
+            d.rectangle([sx - 2, sy - dy_q - 2, sx + 1, sy - dy_q], fill=pal[69], outline=c_ink)
     else:
-        # Weathered walnut half-timber corner posts & subtle plaster texture dabs
+        # Weathered walnut half-timber corner posts, belt rail & diagonal timber knee-braces!
         for bx0, by0 in [(wx + 1, wy), (sx, sy), (ex - 1, ey)]:
             d.line([(bx0, by0 - 4), (bx0, by0 - h_px + 1)], fill=pal[70], width=2)
-        d.line([(wx + 1, wy - 12), (sx - 1, sy - 12)], fill=pal[70], width=1)
-        # Subtle warm/cool plaster mottling dabs so walls never look like flat plastic
-        mx_l, my_l = (wx + sx) // 2, (wy + sy) // 2 - 14
-        d.point([(mx_l - 6, my_l), (mx_l - 5, my_l), (mx_l + 7, my_l + 3)], fill=pal[67])
-        mx_r, my_r = (sx + ex) // 2, (sy + ey) // 2 - 14
-        d.point([(mx_r - 5, my_r + 2), (mx_r + 5, my_r - 2)], fill=pal[66])
+        d.line([(wx + 1, wy - 13), (sx - 1, sy - 13)], fill=pal[70], width=1)
+        d.line([(sx + 1, sy - 13), (ex - 1, ey - 13)], fill=pal[70], width=1)
+        # Diagonal half-timber knee braces near upper corners
+        d.line([(wx + 2, wy - h_px + 6), (wx + 6, wy - h_px + 2)], fill=pal[70], width=1)
+        d.line([(sx - 2, sy - h_px + 6), (sx - 6, sy - h_px + 2)], fill=pal[70], width=1)
+        d.line([(ex - 2, ey - h_px + 6), (ex - 6, ey - h_px + 2)], fill=pal[70], width=1)
+        # Subtle warm/cool plaster mottling clusters
+        mx_l, my_l = (wx + sx) // 2, (wy + sy) // 2 - 15
+        d.point([(mx_l - 7, my_l), (mx_l - 6, my_l), (mx_l - 6, my_l + 1), (mx_l + 7, my_l + 3)], fill=pal[67])
+        mx_r, my_r = (sx + ex) // 2, (sy + ey) // 2 - 15
+        d.point([(mx_r - 5, my_r + 2), (mx_r - 4, my_r + 2), (mx_r + 5, my_r - 2)], fill=pal[66])
 
 
 def _mana_draw_doorway(d, wx, wy, sx, sy, pal, arched=False):
-    """Recessed shadowed wooden doorway with stone stoop and brass handle."""
+    """Recessed shadowed wooden doorway with stone stoop, plank battens, lintel hood & brass handle."""
     mx, my = (wx + sx) // 2, (wy + sy) // 2
-    # Stone threshold stoop
-    d.polygon([(mx - 7, my - 2), (mx + 5, my + 4), (mx + 3, my + 6), (mx - 9, my)], fill=pal[67], outline=pal[65])
-    # Recessed dark frame + warm oak door leaf
+    # Two-tier stone threshold stoop with sunlit top edge
+    d.polygon([(mx - 8, my - 2), (mx + 6, my + 5), (mx + 4, my + 7), (mx - 10, my)], fill=pal[67], outline=pal[65])
+    d.line([(mx - 7, my - 2), (mx + 5, my + 4)], fill=pal[69], width=1)
+    # Recessed dark frame + warm oak door leaf with vertical plank seams
     d.polygon([(mx - 5, my - 3), (mx + 4, my + 2), (mx + 4, my - 12), (mx - 5, my - 17)], fill=pal[71], outline=pal[65])
     d.line([(mx - 4, my - 15), (mx + 3, my - 11)], fill=pal[70], width=2)
+    d.line([(mx - 1, my - 2), (mx - 1, my - 14)], fill=pal[70], width=1)
     if arched:
         d.line([(mx - 3, my - 16), (mx + 2, my - 13)], fill=pal[72], width=1)
+        # Small upper door vision pane
+        d.rectangle([mx - 3, my - 12, mx - 1, my - 10], fill=pal[93], outline=pal[65])
     d.line([(mx - 4, my - 4), (mx - 4, my - 15)], fill=pal[72], width=1)
     d.point([(mx + 1, my - 7)], fill=pal[79])
 
@@ -3968,11 +4034,13 @@ def _mana_attach_exterior_props(d, dfg, dl_bg, dl_fg, wx, wy, sx, sy, ex, ey, mx
     """
     if "chimney" in extras:
         chx = (mx0 + mx1) // 2 + 4; chy = (my0 + my1) // 2 + 2
-        dfg.rectangle([chx - 3, chy - 8, chx + 3, chy + 1], fill=pal[74], outline=pal[65])
-        dfg.rectangle([chx - 4, chy - 10, chx + 4, chy - 8], fill=pal[75], outline=pal[65])
+        dfg.rectangle([chx - 3, chy - 9, chx + 3, chy + 1], fill=pal[74], outline=pal[65])
+        dfg.line([(chx - 2, chy - 8), (chx - 2, chy)], fill=pal[75], width=1)
+        dfg.line([(chx - 2, chy - 5), (chx + 2, chy - 5)], fill=pal[73], width=1)
+        dfg.rectangle([chx - 4, chy - 11, chx + 4, chy - 9], fill=pal[75], outline=pal[65])
         if "smoke" in extras:
-            dfg.point([(chx + 1, chy - 13), (chx + 2, chy - 14), (chx + 4, chy - 17)], fill=pal[69])
-            dl_fg.rectangle([chx - 5, chy - 18, chx + 6, chy + 2], fill=5)
+            dfg.point([(chx + 1, chy - 14), (chx + 2, chy - 15), (chx + 3, chy - 17), (chx + 5, chy - 19)], fill=pal[69])
+            dl_fg.rectangle([chx - 5, chy - 20, chx + 6, chy + 2], fill=5)
 
     if "awning_red" in extras or "awning_blue" in extras:
         c_a = pal[115] if "awning_red" in extras else pal[57]
@@ -3985,13 +4053,16 @@ def _mana_attach_exterior_props(d, dfg, dl_bg, dl_fg, wx, wy, sx, sy, ex, ey, mx
             ax1 = int(wx + (sx - wx) * t1); ay1 = int(wy + (sy - wy) * t1) - 14
             poly = [(ax0, ay0), (ax1, ay1), (ax1 - 4, ay1 + 6), (ax0 - 4, ay0 + 6)]
             dfg.polygon(poly, fill=c_a if (i % 2 == 0) else c_b, outline=c_o)
+            # Scalloped valance fringe along lower awning edge
+            dfg.point([(ax0 - 4, ay0 + 7), (ax1 - 4, ay1 + 7)], fill=c_o)
             dl_fg.polygon(poly, fill=lk)
 
     if "sign" in extras:
-        dfg.line([(sx, sy - 18), (sx + 8, sy - 22)], fill=pal[113], width=2)
-        dfg.rectangle([sx + 2, sy - 20, sx + 9, sy - 13], fill=pal[121], outline=pal[113])
+        dfg.line([(sx, sy - 18), (sx + 9, sy - 22)], fill=pal[113], width=2)
+        dfg.rectangle([sx + 2, sy - 20, sx + 10, sy - 13], fill=pal[121], outline=pal[113])
+        dfg.rectangle([sx + 4, sy - 18, sx + 8, sy - 15], fill=pal[115])
         dfg.point([(sx + 5, sy - 17)], fill=pal[122])
-        dl_fg.rectangle([sx, sy - 23, sx + 10, sy - 12], fill=8)
+        dl_fg.rectangle([sx, sy - 23, sx + 11, sy - 12], fill=8)
 
     if "flowerbox" in extras:
         fx = (sx + ex) // 2 - 4; fy = (sy + ey) // 2 - 5
