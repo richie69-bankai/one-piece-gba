@@ -20,7 +20,7 @@ struct IslandNode
 
 constexpr IslandNode WORLD_ISLANDS[ISLAND_COUNT] = {
     {"FOOSHA VILLAGE", "EAST BLUE", "CH.1 ROMANCE DAWN", 14850, -3350, 2, 1, false},
-    {"ALVIDA'S SHIP", "EAST BLUE", "CH.1 COBY RESCUE", 13950, -3100, 5, 0, false},
+    {"ALVIDA'S SHIP", "EAST BLUE", "CH.1 COBY RESCUE", 13950, -3100, 5, 8, false},
     {"SHELLS TOWN", "EAST BLUE", "CH.1 MORGAN & ZORO", 13000, -2800, 0, 2, false},
     {"ORANGE TOWN", "EAST BLUE", "CH.2 BUGGY ARC", 12050, -2950, 6, 3, false},
     {"SYRUP VILLAGE", "EAST BLUE", "CH.2 USOPP & KURO", 11150, -2500, 7, 4, false},

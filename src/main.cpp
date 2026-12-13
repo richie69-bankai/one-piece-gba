@@ -16,6 +16,7 @@
 #include "common_variable_8x16_sprite_font.h"
 #include "world_maps.h"
 #include "world_registry.h"
+#include "save_data.h"
 
 #include "bn_sprite_items_luffy_walk.h"
 #include "bn_sprite_items_luffy_combat_side.h"
@@ -51,6 +52,11 @@
 #include "bn_sprite_items_arlong_sea_r.h"
 #include "bn_sprite_items_loguetown_sea_l.h"
 #include "bn_sprite_items_loguetown_sea_r.h"
+#include "bn_sprite_items_alvida_ship.h"
+#include "bn_sprite_items_npc_coby.h"
+#include "bn_sprite_items_alvida_boss.h"
+#include "bn_sprite_items_alvida_pirate_a.h"
+#include "bn_sprite_items_alvida_pirate_b.h"
 
 #include "bn_regular_bg_items_bg_foosha.h"
 #include "bn_regular_bg_items_bg_foosha_fg.h"
@@ -66,6 +72,8 @@
 #include "bn_regular_bg_items_bg_arlong_park_fg.h"
 #include "bn_regular_bg_items_bg_loguetown.h"
 #include "bn_regular_bg_items_bg_loguetown_fg.h"
+#include "bn_regular_bg_items_bg_alvida_deck.h"
+#include "bn_regular_bg_items_bg_alvida_deck_fg.h"
 #include "bn_regular_bg_items_bg_shells.h"
 #include "bn_regular_bg_items_bg_shells_fg.h"
 #include "bn_regular_bg_items_bg_sailing_sky.h"
@@ -92,6 +100,7 @@ namespace
         BARATIE_EXPLORE,
         ARLONG_PARK_EXPLORE,
         LOGUETOWN_EXPLORE,
+        ALVIDA_SHIP_ARC,
         SHELLS_TOWN_MORGAN,
         VICTORY_SCREEN
     };
@@ -121,7 +130,9 @@ namespace
     struct WorldProgress
     {
         bool sea_king_cleared;
+        bool alvida_cleared;
         bool morgan_cleared;
+        bool coby_rescued;
         bool spawn_sea_at_shells;
         bn::fixed sea_x;
         bn::fixed sea_z;
@@ -1536,6 +1547,13 @@ namespace
                             pano1_r.set_scale(sc, sc);
                         }
                     }
+                    else if(idx == 1)
+                    {
+                        vis_islands[slot].set_visible(true);
+                        vis_islands[slot].set_item(bn::sprite_items::alvida_ship, (tick / 14) & 3);
+                        vis_islands[slot].set_position(near_sx[slot], sy);
+                        vis_islands[slot].set_scale(sc, sc);
+                    }
                     else
                     {
                         vis_islands[slot].set_visible(true);
@@ -1622,6 +1640,13 @@ namespace
                     wait_frames(22);
                     fade_out();
                     return GameState::LOGUETOWN_EXPLORE;
+                }
+                else if(isl.town_id == 8)
+                {
+                    set_sea_hud("BOARDING MISS LOVE DUCK!", "Alvida Pirates' Ship...");
+                    wait_frames(22);
+                    fade_out();
+                    return GameState::ALVIDA_SHIP_ARC;
                 }
                 else if(isl.town_id == 10) // Reverse Mountain (East Blue <-> Paradise Twin Cape!)
                 {
@@ -1737,7 +1762,7 @@ namespace
         {
             const IslandNode& isl = WORLD_ISLANDS[i];
             int frame = UI_PIN_CYAN;
-            if((isl.town_id >= 1 && isl.town_id <= 7) || isl.is_passage) frame = UI_PIN_GOLD;
+            if((isl.town_id >= 1 && isl.town_id <= 8) || isl.is_passage) frame = UI_PIN_GOLD;
             else if(i == 27 || i == 19) frame = UI_PIN_RED; // Wano Country & Marineford!
             bn::sprite_ptr p = bn::sprite_items::ui_fx.create_sprite(to_map_x(isl.x), to_map_y(isl.z), frame);
             p.set_bg_priority(2);
@@ -1774,7 +1799,7 @@ namespace
 
             char bot_l[48];
             int bp = append_str(bot_l, 0, "A:Pose R:Sail ");
-            append_str(bot_l, bp, (isl.town_id >= 1 && isl.town_id <= 7) ? "[LIVE TOWN]" : isl.arc);
+            append_str(bot_l, bp, (isl.town_id >= 1 && isl.town_id <= 8) ? "[LIVE TOWN]" : isl.arc);
 
             hud.clear();
             text_gen.set_center_alignment();
@@ -2983,6 +3008,430 @@ namespace
     }
 
     // =========================================================================
+    // CHAPTER 1 STORY ARC: MISS LOVE DUCK (ALVIDA'S SHIP — COBY, CREW BRAWL & ALVIDA BOSS!)
+    // =========================================================================
+    GameState run_alvida_ship_arc(bn::sprite_text_generator& text_gen, WorldProgress& prog)
+    {
+        bn::bg_palettes::set_transparent_color(bn::colors::black);
+
+        bn::fixed lx = -32, ly = -48;
+        bn::fixed cx = 0, cy = -48;
+        bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
+
+        bn::regular_bg_ptr bg = bn::regular_bg_items::bg_alvida_deck.create_bg(0, 0);
+        bg.set_camera(cam);
+        bg.set_priority(3);
+        bn::bg_palette_ptr bg_pal = bg.palette();
+
+        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_alvida_deck_fg.create_bg(0, 0);
+        bg_fg.set_camera(cam);
+        bg_fg.set_priority(1);
+
+        bn::regular_bg_ptr ui_dialog = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
+        ui_dialog.set_priority(0);
+        ui_dialog.set_visible(false);
+
+        bn::regular_bg_ptr ui_boss = bn::regular_bg_items::bg_ui_boss.create_bg(0, 0);
+        ui_boss.set_priority(0);
+        ui_boss.set_visible(false);
+
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 8);
+        bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
+        bn::sprite_ptr coby = bn::sprite_items::npc_coby.create_sprite(-14, -68, 0);
+        bn::sprite_ptr coby_sh = bn::sprite_items::ui_fx.create_sprite(-14, -55, UI_GROUND_SHADOW);
+
+        // Two pirate crew enemies (Wave 1 & Wave 2)
+        bn::sprite_ptr pir_a = bn::sprite_items::alvida_pirate_a.create_sprite(46, -54, 8);
+        pir_a.set_horizontal_flip(true);
+        pir_a.set_visible(false);
+        bn::sprite_ptr pir_b = bn::sprite_items::alvida_pirate_b.create_sprite(56, -24, 8);
+        pir_b.set_horizontal_flip(true);
+        pir_b.set_visible(false);
+
+        // Iron Mace Alvida Boss (64x64)
+        bn::fixed ax = 64, ay = -36;
+        bn::sprite_ptr alvida = bn::sprite_items::alvida_boss.create_sprite(ax, ay, 2);
+        bn::sprite_ptr alvida_sh = bn::sprite_items::ui_fx.create_sprite(ax, ay + 24, UI_GROUND_SHADOW);
+        alvida_sh.set_scale(bn::fixed(1.6), bn::fixed(1.2));
+        alvida.set_visible(false);
+        alvida_sh.set_visible(false);
+
+        bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_HIT_STAR);
+        vfx.set_visible(false);
+        bn::sprite_ptr danger = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
+        danger.set_visible(false);
+
+        bn::sprite_ptr* cam_sprs[10] = {&luffy, &luffy_sh, &coby, &coby_sh, &pir_a, &pir_b, &alvida, &alvida_sh, &vfx, &danger};
+        for(int i = 0; i < 10; ++i)
+        {
+            cam_sprs[i]->set_camera(cam);
+            cam_sprs[i]->set_bg_priority(2);
+        }
+        vfx.set_bg_priority(1);
+        vfx.set_z_order(-250);
+        danger.set_z_order(180);
+
+        bn::vector<bn::sprite_ptr, 5> l_hp_bar;
+        for(int i = 0; i < 5; ++i)
+        {
+            bn::sprite_ptr s = bn::sprite_items::ui_fx.create_sprite(-103 + i * 16, -67, UI_HP_LUFFY_BASE + 4);
+            s.set_bg_priority(0);
+            s.set_z_order(-420);
+            s.set_visible(false);
+            l_hp_bar.push_back(s);
+        }
+        bn::vector<bn::sprite_ptr, 7> a_hp_bar;
+        bn::vector<bn::sprite_ptr, 7> a_poise_bar;
+        for(int i = 0; i < 7; ++i)
+        {
+            bn::sprite_ptr h = bn::sprite_items::ui_fx.create_sprite(8 + i * 16, -68, UI_HP_BOSS_BASE + 4);
+            h.set_bg_priority(0);
+            h.set_z_order(-420);
+            h.set_visible(false);
+            a_hp_bar.push_back(h);
+            bn::sprite_ptr p = bn::sprite_items::ui_fx.create_sprite(8 + i * 16, -59, UI_POISE_BASE + 4);
+            p.set_bg_priority(0);
+            p.set_z_order(-420);
+            p.set_visible(false);
+            a_poise_bar.push_back(p);
+        }
+
+        bn::vector<bn::sprite_ptr, 64> hud;
+        auto show_dialog = [&](const char* l1, const char* l2) {
+            ui_boss.set_visible(false);
+            ui_dialog.set_visible(true);
+            hud.clear();
+            text_gen.set_left_alignment();
+            text_gen.generate(-106, 50, l1, hud);
+            text_gen.generate(-106, 64, l2, hud);
+            wait_frames(12);
+            while(true)
+            {
+                bn::core::update();
+                if(bn::keypad::a_pressed() || bn::keypad::b_pressed()) break;
+            }
+            hud.clear();
+            ui_dialog.set_visible(false);
+        };
+
+        auto set_combat_banner = [&](const char* msg) {
+            hud.clear();
+            text_gen.set_center_alignment();
+            text_gen.generate(0, 68, msg, hud);
+        };
+
+        fade_in();
+
+        // BEAT 1: Barrel Pop-Out & Meeting Coby
+        show_dialog("LUFFY:", "BWAHAHA! What a great nap!");
+        show_dialog("COBY:", "W-Who are you?! Hide! Alvida's crew!");
+        show_dialog("LUFFY:", "I'm Luffy! Gonna be King of Pirates!");
+        show_dialog("PIRATE CREW:", "Intruder on Miss Love Duck! Get him!");
+
+        // Setup Combat HUD
+        ui_boss.set_visible(true);
+        for(int i = 0; i < 5; ++i) l_hp_bar[i].set_visible(true);
+        for(int i = 0; i < 7; ++i) { a_hp_bar[i].set_visible(true); a_poise_bar[i].set_visible(true); }
+
+        // Phase: 0 = Pirate Crew Brawl, 1 = Iron Mace Alvida Boss!
+        int phase = 0;
+        bn::fixed pax = 46, pay = -54, pbx = 56, pby = -24;
+        int pa_hp = 50, pb_hp = 60, pa_cd = 30, pb_cd = 45;
+        pir_a.set_visible(true);
+        pir_b.set_visible(true);
+        set_combat_banner("DEFEAT ALVIDA'S PIRATES! B/A/R");
+
+        int l_hp = 120, l_max = 120, l_st = 0, l_tm = 0, l_inv = 0, parry_w = 0;
+        bool l_hit = false;
+        Facing dir = Facing::RIGHT;
+        int walk_t = 0, walk_s = 0, tick = 0, vfx_t = 0, shake = 0;
+
+        // Alvida Boss state
+        int a_hp = 260, a_max = 260, a_poise = 90, a_max_poise = 90;
+        int a_st = 0, a_tm = 36, a_mv = 0;
+        bool a_hit = false, a_left = true;
+
+        while(true)
+        {
+            bn::core::update();
+            ++tick;
+            animate_mana_island_palette(bg_pal, tick);
+            if(l_inv > 0) --l_inv;
+            if(parry_w > 0) --parry_w;
+            if(vfx_t > 0 && --vfx_t == 0) vfx.set_visible(false);
+
+            coby.set_item(bn::sprite_items::npc_coby, (tick / 16) & 1);
+            coby.set_z_order(-(-68 + 14));
+
+            update_bar(l_hp_bar, l_hp, l_max, UI_HP_LUFFY_BASE);
+            if(phase == 0)
+            {
+                update_bar(a_hp_bar, max_i(0, pa_hp) + max_i(0, pb_hp), 110, UI_HP_BOSS_BASE);
+                update_bar(a_poise_bar, 0, 100, UI_POISE_BASE);
+            }
+            else
+            {
+                update_bar(a_hp_bar, a_hp, a_max, UI_HP_BOSS_BASE);
+                update_bar(a_poise_bar, a_poise, a_max_poise, UI_POISE_BASE);
+            }
+
+            // Luffy Controls
+            if(l_st == 0)
+            {
+                bn::fixed dx = 0, dy = 0;
+                if(bn::keypad::left_held()) { dx = bn::fixed(-1.6); dir = Facing::LEFT; }
+                else if(bn::keypad::right_held()) { dx = bn::fixed(1.6); dir = Facing::RIGHT; }
+                if(bn::keypad::up_held()) { dy = bn::fixed(-1.4); dir = Facing::UP; }
+                else if(bn::keypad::down_held()) { dy = bn::fixed(1.4); dir = Facing::DOWN; }
+
+                if(bn::keypad::l_pressed()) { parry_w = 12; if(dx != 0 || dy != 0) { l_st = 4; l_tm = 10; l_inv = 12; } }
+                if(l_st == 0 && bn::keypad::b_pressed()) { l_st = 1; l_tm = 18; l_hit = false; }
+                else if(l_st == 0 && bn::keypad::a_pressed()) { l_st = 2; l_tm = 26; l_hit = false; }
+                else if(l_st == 0 && bn::keypad::r_pressed()) { l_st = 3; l_tm = 20; l_hit = false; }
+                else if(l_st == 0)
+                {
+                    if(dx != 0 || dy != 0)
+                    {
+                        if(map_box_walkable(COLL_ALVIDA_DECK, (lx + dx).integer(), (ly + 10).integer(), 6, 4)) lx += dx;
+                        if(map_box_walkable(COLL_ALVIDA_DECK, lx.integer(), (ly + dy + 10).integer(), 6, 4)) ly += dy;
+                        if(++walk_t >= TICKS_PER_WALK_FRAME) { walk_t = 0; walk_s = (walk_s + 1) & 3; }
+                        set_luffy_walk(luffy, dir, WALK_SEQ[walk_s]);
+                    }
+                    else
+                    {
+                        set_luffy_walk(luffy, dir, 0);
+                        apply_breath(luffy, tick, 0);
+                    }
+                }
+            }
+            else
+            {
+                --l_tm;
+                if(l_st == 1) { luffy.set_item(bn::sprite_items::luffy_combat_side, min_i(3, (18 - l_tm) / 5)); luffy.set_horizontal_flip(dir == Facing::LEFT); }
+                else if(l_st == 2) { luffy.set_item(bn::sprite_items::luffy_combat_side, 4 + (((26 - l_tm) / 4) & 3)); luffy.set_horizontal_flip(dir == Facing::LEFT); }
+                else if(l_st == 3) { luffy.set_item(bn::sprite_items::luffy_combat_side, 8 + (((20 - l_tm) / 5) & 1)); }
+                else if(l_st == 4)
+                {
+                    luffy.set_item(bn::sprite_items::luffy_combat_side, 10);
+                    bn::fixed ddx = (dir == Facing::RIGHT) ? bn::fixed(2.8) : (dir == Facing::LEFT ? bn::fixed(-2.8) : 0);
+                    bn::fixed ddy = (dir == Facing::DOWN) ? bn::fixed(2.4) : (dir == Facing::UP ? bn::fixed(-2.4) : 0);
+                    if(map_box_walkable(COLL_ALVIDA_DECK, (lx + ddx).integer(), (ly + 10).integer(), 6, 4)) lx += ddx;
+                    if(map_box_walkable(COLL_ALVIDA_DECK, lx.integer(), (ly + ddy + 10).integer(), 6, 4)) ly += ddy;
+                }
+
+                // Hitbox check against pirates or Alvida
+                bool active_hit = ((l_st == 1 || l_st == 3) && !l_hit && l_tm <= 12 && l_tm >= 5) || (l_st == 2 && (l_tm % 8 == 0));
+                if(active_hit)
+                {
+                    int dmg = (l_st == 1) ? 22 : ((l_st == 3) ? 18 : 8);
+                    if(phase == 0)
+                    {
+                        if(pa_hp > 0 && abs_fx(lx - pax) < 42 && abs_fx(ly - pay) < 34)
+                        {
+                            l_hit = true; pa_hp -= dmg; shake = 4;
+                            vfx.set_visible(true); vfx.set_position(pax, pay); vfx_t = 7;
+                            if(pa_hp <= 0) pir_a.set_visible(false);
+                        }
+                        if(pb_hp > 0 && abs_fx(lx - pbx) < 42 && abs_fx(ly - pby) < 34)
+                        {
+                            l_hit = true; pb_hp -= dmg; shake = 4;
+                            vfx.set_visible(true); vfx.set_position(pbx, pby); vfx_t = 7;
+                            if(pb_hp <= 0) pir_b.set_visible(false);
+                        }
+                    }
+                    else if(a_hp > 0 && abs_fx(lx - ax) < 50 && abs_fx(ly - ay) < 40)
+                    {
+                        l_hit = true;
+                        a_hp -= (a_st == 4) ? (dmg + 10) : dmg;
+                        a_poise -= (l_st == 3) ? 24 : 14;
+                        shake = 5;
+                        vfx.set_visible(true); vfx.set_position(ax, ay); vfx_t = 7;
+                    }
+                }
+                if(l_tm <= 0) l_st = 0;
+            }
+
+            luffy.set_position(lx, ly);
+            luffy.set_z_order(-(ly.integer() + 14));
+            luffy_sh.set_position(lx, ly + 13);
+            luffy_sh.set_z_order(200);
+
+            if(phase == 0)
+            {
+                // Simple Pirate Crew AI
+                if(pa_hp > 0)
+                {
+                    bn::fixed sx = (lx > pax + 16) ? bn::fixed(0.75) : ((lx < pax - 16) ? bn::fixed(-0.75) : 0);
+                    bn::fixed sy = (ly > pay + 12) ? bn::fixed(0.65) : ((ly < pay - 12) ? bn::fixed(-0.65) : 0);
+                    if(map_box_walkable(COLL_ALVIDA_DECK, (pax + sx).integer(), (pay + 10).integer(), 6, 4)) pax += sx;
+                    if(map_box_walkable(COLL_ALVIDA_DECK, pax.integer(), (pay + sy + 10).integer(), 6, 4)) pay += sy;
+                    pir_a.set_position(pax, pay);
+                    pir_a.set_horizontal_flip(lx < pax);
+                    pir_a.set_item(bn::sprite_items::alvida_pirate_a, 8 + ((tick / 10) & 1));
+                    pir_a.set_z_order(-(pay.integer() + 14));
+                    if(--pa_cd <= 0 && abs_fx(lx - pax) < 26 && abs_fx(ly - pay) < 22)
+                    {
+                        pa_cd = 52;
+                        pir_a.set_item(bn::sprite_items::alvida_pirate_a, 10);
+                        if(l_inv == 0 && parry_w == 0) { l_hp -= 10; l_inv = 28; shake = 5; }
+                    }
+                }
+                if(pb_hp > 0)
+                {
+                    bn::fixed sx = (lx > pbx + 18) ? bn::fixed(0.65) : ((lx < pbx - 18) ? bn::fixed(-0.65) : 0);
+                    bn::fixed sy = (ly > pby + 14) ? bn::fixed(0.55) : ((ly < pby - 14) ? bn::fixed(-0.55) : 0);
+                    if(map_box_walkable(COLL_ALVIDA_DECK, (pbx + sx).integer(), (pby + 10).integer(), 6, 4)) pbx += sx;
+                    if(map_box_walkable(COLL_ALVIDA_DECK, pbx.integer(), (pby + sy + 10).integer(), 6, 4)) pby += sy;
+                    pir_b.set_position(pbx, pby);
+                    pir_b.set_horizontal_flip(lx < pbx);
+                    pir_b.set_item(bn::sprite_items::alvida_pirate_b, 8 + ((tick / 12) & 1));
+                    pir_b.set_z_order(-(pby.integer() + 14));
+                    if(--pb_cd <= 0 && abs_fx(lx - pbx) < 28 && abs_fx(ly - pby) < 24)
+                    {
+                        pb_cd = 62;
+                        pir_b.set_item(bn::sprite_items::alvida_pirate_b, 10);
+                        if(l_inv == 0 && parry_w == 0) { l_hp -= 14; l_inv = 28; shake = 6; }
+                    }
+                }
+
+                // Both pirates defeated -> Trigger Iron Mace Alvida Boss!
+                if(pa_hp <= 0 && pb_hp <= 0)
+                {
+                    phase = 1;
+                    alvida.set_visible(true);
+                    alvida_sh.set_visible(true);
+                    show_dialog("ALVIDA:", "Who is the fairest on all the seas?!");
+                    show_dialog("COBY:", "A-Alvida is an ugly old hag!!");
+                    show_dialog("LUFFY:", "Shishishi! Nice one Coby! My turn!");
+                    ui_boss.set_visible(true);
+                    set_combat_banner("IRON MACE ALVIDA! PARRY [L]!");
+                }
+            }
+            else
+            {
+                // IRON MACE ALVIDA BOSS AI (0=Chase, 1=Windup, 2=Mace Slam/Swing, 3=Recover, 4=Staggered)
+                if(a_poise <= 0 && a_st < 4 && a_hp > 0)
+                {
+                    a_st = 4; a_tm = 75; a_poise = a_max_poise;
+                    danger.set_visible(false);
+                    set_combat_banner("ALVIDA STAGGERED! ATTACK!");
+                }
+
+                if(a_hp <= 0)
+                {
+                    a_hp = 0;
+                    danger.set_visible(false);
+                    update_bar(a_hp_bar, 0, a_max, UI_HP_BOSS_BASE);
+                    show_dialog("LUFFY:", "GOMU GOMU NO... PISTOL!!");
+                    for(int k = 0; k < 28; ++k)
+                    {
+                        bn::core::update();
+                        alvida.set_position(alvida.x() + bn::fixed(3.2), alvida.y() - bn::fixed(1.6));
+                    }
+                    alvida.set_visible(false);
+                    alvida_sh.set_visible(false);
+                    show_dialog("COBY:", "You did it! Let's sail to Shells Town!");
+
+                    prog.alvida_cleared = true;
+                    prog.coby_rescued = true;
+                    prog.log_pose_idx = 2; // Lock Log Pose to Shells Town!
+                    SaveSlot sv;
+                    load_game_sram(sv);
+                    sv.story_step = 2;
+                    sv.alvida_cleared = 1;
+                    sv.coby_rescued = 1;
+                    sv.berries += 1000;
+                    save_game_sram(sv);
+
+                    set_sea_spawn_near_island(prog, 1, 165, 192);
+                    fade_out();
+                    return GameState::EAST_BLUE_SAILING;
+                }
+
+                if(a_st == 0)
+                {
+                    danger.set_visible(false);
+                    bn::fixed spd = (a_hp <= a_max / 2) ? bn::fixed(0.95) : bn::fixed(0.75);
+                    bn::fixed dmx = lx - ax, dmy = ly - ay;
+                    bn::fixed sx = (dmx > 14) ? spd : ((dmx < -14) ? -spd : 0);
+                    bn::fixed sy = (dmy > 12) ? spd : ((dmy < -12) ? -spd : 0);
+                    if(map_box_walkable(COLL_ALVIDA_DECK, (ax + sx).integer(), (ay + 10).integer(), 8, 5)) ax += sx;
+                    if(map_box_walkable(COLL_ALVIDA_DECK, ax.integer(), (ay + sy + 10).integer(), 8, 5)) ay += sy;
+                    a_left = (lx < ax);
+                    int walk_row = 1 + ((tick / 12) & 1);
+                    alvida.set_item(bn::sprite_items::alvida_boss, walk_row * 4 + (a_left ? 2 : 3));
+                    if(--a_tm <= 0 && abs_fx(dmx) < 62 && abs_fx(dmy) < 42)
+                    {
+                        a_st = 1; a_mv = (tick & 1); a_tm = 28; a_hit = false;
+                        set_combat_banner(a_mv == 0 ? "IRON MACE SLAM! PARRY [L]!" : "SPIKED MACE CHARGE!");
+                    }
+                }
+                else if(a_st == 1)
+                {
+                    alvida.set_item(bn::sprite_items::alvida_boss, a_left ? 2 : 3);
+                    danger.set_visible((tick / 4) % 2 == 0);
+                    danger.set_position(ax + (a_left ? -24 : 24), ay + 10);
+                    if(--a_tm <= 0) { a_st = 2; a_tm = 14; shake = 6; }
+                }
+                else if(a_st == 2)
+                {
+                    danger.set_visible(false);
+                    alvida.set_item(bn::sprite_items::alvida_boss, 12 + (a_left ? 2 : 3)); // Row 3 Mace Swing!
+                    if(a_mv == 1)
+                    {
+                        bn::fixed step = a_left ? bn::fixed(-2.2) : bn::fixed(2.2);
+                        if(map_box_walkable(COLL_ALVIDA_DECK, (ax + step).integer(), (ay + 10).integer(), 8, 5)) ax += step;
+                    }
+                    if(!a_hit && l_inv == 0 && abs_fx(lx - ax) < 44 && abs_fx(ly - ay) < 34)
+                    {
+                        a_hit = true;
+                        if(parry_w > 0)
+                        {
+                            a_poise -= 48; shake = 7;
+                            vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK);
+                            vfx.set_position(lx, ly); vfx_t = 10;
+                            set_combat_banner("PERFECT PARRY! +48 POISE!");
+                        }
+                        else
+                        {
+                            l_hp -= 18; l_inv = 30; shake = 8;
+                        }
+                    }
+                    if(--a_tm <= 0) { a_st = 3; a_tm = 30; }
+                }
+                else if(a_st == 3)
+                {
+                    alvida.set_item(bn::sprite_items::alvida_boss, a_left ? 2 : 3);
+                    if(--a_tm <= 0) { a_st = 0; a_tm = 28; }
+                }
+                else if(a_st == 4)
+                {
+                    alvida.set_item(bn::sprite_items::alvida_boss, 0);
+                    alvida.set_x(ax + ((tick & 2) ? 1 : -1));
+                    if(--a_tm <= 0) { a_st = 0; a_tm = 24; }
+                }
+
+                if(a_st != 4) alvida.set_position(ax, ay);
+                alvida.set_z_order(-(ay.integer() + 24));
+                alvida_sh.set_position(ax, ay + 24);
+                alvida_sh.set_z_order(200);
+            }
+
+            if(l_hp <= 0)
+            {
+                l_hp = 0;
+                update_bar(l_hp_bar, 0, l_max, UI_HP_LUFFY_BASE);
+                show_dialog("DEFEATED!", "Press A to retry Miss Love Duck!");
+                fade_out();
+                return GameState::ALVIDA_SHIP_ARC;
+            }
+
+            update_camera_512(cam, cx, cy, lx, ly);
+            if(shake > 0) { --shake; cam.set_position(cx + ((shake & 1) ? 3 : -3), cy); }
+        }
+    }
+
+    // =========================================================================
     // ACT 5: REBALANCED ISOMETRIC 2.5D BOSS COURTYARD (Body Push + Top HUD Plates!)
     // =========================================================================
     GameState run_shells_town_morgan(bn::sprite_text_generator& text_gen, FightStats& stats, WorldProgress& prog)
@@ -3780,7 +4229,16 @@ int main()
 
     GameState state = GameState::FOOSHA_VILLAGE;
     FightStats stats = {120, 0, 1};
-    WorldProgress prog = {false, false, false, bn::fixed(14850), bn::fixed(-3205), 206, 2, false};
+    SaveSlot saved;
+    load_game_sram(saved);
+    WorldProgress prog = {
+        saved.sea_king_cleared != 0,
+        saved.alvida_cleared != 0,
+        saved.morgan_cleared != 0,
+        saved.coby_rescued != 0,
+        false, bn::fixed(14850), bn::fixed(-3205), 206,
+        (saved.alvida_cleared ? 2 : 1), false
+    };
 
     while(true)
     {
@@ -3815,6 +4273,9 @@ int main()
                 break;
             case GameState::LOGUETOWN_EXPLORE:
                 state = run_loguetown_explore(text_gen, prog);
+                break;
+            case GameState::ALVIDA_SHIP_ARC:
+                state = run_alvida_ship_arc(text_gen, prog);
                 break;
             case GameState::SHELLS_TOWN_MORGAN:
                 state = run_shells_town_morgan(text_gen, stats, prog);
