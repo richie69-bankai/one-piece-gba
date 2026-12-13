@@ -3839,33 +3839,35 @@ def paint_mana_terrain_layer(img, lock_bg, cell_kinds, pal, ox, oy, theme):
 # ==============================================================================
 
 def draw_sculpted_mana_cliff_edge(d, land, sorted_land, pal, ox, oy, drop_h=20):
-    """Paint striated 2:1 sandstone/terracotta coastal cliffs with violet-brown crevices,
-    overhanging bright yellow-green grass lips casting a dark shadow band, and crisp shoreline foam."""
+    """Step 3 Coastal Cliff & Shoreline Depth:
+    - Striated 2:1 sandstone/terracotta cliffs with vertical rock fissures & tonal strata
+    - Overhanging sunlit meadow grass lip casting a deep AO shadow band beneath
+    - Layered aqua-to-ivory surf foam along the waterline
+    """
     for (u, v) in sorted_land:
         cx, cy = iso_to_px(u, v, ox, oy)
         if (u, v + 1) not in land:
-            # Sunlit SW cliff face (left) with warm upper-left sandstone highlight & stratified crevices
             d.polygon([(cx - 16, cy), (cx, cy + 8), (cx, cy + 8 + drop_h), (cx - 16, cy + drop_h)],
                       fill=pal[27], outline=pal[25])
-            # Overhanging bright yellow-green grass lip + dark shadow band underneath
             d.line([(cx - 15, cy + 1), (cx - 1, cy + 8)], fill=pal[6], width=2)
             d.line([(cx - 15, cy + 3), (cx - 1, cy + 10)], fill=pal[29], width=2)
-            # Stratified rock crevices
-            for sy_off in range(7, drop_h - 2, 6):
+            # Vertical rock fault tick + horizontal sandstone strata
+            d.line([(cx - 8, cy + 5), (cx - 8, cy + 10)], fill=pal[28], width=1)
+            for sy_off in range(7, drop_h - 2, 5):
                 d.line([(cx - 14, cy + sy_off), (cx - 2, cy + sy_off + 6)], fill=pal[28], width=1)
-                d.point([(cx - 11, cy + sy_off - 1), (cx - 5, cy + sy_off + 2)], fill=pal[26])
-            # Crisp 1-2px white/aqua shoreline breaker foam
+                d.point([(cx - 12, cy + sy_off - 1), (cx - 5, cy + sy_off + 2)], fill=pal[26])
             d.line([(cx - 16, cy + drop_h), (cx, cy + 8 + drop_h)], fill=pal[24], width=2)
             d.line([(cx - 15, cy + drop_h + 2), (cx - 1, cy + 10 + drop_h)], fill=pal[23], width=1)
+            d.point([(cx - 10, cy + drop_h + 3), (cx - 4, cy + drop_h + 6)], fill=pal[21])
         if (u + 1, v) not in land:
-            # Shaded SE cliff face (right) in cool deep earth/violet-brown
             d.polygon([(cx, cy + 8), (cx + 16, cy), (cx + 16, cy + drop_h), (cx, cy + 8 + drop_h)],
                       fill=pal[28], outline=pal[25])
             d.line([(cx + 1, cy + 8), (cx + 15, cy + 1)], fill=pal[5], width=2)
             d.line([(cx + 1, cy + 10), (cx + 15, cy + 3)], fill=pal[29], width=2)
-            for sy_off in range(7, drop_h - 2, 6):
+            for sy_off in range(7, drop_h - 2, 5):
                 d.line([(cx + 2, cy + sy_off + 6), (cx + 14, cy + sy_off)], fill=pal[29], width=1)
             d.line([(cx, cy + 8 + drop_h), (cx + 16, cy + drop_h)], fill=pal[23], width=2)
+            d.line([(cx + 1, cy + 9 + drop_h), (cx + 15, cy + 1 + drop_h)], fill=pal[20], width=1)
 
 
 def _mana_draw_window_bg(d, dl_bg, wx, wy, sx, sy, count, pal, y_off=8, glowing=True):
@@ -4935,21 +4937,31 @@ def build_iso_shells_town(_legacy_pal=None):
                 elif ph == 14 or ph == 15: c = pal[58]
                 target_px[x, y] = c
 
+        # Mid-tower projecting stone cornice band for architectural depth
+        mid_y = (top_y + base_y) // 2
+        if mid_y < split_y:
+            hw_m = r_top + (total_h >> 3) + 2
+            dfg.rectangle([cx - hw_m - 1, mid_y - 2, cx + hw_m, mid_y + 1], fill=pal[62], outline=pal[49])
+            dfg.line([(cx - hw_m, mid_y - 2), (cx + hw_m - 1, mid_y - 2)], fill=pal[58], width=1)
+
         rt = r_top; qt = 8
         dfg.polygon([
             (cx - rt, top_y - 4), (cx - qt, top_y - 8), (cx + qt, top_y - 8),
             (cx + rt - 1, top_y - 4), (cx + qt, top_y - 1), (cx - qt, top_y - 1)
         ], fill=pal[62], outline=pal[49])
         dfg.rectangle([cx - qt + 1, top_y - 6, cx + qt - 2, top_y - 3], fill=pal[58])
+        dfg.point([(cx - qt + 1, top_y - 6)], fill=pal[63])
         dl_fg.rectangle([cx - r_bot, top_y - 10, cx + r_bot, split_y], fill=4)  # Bank 3 Marine Blue!
         dl_bg.rectangle([cx - r_bot, split_y, cx + r_bot, base_y + 8], fill=4)
 
         if with_flag:
             fx, fy = cx, top_y - 6
-            dfg.line([(fx, fy), (fx, fy - 24)], fill=pal[49], width=2)
-            dfg.polygon([(fx, fy - 24), (fx + 22, fy - 19), (fx + 19, fy - 11), (fx, fy - 11)], fill=pal[62], outline=pal[49])
-            dfg.line([(fx + 4, fy - 18), (fx + 9, fy - 15), (fx + 14, fy - 18)], fill=pal[56], width=2)
-            dl_fg.rectangle([fx - 2, fy - 26, fx + 24, fy], fill=4)
+            dfg.line([(fx, fy), (fx, fy - 25)], fill=pal[49], width=2)
+            dfg.ellipse([fx - 2, fy - 27, fx + 2, fy - 23], fill=pal[63], outline=pal[49])
+            dfg.polygon([(fx, fy - 23), (fx + 23, fy - 18), (fx + 20, fy - 11), (fx, fy - 11)], fill=pal[62], outline=pal[49])
+            dfg.line([(fx + 1, fy - 22), (fx + 21, fy - 18)], fill=pal[58], width=1)
+            dfg.line([(fx + 4, fy - 17), (fx + 9, fy - 14), (fx + 14, fy - 17)], fill=pal[56], width=2)
+            dl_fg.rectangle([fx - 3, fy - 28, fx + 25, fy], fill=4)
 
         cd.rectangle([cx - r_bot + 4, base_y - 12, cx + r_bot - 4, base_y + 12], fill=255)
 
@@ -5471,10 +5483,13 @@ def build_iso_baratie_1536(_legacy_pal=None):
     def draw_sabagashira_prow_mana():
         px_f, py_f = iso_to_px(32, 45, ox, oy)
         d.ellipse([px_f - 48, py_f - 16, px_f + 32, py_f + 24], fill=pal[24])  # Animated surf halo (Bank 1)
-        # Sculpted fish head & dorsal crest on Prio 1 (Bank 7 — pure white/azure/gold/crimson!)
+        # Sculpted fish head, curved gill arch, dorsal crest & gold fin trim on Prio 1 (Bank 7)
         dfg.ellipse([px_f - 40, py_f - 44, px_f + 36, py_f + 12], fill=pal[118], outline=pal[113])
         dfg.chord([px_f - 40, py_f - 44, px_f + 36, py_f + 12], start=195, end=355, fill=pal[125], outline=pal[113])
         dfg.chord([px_f - 32, py_f - 40, px_f + 24, py_f - 4], start=205, end=335, fill=pal[126])
+        # Curved crimson & gold gill arch along cheek
+        dfg.arc([px_f + 4, py_f - 32, px_f + 30, py_f + 6], start=280, end=80, fill=pal[115], width=2)
+        dfg.arc([px_f + 2, py_f - 30, px_f + 28, py_f + 4], start=285, end=75, fill=pal[121], width=1)
         dfg.polygon([(px_f + 10, py_f - 40), (px_f + 24, py_f - 64), (px_f + 34, py_f - 34)], fill=pal[115], outline=pal[113])
         dfg.line([(px_f + 16, py_f - 42), (px_f + 24, py_f - 58)], fill=pal[121], width=2)
         dfg.ellipse([px_f - 44, py_f - 22, px_f - 4, py_f + 8], fill=pal[121], outline=pal[113])
@@ -5689,6 +5704,7 @@ def build_iso_arlong_park_1536(_legacy_pal=None):
             tx = int(ax0 + 16 + (ax1 - ax0 - 32) * t)
             ty = int(ay0 + (ay1 - ay0) * t) + 2
             dfg.polygon([(tx - 4, ty - 2), (tx + 4, ty - 2), (tx, ty + 8)], fill=pal[118], outline=pal[113])
+            dfg.line([(tx - 2, ty - 1), (tx, ty + 5)], fill=pal[122], width=1)
         dl_fg.rectangle([ax0 - 2, amy - 28, ax1 + 2, max(ay0, ay1) + 12], fill=8)
 
     def draw_arlong_throne_umbrella_mana(u, v):
