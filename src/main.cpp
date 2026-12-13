@@ -625,8 +625,10 @@ namespace
 
         bn::vector<bn::sprite_ptr, 64> hud;
 
-        const DialogLine dlg_makino[2] = {
+        const DialogLine dlg_makino[4] = {
             {1, "MAKINO:", "Be careful out at sea, Luffy!"},
+            {1, "MAKINO:", "That Sea King took Shanks's arm!"},
+            {0, "LUFFY:", "I promised Shanks on this hat!"},
             {0, "LUFFY:", "Shishishi! Don't worry Makino!"}
         };
         const DialogLine dlg_woop[2] = {
@@ -732,7 +734,8 @@ namespace
                 {
                     ++talk_step;
                     talk_cooldown = 14; // Prevents double-triggering NPC on closing tap!
-                    if(talk_step >= 2)
+                    int max_steps = (active_npc == 0) ? 4 : 2;
+                    if(talk_step >= max_steps)
                     {
                         met[active_npc] = true;
                         active_npc = -1;
@@ -741,8 +744,8 @@ namespace
                     }
                     else
                     {
-                        const DialogLine& line = (active_npc == 0) ? dlg_makino[1] :
-                                                 (active_npc == 1 ? dlg_woop[1] : dlg_dadan[1]);
+                        const DialogLine& line = (active_npc == 0) ? dlg_makino[talk_step] :
+                                                 (active_npc == 1 ? dlg_woop[talk_step] : dlg_dadan[talk_step]);
                         set_portrait(portrait, line.portrait_id);
                         show_hud(line.speaker, line.text, true);
                     }
@@ -1351,6 +1354,7 @@ namespace
                 int nz_i = next_z.integer();
                 for(int i = 0; i < ISLAND_COUNT; ++i)
                 {
+                    if(i == 1 && prog.alvida_cleared) continue;
                     int cdx = wrap_dx(WORLD_ISLANDS[i].x, nx_i);
                     int cdz = nz_i - WORLD_ISLANDS[i].z;
                     if(cdx > -104 && cdx < 104 && cdz > -104 && cdz < 104)
@@ -1492,6 +1496,7 @@ namespace
 
             for(int i = 0; i < ISLAND_COUNT; ++i)
             {
+                if(i == 1 && prog.alvida_cleared) continue;
                 int dx = wrap_dx(px_i, WORLD_ISLANDS[i].x);
                 int dz = WORLD_ISLANDS[i].z - pz_i;
                 if(dx > 880 || dx < -880 || dz > 880 || dz < -880) continue;
@@ -1597,6 +1602,7 @@ namespace
             }
 
             // 5. Log Pose Horizon Compass Indicator pointing toward your locked target island!
+            if(prog.alvida_cleared && prog.log_pose_idx == 1) prog.log_pose_idx = 2;
             int lp_idx = clamp_fx(bn::fixed(prog.log_pose_idx), bn::fixed(0), bn::fixed(ISLAND_COUNT - 1)).integer();
             int lp_dx = wrap_dx(px_i, WORLD_ISLANDS[lp_idx].x);
             int lp_dz = WORLD_ISLANDS[lp_idx].z - pz_i;
@@ -1795,6 +1801,7 @@ namespace
             bn::sprite_ptr p = bn::sprite_items::ui_fx.create_sprite(to_map_x(isl.x), to_map_y(isl.z), frame);
             p.set_bg_priority(2);
             p.set_z_order(-10);
+            if(i == 1 && prog.alvida_cleared) p.set_visible(false);
             pins.push_back(p);
         }
 
@@ -1807,6 +1814,7 @@ namespace
 
         int sel = prog.log_pose_idx;
         if(sel < 0 || sel >= ISLAND_COUNT) sel = 0;
+        if(sel == 1 && prog.alvida_cleared) sel = 2;
 
         bn::sprite_ptr cursor = bn::sprite_items::ui_fx.create_sprite(
             to_map_x(WORLD_ISLANDS[sel].x), to_map_y(WORLD_ISLANDS[sel].z), UI_MAP_CURSOR
@@ -1850,11 +1858,13 @@ namespace
             if(bn::keypad::right_pressed())
             {
                 sel = (sel + 1) % ISLAND_COUNT;
+                if(sel == 1 && prog.alvida_cleared) sel = 2;
                 update_chart_hud();
             }
             else if(bn::keypad::left_pressed())
             {
                 sel = (sel + ISLAND_COUNT - 1) % ISLAND_COUNT;
+                if(sel == 1 && prog.alvida_cleared) sel = 0;
                 update_chart_hud();
             }
             else if(bn::keypad::down_pressed())
@@ -3090,19 +3100,21 @@ namespace
             bn::fixed spd = bn::fixed(1.35);
             if(adx > 4) cbx += (dx > 0) ? spd : -spd;
             if(ady > 4) cby += (dy > 0) ? spd : -spd;
+            int step_f = (tick / 6) & 1;
             int frame = 0;
             bool flip = false;
-            if(ady > adx) frame = (dy >= 0) ? (0 + ((tick / 10) & 1)) : (2 + ((tick / 10) & 1));
-            else { frame = 4 + ((tick / 10) & 1); flip = (dx > 0); }
+            if(ady > adx) frame = (dy >= 0) ? (0 + step_f) : (2 + step_f);
+            else { frame = 4 + step_f; flip = (dx > 0); }
             coby.set_item(bn::sprite_items::npc_coby, frame);
             coby.set_horizontal_flip(flip);
+            coby.set_position(cbx, cby - step_f);
         }
         else
         {
-            coby.set_item(bn::sprite_items::npc_coby, (tick / 20) & 1);
+            coby.set_item(bn::sprite_items::npc_coby, 0);
             coby.set_horizontal_flip(dx > 0);
+            coby.set_position(cbx, cby);
         }
-        coby.set_position(cbx, cby);
         coby.set_z_order(-(cby.integer() + 14));
         coby_sh.set_position(cbx, cby + 13);
         coby_sh.set_z_order(200);
@@ -3811,6 +3823,9 @@ namespace
                         has_key = true;
                         key_drop.set_visible(false);
                         galley_dialog("GOT THE DECK KEY!", "All 5 Pirate Bandits defeated!");
+                        galley_dialog("COBY:", "Alvida's up there... I'm scared!");
+                        galley_dialog("LUFFY:", "Then quit whining and fight for it!");
+                        galley_dialog("COBY:", "Y-You're right! I'll be a Marine!");
                         galley_dialog("LUFFY:", "Up the TOP-RIGHT stairs to Alvida!");
                         hud.clear();
                         text_gen.set_center_alignment();
@@ -4439,7 +4454,8 @@ namespace
             p2_dialog("COBY:", "She went flying!! You're amazing!");
             p2_dialog("LUFFY:", "I'm gonna be King of the Pirates!");
             p2_dialog("COBY:", "I'll join the Marines at Shells Town!");
-            p2_dialog("LUFFY:", "My dinghy survived! Hop in, Coby!");
+            p2_dialog("LUFFY:", "Hey pirates! Give Coby a boat!");
+            p2_dialog("ALVIDA PIRATES:", "Y-YES SIR! Take our best dinghy!");
             fade_out();
         }
 
