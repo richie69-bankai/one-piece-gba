@@ -3093,14 +3093,14 @@ namespace
             int frame = 0;
             bool flip = false;
             if(ady > adx) frame = (dy >= 0) ? (0 + ((tick / 10) & 1)) : (2 + ((tick / 10) & 1));
-            else { frame = 4 + ((tick / 10) & 1); flip = (dx < 0); }
+            else { frame = 4 + ((tick / 10) & 1); flip = (dx > 0); }
             coby.set_item(bn::sprite_items::npc_coby, frame);
             coby.set_horizontal_flip(flip);
         }
         else
         {
             coby.set_item(bn::sprite_items::npc_coby, (tick / 20) & 1);
-            coby.set_horizontal_flip(dx < 0);
+            coby.set_horizontal_flip(dx > 0);
         }
         coby.set_position(cbx, cby);
         coby.set_z_order(-(cby.integer() + 14));
@@ -3871,7 +3871,7 @@ namespace
             // Coby positioned RIGHT NEAR Alvida, FACING RIGHT toward Alvida!
             bn::fixed cbx = 28, cby = -20;
             bn::sprite_ptr coby = bn::sprite_items::npc_coby.create_sprite(cbx, cby, 4);
-            coby.set_horizontal_flip(false);
+            coby.set_horizontal_flip(true);
             bn::sprite_ptr coby_sh = bn::sprite_items::ui_fx.create_sprite(cbx, cby + 13, UI_GROUND_SHADOW);
 
             bn::fixed ax = 64, ay = -20;
@@ -4192,11 +4192,8 @@ namespace
             sea.set_priority(2);
             bn::regular_bg_ptr deck_2d = bn::regular_bg_items::bg_alvida_deck_2d.create_bg(0, 0);
             deck_2d.set_priority(1);
-            bn::regular_bg_ptr ui_bars = bn::regular_bg_items::bg_ui_bars.create_bg(0, 0);
-            ui_bars.set_priority(0);
-            bn::regular_bg_ptr ui_dialog = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
-            ui_dialog.set_priority(0);
-            ui_dialog.set_visible(false);
+            bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_bars.create_bg(0, 0);
+            ui_bg.set_priority(0);
 
             // All characters on bg_priority(1) so they stand ON TOP of bg_alvida_deck_2d!
             bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(-52, 26, 8);
@@ -4204,7 +4201,7 @@ namespace
             bn::sprite_ptr alvida = bn::sprite_items::alvida_boss.create_sprite(46, 16, 3);
             alvida.set_bg_priority(1); alvida.set_z_order(-15); alvida.set_horizontal_flip(true);
             bn::sprite_ptr coby = bn::sprite_items::npc_coby.create_sprite(-96, 28, 4);
-            coby.set_bg_priority(1); coby.set_z_order(-10);
+            coby.set_bg_priority(1); coby.set_z_order(-10); coby.set_horizontal_flip(true);
 
             // 2 Crewmates watching on far-right deck (they panic & scatter when Alvida launches!)
             bn::sprite_ptr crew_r1 = bn::sprite_items::alvida_pirate_a.create_sprite(92, 26, 8);
@@ -4229,16 +4226,16 @@ namespace
 
             bn::vector<bn::sprite_ptr, 64> hud;
             auto p2_banner = [&](const char* top, const char* bot) {
-                ui_dialog.set_visible(false);
-                ui_bars.set_visible(true);
+                ui_bg.set_item(bn::regular_bg_items::bg_ui_bars);
+                ui_bg.set_visible(true);
                 hud.clear();
                 text_gen.set_center_alignment();
                 text_gen.generate(0, -68, top, hud);
                 text_gen.generate(0, 68, bot, hud);
             };
             auto p2_dialog = [&](const char* l1, const char* l2) {
-                ui_bars.set_visible(false);
-                ui_dialog.set_visible(true);
+                ui_bg.set_item(bn::regular_bg_items::bg_ui_dialog);
+                ui_bg.set_visible(true);
                 hud.clear();
                 text_gen.set_left_alignment();
                 text_gen.generate(-106, 50, l1, hud);
@@ -4250,7 +4247,7 @@ namespace
                     if(bn::keypad::a_pressed() || bn::keypad::b_pressed()) break;
                 }
                 hud.clear();
-                ui_dialog.set_visible(false);
+                ui_bg.set_visible(false);
             };
 
             fade_in();
@@ -4464,7 +4461,7 @@ namespace
             bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(-20, 12, 8);
             luffy.set_bg_priority(2); luffy.set_z_order(-20);
             bn::sprite_ptr coby = bn::sprite_items::npc_coby.create_sprite(2, 14, 4);
-            coby.set_bg_priority(2); coby.set_z_order(-19); coby.set_horizontal_flip(true);
+            coby.set_bg_priority(2); coby.set_z_order(-19); coby.set_horizontal_flip(false);
 
             bn::vector<bn::sprite_ptr, 64> hud;
             auto boat_say = [&](const char* l1, const char* l2) {
