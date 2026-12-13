@@ -2049,23 +2049,23 @@ namespace
     void update_coby_follower(bn::sprite_ptr& coby, bn::sprite_ptr& coby_sh,
                               bn::fixed& cbx, bn::fixed& cby,
                               bn::fixed tx, bn::fixed ty, int min_dist, int tick);
-    void update_zoro_follower(bn::sprite_ptr& zoro, bn::sprite_ptr& zoro_sh,
+    [[maybe_unused]] void update_zoro_follower(bn::sprite_ptr& zoro, bn::sprite_ptr& zoro_sh,
                               bn::fixed& zx, bn::fixed& zy,
                               bn::fixed tx, bn::fixed ty, int min_dist, int tick);
-    void update_luffy_follower(bn::sprite_ptr& luffy, bn::sprite_ptr& luffy_sh,
+    [[maybe_unused]] void update_luffy_follower(bn::sprite_ptr& luffy, bn::sprite_ptr& luffy_sh,
                                bn::fixed& lx, bn::fixed& ly,
                                bn::fixed tx, bn::fixed ty, int min_dist, int tick);
     void set_zoro_walk(bn::sprite_ptr& zoro, Facing dir, int step_f, bool moving);
     void set_nami_walk(bn::sprite_ptr& nami, Facing dir, int step_f, bool moving);
-    void update_nami_follower(bn::sprite_ptr& nami, bn::sprite_ptr& nami_sh,
+    [[maybe_unused]] void update_nami_follower(bn::sprite_ptr& nami, bn::sprite_ptr& nami_sh,
                               bn::fixed& nx, bn::fixed& ny,
                               bn::fixed tx, bn::fixed ty, int min_dist, int tick);
     void set_sanji_walk(bn::sprite_ptr& sanji, Facing dir, int step_f, bool moving);
-    void update_sanji_follower(bn::sprite_ptr& sanji, bn::sprite_ptr& sanji_sh,
+    [[maybe_unused]] void update_sanji_follower(bn::sprite_ptr& sanji, bn::sprite_ptr& sanji_sh,
                                bn::fixed& sx, bn::fixed& sy,
                                bn::fixed tx, bn::fixed ty, int min_dist, int tick);
     void set_usopp_walk(bn::sprite_ptr& usopp, Facing dir, int step_f, bool moving);
-    void update_usopp_follower(bn::sprite_ptr& usopp, bn::sprite_ptr& usopp_sh,
+    [[maybe_unused]] void update_usopp_follower(bn::sprite_ptr& usopp, bn::sprite_ptr& usopp_sh,
                                bn::fixed& ux, bn::fixed& uy,
                                bn::fixed tx, bn::fixed ty, int min_dist, int tick);
 
@@ -3738,8 +3738,7 @@ namespace
             crew_ptrs[i]->set_camera(cam);
             crew_ptrs[i]->set_bg_priority(2);
             crew_ptrs[i]->set_horizontal_flip(true);
-            crew_ptrs[i]->set_scale(bn::fixed(1.12), bn::fixed(1.12));
-            if(beat == 0) crew_ptrs[i]->set_visible(true);
+                        if(beat == 0) crew_ptrs[i]->set_visible(true);
             else if(beat == 3 && (i == 3 || i == 4))
             {
                 crew_ptrs[i]->set_position(88 + (i - 3) * 22, -104 + (i - 3) * 10);
@@ -3755,12 +3754,12 @@ namespace
                                            : bn::sprite_items::buggy_boss.create_sprite(bx, by, 1));
         boss.set_camera(cam); boss.set_bg_priority(2);
         boss.set_horizontal_flip(true);
-        bn::fixed b_sc = (beat == 1 || beat == 3) ? bn::fixed(1.0) : bn::fixed(1.18);
+        bn::fixed b_sc = bn::fixed(1.0);
         boss.set_scale(b_sc, b_sc);
         boss.set_visible(beat >= 1);
-        bn::sprite_ptr boss_sh = bn::sprite_items::ui_fx.create_sprite(bx, by + ((beat == 1 || beat == 3) ? 24 : 13), UI_GROUND_SHADOW);
+        bn::sprite_ptr boss_sh = bn::sprite_items::ui_fx.create_sprite(bx, by + 24, UI_GROUND_SHADOW);
         boss_sh.set_camera(cam); boss_sh.set_bg_priority(2);
-        if(beat == 1 || beat == 3) boss_sh.set_scale(bn::fixed(1.75), bn::fixed(1.25));
+        boss_sh.set_scale(bn::fixed(1.75), bn::fixed(1.25));
         boss_sh.set_visible(beat >= 1);
         bn::sprite_palette_ptr b_pal = boss.palette();
         b_pal.set_fade_intensity(0);
@@ -4266,8 +4265,8 @@ namespace
                 upd_sub_proj(p3_act, p3x, p3y, p3vx, p3vy, proj3);
 
                 if(b_st != 4) boss.set_position(bx, by);
-                boss.set_z_order(-(by.integer() + ((beat == 1 || beat == 3) ? 24 : 14)));
-                boss_sh.set_position(bx, by + ((beat == 1 || beat == 3) ? 24 : 13));
+                boss.set_z_order(-(by.integer() + 24));
+                boss_sh.set_position(bx, by + 24);
                 boss_sh.set_z_order(200);
             }
 
@@ -4717,10 +4716,10 @@ namespace
                                            : bn::sprite_items::kuro_boss.create_sprite(bx, by, 1));
         boss.set_camera(cam); boss.set_bg_priority(2);
         boss.set_horizontal_flip(true);
-        bn::fixed b_sc = (beat == 1) ? bn::fixed(1.18) : bn::fixed(1.0);
+        bn::fixed b_sc = bn::fixed(1.0);
         boss.set_scale(b_sc, b_sc);
-        bn::sprite_ptr boss_sh = bn::sprite_items::ui_fx.create_sprite(bx, by + ((beat == 1) ? 13 : 24), UI_GROUND_SHADOW);
-        if(beat != 1) boss_sh.set_scale(bn::fixed(1.75), bn::fixed(1.25));
+        bn::sprite_ptr boss_sh = bn::sprite_items::ui_fx.create_sprite(bx, by + 24, UI_GROUND_SHADOW);
+        boss_sh.set_scale(bn::fixed(1.75), bn::fixed(1.25));
         boss_sh.set_camera(cam); boss_sh.set_bg_priority(2);
         bn::sprite_palette_ptr b_pal = boss.palette();
         b_pal.set_fade_intensity(0);
@@ -5262,8 +5261,8 @@ namespace
                     if(--b_tm <= 0) { b_st = 0; b_tm = 24; }
                 }
                 if(b_st != 4) boss.set_position(bx, by);
-                boss.set_z_order(-(by.integer() + ((beat == 1) ? 14 : 24)));
-                boss_sh.set_position(bx, by + ((beat == 1) ? 13 : 24)); boss_sh.set_z_order(200);
+                boss.set_z_order(-(by.integer() + 24));
+                boss_sh.set_position(bx, by + 24); boss_sh.set_z_order(200);
             }
 
             // Buchi Tag-Team AI (Beat 0!)
@@ -7441,17 +7440,17 @@ namespace
                               ((beat == 1) ? bn::sprite_items::mohji_boss.create_sprite(bx, by, 1)
                                            : bn::sprite_items::smoker_boss.create_sprite(bx, by, 1));
         boss.set_camera(cam); boss.set_bg_priority(2); boss.set_horizontal_flip(true);
-        bn::fixed b_sc = (beat == 0) ? bn::fixed(1.10) : bn::fixed(1.0);
+        bn::fixed b_sc = bn::fixed(1.0);
         boss.set_scale(b_sc, b_sc);
-        bn::sprite_ptr boss_sh = bn::sprite_items::ui_fx.create_sprite(bx, by + ((beat == 2 || (beat == 1 && wave == 0)) ? 24 : 13), UI_GROUND_SHADOW);
-        if(beat == 2 || beat == 1) boss_sh.set_scale(bn::fixed(1.75), bn::fixed(1.25));
+        bn::sprite_ptr boss_sh = bn::sprite_items::ui_fx.create_sprite(bx, by + 24, UI_GROUND_SHADOW);
+        boss_sh.set_scale(bn::fixed(1.75), bn::fixed(1.25));
         boss_sh.set_camera(cam); boss_sh.set_bg_priority(2);
         bn::sprite_palette_ptr b_pal = boss.palette();
         b_pal.set_fade_intensity(0);
 
         bn::sprite_ptr boss2 = bn::sprite_items::cabaji_boss.create_sprite(b2x, b2y, 1);
         boss2.set_camera(cam); boss2.set_bg_priority(2); boss2.set_horizontal_flip(true);
-        bn::fixed b2_sc = bn::fixed(1.16);
+        bn::fixed b2_sc = bn::fixed(1.0);
         boss2.set_scale(b2_sc, b2_sc);
         boss2.set_visible(beat == 1);
         bn::sprite_ptr boss2_sh = bn::sprite_items::ui_fx.create_sprite(b2x, b2y + 13, UI_GROUND_SHADOW);
@@ -7828,8 +7827,8 @@ namespace
                 else if(b_st == 3) { if(--b_tm <= 0) { b_st = 0; b_tm = (beat == 2 && p2) ? 18 : 28; } }
                 else if(b_st == 4) { boss.set_x(bx + ((tick & 2) ? 1 : -1)); if(--b_tm <= 0) { b_st = 0; b_tm = 24; } }
                 if(b_st != 4) boss.set_position(bx, by);
-                boss.set_z_order(-(by.integer() + ((beat >= 1) ? 24 : 14)));
-                boss_sh.set_position(bx, by + ((beat >= 1) ? 24 : 13)); boss_sh.set_z_order(200);
+                boss.set_z_order(-(by.integer() + 24));
+                boss_sh.set_position(bx, by + 24); boss_sh.set_z_order(200);
             }
 
             // Beat 1 Partner AI: Wave 0 = Cabaji, Wave 1 = Slim Alvida (Sube-Sube Glide & Iron Mace!)
@@ -8013,7 +8012,7 @@ namespace
         zoro.set_horizontal_flip(flip);
     }
 
-    void update_zoro_follower(bn::sprite_ptr& zoro, bn::sprite_ptr& zoro_sh,
+    [[maybe_unused]] void update_zoro_follower(bn::sprite_ptr& zoro, bn::sprite_ptr& zoro_sh,
                               bn::fixed& zx, bn::fixed& zy,
                               bn::fixed tx, bn::fixed ty, int min_dist, int tick)
     {
@@ -8042,7 +8041,7 @@ namespace
         zoro_sh.set_z_order(200);
     }
 
-    void update_luffy_follower(bn::sprite_ptr& luffy, bn::sprite_ptr& luffy_sh,
+    [[maybe_unused]] void update_luffy_follower(bn::sprite_ptr& luffy, bn::sprite_ptr& luffy_sh,
                                bn::fixed& lx, bn::fixed& ly,
                                bn::fixed tx, bn::fixed ty, int min_dist, int tick)
     {
@@ -8088,7 +8087,7 @@ namespace
         nami.set_horizontal_flip(flip);
     }
 
-    void update_nami_follower(bn::sprite_ptr& nami, bn::sprite_ptr& nami_sh,
+    [[maybe_unused]] void update_nami_follower(bn::sprite_ptr& nami, bn::sprite_ptr& nami_sh,
                               bn::fixed& nx, bn::fixed& ny,
                               bn::fixed tx, bn::fixed ty, int min_dist, int tick)
     {
@@ -8134,7 +8133,7 @@ namespace
         sanji.set_horizontal_flip(flip);
     }
 
-    void update_sanji_follower(bn::sprite_ptr& sanji, bn::sprite_ptr& sanji_sh,
+    [[maybe_unused]] void update_sanji_follower(bn::sprite_ptr& sanji, bn::sprite_ptr& sanji_sh,
                                bn::fixed& sx, bn::fixed& sy,
                                bn::fixed tx, bn::fixed ty, int min_dist, int tick)
     {
@@ -8180,7 +8179,7 @@ namespace
         usopp.set_horizontal_flip(flip);
     }
 
-    void update_usopp_follower(bn::sprite_ptr& usopp, bn::sprite_ptr& usopp_sh,
+    [[maybe_unused]] void update_usopp_follower(bn::sprite_ptr& usopp, bn::sprite_ptr& usopp_sh,
                                bn::fixed& ux, bn::fixed& uy,
                                bn::fixed tx, bn::fixed ty, int min_dist, int tick)
     {
@@ -9314,9 +9313,9 @@ namespace
             coby.set_bg_priority(1); coby.set_z_order(-10); coby.set_horizontal_flip(true);
 
             // 2 Crewmates watching on far-right deck (they panic & scatter when Alvida launches!)
-            bn::sprite_ptr crew_r1 = bn::sprite_items::alvida_pirate_a.create_sprite(92, 26, 8);
+            bn::sprite_ptr crew_r1 = bn::sprite_items::alvida_pirate_a.create_sprite(92, 11, 8);
             crew_r1.set_bg_priority(1); crew_r1.set_z_order(-8); crew_r1.set_horizontal_flip(true);
-            bn::sprite_ptr crew_r2 = bn::sprite_items::alvida_pirate_c.create_sprite(108, 28, 8);
+            bn::sprite_ptr crew_r2 = bn::sprite_items::alvida_pirate_c.create_sprite(108, 13, 8);
             crew_r2.set_bg_priority(1); crew_r2.set_z_order(-7); crew_r2.set_horizontal_flip(true);
 
             bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_ALERT);
