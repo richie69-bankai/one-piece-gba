@@ -3758,7 +3758,7 @@ namespace
         bn::sprite_ptr vfx_ring = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_SHOCK_RING);
         vfx_ring.set_camera(cam); vfx_ring.set_bg_priority(1); vfx_ring.set_z_order(-245); vfx_ring.set_visible(false);
         bn::sprite_ptr danger = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
-        danger.set_camera(cam); danger.set_bg_priority(2); danger.set_z_order(180); danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false);
+        danger.set_camera(cam); danger.set_bg_priority(2); danger.set_z_order(180); danger.set_visible(false);
         bn::sprite_ptr danger2 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
         danger2.set_camera(cam); danger2.set_bg_priority(2); danger2.set_z_order(180); danger2.set_visible(false);
         bn::sprite_ptr danger3 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
@@ -4732,7 +4732,7 @@ namespace
         bn::sprite_ptr vfx_ring = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_SHOCK_RING);
         vfx_ring.set_camera(cam); vfx_ring.set_bg_priority(1); vfx_ring.set_z_order(-245); vfx_ring.set_visible(false);
         bn::sprite_ptr danger = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
-        danger.set_camera(cam); danger.set_bg_priority(2); danger.set_z_order(180); danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false);
+        danger.set_camera(cam); danger.set_bg_priority(2); danger.set_z_order(180); danger.set_visible(false);
         bn::sprite_ptr danger2 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
         danger2.set_camera(cam); danger2.set_bg_priority(2); danger2.set_z_order(180); danger2.set_visible(false);
         bn::sprite_ptr danger3 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
@@ -4863,7 +4863,7 @@ namespace
                 if(bn::keypad::up_held()) { dy = bn::fixed(-1.6); dir = Facing::UP; }
                 else if(bn::keypad::down_held()) { dy = bn::fixed(1.6); dir = Facing::DOWN; }
 
-                if(bn::keypad::l_pressed()) { parry_w = 14; l_st = 4; l_tm = 12; l_inv = 14; }
+                if(bn::keypad::l_pressed()) { parry_w = 14; if(dx != 0 || dy != 0) { l_st = 4; l_tm = 11; l_inv = 13; } }
                 if(l_st == 0 && l_cd == 0 && bn::keypad::b_pressed()) { l_st = 1; l_tm = (hero_id == 3 ? 14 : 18); l_hit = false; }
                 else if(l_st == 0 && l_cd == 0 && bn::keypad::a_pressed()) { l_st = 2; l_tm = (hero_id == 3 ? 20 : 26); l_hit = false; }
                 else if(l_st == 0 && l_cd == 0 && bn::keypad::r_pressed()) { l_st = 3; l_tm = (hero_id == 3 ? 24 : 20); l_hit = false; }
@@ -5741,7 +5741,7 @@ namespace
         bn::sprite_ptr vfx_ring = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_SHOCK_RING);
         vfx_ring.set_camera(cam); vfx_ring.set_bg_priority(1); vfx_ring.set_z_order(-245); vfx_ring.set_visible(false);
         bn::sprite_ptr danger = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
-        danger.set_camera(cam); danger.set_bg_priority(2); danger.set_z_order(180); danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false);
+        danger.set_camera(cam); danger.set_bg_priority(2); danger.set_z_order(180); danger.set_visible(false);
         bn::sprite_ptr danger2 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
         danger2.set_camera(cam); danger2.set_bg_priority(2); danger2.set_z_order(180); danger2.set_visible(false);
         bn::sprite_ptr danger3 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
@@ -6545,7 +6545,7 @@ namespace
         bn::sprite_ptr vfx_ring = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_SHOCK_RING);
         vfx_ring.set_camera(cam); vfx_ring.set_bg_priority(1); vfx_ring.set_z_order(-245); vfx_ring.set_visible(false);
         bn::sprite_ptr danger = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
-        danger.set_camera(cam); danger.set_bg_priority(2); danger.set_z_order(180); danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false);
+        danger.set_camera(cam); danger.set_bg_priority(2); danger.set_z_order(180); danger.set_visible(false);
         bn::sprite_ptr danger2 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
         danger2.set_camera(cam); danger2.set_bg_priority(2); danger2.set_z_order(180); danger2.set_visible(false);
         bn::sprite_ptr danger3 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
@@ -6645,7 +6645,7 @@ namespace
                 if(bn::keypad::up_held()) { dy = bn::fixed(-1.6); dir = Facing::UP; }
                 else if(bn::keypad::down_held()) { dy = bn::fixed(1.6); dir = Facing::DOWN; }
 
-                if(bn::keypad::l_pressed()) { parry_w = 14; l_st = 4; l_tm = 12; l_inv = 14; }
+                if(bn::keypad::l_pressed()) { parry_w = 14; if(dx != 0 || dy != 0) { l_st = 4; l_tm = 11; l_inv = 13; } }
                 if(l_st == 0 && l_cd == 0 && bn::keypad::b_pressed()) { l_st = 1; l_tm = (hero_id == 3 ? 14 : 18); l_hit = false; }
                 else if(l_st == 0 && l_cd == 0 && bn::keypad::a_pressed()) { l_st = 2; l_tm = (hero_id == 3 ? 20 : 26); l_hit = false; }
                 else if(l_st == 0 && l_cd == 0 && bn::keypad::r_pressed()) { l_st = 3; l_tm = (hero_id == 3 ? 24 : 20); l_hit = false; }
@@ -7334,7 +7334,7 @@ namespace
         bn::sprite_ptr vfx_ring = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_SHOCK_RING);
         vfx_ring.set_camera(cam); vfx_ring.set_bg_priority(1); vfx_ring.set_z_order(-245); vfx_ring.set_visible(false);
         bn::sprite_ptr danger = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
-        danger.set_camera(cam); danger.set_bg_priority(2); danger.set_z_order(180); danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false);
+        danger.set_camera(cam); danger.set_bg_priority(2); danger.set_z_order(180); danger.set_visible(false);
         bn::sprite_ptr danger2 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
         danger2.set_camera(cam); danger2.set_bg_priority(2); danger2.set_z_order(180); danger2.set_visible(false);
         bn::sprite_ptr danger3 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
@@ -7425,7 +7425,7 @@ namespace
                 if(bn::keypad::up_held()) { dy = bn::fixed(-1.6); dir = Facing::UP; }
                 else if(bn::keypad::down_held()) { dy = bn::fixed(1.6); dir = Facing::DOWN; }
 
-                if(bn::keypad::l_pressed()) { parry_w = 14; l_st = 4; l_tm = 12; l_inv = 14; }
+                if(bn::keypad::l_pressed()) { parry_w = 14; if(dx != 0 || dy != 0) { l_st = 4; l_tm = 11; l_inv = 13; } }
                 if(l_st == 0 && l_cd == 0 && bn::keypad::b_pressed()) { l_st = 1; l_tm = 18; l_hit = false; }
                 else if(l_st == 0 && l_cd == 0 && bn::keypad::a_pressed()) { l_st = 2; l_tm = 26; l_hit = false; }
                 else if(l_st == 0 && l_cd == 0 && bn::keypad::r_pressed()) { l_st = 3; l_tm = 20; l_hit = false; }
@@ -8801,7 +8801,7 @@ namespace
             bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_HIT_STAR);
             vfx.set_visible(false);
             bn::sprite_ptr danger = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
-            danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false);
+            danger.set_visible(false);
             bn::sprite_ptr danger2 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
             danger2.set_camera(cam); danger2.set_bg_priority(2); danger2.set_z_order(180); danger2.set_visible(false);
             bn::sprite_ptr danger3 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_DANGER);
