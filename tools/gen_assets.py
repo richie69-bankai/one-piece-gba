@@ -8444,6 +8444,28 @@ def main():
     process_sprite_grid_custom("alvida_ship", 64, 64, 3, 6, [(0, 0), (1, 1), (1, 3), (2, 2)], ["alvida_ship", "love_duck"], (232, 128, 168), anchor_bottom=True)
     process_sprite_grid_custom("npc_coby", 32, 32, 2, 16, [(0, 0), (1, 0), (0, 12), (1, 12), (0, 4), (1, 4), (0, 8), (1, 8)], ["npc_coby", "coby"], (236, 148, 184), max_h_px=24)
     process_sprite_grid_custom("alvida_boss", 64, 64, 8, 4, [(r, c) for r in range(4) for c in range(4)], ["alvida_boss", "alvida"], (216, 88, 136), max_h_px=54)
+    # Slim Alvida (Loguetown — Sube Sube no Mi): uses dedicated alvida_slim.png if present, else rows 4..7 of alvida_boss.png!
+    _slim_src = find_raw_file("alvida_slim", ["alvida_slim", "slim_alvida"])
+    if _slim_src is not None:
+        _slim_im = Image.open(_slim_src)
+        if _slim_im.size[0] > _slim_im.size[1]:
+            process_sprite_ragged_rows(
+                "alvida_slim", 32, 32, [8, 16, 10, 10],
+                [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15), (2, 4), (3, 3), (3, 4)],
+                ["alvida_slim", "slim_alvida"], (224, 112, 168), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=31, strip_edge_bleed=True
+            )
+        else:
+            process_sprite_grid_custom(
+                "alvida_slim", 32, 32, 4, 4,
+                [(0, 0), (2, 0), (1, 0), (0, 1), (0, 2), (2, 1), (2, 2), (1, 1), (1, 2), (3, 0), (3, 1), (3, 2)],
+                ["alvida_slim", "slim_alvida"], (224, 112, 168), max_h_px=31
+            )
+    else:
+        process_sprite_grid_custom(
+            "alvida_slim", 32, 32, 8, 4,
+            [(4, 0), (6, 0), (5, 0), (4, 1), (4, 2), (6, 1), (6, 2), (5, 1), (5, 2), (7, 0), (7, 1), (7, 2)],
+            ["alvida_boss", "alvida"], (224, 112, 168), max_h_px=31
+        )
     process_sprite_grid_custom("alvida_pirate_a", 32, 32, 15, 16,
                                [(0, 0), (1, 0), (2, 0), (2, 2), (0, 12), (1, 12), (2, 12), (2, 14), (0, 8), (1, 8), (2, 8), (2, 10)],
                                ["alvida_pirates", "pirates", "bandits"], (196, 72, 64), max_h_px=29)
