@@ -4220,6 +4220,22 @@ def _make_mana_terrain_16x8(kind, pal, theme):
         p[5, 2] = pal[35]; p[13, 6] = pal[35]
         return sw, 3  # Bank 2
     elif kind == "sand":
+        if theme == "whisky":
+            # Sculpted wind-rippled desert sand dunes with warm sunlit crests & ochre troughs!
+            for y in range(8):
+                for x in range(16):
+                    p[x, y] = pal[44]
+            # Sweeping diagonal wind-ripple waves (16x8 seamless)
+            for x in range(16):
+                ry1 = (1 + (1 if 4 <= x <= 11 else 0)) & 7
+                ry2 = (5 + (1 if (x >= 12 or x <= 3) else 0)) & 7
+                p[x, ry1] = pal[45]
+                p[x, (ry1 + 1) & 7] = pal[43]
+                p[x, ry2] = pal[45]
+                p[x, (ry2 + 1) & 7] = pal[43]
+            p[6, 3] = pal[42]; p[7, 3] = pal[42]; p[14, 7] = pal[42]; p[15, 7] = pal[42]
+            p[2, 0] = pal[43]; p[10, 4] = pal[43]
+            return sw, 3  # Bank 2
         for y in range(8):
             for x in range(16):
                 p[x, y] = pal[44]
@@ -4230,6 +4246,19 @@ def _make_mana_terrain_16x8(kind, pal, theme):
         p[6, 5] = pal[42]; p[14, 3] = pal[42]
         return sw, 3  # Bank 2
     elif kind == "dirt":
+        if theme == "whisky":
+            # Sun-baked canyon trail with sandstone pebbles, cracks & warm ochre bevels
+            for y in range(8):
+                for x in range(16):
+                    p[x, y] = pal[43]
+            for x, y in [(0, 1), (1, 1), (2, 2), (3, 2), (8, 5), (9, 5), (10, 6), (11, 6)]:
+                p[x, y] = pal[42]
+            for x, y in [(5, 1), (6, 1), (13, 5), (14, 5)]:
+                p[x, y] = pal[45]
+            for x, y in [(5, 2), (6, 2), (13, 6), (14, 6), (2, 5), (11, 2)]:
+                p[x, y] = pal[41]
+            p[4, 4] = pal[44]; p[12, 0] = pal[44]; p[7, 6] = pal[44]
+            return sw, 3  # Bank 2
         # Warm beaten earth trail with pebbles & grass-edge flecks
         for y in range(8):
             for x in range(16):
@@ -6896,6 +6925,16 @@ def build_iso_whisky_peak_1536(_legacy_pal=None):
             draw_iso_diamond(cd, cx, cy, 0, edge=None)
 
     paint_mana_terrain_layer(img, lock_bg, cell_kinds, pal, ox, oy, "whisky")
+    # Scatter 16x8-aligned desert scrub tufts & tiny sandstone pebbles on sandy canyon edges
+    for (u, v), k in cell_kinds.items():
+        if k == "sand" and ((u & 1) == (v & 1)):
+            hsh = (u * 19 + v * 13) % 17
+            if hsh == 0:
+                cx, cy = iso_to_px(u, v, ox, oy)
+                sx = (cx // 16) * 16 + 3; sy = (cy // 8) * 8 + 2
+                d.line([(sx, sy + 2), (sx + 4, sy + 2)], fill=pal[10])
+                d.point([(sx + 1, sy + 1), (sx + 3, sy + 1), (sx + 2, sy)], fill=pal[11])
+                dl_bg.rectangle([sx - 1, sy - 1, sx + 5, sy + 3], fill=1)
 
     def draw_bridge_rails(s_mid, half_w, is_suspension=False):
         cc = canal_center(s_mid)
@@ -7106,52 +7145,145 @@ def build_iso_whisky_peak_1536(_legacy_pal=None):
         dl_bg.rectangle([cx - 16, cy - 7, cx + 16, cy + 9], fill=8)
 
     def draw_small_saguaro(u, v):
-        cx, cy = iso_to_px(u, v, ox, oy)
-        d.ellipse([cx - 4, cy - 1, cx + 6, cy + 4], fill=pal[139])
-        d.rectangle([cx - 2, cy - 14, cx + 2, cy + 1], fill=pal[131], outline=pal[129])
-        d.rectangle([cx - 6, cy - 11, cx - 2, cy - 8], fill=pal[132], outline=pal[129])
-        d.rectangle([cx - 6, cy - 14, cx - 4, cy - 8], fill=pal[132], outline=pal[129])
-        d.rectangle([cx + 2, cy - 9, cx + 6, cy - 6], fill=pal[131], outline=pal[129])
-        d.rectangle([cx + 4, cy - 12, cx + 6, cy - 6], fill=pal[131], outline=pal[129])
-        dl_bg.rectangle([cx - 8, cy - 16, cx + 8, cy + 5], fill=9)
+        raw_cx, raw_cy = iso_to_px(u, v, ox, oy)
+        cx = (raw_cx // 16) * 16 + 8
+        cy = (raw_cy // 8) * 8 + 4
+        d.ellipse([cx - 4, cy - 1, cx + 7, cy + 4], fill=pal[139])
+        d.rectangle([cx - 2, cy - 16, cx + 2, cy + 1], fill=pal[131], outline=pal[129])
+        d.line([(cx - 1, cy - 15), (cx - 1, cy)], fill=pal[133])
+        d.rectangle([cx - 6, cy - 12, cx - 2, cy - 9], fill=pal[132], outline=pal[129])
+        d.rectangle([cx - 6, cy - 16, cx - 4, cy - 9], fill=pal[132], outline=pal[129])
+        d.point([(cx - 5, cy - 15), (cx, cy - 16)], fill=pal[143])  # Desert cactus bloom!
+        d.rectangle([cx + 2, cy - 10, cx + 6, cy - 7], fill=pal[131], outline=pal[129])
+        d.rectangle([cx + 4, cy - 13, cx + 6, cy - 7], fill=pal[131], outline=pal[129])
+        dl_bg.rectangle([cx - 8, cy - 18, cx + 8, cy + 5], fill=9)
         cd.rectangle([cx - 4, cy - 3, cx + 4, cy + 3], fill=255)
+
+    def draw_banquet_table(u, v):
+        """Festive Whisky Peak outdoor banquet table with rum barrels & golden ale mugs (16x8 aligned)."""
+        raw_cx, raw_cy = iso_to_px(u, v, ox, oy)
+        cx = (raw_cx // 16) * 16 + 8
+        cy = (raw_cy // 8) * 8 + 4
+        d.ellipse([cx - 14, cy - 2, cx + 16, cy + 8], fill=pal[123])
+        # Table legs & apron
+        d.rectangle([cx - 12, cy - 1, cx - 9, cy + 5], fill=pal[119], outline=pal[113])
+        d.rectangle([cx + 9, cy - 1, cx + 12, cy + 5], fill=pal[119], outline=pal[113])
+        # Sunlit oak tabletop with festive crimson runner
+        d.rectangle([cx - 14, cy - 7, cx + 14, cy + 1], fill=pal[120], outline=pal[113])
+        d.line([(cx - 13, cy - 6), (cx + 13, cy - 6)], fill=pal[121])
+        d.rectangle([cx - 10, cy - 5, cx + 10, cy - 2], fill=pal[115])
+        # Golden ale tankards & feast platters!
+        for mx in (-8, -2, 4, 9):
+            d.rectangle([cx + mx, cy - 8, cx + mx + 2, cy - 5], fill=pal[121], outline=pal[113])
+            d.point([(cx + mx, cy - 8)], fill=pal[118])  # Frothy foam top
+        dl_bg.rectangle([cx - 15, cy - 9, cx + 16, cy + 8], fill=8)
+        cd.rectangle([cx - 13, cy - 5, cx + 13, cy + 4], fill=255)
+
+    def draw_whisky_barrels_pots(u, v):
+        """Stacked Whisky barrels, cargo crate & terracotta desert amphoras (16x8 aligned)."""
+        raw_cx, raw_cy = iso_to_px(u, v, ox, oy)
+        cx = (raw_cx // 16) * 16 + 8
+        cy = (raw_cy // 8) * 8 + 4
+        d.ellipse([cx - 10, cy - 1, cx + 12, cy + 6], fill=pal[123])
+        # Whisky barrel
+        d.ellipse([cx - 9, cy - 9, cx - 1, cy + 2], fill=pal[119], outline=pal[113])
+        d.ellipse([cx - 8, cy - 9, cx - 2, cy - 5], fill=pal[120], outline=pal[113])
+        d.line([(cx - 8, cy - 3), (cx - 2, cy - 3)], fill=pal[121])
+        # Terracotta desert amphora jar
+        d.ellipse([cx + 1, cy - 7, cx + 8, cy + 2], fill=pal[115], outline=pal[113])
+        d.rectangle([cx + 3, cy - 10, cx + 6, cy - 6], fill=pal[116], outline=pal[113])
+        d.point([(cx + 3, cy - 5)], fill=pal[118])
+        dl_bg.rectangle([cx - 10, cy - 11, cx + 12, cy + 7], fill=8)
+        cd.rectangle([cx - 9, cy - 5, cx + 8, cy + 3], fill=255)
+
+    def draw_canyon_boulder_grave(u, v, with_cross=True):
+        """Weathered sandstone boulder & Baroque Works bounty-hunter gravestone cross (16x8 aligned)."""
+        raw_cx, raw_cy = iso_to_px(u, v, ox, oy)
+        cx = (raw_cx // 16) * 16 + 8
+        cy = (raw_cy // 8) * 8 + 4
+        d.ellipse([cx - 10, cy - 1, cx + 12, cy + 6], fill=pal[108])
+        d.ellipse([cx - 10, cy - 7, cx + 8, cy + 3], fill=pal[103], outline=pal[97])
+        d.ellipse([cx - 8, cy - 6, cx + 4, cy], fill=pal[104])
+        d.line([(cx - 6, cy - 5), (cx, cy - 5)], fill=pal[105])
+        if with_cross:
+            d.rectangle([cx + 1, cy - 15, cx + 4, cy - 2], fill=pal[105], outline=pal[97])
+            d.rectangle([cx - 2, cy - 12, cx + 7, cy - 9], fill=pal[105], outline=pal[97])
+            d.line([(cx + 2, cy - 14), (cx + 2, cy - 3)], fill=pal[106])
+        dl_bg.rectangle([cx - 11, cy - 16, cx + 12, cy + 7], fill=7)
+        cd.rectangle([cx - 9, cy - 5, cx + 8, cy + 4], fill=255)
+
+    def draw_festive_bunting(s_mid, half_w):
+        """Colorful Whisky Peak welcome party pennant banner strung overhead across the canal bridges!"""
+        cc = canal_center(s_mid)
+        u_l = int(round((s_mid + (cc - half_w)) / 2.0))
+        v_l = int(round((s_mid - (cc - half_w)) / 2.0))
+        u_r = int(round((s_mid + (cc + half_w)) / 2.0))
+        v_r = int(round((s_mid - (cc + half_w)) / 2.0))
+        p0 = iso_to_px(u_l, v_l, ox, oy)
+        p1 = iso_to_px(u_r, v_r, ox, oy)
+        # Tall wooden banner poles on FG
+        for px_p, py_p in (p0, p1):
+            dfg.rectangle([px_p - 2, py_p - 30, px_p + 1, py_p - 10], fill=pal[119], outline=pal[113])
+        # Sagging rope with alternating crimson, gold & Baroque violet triangular pennants
+        n_flags = 9
+        for k in range(n_flags):
+            t0 = k / float(n_flags); t1 = (k + 1) / float(n_flags)
+            tm = 0.5 * (t0 + t1)
+            sag0 = int(round(6 * math.sin(t0 * math.pi)))
+            sag1 = int(round(6 * math.sin(t1 * math.pi)))
+            sagm = int(round(6 * math.sin(tm * math.pi)))
+            x0 = int(p0[0] + (p1[0] - p0[0]) * t0); y0 = int(p0[1] + (p1[1] - p0[1]) * t0) - 28 + sag0
+            x1 = int(p0[0] + (p1[0] - p0[0]) * t1); y1 = int(p0[1] + (p1[1] - p0[1]) * t1) - 28 + sag1
+            xm = int(p0[0] + (p1[0] - p0[0]) * tm); ym = int(p0[1] + (p1[1] - p0[1]) * tm) - 21 + sagm
+            fc = pal[115] if (k % 3 == 0) else (pal[121] if (k % 3 == 1) else pal[125])
+            dfg.polygon([(x0, y0), (x1, y1), (xm, ym)], fill=fc, outline=pal[113])
+        dl_fg.rectangle([min(p0[0], p1[0]) - 6, min(p0[1], p1[1]) - 34, max(p0[0], p1[0]) + 6, max(p0[1], p1[1]) - 8], fill=8)
 
     objs = []
     cactus_mountains = [
-        (19, 28, 86, 118, [(-62, -84, 24, 28, False), (56, -90, 20, 24, False)], 9),
-        (29, 18, 90, 124, [(-66, -88, 22, 26, False), (-50, -104, 15, 18, False), (62, -78, 24, 28, False)], 10),
-        (24, 38, 56, 78,  [(42, -52, 16, 20, True)], 7),
-        (38, 24, 58, 82,  [(-44, -50, 17, 21, True)], 7),
-        (24, 50, 48, 66,  [(-34, -42, 14, 18, False)], 6),
-        (33, 60, 44, 58,  [(30, -36, 12, 15, True)], 5),
-        (50, 24, 48, 66,  [(34, -44, 14, 18, False)], 6),
-        (60, 33, 44, 58,  [(-30, -36, 12, 15, True)], 5),
+        # Towering North-West & North-East Colossal Cactus Rock Peaks (anime-accurate skyline!)
+        (19, 28, 96, 142, [(-68, -98, 26, 32, False), (60, -104, 22, 28, False), (-36, -124, 16, 20, False)], 12),
+        (29, 18, 102, 148, [(-72, -102, 24, 30, False), (-52, -120, 18, 22, False), (66, -92, 26, 32, False)], 13),
+        # Mid-canyon flanking cactus domes
+        (24, 38, 62, 92,  [(46, -60, 18, 22, True), (-38, -56, 15, 19, False)], 8),
+        (38, 24, 64, 96,  [(-48, -58, 18, 22, True), (40, -54, 16, 20, False)], 8),
+        # Outer rim cactus peaks framing the harbor
+        (24, 50, 52, 76,  [(-36, -48, 15, 19, False)], 7),
+        (33, 60, 48, 68,  [(32, -42, 13, 16, True)], 6),
+        (50, 24, 52, 76,  [(36, -48, 15, 19, False)], 7),
+        (60, 33, 48, 68,  [(-32, -42, 13, 16, True)], 6),
     ]
     for cu, cv, rx, ry, buds, ng in cactus_mountains:
         objs.append((cu + cv - 12, lambda cu=cu, cv=cv, rx=rx, ry=ry, buds=buds, ng=ng:
                      draw_colossal_cactus_mountain(cu, cv, rx, ry, buds, ng)))
 
     west_buildings = [
-        (38, 49, 4, 3, 24, "fort",    "crimson"),
-        (34, 43, 3, 2, 22, "stepped", "teal"),
-        (43, 55, 3, 2, 20, "stepped", "crimson"),
-        (35, 53, 2, 2, 18, "flat",    None),
-        (30, 47, 2, 2, 20, "domed",   None),
+        (38, 49, 4, 3, 26, "fort",    "crimson"),
+        (34, 43, 3, 2, 24, "stepped", "teal"),
+        (43, 55, 3, 2, 22, "stepped", "crimson"),
+        (35, 53, 2, 2, 20, "domed",   "teal"),
+        (30, 47, 2, 2, 22, "domed",   None),
         (40, 59, 2, 2, 18, "flat",    "teal"),
-        (31, 39, 2, 2, 18, "flat",    "crimson"),
+        (31, 39, 2, 2, 20, "stepped", "crimson"),
+        (35, 48, 2, 2, 18, "flat",    "crimson"),
+        (39, 55, 2, 2, 20, "flat",    "violet"),
+        (31, 56, 2, 2, 18, "flat",    None),
     ]
     for hu, hv, du, dv, hh, st, aw in west_buildings:
         objs.append((hu + hv + 5, lambda hu=hu, hv=hv, du=du, dv=dv, hh=hh, st=st, aw=aw:
                      draw_desert_adobe(hu, hv, du, dv, hh, st, aw)))
 
     east_buildings = [
-        (49, 38, 4, 3, 24, "domed",   "violet"),
-        (43, 34, 3, 2, 22, "stepped", "crimson"),
-        (55, 43, 3, 2, 20, "stepped", "violet"),
-        (53, 35, 2, 2, 18, "flat",    None),
-        (47, 30, 2, 2, 20, "flat",    "teal"),
+        (49, 38, 4, 3, 26, "domed",   "violet"),
+        (43, 34, 3, 2, 24, "stepped", "crimson"),
+        (55, 43, 3, 2, 22, "stepped", "violet"),
+        (53, 35, 2, 2, 20, "domed",   "crimson"),
+        (47, 30, 2, 2, 22, "stepped", "teal"),
         (59, 40, 2, 2, 18, "flat",    "crimson"),
-        (39, 31, 2, 2, 18, "flat",    None),
+        (39, 31, 2, 2, 20, "flat",    "teal"),
+        (48, 35, 2, 2, 18, "flat",    "violet"),
+        (55, 39, 2, 2, 20, "flat",    "crimson"),
+        (56, 31, 2, 2, 18, "flat",    None),
     ]
     for hu, hv, du, dv, hh, st, aw in east_buildings:
         objs.append((hu + hv + 5, lambda hu=hu, hv=hv, du=du, dv=dv, hh=hh, st=st, aw=aw:
@@ -7167,7 +7299,25 @@ def build_iso_whisky_peak_1536(_legacy_pal=None):
         objs.append((ru + rv, lambda ru=ru, rv=rv: draw_canal_rowboat(ru, rv)))
 
     objs.append((101, lambda: draw_bridge_rails(99.5, 4.5, is_suspension=False)))
+    objs.append((102, lambda: draw_festive_bunting(99.5, 4.6)))
     objs.append((67,  lambda: draw_bridge_rails(65.5, 3.8, is_suspension=True)))
+    objs.append((68,  lambda: draw_festive_bunting(65.5, 4.0)))
+
+    # Festive Welcome Banquet Tables in West & East Plazas!
+    for bu, bv in [(42, 51), (41, 47), (51, 42), (47, 41)]:
+        if (bu, bv) in land:
+            objs.append((bu + bv + 1, lambda bu=bu, bv=bv: draw_banquet_table(bu, bv)))
+
+    # Dockside Whisky Barrels & Terracotta Desert Amphoras!
+    for ku, kv in [(46, 55), (48, 53), (55, 46), (53, 48), (37, 45), (45, 37)]:
+        if (ku, kv) in land:
+            objs.append((ku + kv + 1, lambda ku=ku, kv=kv: draw_whisky_barrels_pots(ku, kv)))
+
+    # Northern Canyon Gravestone Crosses & Weathered Sandstone Boulders!
+    for gu, gv, wc in [(29, 28, True), (32, 26, True), (26, 32, True), (36, 29, True),
+                       (28, 36, False), (23, 44, True), (44, 23, True), (36, 61, False), (61, 36, False)]:
+        if (gu, gv) in land:
+            objs.append((gu + gv, lambda gu=gu, gv=gv, wc=wc: draw_canyon_boulder_grave(gu, gv, wc)))
 
     for idx_p, (pu, pv) in enumerate([(44, 65), (49, 64), (65, 44), (64, 49), (26, 56), (56, 26)]):
         if (pu, pv) in land:
@@ -7175,11 +7325,11 @@ def build_iso_whisky_peak_1536(_legacy_pal=None):
                          stamp_mana_foliage(img, fg, lock_bg, lock_fg, cd, pu, pv, pal, ox, oy,
                                             kind="palm", bank_idx=8, flip_x=(idx_p % 2 == 1), snap_x=16, snap_y=8)))
 
-    for su, sv in [(37, 63), (63, 37), (29, 53), (53, 29)]:
+    for su, sv in [(37, 63), (63, 37), (29, 53), (53, 29), (27, 42), (42, 27)]:
         if (su, sv) in land:
             objs.append((su + sv, lambda su=su, sv=sv: draw_small_saguaro(su, sv)))
 
-    for lu, lv in [(45, 53), (42, 46), (53, 45), (46, 42), (33, 33)]:
+    for lu, lv in [(45, 53), (42, 46), (53, 45), (46, 42), (33, 33), (38, 57), (57, 38)]:
         objs.append((lu + lv + 1, lambda lu=lu, lv=lv: mana_lamp(d, dfg, dl_bg, dl_fg, cd, lu, lv, pal, ox, oy)))
 
     objs.sort(key=lambda item: item[0])
