@@ -1600,7 +1600,49 @@ def generate_east_blue_sea_panos_128():
     da.rectangle([2, 59, 125, 62], fill=a_pal[13])
     da.line([(6, 59), (120, 59)], fill=a_pal[1])
     _save_sea_pano_pair("arlong_sea", a_img, a_pal)
-    print("[OK]   Generated 4x 128x64 Panoramic Anime Sea Views (baratie/orange/syrup/arlong_sea_l + _r)")
+
+    # --- 5. LOGUETOWN 128x64 PANORAMIC SEA VIEW (Northern Cliffs + Domed Cathedral + Town Hall + Execution Scaffold + Harbor!) ---
+    l_pal = [
+        TRANS_KEY, (246, 246, 242), (206, 210, 218), (56, 102, 162), (34, 66, 114),
+        (212, 82, 52), (154, 46, 38), (248, 208, 72), (104, 174, 78), (58, 122, 56),
+        (168, 134, 92), (124, 88, 56), (176, 128, 76), (168, 228, 248), (88, 100, 122), (32, 24, 48),
+    ]
+    l_img = Image.new("RGB", (128, 64), TRANS_KEY)
+    dl = ImageDraw.Draw(l_img)
+    # Northern wooded Polestar Island cliff ridge
+    dl.polygon([(6, 56), (18, 24), (42, 16), (86, 16), (112, 26), (122, 56)], fill=l_pal[10], outline=l_pal[15])
+    dl.polygon([(18, 24), (42, 16), (86, 16), (106, 26), (98, 32), (24, 32)], fill=l_pal[9])
+    dl.polygon([(26, 22), (46, 17), (80, 17), (96, 24), (88, 28), (32, 28)], fill=l_pal[8])
+    # Grand Blue-Roofed Town / Marine Hall (left-center)
+    dl.rectangle([26, 31, 56, 46], fill=l_pal[1], outline=l_pal[15])
+    dl.rectangle([42, 32, 55, 45], fill=l_pal[2])
+    dl.polygon([(24, 32), (30, 24), (52, 24), (58, 32)], fill=l_pal[3], outline=l_pal[15])
+    dl.polygon([(42, 24), (52, 24), (58, 32), (43, 32)], fill=l_pal[4])
+    for wx in (30, 36, 44, 50):
+        dl.rectangle([wx, 35, wx + 2, 39], fill=l_pal[14])
+    # Iconic Terracotta-Domed Cathedral (right-center)
+    dl.rectangle([76, 30, 98, 46], fill=l_pal[1], outline=l_pal[15])
+    dl.ellipse([78, 16, 96, 34], fill=l_pal[5], outline=l_pal[15])
+    dl.arc([82, 17, 94, 32], start=280, end=80, fill=l_pal[6], width=2)
+    dl.ellipse([85, 12, 89, 17], fill=l_pal[7], outline=l_pal[15])
+    # Gold Roger's Tall Execution Scaffold silhouetted in central plaza!
+    dl.rectangle([60, 26, 68, 47], fill=l_pal[11], outline=l_pal[15])
+    dl.rectangle([58, 25, 70, 28], fill=l_pal[7], outline=l_pal[15])
+    dl.line([(61, 29), (67, 45)], fill=l_pal[15]); dl.line([(67, 29), (61, 45)], fill=l_pal[15])
+    # Dense European town houses & harbor warehouses
+    for hx, hy, hw, hh, rc in [(14, 44, 11, 10, 3), (26, 45, 11, 9, 5), (38, 46, 12, 9, 3),
+                               (52, 47, 10, 8, 5), (68, 46, 12, 9, 3), (82, 45, 11, 10, 5),
+                               (95, 44, 12, 10, 3), (107, 46, 10, 8, 5)]:
+        dl.rectangle([hx, hy, hx + hw, hy + hh], fill=l_pal[1], outline=l_pal[15])
+        dl.polygon([(hx - 1, hy + 1), (hx + hw // 2, hy - 4), (hx + hw + 1, hy + 1)], fill=l_pal[rc], outline=l_pal[15])
+        dl.point([(hx + 3, hy + 4), (hx + hw - 4, hy + 4)], fill=l_pal[14])
+    # Harbor stone quay + wooden piers + surf foam
+    dl.rectangle([8, 54, 120, 58], fill=l_pal[2], outline=l_pal[15])
+    dl.rectangle([54, 55, 74, 59], fill=l_pal[12], outline=l_pal[15])
+    dl.rectangle([2, 59, 125, 62], fill=l_pal[13])
+    dl.line([(6, 59), (120, 59)], fill=l_pal[1])
+    _save_sea_pano_pair("loguetown_sea", l_img, l_pal)
+    print("[OK]   Generated 5x 128x64 Panoramic Anime Sea Views (baratie/orange/syrup/arlong/loguetown_sea_l + _r)")
 
 
 def make_iso_palette():
@@ -3346,7 +3388,7 @@ def make_mana_island_palette(theme):
         ]
 
     # Bank 3 (48..63): Weathered Oak Deck/Pier + Biome Accent Roof/Architecture A (Blue/Teal!)
-    if theme in ("shells", "syrup"):
+    if theme in ("shells", "syrup", "loguetown"):
         roof_a = [(32, 56, 104), (56, 96, 152), (88, 144, 200), (144, 200, 232)]  # Marine / Manor Slate-Blue!
     else:
         roof_a = [(16, 64, 80), (32, 112, 128), (56, 160, 160), (120, 216, 200)]  # Sea-Teal (Orange Hall, Baratie, Arlong Pagoda)!
@@ -5328,7 +5370,8 @@ def build_iso_syrup_village_1536(_legacy_pal=None):
             d.line([(wx + 2, wy - dy), (sx - 2, sy - dy)], fill=pal[26], width=2)
             d.line([(wx + 2, wy - dy + 2), (sx - 2, sy - dy + 2)], fill=pal[29], width=1)
             d.line([(sx + 2, sy - dy), (ex - 2, ey - dy)], fill=pal[29], width=2)
-        dl_bg.polygon([(nx, ny - h_px - 2), (ex + 2, ey - h_px), (sx, sy + 2), (wx - 2, wy)], fill=2)
+        dl_bg.polygon([(wx, wy - h_px + 6), (sx, sy - h_px + 6), (sx, sy + 1), (wx, wy + 1)], fill=2)
+        dl_bg.polygon([(sx, sy - h_px + 6), (ex, ey - h_px + 6), (ex, ey + 1), (sx, sy + 1)], fill=2)
         mark_iso_prism_solid_px(cd, u0, v0, du, dv, h_px, ox, oy, roof_pitch=0, top_margin=2)
 
     def draw_slope_steps():
@@ -5873,6 +5916,317 @@ def build_iso_arlong_park_1536(_legacy_pal=None):
     rows = pack_coll_192(coll_192)
     verify_bfs_walkability("Arlong Park 1536", rows, 192, -336, 152, [
         ("Cocoyashi Square", -144, 56), ("Tangerine Grove", -320, -80), ("Arlong Gate", 32, -32), ("Poolside Arena", 16, -136), ("5-Tier Pagoda Entry", 176, -104)
+    ])
+    return rows
+
+# ==============================================================================
+# ISLAND 7: LOGUETOWN — TOWN OF THE BEGINNING AND THE END (1536x1536 Dual-Layer 4bpp!)
+#   Matches approved 2D blueprint 1-to-1:
+#   - South Harbor Quay & 3 Wooden Piers (Main Center Pier Spawn) + Blue-Roofed Warehouses
+#   - Grand Central Execution Plaza: Gold Roger's Tall Execution Scaffold + Plaza Fountain
+#   - North: Grand Marine / Town Hall + Formal Garden Fountain + Terracotta-Domed Cathedral
+#   - West: Smoker's Walled Marine Garrison Base + Ipponmatsu's Weapon Shop
+#   - East: Walk-Under Red "LOGUETOWN" Market Archway + European Town Blocks
+#   - Far North: Elevated Wooded Polestar Cliffs + NE Lookout Tower
+# ==============================================================================
+def build_iso_loguetown_1536(_legacy_pal=None):
+    pal = make_mana_island_palette("loguetown")
+    W, H = 1536, 1536
+    ox, oy = 768, 48
+    img = fill_mana_ocean_bg(W, H, pal)
+    fg = Image.new("RGB", (W, H), TRANS_KEY)
+    lock_bg = Image.new("L", (W, H), 2)
+    lock_fg = Image.new("L", (W, H), 0)
+    d = ImageDraw.Draw(img); dfg = ImageDraw.Draw(fg)
+    dl_bg = ImageDraw.Draw(lock_bg); dl_fg = ImageDraw.Draw(lock_fg)
+    solid_px = Image.new("L", (W, H), 255)
+    cd = ImageDraw.Draw(solid_px)
+
+    def mark_ground_px(u0, v0, du, dv, solid_val):
+        nx, ny = iso_to_px(u0, v0, ox, oy); ex, ey = iso_to_px(u0 + du, v0, ox, oy)
+        sx, sy = iso_to_px(u0 + du, v0 + dv, ox, oy); wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
+        cd.polygon([(nx, ny), (ex, ey), (sx, sy), (wx, wy)], fill=solid_val)
+
+    # Polestar Island Land Footprint
+    land = set()
+    for u in range(18, 62):
+        for v in range(18, 62):
+            s = u + v; diff = u - v
+            if 42 <= s <= 116 and -30 <= diff <= 30:
+                # Carve clean South-East harbor bay around the main pier
+                if u >= 56 and v >= 52:
+                    continue
+                land.add((u, v))
+    sorted_land = sorted(land, key=lambda p: (p[0] + p[1], p[0]))
+
+    # Sculpted coastal stone cliffs + surf foam
+    draw_sculpted_mana_cliff_edge(d, land, sorted_land, pal, ox, oy, drop_h=14)
+
+    def is_exec_plaza(u, v): return (37 <= u <= 48) and (37 <= v <= 48)
+    def is_formal_garden(u, v): return (33 <= u <= 37) and (33 <= v <= 37)
+    def is_garrison_yard(u, v): return (22 <= u <= 29) and (43 <= v <= 51)
+    def is_city_paved(u, v):
+        if (26 <= u <= 55) and (26 <= v <= 55):
+            return True
+        if is_garrison_yard(u, v):
+            return True
+        return False
+    def is_ne_trail(u, v): return (44 <= u <= 50) and (20 <= v <= 26)
+
+    cell_kinds = {}
+    for (u, v) in sorted_land:
+        cx, cy = iso_to_px(u, v, ox, oy)
+        is_edge = any((u + du, v + dv) not in land for du, dv in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        if is_exec_plaza(u, v):      cell_kinds[(u, v)] = "marble"
+        elif is_formal_garden(u, v): cell_kinds[(u, v)] = "grass"
+        elif is_city_paved(u, v):    cell_kinds[(u, v)] = "cobble"
+        elif is_ne_trail(u, v):      cell_kinds[(u, v)] = "dirt"
+        else:                        cell_kinds[(u, v)] = "grass"
+        if not is_edge:
+            draw_iso_diamond(cd, cx, cy, 0, edge=None)
+
+    # Main Harbor Wooden Pier (u=55..63, v=53..56) + Flanking Secondary Piers
+    for u in range(55, 64):
+        for v in range(53, 56):
+            cell_kinds[(u, v)] = "plank"
+    for u in range(52, 57):
+        for v in range(58, 60):
+            cell_kinds[(u, v)] = "plank"
+    for u in range(58, 63):
+        for v in range(47, 49):
+            cell_kinds[(u, v)] = "plank"
+
+    paint_mana_terrain_layer(img, lock_bg, cell_kinds, pal, ox, oy, "loguetown")
+    scatter_mana_wildflowers(d, cell_kinds, pal, ox, oy, mod_step=19)
+
+    # Pier sides & pilings (Main Pier)
+    p_n = iso_to_px(63.5, 52.5, ox, oy); p_e = iso_to_px(63.5, 55.5, ox, oy); p_w = iso_to_px(54.5, 55.5, ox, oy)
+    d.polygon([p_w, p_e, (p_e[0], p_e[1] + 8), (p_w[0], p_w[1] + 8)], fill=pal[52], outline=pal[49])
+    d.polygon([p_e, p_n, (p_n[0], p_n[1] + 8), (p_e[0], p_e[1] + 8)], fill=pal[51], outline=pal[49])
+    dl_bg.polygon([p_w, p_e, (p_e[0], p_e[1] + 8), (p_w[0], p_w[1] + 8)], fill=4)
+    dl_bg.polygon([p_e, p_n, (p_n[0], p_n[1] + 8), (p_e[0], p_e[1] + 8)], fill=4)
+    mark_ground_px(53, 53, 11, 3, 0)
+
+    # Helper: Northern Wooded Cliff Mesas (striated sandstone + grass cap)
+    def draw_polestar_cliff(u0, v0, du, dv, h_px=34):
+        nx, ny, ex, ey, sx, sy, wx, wy = draw_iso_prism(
+            d, u0, v0, du, dv, h_px, pal[5], pal[27], pal[28], pal[25], ox, oy, roof_pitch=0
+        )
+        d.line([(nx, ny - h_px + 1), (ex - 1, ey - h_px)], fill=pal[6], width=2)
+        d.line([(nx, ny - h_px + 1), (wx + 1, wy - h_px)], fill=pal[6], width=2)
+        d.polygon([(wx, wy - h_px), (sx, sy - h_px), (sx, sy - h_px + 5), (wx, wy - h_px + 5)], fill=pal[6], outline=pal[1])
+        d.polygon([(sx, sy - h_px), (ex, ey - h_px), (ex, ey - h_px + 5), (sx, sy - h_px + 5)], fill=pal[4], outline=pal[1])
+        for dy in (10, 20, 28):
+            d.line([(wx + 2, wy - dy), (sx - 2, sy - dy)], fill=pal[26], width=2)
+            d.line([(sx + 2, sy - dy), (ex - 2, ey - dy)], fill=pal[29], width=2)
+        dl_bg.polygon([(nx, ny - h_px - 2), (ex + 2, ey - h_px), (sx, sy + 2), (wx - 2, wy)], fill=2)
+        mark_iso_prism_solid_px(cd, u0, v0, du, dv, h_px, ox, oy, roof_pitch=0, top_margin=2)
+
+    # Helper: Grand Blue-Roofed Marine / Town Hall (North of Plaza - Ref 1!)
+    def draw_logue_town_hall(u0, v0):
+        du, dv, h_px, pitch = 6, 3, 34, 14
+        nx, ny = iso_to_px(u0, v0, ox, oy); ex, ey = iso_to_px(u0 + du, v0, ox, oy)
+        sx, sy = iso_to_px(u0 + du, v0 + dv, ox, oy); wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
+        d.polygon([(ex, ey), (ex + 24, ey + 12), (sx + 24, sy + 12), (sx, sy)], fill=pal[46])
+        _mana_draw_wall_surface(d, wx, wy, sx, sy, ex, ey, h_px, pal, wall_style="stone")
+        # Grand columned portico on SW front face
+        mx, my = (wx + sx) // 2, (wy + sy) // 2
+        d.polygon([(mx - 14, my - 7), (mx + 14, my + 7), (mx + 14, my - 13), (mx - 14, my - 27)], fill=pal[69], outline=pal[65])
+        for ox_c in (-10, -3, 4, 10):
+            d.line([(mx + ox_c, my + (ox_c // 2) - 2), (mx + ox_c, my + (ox_c // 2) - 20)], fill=pal[66], width=2)
+        _mana_draw_window_bg(d, dl_bg, wx, wy, sx, sy, 4, pal, y_off=21, glowing=True)
+        _mana_draw_window_bg(d, dl_bg, sx, sy, ex, ey, 2, pal, y_off=8, glowing=True)
+        _mana_draw_window_bg(d, dl_bg, sx, sy, ex, ey, 2, pal, y_off=21, glowing=True)
+        _mana_draw_scalloped_roof_fg(dfg, dl_fg, nx, ny, ex, ey, sx, sy, wx, wy, h_px, pitch, pal, roof_bank=3, ridge_dir="nw_se")
+        mark_iso_prism_solid_px(cd, u0, v0, du, dv, 14, ox, oy, roof_pitch=0, top_margin=0)
+
+    # Helper: Terracotta-Domed Cathedral (NE of Plaza - Ref 1!)
+    def draw_logue_cathedral(u0, v0):
+        du, dv, h_px = 4, 4, 30
+        nx, ny = iso_to_px(u0, v0, ox, oy); ex, ey = iso_to_px(u0 + du, v0, ox, oy)
+        sx, sy = iso_to_px(u0 + du, v0 + dv, ox, oy); wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
+        d.polygon([(ex, ey), (ex + 22, ey + 11), (sx + 22, sy + 11), (sx, sy)], fill=pal[46])
+        _mana_draw_wall_surface(d, wx, wy, sx, sy, ex, ey, h_px, pal, wall_style="stone")
+        _mana_draw_doorway(d, wx, wy, sx, sy, pal, arched=True)
+        _mana_draw_window_bg(d, dl_bg, sx, sy, ex, ey, 2, pal, y_off=14, glowing=True)
+        # Walk-behind white octagonal drum + monumental terracotta dome + gold cupola (FG, Bank 4)
+        dfg.polygon([(nx, ny - h_px), (ex, ey - h_px), (sx, sy - h_px), (wx, wy - h_px)], fill=pal[68], outline=pal[65])
+        rcx, rcy = (nx + sx) // 2, (ny + sy) // 2 - h_px
+        dfg.rectangle([rcx - 16, rcy - 14, rcx + 16, rcy + 4], fill=pal[69], outline=pal[65])
+        dfg.ellipse([rcx - 20, rcy - 36, rcx + 20, rcy - 6], fill=pal[75], outline=pal[65])
+        dfg.arc([rcx - 14, rcy - 34, rcx + 14, rcy - 8], start=270, end=90, fill=pal[74], width=2)
+        dfg.line([(rcx, rcy - 36), (rcx, rcy - 8)], fill=pal[76], width=2)
+        dfg.ellipse([rcx - 5, rcy - 42, rcx + 5, rcy - 33], fill=pal[79], outline=pal[65])
+        dl_fg.rectangle([wx - 4, rcy - 44, ex + 4, sy - h_px + 6], fill=5)
+        mark_iso_prism_solid_px(cd, u0, v0, du, dv, 14, ox, oy, roof_pitch=0, top_margin=0)
+
+    # Helper: Gold Roger's Iconic Tall Execution Scaffold (North-Center of Plaza - Ref 1!)
+    def draw_execution_scaffold(u0, v0):
+        du, dv = 2, 2
+        nx, ny = iso_to_px(u0, v0, ox, oy); ex, ey = iso_to_px(u0 + du, v0, ox, oy)
+        sx, sy = iso_to_px(u0 + du, v0 + dv, ox, oy); wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
+        # Cast shadow
+        d.polygon([(ex, ey), (ex + 22, ey + 11), (sx + 22, sy + 11), (sx, sy)], fill=pal[46])
+        # Lower timber scaffold legs & cross-bracing on BG (Bank 3)
+        for px_c, py_c in ((wx, wy), (sx, sy), (ex, ey), (nx, ny)):
+            d.rectangle([px_c - 2, py_c - 18, px_c + 2, py_c], fill=pal[51], outline=pal[49])
+        d.line([(wx, wy - 4), (sx, sy - 16)], fill=pal[50], width=2)
+        d.line([(sx, sy - 4), (wx, wy - 16)], fill=pal[50], width=2)
+        d.line([(sx, sy - 4), (ex, ey - 16)], fill=pal[50], width=2)
+        # Keep marble floor beneath open scaffold legs clean (Bank 4 marble)
+        pass
+        # Upper tall scaffold tower, cross-bracing & golden execution platform deck on FG (Prio 1, Bank 3)
+        h_sc = 46
+        for px_c, py_c in ((wx, wy), (sx, sy), (ex, ey), (nx, ny)):
+            dfg.rectangle([px_c - 2, py_c - h_sc, px_c + 2, py_c - 16], fill=pal[52], outline=pal[49])
+        dfg.line([(wx, wy - 18), (sx, sy - 38)], fill=pal[51], width=2)
+        dfg.line([(sx, sy - 18), (wx, wy - 38)], fill=pal[51], width=2)
+        dfg.line([(sx, sy - 18), (ex, ey - 38)], fill=pal[51], width=2)
+        dfg.line([(ex, ey - 18), (sx, sy - 38)], fill=pal[51], width=2)
+        # Upper timber platform deck + railing
+        dfg.polygon([(nx, ny - h_sc), (ex, ey - h_sc), (sx, sy - h_sc), (wx, wy - h_sc)], fill=pal[54], outline=pal[49])
+        dfg.line([(nx, ny - h_sc - 6), (ex, ey - h_sc - 6), (sx, sy - h_sc - 6), (wx, wy - h_sc - 6), (nx, ny - h_sc - 6)], fill=pal[63], width=2)
+        for px_c, py_c in ((nx, ny), (ex, ey), (sx, sy), (wx, wy)):
+            dfg.line([(px_c, py_c - h_sc), (px_c, py_c - h_sc - 6)], fill=pal[49], width=2)
+        dl_fg.rectangle([wx - 6, ny - h_sc - 8, ex + 6, sy - 14], fill=4)
+        mark_iso_prism_solid_px(cd, u0, v0, du, dv, 10, ox, oy, roof_pitch=0, top_margin=0)
+
+    # Helper: Sculpted Stone Plaza Fountain (with animated Bank 1 turquoise water!)
+    def draw_plaza_fountain(u, v):
+        cx, cy = iso_to_px(u, v, ox, oy)
+        d.ellipse([cx - 18, cy - 8, cx + 18, cy + 12], fill=pal[31], outline=pal[25])
+        d.ellipse([cx - 14, cy - 6, cx + 14, cy + 8], fill=pal[20], outline=pal[25])
+        d.ellipse([cx - 9, cy - 4, cx + 9, cy + 4], fill=pal[21])
+        d.rectangle([cx - 3, cy - 12, cx + 3, cy + 2], fill=pal[31], outline=pal[25])
+        d.ellipse([cx - 6, cy - 14, cx + 6, cy - 9], fill=pal[24], outline=pal[25])
+        dl_bg.ellipse([cx - 20, cy - 16, cx + 20, cy + 14], fill=2)  # Bank 1 animated water!
+        cd.ellipse([cx - 16, cy - 6, cx + 16, cy + 10], fill=255)
+
+    # Helper: Walk-Under Red "LOGUETOWN" Market Archway (SE Avenue - Ref 1!)
+    def draw_red_market_arch(u0, v0):
+        p1x, p1y = iso_to_px(u0, v0, ox, oy)
+        p2x, p2y = iso_to_px(u0, v0 + 4, ox, oy)
+        for px_p, py_p in ((p1x, p1y), (p2x, p2y)):
+            d.rectangle([px_p - 6, py_p - 26, px_p + 6, py_p + 2], fill=pal[115], outline=pal[113])
+            d.line([(px_p - 4, py_p - 25), (px_p - 4, py_p + 1)], fill=pal[116])
+            dl_bg.rectangle([px_p - 8, py_p - 28, px_p + 8, py_p + 4], fill=8)
+            cd.rectangle([px_p - 6, py_p - 6, px_p + 6, py_p + 4], fill=255)
+        # Overhead walk-under crimson arch banner on FG (Bank 7)
+        dfg.polygon([(p1x - 6, p1y - 22), (p2x - 6, p2y - 22), (p2x + 6, p2y - 40), (p1x + 6, p1y - 40)],
+                    fill=pal[115], outline=pal[113])
+        dfg.line([(p1x, p1y - 31), (p2x, p2y - 31)], fill=pal[121], width=4)
+        dfg.line([(p1x + 4, p1y - 37), (p2x + 4, p2y - 37)], fill=pal[118], width=2)
+        dl_fg.rectangle([min(p1x, p2x) - 10, min(p1y, p2y) - 38, max(p1x, p2x) + 10, max(p1y, p2y) - 20], fill=8)
+
+    # Helper: Smoker's Marine Garrison Base (West Walled Compound)
+    def draw_smoker_garrison(u0, v0):
+        # Blue-roofed Marine Garrison HQ
+        du, dv, h_px, pitch = 3, 4, 28, 12
+        nx, ny = iso_to_px(u0, v0, ox, oy); ex, ey = iso_to_px(u0 + du, v0, ox, oy)
+        sx, sy = iso_to_px(u0 + du, v0 + dv, ox, oy); wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
+        d.polygon([(ex, ey), (ex + 18, ey + 9), (sx + 18, sy + 9), (sx, sy)], fill=pal[46])
+        _mana_draw_wall_surface(d, wx, wy, sx, sy, ex, ey, h_px, pal, wall_style="stone")
+        _mana_draw_window_bg(d, dl_bg, sx, sy, ex, ey, 3, pal, y_off=8, glowing=False)
+        _mana_draw_window_bg(d, dl_bg, sx, sy, ex, ey, 3, pal, y_off=18, glowing=False)
+        _mana_draw_scalloped_roof_fg(dfg, dl_fg, nx, ny, ex, ey, sx, sy, wx, wy, h_px, pitch, pal, roof_bank=3, ridge_dir="ne_sw")
+        mark_iso_prism_solid_px(cd, u0, v0, du, dv, 12, ox, oy, roof_pitch=0, top_margin=0)
+
+    # Helper: NE Cliffside Lookout Tower
+    def draw_ne_lookout_tower(u, v):
+        cx, cy = iso_to_px(u, v, ox, oy)
+        d.rectangle([cx - 10, cy - 22, cx + 10, cy + 4], fill=pal[68], outline=pal[65])
+        dfg.rectangle([cx - 10, cy - 34, cx + 10, cy - 20], fill=pal[69], outline=pal[65])
+        dfg.polygon([(cx - 13, cy - 33), (cx, cy - 48), (cx + 13, cy - 33)], fill=pal[75], outline=pal[65])
+        dl_fg.rectangle([cx - 14, cy - 50, cx + 14, cy - 18], fill=5)
+        cd.rectangle([cx - 10, cy - 8, cx + 10, cy + 6], fill=255)
+
+    objs = []
+    # Northern Wooded Polestar Cliffs
+    objs.append((44, lambda: draw_polestar_cliff(22, 20, 6, 4, 32)))
+    objs.append((50, lambda: draw_polestar_cliff(29, 20, 6, 4, 34)))
+    objs.append((56, lambda: draw_polestar_cliff(36, 20, 6, 4, 32)))
+    objs.append((66, lambda: draw_ne_lookout_tower(47, 21)))
+
+    # Key Landmarks
+    objs.append((60, lambda: draw_logue_town_hall(30, 29)))
+    objs.append((70, lambda: draw_plaza_fountain(35, 35)))  # Formal Garden Fountain
+    objs.append((73, lambda: draw_logue_cathedral(42, 28)))
+    objs.append((71, lambda: draw_smoker_garrison(23, 45)))
+    objs.append((78, lambda: draw_execution_scaffold(39, 39)))
+    objs.append((87, lambda: draw_plaza_fountain(45, 42)))  # Central Plaza Fountain
+    objs.append((94, lambda: draw_red_market_arch(50, 41)))
+
+    # Ipponmatsu's Weapon Shop (West of Plaza)
+    objs.append((82, lambda: mana_shop(d, dfg, dl_bg, dl_fg, cd, 32, 46, pal, ox, oy, 4, "nw_se", "red", ("sign", "barrels"))))
+
+    # Dense European Town Blocks (Blue & Terracotta Roofs, Harbor Warehouses!)
+    logue_buildings = [
+        # NW district
+        (28, 36, "townhouse", 4, "plaster", "nw_se", ("chimney", "flowerbox")),
+        (28, 41, "cottage",   3, "stone",   "ne_sw", ("awning_blue", "flowerbox")),
+        # SW district
+        (33, 51, "townhouse", 4, "plaster", "ne_sw", ("chimney", "smoke")),
+        (39, 51, "cottage",   4, "plaster", "nw_se", ("awning_red", "ivy")),
+        # South Harbor Blue-Roofed Warehouses (Ref 1!)
+        (45, 52, "warehouse", 3, "wood",    "nw_se", ("barrels",)),
+        (51, 50, "warehouse", 3, "wood",    "nw_se", ("barrels", "firewood")),
+        # East & SE district
+        (48, 36, "townhouse", 3, "stone",   "nw_se", ("chimney", "flowerbox")),
+        (51, 46, "cottage",   4, "plaster", "ne_sw", ("awning_red", "sign")),
+        (45, 48, "shop",      3, "plaster", "nw_se", ("sign", "flowerbox")),
+    ]
+    for hu, hv, kind, rb, ws, rdir, exs in logue_buildings:
+        if kind == "townhouse":
+            objs.append((hu + hv + 5, lambda hu=hu, hv=hv, rb=rb, ws=ws, rdir=rdir, exs=exs:
+                         mana_townhouse(d, dfg, dl_bg, dl_fg, cd, hu, hv, pal, ox, oy, rb, ws, rdir, exs)))
+        elif kind == "cottage":
+            objs.append((hu + hv + 4, lambda hu=hu, hv=hv, rb=rb, ws=ws, rdir=rdir, exs=exs:
+                         mana_cottage(d, dfg, dl_bg, dl_fg, cd, hu, hv, pal, ox, oy, rb, ws, ("chimney" in exs), rdir, "shingle", exs)))
+        elif kind == "shop":
+            objs.append((hu + hv + 5, lambda hu=hu, hv=hv, rb=rb, rdir=rdir, exs=exs:
+                         mana_shop(d, dfg, dl_bg, dl_fg, cd, hu, hv, pal, ox, oy, rb, rdir, "blue", exs)))
+        elif kind == "warehouse":
+            objs.append((hu + hv + 5, lambda hu=hu, hv=hv, rb=rb, exs=exs:
+                         mana_warehouse(d, dfg, dl_bg, dl_fg, cd, hu, hv, pal, ox, oy, rb, exs)))
+
+    # Plaza & Avenue Streetlamps
+    for lu, lv in [(38, 46), (47, 46), (38, 38), (48, 38)]:
+        objs.append((lu + lv + 1, lambda lu=lu, lv=lv: mana_lamp(d, dfg, dl_bg, dl_fg, cd, lu, lv, pal, ox, oy)))
+
+    # Wooded Northern Hills, Western Trees & Courtyard Hedges
+    logue_trees = [
+        (24, 24, "hero_oak", 6, False), (32, 24, "oak", 6, True),
+        (40, 24, "hero_oak", 6, True),  (22, 32, "hero_oak", 6, False),
+        (22, 38, "oak", 6, True),       (54, 32, "oak", 6, False),
+        (54, 38, "hero_oak", 6, True),  (32, 56, "oak", 6, False),
+    ]
+    for tu, tv, knd, b_idx, flp in logue_trees:
+        if (tu, tv) in land:
+            objs.append((tu + tv, lambda tu=tu, tv=tv, knd=knd, b_idx=b_idx, flp=flp:
+                         stamp_mana_foliage(img, fg, lock_bg, lock_fg, cd, tu, tv, pal, ox, oy,
+                                            kind=knd, bank_idx=b_idx, flip_x=flp, snap_x=16, snap_y=8)))
+
+    objs.sort(key=lambda item: item[0])
+    for _, fn in objs:
+        fn()
+
+    # Keep Main Harbor Pier, East Market Archway, and West Garrison Avenue 100% open!
+    mark_ground_px(53, 53, 11, 3, 0)
+    mark_ground_px(48, 41, 5, 3, 0)
+    mark_ground_px(27, 44, 10, 3, 0)
+
+    save_bg_4bpp_multibank("bg_loguetown", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=640)
+    save_bg_4bpp_multibank("bg_loguetown_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=640)
+    coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=10)
+    rows = pack_coll_192(coll_192)
+    verify_bfs_walkability("Loguetown 1536", rows, 192, 48, 184, [
+        ("Execution Scaffold", 0, -64),
+        ("Plaza Fountain", 48, -24),
+        ("Town Hall Garden", 0, -144),
+        ("Domed Cathedral", 160, -96),
+        ("Smoker's Base", -256, -112),
+        ("Weapon Shop", -176, -56),
+        ("Red Market Arch", 128, 16),
     ])
     return rows
 
@@ -6702,7 +7056,7 @@ def build_tps_sailing_bgs(pal=None):
     save_bg_4bpp_multibank("bg_sailing_sea", sea, spal, bank_lock_img=lock_sea, allow_transparent=True, max_tiles=160)
 
 
-def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, shells_arena_64):
+def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, shells_arena_64):
     os.makedirs(SRC_DIR, exist_ok=True)
     path = os.path.join(SRC_DIR, "world_maps.h")
 
@@ -6742,6 +7096,8 @@ def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, ba
         fmt192("COLL_BARATIE_1536", baratie_192),
         "",
         fmt192("COLL_ARLONG_PARK_1536", arlong_192),
+        "",
+        fmt192("COLL_LOGUETOWN_1536", loguetown_192),
         "",
         fmt64("COLL_SHELLS_ARENA", shells_arena_64),
         "",
@@ -7069,7 +7425,7 @@ def write_world_registry_header():
         ("SYRUP VILLAGE",   "EAST BLUE",  "CH.2 USOPP & KURO",  11150, -2500, 7,  4, 0),
         ("BARATIE",         "EAST BLUE",  "CH.2 SANJI & KRIEG", 10400, -2050, 8,  5, 0),
         ("ARLONG PARK",     "EAST BLUE",  "CH.3 NAMI'S ARC",     9650, -2450, 9,  6, 0),
-        ("LOGUETOWN",       "EAST BLUE",  "CH.3 GOLD ROGER",     8950, -1950, 0,  0, 0),
+        ("LOGUETOWN",       "EAST BLUE",  "CH.3 GOLD ROGER",     8950, -1950, 0,  7, 0),
         ("REVERSE MTN",     "RED LINE",   "GATE TO PARADISE",    8600, -1620, 3, 10, 1),
         ("TWIN CAPE",       "PARADISE",   "CH.4 LABOON GATE",    8720,     0, 3, 10, 1),
         ("WHISKY PEAK",     "PARADISE",   "CH.4 BAROQUE WKS",    9450,  -260, 5,  0, 0),
@@ -7226,10 +7582,11 @@ def main():
     syrup_1536_coll = build_iso_syrup_village_1536(iso_pal)
     baratie_1536_coll = build_iso_baratie_1536(iso_pal)
     arlong_1536_coll = build_iso_arlong_park_1536(iso_pal)
+    loguetown_1536_coll = build_iso_loguetown_1536(iso_pal)
     shells_arena_coll = build_iso_boss_arena(iso_pal)
     write_collision_header(
         foosha_coll, shells_town_coll,
-        orange_1536_coll, syrup_1536_coll, baratie_1536_coll, arlong_1536_coll,
+        orange_1536_coll, syrup_1536_coll, baratie_1536_coll, arlong_1536_coll, loguetown_1536_coll,
         shells_arena_coll
     )
     build_tps_sailing_bgs(iso_pal)
