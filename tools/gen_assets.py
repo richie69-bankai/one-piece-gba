@@ -252,14 +252,54 @@ def apply_mana_sprite_style(rgba_img, outline_mode="mana"):
     return out
 
 
-def downscale_cell_hq(cell_rgba, target_w, target_h, fixed_scale=None, anchor_bottom=True, outline_mode="mana"):
+def strip_edge_fragments(rgba_img):
+    """Remove tiny disconnected neighbor fragments touching only the left/right 2px border."""
+    w, h = rgba_img.size
+    px = rgba_img.load()
+    visited = bytearray(w * h)
+    comps = []
+    total_px = 0
+    for y in range(h):
+        for x in range(w):
+            idx = y * w + x
+            if not visited[idx] and px[x, y][3] >= 128:
+                q = deque([(x, y)])
+                visited[idx] = 1
+                pts = []
+                touches_lr = False
+                touches_mid = False
+                while q:
+                    cx, cy = q.popleft()
+                    pts.append((cx, cy))
+                    if cx <= 2 or cx >= w - 3:
+                        touches_lr = True
+                    if w * 0.28 <= cx <= w * 0.72:
+                        touches_mid = True
+                    for nx, ny in ((cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)):
+                        if 0 <= nx < w and 0 <= ny < h:
+                            nidx = ny * w + nx
+                            if not visited[nidx] and px[nx, ny][3] >= 128:
+                                visited[nidx] = 1
+                                q.append((nx, ny))
+                total_px += len(pts)
+                comps.append((pts, touches_lr, touches_mid))
+    if total_px > 0 and len(comps) > 1:
+        for pts, touches_lr, touches_mid in comps:
+            if touches_lr and not touches_mid and len(pts) < total_px * 0.14:
+                for cx, cy in pts:
+                    px[cx, cy] = (0, 0, 0, 0)
+    return rgba_img
+
+
+def downscale_cell_hq(cell_rgba, target_w, target_h, fixed_scale=None, anchor_bottom=True, outline_mode="mana", max_h_px=None):
     bbox = cell_rgba.getbbox()
     if not bbox:
         return Image.new("RGBA", (target_w, target_h), (0, 0, 0, 0))
 
     cropped = cell_rgba.crop(bbox)
     cw, ch = cropped.size
-    scale = fixed_scale if fixed_scale is not None else min((target_w - 2) / max(1, cw), (target_h - 2) / max(1, ch))
+    eff_h = min(target_h - 2, max_h_px) if max_h_px is not None else (target_h - 2)
+    scale = fixed_scale if fixed_scale is not None else min((target_w - 2) / max(1, cw), eff_h / max(1, ch))
     nw = max(1, min(target_w, int(round(cw * scale))))
     nh = max(1, min(target_h, int(round(ch * scale))))
 
@@ -412,7 +452,7 @@ def make_placeholder_sheet(cell_w, cell_h, num_frames, accent_rgb):
 
 def process_sprite_cells(name, cell_w, cell_h, cells_rc, keywords, accent_rgb,
                          clean_sparkle=False, strip_floor_shadow=True,
-                         anchor_bottom=True, uniform_scale=True, outline_mode="mana"):
+                         anchor_bottom=True, uniform_scale=True, outline_mode="mana", max_h_px=None):
     src_path = find_raw_file(name, keywords)
     num_frames = len(cells_rc)
 
@@ -453,12 +493,13 @@ def process_sprite_cells(name, cell_w, cell_h, cells_rc, keywords, accent_rgb,
                 max_ch = max(max_ch, bbox[3] - bbox[1])
             cleaned.append(cell)
 
-        shared_scale = min((cell_w - 2) / max_cw, (cell_h - 2) / max_ch) if uniform_scale else None
+        eff_h = min(cell_h - 2, max_h_px) if max_h_px is not None else (cell_h - 2)
+        shared_scale = min((cell_w - 2) / max_cw, eff_h / max_ch) if uniform_scale else None
         stacked = Image.new("RGBA", (cell_w, cell_h * num_frames), (0, 0, 0, 0))
         for idx, cell in enumerate(cleaned):
             framed = downscale_cell_hq(
                 cell, cell_w, cell_h, fixed_scale=shared_scale,
-                anchor_bottom=anchor_bottom, outline_mode=outline_mode
+                anchor_bottom=anchor_bottom, outline_mode=outline_mode, max_h_px=max_h_px
             )
             stacked.paste(framed, (0, idx * cell_h))
 
@@ -532,7 +573,7 @@ def _detect_sprite_bands(raw_rgba, expected_count, axis=0, tol=42):
 
 def process_sprite_grid_custom(name, cell_w, cell_h, n_rows, n_cols, cells_rc, keywords, accent_rgb,
                                clean_sparkle=True, strip_floor_shadow=False,
-                               anchor_bottom=True, uniform_scale=True, outline_mode="mana"):
+                               anchor_bottom=True, uniform_scale=True, outline_mode="mana", max_h_px=None):
     """Slice an arbitrary (n_rows x n_cols) sprite sheet using automatic row/column band detection."""
     src_path = find_raw_file(name, keywords)
     num_frames = len(cells_rc)
@@ -582,12 +623,13 @@ def process_sprite_grid_custom(name, cell_w, cell_h, n_rows, n_cols, cells_rc, k
                 max_ch = max(max_ch, bbox[3] - bbox[1])
             cleaned.append(cell)
 
-        shared_scale = min((cell_w - 2) / max_cw, (cell_h - 2) / max_ch) if uniform_scale else None
+        eff_h = min(cell_h - 2, max_h_px) if max_h_px is not None else (cell_h - 2)
+        shared_scale = min((cell_w - 2) / max_cw, eff_h / max_ch) if uniform_scale else None
         stacked = Image.new("RGBA", (cell_w, cell_h * num_frames), (0, 0, 0, 0))
         for idx, cell in enumerate(cleaned):
             framed = downscale_cell_hq(
                 cell, cell_w, cell_h, fixed_scale=shared_scale,
-                anchor_bottom=anchor_bottom, outline_mode=outline_mode
+                anchor_bottom=anchor_bottom, outline_mode=outline_mode, max_h_px=max_h_px
             )
             stacked.paste(framed, (0, idx * cell_h))
 
@@ -604,7 +646,8 @@ def process_sprite_grid_custom(name, cell_w, cell_h, n_rows, n_cols, cells_rc, k
 
 def process_sprite_ragged_rows(name, cell_w, cell_h, row_col_counts, cells_rc, keywords, accent_rgb,
                                clean_sparkle=True, strip_floor_shadow=False,
-                               anchor_bottom=True, uniform_scale=True, outline_mode="mana", bg_tol=32):
+                               anchor_bottom=True, uniform_scale=True, outline_mode="mana", bg_tol=32,
+                               max_h_px=None, strip_edge_bleed=False):
     """Slice a non-uniform sprite sheet where each row has a different column count (e.g. Zoro, Marine Grunt)."""
     src_path = find_raw_file(name, keywords)
     num_frames = len(cells_rc)
@@ -649,18 +692,21 @@ def process_sprite_ragged_rows(name, cell_w, cell_h, row_col_counts, cells_rc, k
             cell = raw.crop((x0, y0, x1, y1))
 
             cell = clean_cell_hq(cell, strip_floor_shadow=strip_floor_shadow, tol=bg_tol, sheet_bg_rgb=sheet_bg)
+            if strip_edge_bleed:
+                cell = strip_edge_fragments(cell)
             bbox = cell.getbbox()
             if bbox:
                 max_cw = max(max_cw, bbox[2] - bbox[0])
                 max_ch = max(max_ch, bbox[3] - bbox[1])
             cleaned.append(cell)
 
-        shared_scale = min((cell_w - 2) / max_cw, (cell_h - 2) / max_ch) if uniform_scale else None
+        eff_h = min(cell_h - 2, max_h_px) if max_h_px is not None else (cell_h - 2)
+        shared_scale = min((cell_w - 2) / max_cw, eff_h / max_ch) if uniform_scale else None
         stacked = Image.new("RGBA", (cell_w, cell_h * num_frames), (0, 0, 0, 0))
         for idx, cell in enumerate(cleaned):
             framed = downscale_cell_hq(
                 cell, cell_w, cell_h, fixed_scale=shared_scale,
-                anchor_bottom=anchor_bottom, outline_mode=outline_mode
+                anchor_bottom=anchor_bottom, outline_mode=outline_mode, max_h_px=max_h_px
             )
             stacked.paste(framed, (0, idx * cell_h))
 
@@ -8347,64 +8393,88 @@ def main():
     all_16 = [(r, c) for r in range(4) for c in range(4)]
     walk_12 = [(r, c) for r in range(3) for c in range(4)]
 
-    process_sprite_cells("luffy_walk", 32, 32, walk_12, ["luffy_walk", "walk", "1797044224642"], (220, 48, 48))
-    process_sprite_cells("luffy_combat_side", 32, 32, all_16, ["luffy_combat_side", "combat_side", "wa0000", "side"], (220, 64, 48), clean_sparkle=True)
-    process_sprite_cells("luffy_combat_ud", 32, 32, all_16, ["luffy_combat_ud", "combat_ud", "4dir", "up_down", "ud"], (240, 120, 48), clean_sparkle=True)
-    process_sprite_cells("morgan_boss", 64, 64, all_16, ["morgan_boss", "morgan", "1797044286847"], (232, 232, 240), clean_sparkle=True)
+    # Canonical One Piece Height Scale (Luffy 172cm = 28px baseline; Zoro 178cm = 30px; Nami 169cm = 27px;
+    # Rika = 22px; Coby = 24px; Buggy 192cm = 31px; Cabaji 208cm = 31px; Alvida = 54px; Mohji/Richie = 58px; Morgan = 62px)
+    process_sprite_cells("luffy_walk", 32, 32, walk_12, ["luffy_walk", "walk", "1797044224642"], (220, 48, 48), max_h_px=28)
+    process_sprite_cells("luffy_combat_side", 32, 32, all_16, ["luffy_combat_side", "combat_side", "wa0000", "side"], (220, 64, 48), clean_sparkle=True, max_h_px=28)
+    process_sprite_cells("luffy_combat_ud", 32, 32, all_16, ["luffy_combat_ud", "combat_ud", "4dir", "up_down", "ud"], (240, 120, 48), clean_sparkle=True, max_h_px=28)
+    process_sprite_cells("morgan_boss", 64, 64, all_16, ["morgan_boss", "morgan", "1797044286847"], (232, 232, 240), clean_sparkle=True, max_h_px=62)
     process_sprite_cells("boat_props", 32, 32, all_16, ["boat_props", "boat", "props"], (160, 108, 60), clean_sparkle=True, strip_floor_shadow=False, anchor_bottom=False, uniform_scale=False)
     process_sprite_cells("boat_battle", 64, 64, [(1, 0), (1, 1), (1, 2), (1, 3)], ["boat_props", "boat", "props"], (160, 108, 60), strip_floor_shadow=False, anchor_bottom=True)
     process_sprite_cells("boat_tps", 64, 64, [(0, 1), (0, 0)], ["boat_props", "boat", "props"], (160, 108, 60), strip_floor_shadow=False, anchor_bottom=False)
     process_giant_sea_king_128(["sea_king", "seaking", "lord", "monster"])
 
     npc_kw = ["foosha_npcs", "foosha", "npc", "makino"]
-    process_sprite_cells("npc_makino",  32, 32, [(0, 0), (0, 1), (0, 2), (0, 3)], npc_kw, (72, 168, 84))
-    process_sprite_cells("npc_woop",    32, 32, [(1, 0), (1, 1), (1, 2), (1, 3)], npc_kw, (148, 104, 68))
-    process_sprite_cells("npc_dadan",   32, 32, [(2, 0), (2, 1), (2, 2), (2, 3)], npc_kw, (216, 112, 56))
+    process_sprite_cells("npc_makino",  32, 32, [(0, 0), (0, 1), (0, 2), (0, 3)], npc_kw, (72, 168, 84), max_h_px=27)
+    process_sprite_cells("npc_woop",    32, 32, [(1, 0), (1, 1), (1, 2), (1, 3)], npc_kw, (148, 104, 68), max_h_px=28)
+    process_sprite_cells("npc_dadan",   32, 32, [(2, 0), (2, 1), (2, 2), (2, 3)], npc_kw, (216, 112, 56), max_h_px=31)
     process_sprite_cells("port_luffy",  32, 32, [(3, 0)], npc_kw, (220, 60, 48),  strip_floor_shadow=False, anchor_bottom=False, outline_mode="none")
     process_sprite_cells("port_makino", 32, 32, [(3, 1)], npc_kw, (72, 168, 84),  strip_floor_shadow=False, anchor_bottom=False, outline_mode="none")
     process_sprite_cells("port_woop",   32, 32, [(3, 2)], npc_kw, (148, 104, 68), strip_floor_shadow=False, anchor_bottom=False, outline_mode="none")
     process_sprite_cells("port_dadan",  32, 32, [(3, 3)], npc_kw, (216, 112, 56), strip_floor_shadow=False, anchor_bottom=False, outline_mode="none")
 
-    # Chapter 1 Alvida Pirates Cast (Miss Love Duck, Coby, Cutlass/Club Pirates, Iron Mace Alvida!)
+    # Chapter 1 Alvida Pirates Cast (also reused as Buggy's Pirate Crew in Chapter 3!)
     process_sprite_grid_custom("alvida_ship", 64, 64, 3, 6, [(0, 0), (1, 1), (1, 3), (2, 2)], ["alvida_ship", "love_duck"], (232, 128, 168), anchor_bottom=True)
-    process_sprite_grid_custom("npc_coby", 32, 32, 2, 16, [(0, 0), (1, 0), (0, 12), (1, 12), (0, 4), (1, 4), (0, 8), (1, 8)], ["npc_coby", "coby"], (236, 148, 184))
-    process_sprite_grid_custom("alvida_boss", 64, 64, 8, 4, [(r, c) for r in range(4) for c in range(4)], ["alvida_boss", "alvida"], (216, 88, 136))
+    process_sprite_grid_custom("npc_coby", 32, 32, 2, 16, [(0, 0), (1, 0), (0, 12), (1, 12), (0, 4), (1, 4), (0, 8), (1, 8)], ["npc_coby", "coby"], (236, 148, 184), max_h_px=24)
+    process_sprite_grid_custom("alvida_boss", 64, 64, 8, 4, [(r, c) for r in range(4) for c in range(4)], ["alvida_boss", "alvida"], (216, 88, 136), max_h_px=54)
     process_sprite_grid_custom("alvida_pirate_a", 32, 32, 15, 16,
                                [(0, 0), (1, 0), (2, 0), (2, 2), (0, 12), (1, 12), (2, 12), (2, 14), (0, 8), (1, 8), (2, 8), (2, 10)],
-                               ["alvida_pirates", "pirates", "bandits"], (196, 72, 64))
+                               ["alvida_pirates", "pirates", "bandits"], (196, 72, 64), max_h_px=29)
     process_sprite_grid_custom("alvida_pirate_b", 32, 32, 15, 16,
                                [(3, 0), (4, 0), (5, 0), (5, 2), (3, 12), (4, 12), (5, 12), (5, 14), (3, 8), (4, 8), (5, 8), (5, 10)],
-                               ["alvida_pirates", "pirates", "bandits"], (152, 96, 64))
+                               ["alvida_pirates", "pirates", "bandits"], (152, 96, 64), max_h_px=29)
     process_sprite_grid_custom("alvida_pirate_c", 32, 32, 15, 16,
                                [(6, 0), (7, 0), (8, 0), (8, 2), (6, 12), (7, 12), (8, 12), (8, 14), (6, 8), (7, 8), (8, 8), (8, 10)],
-                               ["alvida_pirates", "pirates", "bandits"], (112, 88, 144))
+                               ["alvida_pirates", "pirates", "bandits"], (112, 88, 144), max_h_px=29)
     process_sprite_grid_custom("alvida_pirate_d", 32, 32, 15, 16,
                                [(9, 0), (10, 0), (11, 0), (11, 2), (9, 12), (10, 12), (11, 12), (11, 14), (9, 8), (10, 8), (11, 8), (11, 10)],
-                               ["alvida_pirates", "pirates", "bandits"], (72, 136, 112))
+                               ["alvida_pirates", "pirates", "bandits"], (72, 136, 112), max_h_px=29)
     process_sprite_grid_custom("alvida_pirate_e", 32, 32, 15, 16,
                                [(12, 0), (13, 0), (14, 0), (14, 2), (12, 12), (13, 12), (14, 12), (14, 14), (12, 8), (13, 8), (14, 8), (14, 10)],
-                               ["alvida_pirates", "pirates", "bandits"], (168, 64, 56))
+                               ["alvida_pirates", "pirates", "bandits"], (168, 64, 56), max_h_px=29)
 
     # Chapter 2 — Shells Town Sprites (Zoro, Rika, Helmeppo, Marine Grunt)
     process_sprite_ragged_rows(
         "npc_zoro", 32, 32, [9, 16, 12, 12],
         [(0, 0), (0, 3), (0, 7), (0, 8), (1, 0), (1, 2), (1, 4), (1, 6), (1, 8), (2, 4), (1, 10)],
-        ["zoro"], (56, 168, 88), clean_sparkle=False, uniform_scale=False, bg_tol=32
+        ["zoro"], (56, 168, 88), clean_sparkle=False, uniform_scale=False, bg_tol=32, max_h_px=30
     )
     process_sprite_grid_custom(
         "npc_rika", 32, 32, 2, 16,
         [(0, 0), (1, 0), (0, 8), (1, 8), (0, 12), (1, 12)],
-        ["rika"], (240, 176, 192), clean_sparkle=True
+        ["rika"], (240, 176, 192), clean_sparkle=True, max_h_px=22
     )
     process_sprite_grid_custom(
         "npc_helmeppo", 32, 32, 2, 16,
         [(0, 0), (1, 0), (0, 8), (1, 8), (0, 12), (1, 12)],
-        ["helmeppo"], (144, 72, 184), clean_sparkle=True
+        ["helmeppo"], (144, 72, 184), clean_sparkle=True, max_h_px=29
     )
     process_sprite_ragged_rows(
         "marine_grunt", 32, 32, [8, 16, 10, 10],
         [(1, 0), (1, 2), (1, 12), (1, 14), (1, 4), (1, 6), (2, 1), (2, 3), (3, 1), (3, 2)],
-        ["marine", "grunt"], (72, 136, 200), clean_sparkle=True, bg_tol=32
+        ["marine", "grunt"], (72, 136, 200), clean_sparkle=True, bg_tol=32, max_h_px=29
+    )
+
+    # Chapter 3 — Orange Town Sprites (Nami, Mohji & Richie, Cabaji, Buggy the Clown)
+    process_sprite_ragged_rows(
+        "npc_nami", 32, 32, [8, 16, 10, 10],
+        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 8), (1, 10), (2, 2), (3, 4), (3, 5)],
+        ["nami", "1797095082183"], (240, 144, 64), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=27
+    )
+    process_sprite_ragged_rows(
+        "mohji_boss", 64, 64, [12, 16, 16, 16],
+        [(0, 0), (0, 6), (0, 9), (1, 0), (1, 2), (1, 8), (1, 10), (1, 12), (1, 14), (2, 9), (3, 9), (3, 2)],
+        ["mohji", "richie", "1797143292830"], (224, 152, 64), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=58, strip_edge_bleed=True
+    )
+    process_sprite_ragged_rows(
+        "cabaji_boss", 32, 32, [8, 16, 10, 10],
+        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15), (2, 4), (3, 1), (3, 3)],
+        ["cabaji", "1797103128453"], (136, 88, 168), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=31, strip_edge_bleed=True
+    )
+    process_sprite_ragged_rows(
+        "buggy_boss", 32, 32, [8, 16, 10, 10, 10],
+        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15), (2, 1), (2, 4), (3, 4), (4, 0), (4, 3)],
+        ["buggy", "1797097515417"], (216, 56, 72), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=31
     )
 
     generate_bg_ui_layers()
