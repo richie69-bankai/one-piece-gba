@@ -1940,6 +1940,11 @@ namespace
     // - SE Harbor Pier (Spawn) -> Dense Colorful Lower Town & Food Foo Tavern ->
     //   SW Forest & Zoro's Execution Yard -> Grand Stairs -> Upper 153rd Marine Base Plateau!
     // =========================================================================
+    void set_luffy_ship_combat_pose(bn::sprite_ptr& luffy, Facing dir, int l_st, int l_tm);
+    void update_coby_follower(bn::sprite_ptr& coby, bn::sprite_ptr& coby_sh,
+                              bn::fixed& cbx, bn::fixed& cby,
+                              bn::fixed tx, bn::fixed ty, int min_dist, int tick);
+
     GameState run_shells_town_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog)
     {
         bn::bg_palettes::set_transparent_color(bn::colors::black);
@@ -5623,10 +5628,10 @@ namespace
         prog.log_pose_idx = 3;
         SaveSlot sv;
         load_game_sram(sv);
+        if(sv.morgan_cleared == 0) sv.berries += 2000;
         sv.story_step = 3;
         sv.morgan_cleared = 1;
         sv.zoro_joined = 1;
-        sv.berries += 2000;
         save_game_sram(sv);
         fade_in();
 
