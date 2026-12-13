@@ -470,10 +470,67 @@ def process_sprite_cells(name, cell_w, cell_h, cells_rc, keywords, accent_rgb,
 
 
 
+def _detect_sprite_bands(raw_rgba, expected_count, axis=0, tol=42):
+    """Detect exact non-background row (axis=0) or column (axis=1) bands in a sprite sheet.
+    Eliminates cut-in-half sprites caused by outer margins or gaps between directional groups!"""
+    w, h = raw_rgba.size
+    px = raw_rgba.load()
+    corners = [px[2, 2], px[w - 3, 2], px[2, h - 3], px[w - 3, h - 3]]
+    bg_r = sum(c[0] for c in corners) // 4
+    bg_g = sum(c[1] for c in corners) // 4
+    bg_b = sum(c[2] for c in corners) // 4
+
+    def is_fg(x, y):
+        r, g, b, a = px[x, y]
+        if a < 128:
+            return False
+        return (abs(r - bg_r) + abs(g - bg_g) + abs(b - bg_b)) > tol
+
+    length = h if axis == 0 else w
+    other = w if axis == 0 else h
+    step = max(1, other // 256)
+    active = []
+    for i in range(length):
+        cnt = 0
+        for j in range(0, other, step):
+            if is_fg(j, i) if axis == 0 else is_fg(i, j):
+                cnt += 1
+                if cnt >= 2:
+                    break
+        active.append(cnt >= 2)
+
+    # Extract contiguous active segments
+    segs = []
+    in_seg = False
+    s0 = 0
+    for i, val in enumerate(active):
+        if val and not in_seg:
+            s0 = i; in_seg = True
+        elif not val and in_seg:
+            if (i - s0) >= 6:
+                segs.append((s0, i))
+            in_seg = False
+    if in_seg and (length - s0) >= 6:
+        segs.append((s0, length))
+
+    # If exact match, return directly!
+    if len(segs) == expected_count:
+        return segs
+
+    # Fallback: span from first active pixel to last active pixel and divide evenly
+    if segs:
+        lo = segs[0][0]
+        hi = segs[-1][1]
+        span = (hi - lo) / float(expected_count)
+        return [(int(round(lo + k * span)), int(round(lo + (k + 1) * span))) for k in range(expected_count)]
+    span = length / float(expected_count)
+    return [(int(round(k * span)), int(round((k + 1) * span))) for k in range(expected_count)]
+
+
 def process_sprite_grid_custom(name, cell_w, cell_h, n_rows, n_cols, cells_rc, keywords, accent_rgb,
                                clean_sparkle=True, strip_floor_shadow=False,
                                anchor_bottom=True, uniform_scale=True, outline_mode="mana"):
-    """Slice an arbitrary (n_rows x n_cols) sprite sheet into a vertical 4bpp GBA sprite strip."""
+    """Slice an arbitrary (n_rows x n_cols) sprite sheet using automatic row/column band detection."""
     src_path = find_raw_file(name, keywords)
     num_frames = len(cells_rc)
 
@@ -481,31 +538,30 @@ def process_sprite_grid_custom(name, cell_w, cell_h, n_rows, n_cols, cells_rc, k
         print(f"[WARN] Missing raw image for '{name}' in {RAW_DIR}/ -> placeholder.")
         stacked = make_placeholder_sheet(cell_w, cell_h, num_frames, accent_rgb)
     else:
-        print(f"[OK]   Mana Cel-Shade {src_path} ({n_rows}x{n_cols}) -> {OUT_DIR}/{name}.bmp ({cell_w}x{cell_h} x {num_frames}f)")
+        print(f"[OK]   Mana Cel-Shade {src_path} ({n_rows}x{n_cols} auto-band) -> {OUT_DIR}/{name}.bmp ({cell_w}x{cell_h} x {num_frames}f)")
         raw = Image.open(src_path).convert("RGBA")
-        w, h = raw.size
-        grid_w = w / float(n_cols)
-        grid_h = h / float(n_rows)
+        # Clear bottom-right watermark corner before band detection
+        if clean_sparkle:
+            rw, rh = raw.size
+            rpx = raw.load()
+            bg_c = rpx[2, 2]
+            for yy in range(int(rh * 0.88), rh):
+                for xx in range(int(rw * 0.90), rw):
+                    rpx[xx, yy] = bg_c
+
+        row_bands = _detect_sprite_bands(raw, n_rows, axis=0)
+        col_bands = _detect_sprite_bands(raw, n_cols, axis=1)
 
         cleaned = []
         max_cw = 1
         max_ch = 1
         for r, c in cells_rc:
-            x0 = int(round(c * grid_w))
-            y0 = int(round(r * grid_h))
-            x1 = int(round((c + 1) * grid_w))
-            y1 = int(round((r + 1) * grid_h))
+            y0, y1 = row_bands[min(r, len(row_bands) - 1)]
+            x0, x1 = col_bands[min(c, len(col_bands) - 1)]
+            # Pad 2px safely inside image bounds so outlines are never clipped
+            x0 = max(0, x0 - 2); y0 = max(0, y0 - 2)
+            x1 = min(raw.size[0], x1 + 2); y1 = min(raw.size[1], y1 + 2)
             cell = raw.crop((x0, y0, x1, y1))
-
-            if clean_sparkle and r == n_rows - 1 and c == n_cols - 1:
-                cw, ch = cell.size
-                cpx = cell.load()
-                bg_sample = cpx[2, 2]
-                sx0 = int(cw * 0.78)
-                sy0 = int(ch * 0.78)
-                for yy in range(sy0, ch):
-                    for xx in range(sx0, cw):
-                        cpx[xx, yy] = bg_sample
 
             cell = clean_cell_hq(cell, strip_floor_shadow=strip_floor_shadow, tol=48)
             bbox = cell.getbbox()
@@ -6343,16 +6399,20 @@ def build_iso_alvida_deck(_legacy_pal=None):
         if not is_edge:
             mark_iso_coll(coll, u, v, 1, 1, 0, ox, oy)
 
-    # Central Mast (walk-behind FG sail & crow's nest!)
-    mx, my = iso_to_px(9, 8, ox, oy)
-    d.ellipse([mx - 8, my - 2, mx + 12, my + 6], fill=pal[46])
+    # Northern Edge Mast (u=9, v=5 -> keeps center combat deck 100% open & unobstructed!)
+    mx, my = iso_to_px(9, 5, ox, oy)
     d.rectangle([mx - 4, my - 14, mx + 4, my + 2], fill=pal[51], outline=pal[49])
-    dfg.rectangle([mx - 4, my - 68, mx + 4, my - 14], fill=pal[52], outline=pal[49])
-    dfg.polygon([(mx - 28, my - 46), (mx + 28, my - 58), (mx + 24, my - 30), (mx - 24, my - 20)],
+    dfg.rectangle([mx - 4, my - 64, mx + 4, my - 14], fill=pal[52], outline=pal[49])
+    dfg.polygon([(mx - 26, my - 48), (mx + 26, my - 56), (mx + 22, my - 32), (mx - 22, my - 24)],
                 fill=pal[118], outline=pal[113])
-    dfg.ellipse([mx - 6, my - 42, mx + 6, my - 30], fill=pal[115], outline=pal[113])
-    dl_fg.rectangle([mx - 30, my - 70, mx + 30, my - 12], fill=8)
-    mark_iso_coll(coll, 9, 8, 1, 1, 255, ox, oy)
+    # Crossed bones + pink heart pirate emblem
+    dfg.line([(mx - 9, my - 46), (mx + 9, my - 32)], fill=pal[113], width=2)
+    dfg.line([(mx + 9, my - 46), (mx - 9, my - 32)], fill=pal[113], width=2)
+    dfg.ellipse([mx - 5, my - 44, mx + 5, my - 35], fill=pal[118], outline=pal[113])
+    dfg.point([(mx - 2, my - 40), (mx + 2, my - 40)], fill=pal[113])
+    dfg.rectangle([mx - 2, my - 45, mx + 2, my - 42], fill=pal[115])
+    dl_fg.rectangle([mx - 28, my - 66, mx + 28, my - 12], fill=8)
+    mark_iso_coll(coll, 9, 5, 1, 1, 255, ox, oy)
 
     # Cargo Barrels near the bow (u=6, v=6 — where Luffy pops out!)
     bx, by = iso_to_px(6, 6, ox, oy)
