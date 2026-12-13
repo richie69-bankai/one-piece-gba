@@ -3745,12 +3745,12 @@ namespace
                                            : bn::sprite_items::buggy_boss.create_sprite(bx, by, 1));
         boss.set_camera(cam); boss.set_bg_priority(2);
         boss.set_horizontal_flip(true);
-        bn::fixed b_sc = (beat == 1) ? bn::fixed(1.0) : bn::fixed(1.18);
+        bn::fixed b_sc = (beat == 1 || beat == 3) ? bn::fixed(1.0) : bn::fixed(1.18);
         boss.set_scale(b_sc, b_sc);
         boss.set_visible(beat >= 1);
-        bn::sprite_ptr boss_sh = bn::sprite_items::ui_fx.create_sprite(bx, by + ((beat == 1) ? 24 : 13), UI_GROUND_SHADOW);
+        bn::sprite_ptr boss_sh = bn::sprite_items::ui_fx.create_sprite(bx, by + ((beat == 1 || beat == 3) ? 24 : 13), UI_GROUND_SHADOW);
         boss_sh.set_camera(cam); boss_sh.set_bg_priority(2);
-        if(beat == 1) boss_sh.set_scale(bn::fixed(1.75), bn::fixed(1.25));
+        if(beat == 1 || beat == 3) boss_sh.set_scale(bn::fixed(1.75), bn::fixed(1.25));
         boss_sh.set_visible(beat >= 1);
         bn::sprite_palette_ptr b_pal = boss.palette();
         b_pal.set_fade_intensity(0);
@@ -3946,8 +3946,8 @@ namespace
                     }
                     else
                     {
-                        int reach_x = (beat == 1) ? 54 : 46;
-                        int reach_y = (beat == 1) ? 44 : 38;
+                        int reach_x = (beat == 1 || beat == 3) ? 56 : 46;
+                        int reach_y = (beat == 1 || beat == 3) ? 46 : 38;
                         if(abs_fx(lx - bx) < reach_x && abs_fx(ly - by) < reach_y)
                         {
                             l_hit = true;
@@ -4094,6 +4094,7 @@ namespace
                 }
                 else if(b_st == 1)
                 {
+                    if(b_tm > 8) { b_left = (lx < bx); boss.set_horizontal_flip(b_left); }
                     bool d_vis = (tick / 4) % 2 == 0;
                     int d_dir = b_left ? -1 : 1;
                     danger.set_visible(d_vis); danger.set_position(bx + d_dir * 24, by + 10);
@@ -4169,15 +4170,22 @@ namespace
                     else
                     {
                         boss.set_item(bn::sprite_items::buggy_boss, atk_f);
-                        if(p2)
+                        if(p2 || b_mv == 2)
                         {
-                            bn::fixed step = b_left ? bn::fixed(-2.5) : bn::fixed(2.5);
-                            if(map_box_walkable(COLL_SHELLS_ARENA, (bx + step).integer(), (by + 10).integer(), 6, 4)) bx += step;
+                            bn::fixed step_x = (lx > bx + 12) ? bn::fixed(2.9) : ((lx < bx - 12) ? bn::fixed(-2.9) : 0);
+                            bn::fixed step_y = (ly > by + 10) ? bn::fixed(1.3) : ((ly < by - 10) ? bn::fixed(-1.3) : 0);
+                            if(map_box_walkable(COLL_SHELLS_ARENA, (bx + step_x).integer(), (by + 10).integer(), 6, 4)) bx += step_x;
+                            if(map_box_walkable(COLL_SHELLS_ARENA, bx.integer(), (by + step_y + 10).integer(), 6, 4)) by += step_y;
+                            if(b_tm == 8)
+                            {
+                                vfx_ring.set_visible(true); vfx_ring.set_item(bn::sprite_items::ui_fx, UI_SHOCK_RING);
+                                vfx_ring.set_position(bx, by + 10); ring_t = 10; shake = 8;
+                            }
                         }
                     }
                     boss.set_horizontal_flip(atk_flip);
 
-                    if(!b_hit && l_inv == 0 && abs_fx(lx - bx) < ((beat == 1) ? 52 : 42) && abs_fx(ly - by) < 36)
+                    if(!b_hit && l_inv == 0 && abs_fx(lx - bx) < ((beat == 1 || beat == 3) ? 54 : 44) && abs_fx(ly - by) < 40)
                     {
                         b_hit = true;
                         if(parry_w > 0)
@@ -4248,8 +4256,8 @@ namespace
                 upd_sub_proj(p3_act, p3x, p3y, p3vx, p3vy, proj3);
 
                 if(b_st != 4) boss.set_position(bx, by);
-                boss.set_z_order(-(by.integer() + ((beat == 1) ? 24 : 14)));
-                boss_sh.set_position(bx, by + ((beat == 1) ? 24 : 13));
+                boss.set_z_order(-(by.integer() + ((beat == 1 || beat == 3) ? 24 : 14)));
+                boss_sh.set_position(bx, by + ((beat == 1 || beat == 3) ? 24 : 13));
                 boss_sh.set_z_order(200);
             }
 
@@ -4327,8 +4335,7 @@ namespace
         // Syrup Village Boss Encounter NPCs
         bn::sprite_ptr sham_npc = bn::sprite_items::sham_boss.create_sprite(-16, 220, 0);
         bn::sprite_ptr buchi_npc = bn::sprite_items::buchi_boss.create_sprite(18, 220, 0);
-        buchi_npc.set_scale(bn::fixed(1.32), bn::fixed(1.32));
-        sham_npc.set_visible(prog.ch4_syrup_beat == 0);
+                sham_npc.set_visible(prog.ch4_syrup_beat == 0);
         buchi_npc.set_visible(prog.ch4_syrup_beat == 0);
         bn::sprite_ptr jango_npc = bn::sprite_items::jango_boss.create_sprite(-16, -84, 0);
         jango_npc.set_visible(prog.ch4_syrup_beat == 1);
@@ -4700,9 +4707,10 @@ namespace
                                            : bn::sprite_items::kuro_boss.create_sprite(bx, by, 1));
         boss.set_camera(cam); boss.set_bg_priority(2);
         boss.set_horizontal_flip(true);
-        bn::fixed b_sc = (beat == 0) ? bn::fixed(1.12) : ((beat == 1) ? bn::fixed(1.18) : bn::fixed(1.24));
+        bn::fixed b_sc = (beat == 1) ? bn::fixed(1.18) : bn::fixed(1.0);
         boss.set_scale(b_sc, b_sc);
-        bn::sprite_ptr boss_sh = bn::sprite_items::ui_fx.create_sprite(bx, by + 13, UI_GROUND_SHADOW);
+        bn::sprite_ptr boss_sh = bn::sprite_items::ui_fx.create_sprite(bx, by + ((beat == 1) ? 13 : 24), UI_GROUND_SHADOW);
+        if(beat != 1) boss_sh.set_scale(bn::fixed(1.75), bn::fixed(1.25));
         boss_sh.set_camera(cam); boss_sh.set_bg_priority(2);
         bn::sprite_palette_ptr b_pal = boss.palette();
         b_pal.set_fade_intensity(0);
@@ -4711,10 +4719,11 @@ namespace
         bn::sprite_ptr boss2 = bn::sprite_items::buchi_boss.create_sprite(b2x, b2y, 1);
         boss2.set_camera(cam); boss2.set_bg_priority(2);
         boss2.set_horizontal_flip(true);
-        bn::fixed b2_sc = bn::fixed(1.38);
+        bn::fixed b2_sc = bn::fixed(1.0);
         boss2.set_scale(b2_sc, b2_sc);
         boss2.set_visible(beat == 0);
-        bn::sprite_ptr boss2_sh = bn::sprite_items::ui_fx.create_sprite(b2x, b2y + 13, UI_GROUND_SHADOW);
+        bn::sprite_ptr boss2_sh = bn::sprite_items::ui_fx.create_sprite(b2x, b2y + 24, UI_GROUND_SHADOW);
+        boss2_sh.set_scale(bn::fixed(1.75), bn::fixed(1.25));
         boss2_sh.set_camera(cam); boss2_sh.set_bg_priority(2);
         boss2_sh.set_visible(beat == 0);
 
@@ -4744,6 +4753,8 @@ namespace
         proj.set_camera(cam); proj.set_bg_priority(2); proj.set_visible(false);
         bn::sprite_ptr proj2 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_PARRY_SPARK);
         proj2.set_camera(cam); proj2.set_bg_priority(2); proj2.set_visible(false);
+        bn::sprite_ptr proj3 = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_PARRY_SPARK);
+        proj3.set_camera(cam); proj3.set_bg_priority(2); proj3.set_visible(false);
         bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_HIT_STAR);
         vfx.set_camera(cam); vfx.set_bg_priority(1); vfx.set_z_order(-250); vfx.set_visible(false);
         bn::sprite_ptr vfx_ring = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_SHOCK_RING);
@@ -4806,8 +4817,8 @@ namespace
         bool b_hit = false, p2 = false, b_left = true;
         bool proj_act = false, proj_reflected = false;
         bn::fixed prx = 0, pry = 0, prvx = 0, prvy = 0;
-        bool p2_act = false;
-        bn::fixed p2x = 0, p2y = 0, p2vx = 0, p2vy = 0;
+        bool p2_act = false, p3_act = false;
+        bn::fixed p2x = 0, p2y = 0, p2vx = 0, p2vy = 0, p3x = 0, p3y = 0, p3vx = 0, p3vy = 0;
 
         int tick = 0, vfx_t = 0, ring_t = 0, shake = 0, hitstop = 0;
 
@@ -4968,7 +4979,7 @@ namespace
                     if(active_hit)
                     {
                         int dmg = (l_st == 1) ? 24 : ((l_st == 3) ? 20 : 8);
-                        if(b_hp > 0 && abs_fx(lx - bx) < 48 && abs_fx(ly - by) < 38)
+                        if(b_hp > 0 && abs_fx(lx - bx) < 56 && abs_fx(ly - by) < 46)
                         {
                             l_hit = true;
                             b_hp -= (b_st == 4) ? (dmg + 12) : dmg;
@@ -4978,7 +4989,7 @@ namespace
                             vfx.set_position(bx, by); vfx_t = 8;
                             if(b_hp <= 0 && beat == 0) { boss.set_visible(false); boss_sh.set_visible(false); }
                         }
-                        if(beat == 0 && b2_hp > 0 && abs_fx(lx - b2x) < 48 && abs_fx(ly - b2y) < 38)
+                        if(beat == 0 && b2_hp > 0 && abs_fx(lx - b2x) < 56 && abs_fx(ly - b2y) < 46)
                         {
                             l_hit = true;
                             b2_hp -= dmg;
@@ -5084,7 +5095,7 @@ namespace
             if(b_hp <= 0 && b2_hp <= 0)
             {
                 b_pal.set_fade_intensity(0);
-                danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false); proj.set_visible(false); proj2.set_visible(false);
+                danger.set_visible(false); danger2.set_visible(false); danger3.set_visible(false); proj.set_visible(false); proj2.set_visible(false); proj3.set_visible(false);
                 for(int i = 0; i < 3; ++i) u_projs[i].set_visible(false);
                 update_bar(b_hp_bar, 0, b_total_max, UI_HP_BOSS_BASE);
                 if(beat == 2)
@@ -5141,6 +5152,7 @@ namespace
                 }
                 else if(b_st == 1)
                 {
+                    if(b_tm > 8 && !(beat == 2 && (b_mv == 0 || p2))) { b_left = (lx < bx); boss.set_horizontal_flip(b_left); }
                     bool d_vis = (tick / 4) % 2 == 0;
                     int d_dir = b_left ? -1 : 1;
                     danger.set_visible(d_vis); danger.set_position(bx + d_dir * 24, by + 10);
@@ -5149,15 +5161,32 @@ namespace
                     if(--b_tm <= 0)
                     {
                         b_st = 2; b_tm = 20; shake = 5;
-                        // Captain Kuro Nuki Ashi / Shakushi: reappear behind Luffy with a shockwave!
+                        // Sham Move 1: agile back-hop before counter-lunge!
+                        if(beat == 0 && b_mv == 1)
+                        {
+                            bn::fixed hop = b_left ? bn::fixed(26) : bn::fixed(-26);
+                            if(map_box_walkable(COLL_SHELLS_ARENA, (bx + hop).integer(), (by + 10).integer(), 8, 5)) bx += hop;
+                        }
+                        // Captain Kuro Nuki Ashi / Shakushi: reappear behind Luffy + 3-way razor air-slashes on Move 2 / Phase 2!
                         if(beat == 2 && (b_mv == 0 || p2))
                         {
-                            bn::fixed tx_k = lx + (b_left ? -34 : 34);
+                            bn::fixed tx_k = lx + (b_left ? -38 : 38);
                             if(map_box_walkable(COLL_SHELLS_ARENA, tx_k.integer(), (ly + 10).integer(), 8, 5)) { bx = tx_k; by = ly; }
                             b_left = (lx < bx);
                             boss.set_visible(true); boss_sh.set_visible(true);
                             vfx_ring.set_visible(true); vfx_ring.set_item(bn::sprite_items::ui_fx, UI_SHOCK_RING);
                             vfx_ring.set_position(bx, by); ring_t = 10; shake = 7;
+                            if(p2 || b_mv == 2)
+                            {
+                                proj_act = true; proj_reflected = false;
+                                prx = bx + (b_left ? -14 : 14); pry = by;
+                                prvx = b_left ? bn::fixed(-3.4) : bn::fixed(3.4); prvy = 0;
+                                proj.set_visible(true); proj.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK);
+                                p2_act = true; p2x = prx; p2y = pry; p2vx = prvx; p2vy = bn::fixed(-1.35);
+                                proj2.set_visible(true); proj2.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK);
+                                p3_act = true; p3x = prx; p3y = pry; p3vx = prvx; p3vy = bn::fixed(1.35);
+                                proj3.set_visible(true); proj3.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK);
+                            }
                         }
                         if(beat == 1)
                         {
@@ -5188,11 +5217,18 @@ namespace
 
                     if(beat == 0 || beat == 2)
                     {
-                        bn::fixed step = b_left ? (beat == 2 && p2 ? bn::fixed(-4.2) : bn::fixed(-3.0))
-                                                : (beat == 2 && p2 ? bn::fixed(4.2) : bn::fixed(3.0));
-                        if(map_box_walkable(COLL_SHELLS_ARENA, (bx + step).integer(), (by + 10).integer(), 6, 4)) bx += step;
+                        bn::fixed spd_a = (beat == 2 && p2) ? bn::fixed(4.0) : ((beat == 2) ? bn::fixed(3.3) : bn::fixed(3.0));
+                        bn::fixed step_x = (lx > bx + 10) ? spd_a : ((lx < bx - 10) ? -spd_a : 0);
+                        bn::fixed step_y = (ly > by + 10) ? bn::fixed(1.4) : ((ly < by - 10) ? bn::fixed(-1.4) : 0);
+                        if(map_box_walkable(COLL_SHELLS_ARENA, (bx + step_x).integer(), (by + 10).integer(), 6, 4)) bx += step_x;
+                        if(map_box_walkable(COLL_SHELLS_ARENA, bx.integer(), (by + step_y + 10).integer(), 6, 4)) by += step_y;
+                        if(b_tm == 8 && ((beat == 0 && b_mv == 2) || beat == 2))
+                        {
+                            vfx_ring.set_visible(true); vfx_ring.set_item(bn::sprite_items::ui_fx, UI_SHOCK_RING);
+                            vfx_ring.set_position(bx, by + 10); ring_t = 10; shake = 8;
+                        }
                     }
-                    if(!b_hit && l_inv == 0 && abs_fx(lx - bx) < 44 && abs_fx(ly - by) < 36)
+                    if(!b_hit && l_inv == 0 && abs_fx(lx - bx) < 52 && abs_fx(ly - by) < 42)
                     {
                         b_hit = true;
                         if(parry_w > 0)
@@ -5216,8 +5252,8 @@ namespace
                     if(--b_tm <= 0) { b_st = 0; b_tm = 24; }
                 }
                 if(b_st != 4) boss.set_position(bx, by);
-                boss.set_z_order(-(by.integer() + 14));
-                boss_sh.set_position(bx, by + 13); boss_sh.set_z_order(200);
+                boss.set_z_order(-(by.integer() + ((beat == 1) ? 14 : 24)));
+                boss_sh.set_position(bx, by + ((beat == 1) ? 13 : 24)); boss_sh.set_z_order(200);
             }
 
             // Buchi Tag-Team AI (Beat 0!)
@@ -5232,13 +5268,28 @@ namespace
                     int b2_afrm = boss_dir_atk_frame((b2_atk > 10) ? 9 : 12, d2x, d2y, b2_af);
                     boss2.set_item(bn::sprite_items::buchi_boss, b2_afrm);
                     boss2.set_horizontal_flip(b2_af);
+                    if(b2_atk > 8)
+                    {
+                        bn::fixed bx_s = (d2x > 12) ? bn::fixed(2.2) : ((d2x < -12) ? bn::fixed(-2.2) : 0);
+                        bn::fixed by_s = (d2y > 10) ? bn::fixed(1.0) : ((d2y < -10) ? bn::fixed(-1.0) : 0);
+                        if(map_box_walkable(COLL_SHELLS_ARENA, (b2x + bx_s).integer(), (b2y + 10).integer(), 8, 5)) b2x += bx_s;
+                        if(map_box_walkable(COLL_SHELLS_ARENA, b2x.integer(), (b2y + by_s + 10).integer(), 8, 5)) b2y += by_s;
+                    }
                     if(b2_atk == 8)
                     {
                         vfx_ring.set_visible(true); vfx_ring.set_item(bn::sprite_items::ui_fx, UI_SHOCK_RING);
-                        vfx_ring.set_position(b2x, b2y + 10); ring_t = 10; shake = 7;
-                        if(abs_fx(d2x) < 42 && abs_fx(d2y) < 34 && l_inv == 0 && parry_w == 0)
+                        vfx_ring.set_position(b2x, b2y + 10); ring_t = 10; shake = 8;
+                        if(abs_fx(d2x) < 54 && abs_fx(d2y) < 44 && l_inv == 0)
                         {
-                            l_hp -= 18; l_inv = 28;
+                            if(parry_w > 0)
+                            {
+                                b2_hp -= 22; hitstop = 4; shake = 6;
+                                vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK);
+                                vfx.set_position(lx, ly); vfx_t = 10;
+                                dir = face_toward(lx, ly, b2x, b2y); set_banner("PERFECT PARRY! BUCHI COUNTER!");
+                                if(b2_hp <= 0) { boss2.set_visible(false); boss2_sh.set_visible(false); }
+                            }
+                            else { l_hp -= 18; l_inv = 28; }
                         }
                     }
                 }
@@ -5255,8 +5306,8 @@ namespace
                     if(--b2_cd <= 0 && abs_fx(d2x) < 40 && abs_fx(d2y) < 32) { b2_cd = 62; b2_atk = 20; }
                 }
                 boss2.set_position(b2x, b2y);
-                boss2.set_z_order(-(b2y.integer() + 14));
-                boss2_sh.set_position(b2x, b2y + 13); boss2_sh.set_z_order(200);
+                boss2.set_z_order(-(b2y.integer() + 24));
+                boss2_sh.set_position(b2x, b2y + 24); boss2_sh.set_z_order(200);
             }
 
             if(proj_act)
@@ -5302,6 +5353,19 @@ namespace
                 else if(!map_box_walkable(COLL_SHELLS_ARENA, p2x.integer(), p2y.integer(), 2, 2))
                 {
                     p2_act = false; proj2.set_visible(false);
+                }
+            }
+            if(p3_act)
+            {
+                p3x += p3vx; p3y += p3vy; proj3.set_position(p3x, p3y);
+                if(abs_fx(p3x - lx) < 18 && abs_fx(p3y - ly) < 18)
+                {
+                    p3_act = false; proj3.set_visible(false);
+                    if(l_inv == 0 && parry_w == 0) { l_hp -= 13; l_inv = 26; shake = 5; }
+                }
+                else if(!map_box_walkable(COLL_SHELLS_ARENA, p3x.integer(), p3y.integer(), 2, 2))
+                {
+                    p3_act = false; proj3.set_visible(false);
                 }
             }
 
@@ -7532,7 +7596,7 @@ namespace
                 if(active_hit)
                 {
                     int dmg = (l_st == 1) ? 24 : ((l_st == 3) ? 20 : 8);
-                    if(b_hp > 0 && abs_fx(lx - bx) < ((beat == 2) ? 56 : 48) && abs_fx(ly - by) < ((beat == 2) ? 46 : 38))
+                    if(b_hp > 0 && abs_fx(lx - bx) < ((beat >= 1) ? 56 : 48) && abs_fx(ly - by) < ((beat >= 1) ? 46 : 38))
                     {
                         l_hit = true; b_hp -= (b_st == 4) ? (dmg + 12) : dmg; b_poise -= (l_st == 3) ? 16 : 9;
                         b_flash = 6; hitstop = 3; shake = 5;
@@ -7666,15 +7730,16 @@ namespace
                     boss.set_horizontal_flip(b_left);
                     if(--b_tm <= 0)
                     {
-                        b_st = 1; b_mv = tick & 1; b_tm = (beat == 2 && p2) ? 20 : 26; b_hit = false;
+                        b_st = 1; b_mv = (b_mv + 1) % 3; b_tm = (beat == 2 && p2) ? 20 : 26; b_hit = false;
                         if(beat == 0) set_banner(b_mv == 0 ? "TASHIGI IAIDO SLASH! [L]" : "SHIGURE LUNGING THRUST! [L]");
                         else if(beat == 1 && wave == 0) set_banner(b_mv == 0 ? "RICHIE LION POUNCE! [L]" : "MOHJI & RICHIE CHARGE! [L]");
-                        else if(beat == 1 && wave == 1) set_banner(b_mv == 0 ? "BUGGY BARA-BARA BLITZ! [L]" : "BUGGY BALL CANNON! [L]");
+                        else if(beat == 1 && wave == 1) set_banner(b_mv == 0 ? "3-KNIFE BARA SPREAD! [L]" : (b_mv == 1 ? "BUGGY BALL CANNON! [L]" : "BARA BARA FESTIVAL AMBUSH! [L]"));
                         else set_banner(p2 ? "WHITE LAUNCHER SMOKE RUSH! [L]" : "WHITE OUT & JITTE SLAM! [L]");
                     }
                 }
                 else if(b_st == 1)
                 {
+                    if(b_tm > 8) { b_left = (lx < bx); boss.set_horizontal_flip(b_left); }
                     bool d_vis = (tick / 4) % 2 == 0;
                     int d_dir = b_left ? -1 : 1;
                     danger.set_visible(d_vis); danger.set_position(bx + d_dir * 24, by + 10);
@@ -7682,19 +7747,32 @@ namespace
                     danger3.set_visible(d_vis); danger3.set_position(bx + d_dir * 60, by + 10);
                     if(--b_tm <= 0)
                     {
-                        b_st = 2; b_tm = 18; shake = 5;
-                        if((beat == 1 && wave == 1) || (beat == 2 && b_mv == 0))
+                        b_st = 2; b_tm = 20; shake = 5;
+                        // Loguetown Buggy Move 2: Bara-Bara Split & Teleport behind Luffy!
+                        if(beat == 1 && wave == 1 && b_mv == 2)
                         {
-                            int p_ico = (beat == 2) ? UI_DUST_LG : UI_DANGER;
+                            bn::fixed tx_b = lx + (b_left ? -38 : 38);
+                            if(map_box_walkable(COLL_SHELLS_ARENA, tx_b.integer(), (ly + 10).integer(), 8, 5)) { bx = tx_b; by = ly; }
+                            b_left = (lx < bx);
+                            vfx_ring.set_visible(true); vfx_ring.set_item(bn::sprite_items::ui_fx, UI_SHOCK_RING);
+                            vfx_ring.set_position(bx, by); ring_t = 10; shake = 7;
+                        }
+                        if((beat == 1 && wave == 1 && b_mv <= 1) || (beat == 2 && b_mv == 0))
+                        {
+                            int p_ico = (beat == 2) ? UI_DUST_LG : ((b_mv == 1) ? UI_DANGER : UI_PARRY_SPARK);
+                            bn::fixed p_spd = (beat == 1 && wave == 1 && b_mv == 1) ? bn::fixed(2.6) : bn::fixed(3.1);
                             proj_act = true; proj_reflected = false;
                             prx = bx + (b_left ? -14 : 14); pry = by;
-                            prvx = b_left ? bn::fixed(-3.0) : bn::fixed(3.0);
+                            prvx = b_left ? -p_spd : p_spd;
                             prvy = (ly > by + 12) ? bn::fixed(0.65) : ((ly < by - 12) ? bn::fixed(-0.65) : 0);
                             proj.set_visible(true); proj.set_item(bn::sprite_items::ui_fx, p_ico);
-                            p2_act = true; p2x = prx; p2y = pry; p2vx = prvx; p2vy = prvy - bn::fixed(1.25);
-                            proj2.set_visible(true); proj2.set_item(bn::sprite_items::ui_fx, p_ico);
-                            p3_act = true; p3x = prx; p3y = pry; p3vx = prvx; p3vy = prvy + bn::fixed(1.25);
-                            proj3.set_visible(true); proj3.set_item(bn::sprite_items::ui_fx, p_ico);
+                            if(beat == 2 || (beat == 1 && wave == 1 && b_mv == 0))
+                            {
+                                p2_act = true; p2x = prx; p2y = pry; p2vx = prvx; p2vy = prvy - bn::fixed(1.25);
+                                proj2.set_visible(true); proj2.set_item(bn::sprite_items::ui_fx, p_ico);
+                                p3_act = true; p3x = prx; p3y = pry; p3vx = prvx; p3vy = prvy + bn::fixed(1.25);
+                                proj3.set_visible(true); proj3.set_item(bn::sprite_items::ui_fx, p_ico);
+                            }
                         }
                     }
                 }
@@ -7713,13 +7791,13 @@ namespace
                     else boss.set_item(bn::sprite_items::smoker_boss, atk_f);
                     boss.set_horizontal_flip(atk_flip);
 
-                    if(beat == 0 || beat == 2 || (beat == 1 && wave == 0))
+                    if(beat == 0 || beat == 2 || (beat == 1 && wave == 0) || (beat == 1 && wave == 1 && b_mv == 2))
                     {
                         bn::fixed step = b_left ? (beat == 2 && p2 ? bn::fixed(-3.4) : bn::fixed(-2.5))
                                                 : (beat == 2 && p2 ? bn::fixed(3.4) : bn::fixed(2.5));
                         if(map_box_walkable(COLL_SHELLS_ARENA, (bx + step).integer(), (by + 10).integer(), 6, 4)) bx += step;
                     }
-                    if(b_tm == 8 && beat == 2)
+                    if(b_tm == 8 && (beat == 2 || (beat == 1 && wave == 1 && b_mv == 2)))
                     {
                         vfx_ring.set_visible(true); vfx_ring.set_item(bn::sprite_items::ui_fx, UI_SHOCK_RING);
                         vfx_ring.set_position(bx, by + 10); ring_t = 10; shake = 8;
@@ -7740,8 +7818,8 @@ namespace
                 else if(b_st == 3) { if(--b_tm <= 0) { b_st = 0; b_tm = (beat == 2 && p2) ? 18 : 28; } }
                 else if(b_st == 4) { boss.set_x(bx + ((tick & 2) ? 1 : -1)); if(--b_tm <= 0) { b_st = 0; b_tm = 24; } }
                 if(b_st != 4) boss.set_position(bx, by);
-                boss.set_z_order(-(by.integer() + ((beat == 2 || (beat == 1 && wave == 0)) ? 24 : 14)));
-                boss_sh.set_position(bx, by + ((beat == 2 || (beat == 1 && wave == 0)) ? 24 : 13)); boss_sh.set_z_order(200);
+                boss.set_z_order(-(by.integer() + ((beat >= 1) ? 24 : 14)));
+                boss_sh.set_position(bx, by + ((beat >= 1) ? 24 : 13)); boss_sh.set_z_order(200);
             }
 
             // Beat 1 Partner AI: Wave 0 = Cabaji, Wave 1 = Slim Alvida (Sube-Sube Glide & Iron Mace!)
