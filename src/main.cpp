@@ -110,6 +110,16 @@
 #include "bn_regular_bg_items_bg_alvida_deck_2d.h"
 #include "bn_regular_bg_items_bg_shells.h"
 #include "bn_regular_bg_items_bg_shells_fg.h"
+#include "bn_regular_bg_items_bg_arena_orange.h"
+#include "bn_regular_bg_items_bg_arena_orange_fg.h"
+#include "bn_regular_bg_items_bg_arena_syrup.h"
+#include "bn_regular_bg_items_bg_arena_syrup_fg.h"
+#include "bn_regular_bg_items_bg_arena_baratie.h"
+#include "bn_regular_bg_items_bg_arena_baratie_fg.h"
+#include "bn_regular_bg_items_bg_arena_arlong.h"
+#include "bn_regular_bg_items_bg_arena_arlong_fg.h"
+#include "bn_regular_bg_items_bg_arena_logue.h"
+#include "bn_regular_bg_items_bg_arena_logue_fg.h"
 #include "bn_regular_bg_items_bg_marine_floor.h"
 #include "bn_regular_bg_items_bg_morgan_chamber.h"
 #include "bn_regular_bg_items_bg_sailing_sky.h"
@@ -3685,12 +3695,12 @@ namespace
         bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
 
         // Reuse the crisp 512x512 Sword of Mana courtyard arena for tight 60fps boss duels!
-        bn::regular_bg_ptr bg = bn::regular_bg_items::bg_shells.create_bg(0, 0);
+        bn::regular_bg_ptr bg = bn::regular_bg_items::bg_arena_orange.create_bg(0, 0);
         bg.set_camera(cam);
         bg.set_priority(3);
         bn::bg_palette_ptr bg_pal = bg.palette();
 
-        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_shells_fg.create_bg(0, 0);
+        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_arena_orange_fg.create_bg(0, 0);
         bg_fg.set_camera(cam);
         bg_fg.set_priority(1);
 
@@ -4684,11 +4694,11 @@ namespace
         bn::fixed cx = 0, cy = -56;
         bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
 
-        bn::regular_bg_ptr bg = bn::regular_bg_items::bg_shells.create_bg(0, 0);
+        bn::regular_bg_ptr bg = bn::regular_bg_items::bg_arena_syrup.create_bg(0, 0);
         bg.set_camera(cam); bg.set_priority(3);
         bn::bg_palette_ptr bg_pal = bg.palette();
 
-        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_shells_fg.create_bg(0, 0);
+        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_arena_syrup_fg.create_bg(0, 0);
         bg_fg.set_camera(cam); bg_fg.set_priority(1);
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_boss.create_bg(0, 0);
@@ -5815,11 +5825,11 @@ namespace
         bn::fixed cx = 0, cy = -56;
         bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
 
-        bn::regular_bg_ptr bg = bn::regular_bg_items::bg_shells.create_bg(0, 0);
+        bn::regular_bg_ptr bg = bn::regular_bg_items::bg_arena_baratie.create_bg(0, 0);
         bg.set_camera(cam); bg.set_priority(3);
         bn::bg_palette_ptr bg_pal = bg.palette();
 
-        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_shells_fg.create_bg(0, 0);
+        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_arena_baratie_fg.create_bg(0, 0);
         bg_fg.set_camera(cam); bg_fg.set_priority(1);
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_boss.create_bg(0, 0);
@@ -6617,10 +6627,10 @@ namespace
         bn::fixed cx = 0, cy = -56;
         bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
 
-        bn::regular_bg_ptr bg = bn::regular_bg_items::bg_shells.create_bg(0, 0);
+        bn::regular_bg_ptr bg = bn::regular_bg_items::bg_arena_arlong.create_bg(0, 0);
         bg.set_camera(cam); bg.set_priority(3);
         bn::bg_palette_ptr bg_pal = bg.palette();
-        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_shells_fg.create_bg(0, 0);
+        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_arena_arlong_fg.create_bg(0, 0);
         bg_fg.set_camera(cam); bg_fg.set_priority(1);
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_boss.create_bg(0, 0);
         ui_bg.set_priority(0);
@@ -7410,10 +7420,10 @@ namespace
         bn::fixed cx = 0, cy = -56;
         bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
 
-        bn::regular_bg_ptr bg = bn::regular_bg_items::bg_shells.create_bg(0, 0);
+        bn::regular_bg_ptr bg = bn::regular_bg_items::bg_arena_logue.create_bg(0, 0);
         bg.set_camera(cam); bg.set_priority(3);
         bn::bg_palette_ptr bg_pal = bg.palette();
-        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_shells_fg.create_bg(0, 0);
+        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_arena_logue_fg.create_bg(0, 0);
         bg_fg.set_camera(cam); bg_fg.set_priority(1);
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_boss.create_bg(0, 0);
         ui_bg.set_priority(0);
