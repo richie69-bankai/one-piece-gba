@@ -8569,22 +8569,22 @@ def main():
         ["sanji", "1797095785490"], (240, 200, 72), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=31, strip_edge_bleed=True
     )
     process_sprite_ragged_rows(
-        "gin_boss", 32, 32, [12, 16, 16, 16],
+        "gin_boss", 64, 64, [12, 16, 16, 16],
         [(0, 0), (0, 6), (0, 9), (1, 0), (1, 2), (1, 8), (1, 10), (1, 12), (1, 14),
          (2, 1), (2, 9), (2, 14), (3, 1), (3, 9), (3, 14), (3, 2), (3, 10), (3, 15)],
-        ["gin", "1797147202428"], (160, 168, 184), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=30, strip_edge_bleed=True
+        ["gin", "1797147202428"], (160, 168, 184), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=46, strip_edge_bleed=True
     )
     process_sprite_ragged_rows(
-        "pearl_boss", 32, 32, [12, 16, 16, 16],
+        "pearl_boss", 64, 64, [12, 16, 16, 16],
         [(0, 0), (0, 6), (0, 9), (1, 0), (1, 2), (1, 8), (1, 10), (1, 12), (1, 14),
          (2, 1), (2, 9), (2, 14), (3, 1), (3, 9), (3, 14), (3, 2), (3, 10), (3, 15)],
-        ["pearl", "1797147125020"], (216, 128, 72), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=31, strip_edge_bleed=True
+        ["pearl", "1797147125020"], (216, 128, 72), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=50, strip_edge_bleed=True
     )
     process_sprite_ragged_rows(
-        "mihawk_boss", 32, 32, [4, 6, 4, 4, 4],
+        "mihawk_boss", 64, 64, [4, 6, 4, 4, 4],
         [(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2), (1, 4), (1, 3), (1, 5),
          (2, 0), (2, 1), (2, 2), (3, 0), (3, 1), (3, 2), (4, 0), (4, 1), (4, 2)],
-        ["mihawk", "1797099839488"], (168, 48, 72), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=31
+        ["mihawk", "1797099839488"], (168, 48, 72), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=52, strip_edge_bleed=True
     )
     process_sprite_ragged_rows(
         "krieg_boss", 64, 64, [8, 16, 10, 10],
