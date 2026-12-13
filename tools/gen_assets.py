@@ -6354,56 +6354,167 @@ def build_iso_loguetown_1536(_legacy_pal=None):
 
 
 # ==============================================================================
-# CHAPTER 1 SHIP DECK: MISS LOVE DUCK (ALVIDA'S SHIP — 512x512 Dual-Layer 4bpp!)
-#   - Playable isometric wooden ship deck surrounded by animated East Blue ocean
-#   - Pink/Heart railings, central mast (walk-behind FG), cargo barrels (Luffy pops out!),
-#     and raised stern quarterdeck for Iron Mace Alvida's boss encounter!
+# CHAPTER 1 SHIP MAPS: MISS LOVE DUCK LOWER HOLD & UPPER DECK (512x512 Dual-Layer 4bpp!)
+#   - ZERO water in isometric view! Full Sword of Mana timber interior & deck craftsmanship:
+#     1) bg_alvida_hold: Dimly lit cargo basement with curved hull ribs, wine barrels, crates,
+#        warm glowing hanging lanterns, and wooden stairs leading up to the deck!
+#     2) bg_alvida_deck + bg_alvida_deck_fg: Full-screen sunlit wooden ship deck with mahogany
+#        gunwales, iron cannons, coiled ropes, cargo hatch, quarterdeck helm, barrels & mast!
 # ==============================================================================
-def build_iso_alvida_deck(_legacy_pal=None):
+def build_iso_alvida_hold(_legacy_pal=None):
     pal = make_mana_island_palette("baratie")
     W, H = 512, 512
     ox, oy = 256, 64
-    img = fill_mana_ocean_bg(W, H, pal)
+    # Deep mahogany ship-hull timber backdrop (ZERO ocean water!)
+    img = Image.new("RGB", (W, H), pal[50])
+    lock_bg = Image.new("L", (W, H), 4)  # Bank 3 timber
+    d = ImageDraw.Draw(img)
+    dl_bg = ImageDraw.Draw(lock_bg)
+    coll = Image.new("L", (64, 64), 255)
+
+    # Dark timber wall planking lines across the outer hull
+    for y in range(0, H, 16):
+        d.line([(0, y), (W - 1, y)], fill=pal[49], width=2)
+        d.line([(0, y + 8), (W - 1, y + 8)], fill=pal[51], width=1)
+
+    hold = set()
+    for u in range(5, 14):
+        for v in range(6, 13):
+            hold.add((u, v))
+    sorted_hold = sorted(hold, key=lambda p: (p[0] + p[1], p[0]))
+
+    # Paint warm wooden cargo hold floor planks
+    cell_kinds = {(u, v): "plank" for (u, v) in sorted_hold}
+    paint_mana_terrain_layer(img, lock_bg, cell_kinds, pal, ox, oy, "baratie")
+
+    # Raised wooden hull ribs & bulkheads framing the NW & NE walls of the basement
+    for u in range(5, 14):
+        cx, cy = iso_to_px(u, 6, ox, oy)
+        d.polygon([(cx - 16, cy), (cx, cy - 8), (cx, cy - 34), (cx - 16, cy - 26)], fill=pal[51], outline=pal[49])
+        d.line([(cx - 14, cy - 24), (cx - 2, cy - 30)], fill=pal[52], width=2)
+        if u % 2 == 0:
+            # Structural vertical hull rib beam
+            d.rectangle([cx - 10, cy - 30, cx - 5, cy - 2], fill=pal[52], outline=pal[49])
+    for v in range(6, 13):
+        cx, cy = iso_to_px(5, v, ox, oy)
+        d.polygon([(cx - 16, cy), (cx, cy + 8), (cx, cy - 18), (cx - 16, cy - 26)], fill=pal[52], outline=pal[49])
+        if v % 2 == 0:
+            d.rectangle([cx - 10, cy - 22, cx - 5, cy + 4], fill=pal[51], outline=pal[49])
+
+    # Walkable interior floor (excluding outer wall border)
+    for (u, v) in sorted_hold:
+        if 6 <= u <= 12 and 7 <= v <= 11:
+            mark_iso_coll(coll, u, v, 1, 1, 0, ox, oy)
+
+    # Wooden Stairs leading UP to the Main Deck (NE corner u=11..12, v=7)
+    sx, sy = iso_to_px(12, 7, ox, oy)
+    for step in range(4):
+        st_y = sy - step * 6
+        d.rectangle([sx - 12, st_y - 6, sx + 12, st_y], fill=pal[53], outline=pal[49])
+        d.line([(sx - 11, st_y - 5), (sx + 11, st_y - 5)], fill=pal[54], width=1)
+
+    # Stacked Cargo Barrels & Crates around the hold perimeter (where Luffy pops out!)
+    for (bu, bv) in [(6, 7), (7, 7), (6, 11), (12, 11)]:
+        bx, by = iso_to_px(bu, bv, ox, oy)
+        d.ellipse([bx - 9, by - 9, bx + 1, by + 3], fill=pal[119], outline=pal[113])
+        d.line([(bx - 8, by - 3), (bx, by - 3)], fill=pal[121], width=1)
+        d.rectangle([bx + 1, by - 8, bx + 11, by + 3], fill=pal[120], outline=pal[113])
+        d.line([(bx + 2, by - 7), (bx + 10, by + 2)], fill=pal[119], width=1)
+        dl_bg.rectangle([bx - 10, by - 10, bx + 12, by + 4], fill=8)
+        mark_iso_coll(coll, bu, bv, 1, 1, 255, ox, oy)
+
+    # Warm Glowing Hanging Basement Lanterns (animated Bank 5 slots 91..94!)
+    for (lu, lv) in [(8, 6), (11, 6)]:
+        lx, ly = iso_to_px(lu, lv, ox, oy)
+        d.ellipse([lx - 7, ly - 26, lx + 7, ly - 12], fill=pal[91])
+        d.rectangle([lx - 4, ly - 23, lx + 4, ly - 15], fill=pal[93], outline=pal[81])
+        d.rectangle([lx - 2, ly - 21, lx + 2, ly - 17], fill=pal[94])
+        dl_bg.rectangle([lx - 8, ly - 28, lx + 8, ly - 11], fill=6)
+
+    save_bg_4bpp_multibank("bg_alvida_hold", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=490)
+    rows = pack_coll_64(coll)
+    verify_bfs_walkability("Alvida Hold", rows, 64, -16, -40, [
+        ("Barrel Spot", -16, -48),
+        ("Hold Center", 0, -40),
+        ("Stairs Up", 32, -48),
+    ])
+    return rows
+
+
+def build_iso_alvida_deck(_legacy_pal=None):
+    """Full-Viewport Sword of Mana Pirate Ship Deck (ZERO water in isometric view!).
+    Features rich timber planking, carved mahogany gunwales, iron cannons, coiled ropes,
+    cargo hatch, stacked barrels, quarterdeck cabin doors, lanterns & northern mast/sail."""
+    pal = make_mana_island_palette("baratie")
+    W, H = 512, 512
+    ox, oy = 256, 64
+    # Fill entire canvas with deep mahogany timber deck trim (ZERO ocean water!)
+    img = Image.new("RGB", (W, H), pal[50])
     fg = Image.new("RGB", (W, H), TRANS_KEY)
-    lock_bg = Image.new("L", (W, H), 2)
+    lock_bg = Image.new("L", (W, H), 4)
     lock_fg = Image.new("L", (W, H), 0)
     d = ImageDraw.Draw(img); dfg = ImageDraw.Draw(fg)
     dl_bg = ImageDraw.Draw(lock_bg); dl_fg = ImageDraw.Draw(lock_fg)
     coll = Image.new("L", (64, 64), 255)
 
+    # Rich outer mahogany ship-rail trim pattern
+    for y in range(0, H, 16):
+        d.line([(0, y), (W - 1, y)], fill=pal[49], width=2)
+        d.line([(0, y + 6), (W - 1, y + 6)], fill=pal[51], width=1)
+
     deck = set()
-    for u in range(4, 15):
-        for v in range(5, 13):
-            if u == 4 and (v <= 5 or v >= 12): continue
-            if u == 14 and (v <= 5 or v >= 12): continue
+    for u in range(2, 17):
+        for v in range(3, 15):
             deck.add((u, v))
     sorted_deck = sorted(deck, key=lambda p: (p[0] + p[1], p[0]))
 
-    # Dark mahogany hull + pink/crimson trim stripe + animated surf collar
-    for (u, v) in sorted_deck:
-        cx, cy = iso_to_px(u, v, ox, oy)
-        if (u, v + 1) not in deck:
-            d.polygon([(cx - 16, cy), (cx, cy + 8), (cx, cy + 16), (cx - 16, cy + 8)], fill=pal[26], outline=pal[25])
-            d.polygon([(cx - 16, cy + 8), (cx, cy + 16), (cx, cy + 28), (cx - 16, cy + 20)], fill=pal[30], outline=pal[25])
-            d.line([(cx - 16, cy + 20), (cx, cy + 28)], fill=pal[24], width=2)
-        if (u + 1, v) not in deck:
-            d.polygon([(cx, cy + 8), (cx + 16, cy), (cx + 16, cy + 8), (cx, cy + 16)], fill=pal[26], outline=pal[25])
-            d.polygon([(cx, cy + 16), (cx + 16, cy + 8), (cx + 16, cy + 20), (cx, cy + 28)], fill=pal[29], outline=pal[25])
-            d.line([(cx, cy + 28), (cx + 16, cy + 20)], fill=pal[23], width=2)
-
+    # Paint sunlit teak ship planking across the entire deck
     cell_kinds = {(u, v): "plank" for (u, v) in sorted_deck}
     paint_mana_terrain_layer(img, lock_bg, cell_kinds, pal, ox, oy, "baratie")
 
+    # Ornate Carved Mahogany & Crimson-Trimmed Gunwale Railings framing all 4 edges!
+    for u in range(2, 17):
+        cx, cy = iso_to_px(u, 3, ox, oy)
+        d.polygon([(cx - 16, cy), (cx, cy - 8), (cx, cy - 22), (cx - 16, cy - 14)], fill=pal[51], outline=pal[49])
+        d.line([(cx - 16, cy - 14), (cx, cy - 22)], fill=pal[54], width=2)
+        d.line([(cx - 15, cy - 10), (cx - 1, cy - 17)], fill=pal[26], width=2)
+    for v in range(3, 15):
+        cx, cy = iso_to_px(2, v, ox, oy)
+        d.polygon([(cx - 16, cy), (cx, cy + 8), (cx, cy - 6), (cx - 16, cy - 14)], fill=pal[52], outline=pal[49])
+        d.line([(cx - 16, cy - 14), (cx, cy - 6)], fill=pal[54], width=2)
+
+    # Walkable deck interior (wide, open Sword of Mana battle arena!)
     for (u, v) in sorted_deck:
-        is_edge = any((u + du, v + dv) not in deck for du, dv in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-        if not is_edge:
+        if 4 <= u <= 14 and 5 <= v <= 12:
             mark_iso_coll(coll, u, v, 1, 1, 0, ox, oy)
 
-    # Northern Edge Mast (u=9, v=5 -> keeps center combat deck 100% open & unobstructed!)
-    mx, my = iso_to_px(9, 5, ox, oy)
-    d.rectangle([mx - 4, my - 14, mx + 4, my + 2], fill=pal[51], outline=pal[49])
-    dfg.rectangle([mx - 4, my - 64, mx + 4, my - 14], fill=pal[52], outline=pal[49])
-    dfg.polygon([(mx - 26, my - 48), (mx + 26, my - 56), (mx + 22, my - 32), (mx - 22, my - 24)],
+    # Central Recessed Wooden Cargo Hatch Grate (walkable visual detail!)
+    hx, hy = iso_to_px(8, 8, ox, oy)
+    d.polygon([(hx, hy - 14), (hx + 28, hy), (hx, hy + 14), (hx - 28, hy)], fill=pal[51], outline=pal[49])
+    for k in range(-18, 20, 6):
+        d.line([(hx + k, hy - 6), (hx + k, hy + 6)], fill=pal[50], width=1)
+    d.line([(hx - 24, hy), (hx + 24, hy)], fill=pal[53], width=2)
+
+    # Iron Broadside Cannons along the Northern Gunwale (u=5, v=4 & u=12, v=4)
+    for (cu, cv) in [(5, 4), (12, 4)]:
+        cx, cy = iso_to_px(cu, cv, ox, oy)
+        d.rectangle([cx - 10, cy - 8, cx + 10, cy + 4], fill=pal[51], outline=pal[49])
+        d.ellipse([cx - 8, cy - 12, cx + 8, cy - 2], fill=pal[81], outline=pal[49])
+        d.line([(cx - 6, cy - 9), (cx + 6, cy - 9)], fill=pal[82], width=2)
+        mark_iso_coll(coll, cu, cv, 1, 1, 255, ox, oy)
+
+    # Coiled Ship Ropes & Stacked Rum Barrels near the rails
+    for (ru, rv) in [(4, 6), (13, 6), (4, 11), (13, 11)]:
+        rx, ry = iso_to_px(ru, rv, ox, oy)
+        d.ellipse([rx - 8, ry - 4, rx + 8, ry + 5], fill=pal[121], outline=pal[113])
+        d.ellipse([rx - 5, ry - 2, rx + 5, ry + 3], fill=pal[120], outline=pal[113])
+        dl_bg.ellipse([rx - 9, ry - 5, rx + 9, ry + 6], fill=8)
+
+    # Northern Edge Main Mast (u=9, v=4 -> keeps center combat deck 100% open & unobstructed!)
+    mx, my = iso_to_px(9, 4, ox, oy)
+    d.rectangle([mx - 5, my - 16, mx + 5, my + 2], fill=pal[51], outline=pal[49])
+    dfg.rectangle([mx - 5, my - 64, mx + 5, my - 14], fill=pal[52], outline=pal[49])
+    dfg.polygon([(mx - 28, my - 48), (mx + 28, my - 56), (mx + 24, my - 30), (mx - 24, my - 22)],
                 fill=pal[118], outline=pal[113])
     # Crossed bones + pink heart pirate emblem
     dfg.line([(mx - 9, my - 46), (mx + 9, my - 32)], fill=pal[113], width=2)
@@ -6411,15 +6522,16 @@ def build_iso_alvida_deck(_legacy_pal=None):
     dfg.ellipse([mx - 5, my - 44, mx + 5, my - 35], fill=pal[118], outline=pal[113])
     dfg.point([(mx - 2, my - 40), (mx + 2, my - 40)], fill=pal[113])
     dfg.rectangle([mx - 2, my - 45, mx + 2, my - 42], fill=pal[115])
-    dl_fg.rectangle([mx - 28, my - 66, mx + 28, my - 12], fill=8)
-    mark_iso_coll(coll, 9, 5, 1, 1, 255, ox, oy)
+    dl_fg.rectangle([mx - 30, my - 66, mx + 30, my - 12], fill=8)
+    mark_iso_coll(coll, 9, 4, 1, 1, 255, ox, oy)
 
-    # Cargo Barrels near the bow (u=6, v=6 — where Luffy pops out!)
-    bx, by = iso_to_px(6, 6, ox, oy)
-    d.ellipse([bx - 10, by - 8, bx - 1, by + 3], fill=pal[119], outline=pal[113])
-    d.ellipse([bx, by - 6, bx + 9, by + 5], fill=pal[120], outline=pal[113])
-    d.line([(bx + 1, by - 1), (bx + 8, by - 1)], fill=pal[121])
-    mark_iso_coll(coll, 6, 6, 1, 1, 255, ox, oy)
+    # Warm Glowing Deck Lanterns on the Rail Posts (animated Bank 5!)
+    for (lu, lv) in [(6, 4), (11, 4)]:
+        lx, ly = iso_to_px(lu, lv, ox, oy)
+        d.rectangle([lx - 2, ly - 16, lx + 2, ly], fill=pal[81])
+        d.rectangle([lx - 4, ly - 22, lx + 4, ly - 15], fill=pal[92], outline=pal[81])
+        d.rectangle([lx - 2, ly - 20, lx + 2, ly - 17], fill=pal[94])
+        dl_bg.rectangle([lx - 6, ly - 24, lx + 6, ly + 2], fill=6)
 
     save_bg_4bpp_multibank("bg_alvida_deck", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=490)
     save_bg_4bpp_multibank("bg_alvida_deck_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=260)
@@ -7257,7 +7369,7 @@ def build_tps_sailing_bgs(pal=None):
     save_bg_4bpp_multibank("bg_sailing_sea", sea, spal, bank_lock_img=lock_sea, allow_transparent=True, max_tiles=160)
 
 
-def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, alvida_deck_64, shells_arena_64):
+def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, alvida_hold_64, alvida_deck_64, shells_arena_64):
     os.makedirs(SRC_DIR, exist_ok=True)
     path = os.path.join(SRC_DIR, "world_maps.h")
 
@@ -7299,6 +7411,8 @@ def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, ba
         fmt192("COLL_ARLONG_PARK_1536", arlong_192),
         "",
         fmt192("COLL_LOGUETOWN_1536", loguetown_192),
+        "",
+        fmt64("COLL_ALVIDA_HOLD", alvida_hold_64),
         "",
         fmt64("COLL_ALVIDA_DECK", alvida_deck_64),
         "",
@@ -7797,12 +7911,13 @@ def main():
     baratie_1536_coll = build_iso_baratie_1536(iso_pal)
     arlong_1536_coll = build_iso_arlong_park_1536(iso_pal)
     loguetown_1536_coll = build_iso_loguetown_1536(iso_pal)
+    alvida_hold_coll = build_iso_alvida_hold(iso_pal)
     alvida_deck_coll = build_iso_alvida_deck(iso_pal)
     shells_arena_coll = build_iso_boss_arena(iso_pal)
     write_collision_header(
         foosha_coll, shells_town_coll,
         orange_1536_coll, syrup_1536_coll, baratie_1536_coll, arlong_1536_coll, loguetown_1536_coll,
-        alvida_deck_coll, shells_arena_coll
+        alvida_hold_coll, alvida_deck_coll, shells_arena_coll
     )
     build_tps_sailing_bgs(iso_pal)
     build_world_sea_chart_bg(iso_pal)
