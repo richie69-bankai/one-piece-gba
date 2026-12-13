@@ -8556,10 +8556,10 @@ def main():
         ["cabaji", "1797103128453"], (136, 88, 168), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=31, strip_edge_bleed=True
     )
     process_sprite_ragged_rows(
-        "buggy_boss", 32, 32, [8, 16, 10, 10, 10],
+        "buggy_boss", 64, 64, [8, 16, 10, 10, 10],
         [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15),
          (2, 1), (2, 4), (2, 8), (3, 1), (3, 4), (3, 8), (4, 1), (4, 4), (4, 8)],
-        ["buggy", "1797097515417"], (216, 56, 72), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=31
+        ["buggy", "1797097515417"], (216, 56, 72), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=48, strip_edge_bleed=True
     )
 
     # Chapter 4 — Baratie Sprites (Sanji, Gin, Pearl, Mihawk, Don Krieg)
@@ -8601,16 +8601,16 @@ def main():
     )
     process_firebird_proj(["usopp", "1797095605510"])
     process_sprite_ragged_rows(
-        "sham_boss", 32, 32, [12, 16, 16, 16],
+        "sham_boss", 64, 64, [12, 16, 16, 16],
         [(0, 0), (0, 6), (0, 9), (1, 0), (1, 2), (1, 8), (1, 10), (1, 12), (1, 14),
          (2, 1), (2, 9), (2, 14), (3, 1), (3, 9), (3, 14), (3, 2), (3, 10), (3, 15)],
-        ["sham", "1797150040338"], (96, 152, 112), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=30, strip_edge_bleed=True
+        ["sham", "1797150040338"], (96, 152, 112), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=44, strip_edge_bleed=True
     )
     process_sprite_ragged_rows(
-        "buchi_boss", 32, 32, [12, 16, 16, 16],
+        "buchi_boss", 64, 64, [12, 16, 16, 16],
         [(0, 0), (0, 6), (0, 9), (1, 0), (1, 2), (1, 8), (1, 10), (1, 12), (1, 14),
          (2, 1), (2, 9), (2, 14), (3, 1), (3, 9), (3, 14), (3, 2), (3, 10), (3, 15)],
-        ["buchi", "bucchi", "1797149963136"], (192, 128, 80), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=32, strip_edge_bleed=True
+        ["buchi", "bucchi", "1797149963136"], (192, 128, 80), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=54, strip_edge_bleed=True
     )
     process_sprite_ragged_rows(
         "jango_boss", 32, 32, [12, 16, 16, 16],
@@ -8619,10 +8619,10 @@ def main():
         ["jango", "1797148805871"], (96, 88, 128), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=31, strip_edge_bleed=True
     )
     process_sprite_ragged_rows(
-        "kuro_boss", 32, 32, [8, 14, 12, 12, 12],
+        "kuro_boss", 64, 64, [8, 14, 12, 12, 12],
         [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 7), (1, 13),
          (2, 1), (2, 5), (2, 10), (3, 1), (3, 5), (3, 10), (4, 1), (4, 5), (4, 10)],
-        ["kuro", "1797097955285"], (64, 72, 96), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=31, strip_edge_bleed=True
+        ["kuro", "1797097955285"], (64, 72, 96), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=48, strip_edge_bleed=True
     )
     process_sprite_ragged_rows(
         "going_merry", 64, 64, [8, 8, 9, 9],
