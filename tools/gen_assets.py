@@ -8546,7 +8546,7 @@ def main():
     process_sprite_ragged_rows(
         "buchi_boss", 32, 32, [12, 16, 16, 16],
         [(0, 0), (0, 6), (0, 9), (1, 0), (1, 2), (1, 8), (1, 10), (1, 12), (1, 14), (2, 9), (3, 9), (3, 10)],
-        ["buchi", "1797149963136"], (192, 128, 80), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=32, strip_edge_bleed=True
+        ["buchi", "bucchi", "1797149963136"], (192, 128, 80), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=32, strip_edge_bleed=True
     )
     process_sprite_ragged_rows(
         "jango_boss", 32, 32, [12, 16, 16, 16],
@@ -8562,6 +8562,38 @@ def main():
         "going_merry", 64, 64, [8, 8, 9, 9],
         [(0, 7), (0, 5), (0, 6), (2, 3)],
         ["going_merry", "1797097285250"], (240, 224, 184), clean_sparkle=True, uniform_scale=False, bg_tol=32, max_h_px=60, anchor_bottom=True, strip_edge_bleed=True
+    )
+
+    # Chapter 6 & 7 — Arlong Park & Loguetown Sprites (Kuroobi, Chew, Hatchan, Arlong, Smoker, Tashigi)
+    process_sprite_ragged_rows(
+        "kuroobi_boss", 32, 32, [8, 16, 10, 10],
+        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15), (2, 4), (3, 4), (3, 8)],
+        ["kuroobi", "1797103418871"], (96, 144, 192), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=31, strip_edge_bleed=True
+    )
+    process_sprite_ragged_rows(
+        "chew_boss", 32, 32, [8, 16, 10, 10],
+        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15), (2, 3), (2, 4), (3, 3)],
+        ["chew", "chu", "1797103665108"], (136, 176, 128), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=30, strip_edge_bleed=True
+    )
+    process_sprite_ragged_rows(
+        "hatchan_boss", 32, 32, [8, 16, 10, 10],
+        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15), (2, 4), (3, 4), (3, 8)],
+        ["hatchan", "hachi", "1797103568610"], (216, 128, 136), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=32, strip_edge_bleed=True
+    )
+    process_sprite_ragged_rows(
+        "arlong_boss", 32, 32, [8, 16, 10, 10, 10],
+        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15), (2, 4), (3, 3), (4, 3)],
+        ["arlong", "1797098365368"], (104, 152, 216), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=32, strip_edge_bleed=True
+    )
+    process_sprite_ragged_rows(
+        "smoker_boss", 32, 32, [8, 16, 10, 10, 10],
+        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15), (2, 3), (3, 3), (4, 3)],
+        ["smoker", "1797099354310"], (216, 224, 232), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=31, strip_edge_bleed=True
+    )
+    process_sprite_ragged_rows(
+        "tashigi_boss", 32, 32, [8, 16, 10, 10],
+        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15), (2, 4), (3, 3), (3, 4)],
+        ["tashigi", "tasigi", "1797103828652"], (104, 128, 176), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=30, strip_edge_bleed=True
     )
 
     generate_bg_ui_layers()
