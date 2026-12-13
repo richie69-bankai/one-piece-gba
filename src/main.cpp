@@ -2058,6 +2058,89 @@ namespace
     void update_usopp_follower(bn::sprite_ptr& usopp, bn::sprite_ptr& usopp_sh,
                                bn::fixed& ux, bn::fixed& uy,
                                bn::fixed tx, bn::fixed ty, int min_dist, int tick);
+
+    // Reusable Gomu Gomu no Pistol / Gatling Stretched Rubber Arm VFX (4 segments + clenched fist!)
+    struct LuffyRubberArm
+    {
+        bn::vector<bn::sprite_ptr, 4> segs;
+        bn::sprite_ptr fist;
+
+        explicit LuffyRubberArm(bn::camera_ptr& cam) :
+            fist(bn::sprite_items::ui_fx.create_sprite(0, 0, UI_FIST_H))
+        {
+            for(int i = 0; i < 4; ++i)
+            {
+                bn::sprite_ptr s = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_ARM_H);
+                s.set_camera(cam); s.set_bg_priority(2); s.set_z_order(-180); s.set_visible(false);
+                segs.push_back(s);
+            }
+            fist.set_camera(cam); fist.set_bg_priority(2); fist.set_z_order(-190); fist.set_visible(false);
+        }
+
+        void hide()
+        {
+            for(int i = 0; i < 4; ++i) segs[i].set_visible(false);
+            fist.set_visible(false);
+        }
+
+        // Updates rubber arm stretch during l_st == 1 (Pistol, l_tm 18..0) or l_st == 2 (Gatling, l_tm 26..0)
+        // Returns fist world (fx, fy) and whether the fist is actively extended for long-range hits!
+        bool update(bn::fixed lx, bn::fixed ly, Facing dir, int l_st, int l_tm, int tick, bn::fixed& fx, bn::fixed& fy)
+        {
+            if(l_st != 1 && l_st != 2) { hide(); return false; }
+
+            bool horiz = (dir == Facing::RIGHT || dir == Facing::LEFT);
+            int dx = (dir == Facing::RIGHT) ? 1 : ((dir == Facing::LEFT) ? -1 : 0);
+            int dy = (dir == Facing::DOWN) ? 1 : ((dir == Facing::UP) ? -1 : 0);
+
+            int reach = 0;
+            int spread = 0;
+            if(l_st == 1) // Gomu Gomu no Pistol: rapid extension out to 4 segments, then snap back!
+            {
+                if(l_tm >= 14) reach = 2;
+                else if(l_tm >= 7) reach = 4;
+                else if(l_tm >= 3) reach = 2;
+                else reach = 0;
+            }
+            else // Gomu Gomu no Gatling: rapid oscillating twin-range rubber fists!
+            {
+                reach = 2 + ((tick >> 1) & 1);
+                spread = ((tick & 2) ? 6 : -6);
+            }
+
+            if(reach <= 0) { hide(); return false; }
+
+            int arm_f = horiz ? UI_ARM_H : UI_ARM_V;
+            int fist_f = horiz ? UI_FIST_H : UI_FIST_V;
+            bool flip_x = (dir == Facing::LEFT);
+            bool flip_y = (dir == Facing::UP);
+
+            for(int i = 0; i < 4; ++i)
+            {
+                if(i < reach)
+                {
+                    bn::fixed sx = lx + dx * (12 + i * 14) + (horiz ? 0 : spread);
+                    bn::fixed sy = ly + dy * (12 + i * 12) + (horiz ? spread : 0);
+                    segs[i].set_visible(true);
+                    segs[i].set_item(bn::sprite_items::ui_fx, arm_f);
+                    segs[i].set_horizontal_flip(flip_x);
+                    segs[i].set_vertical_flip(flip_y);
+                    segs[i].set_position(sx, sy);
+                }
+                else segs[i].set_visible(false);
+            }
+
+            fx = lx + dx * (14 + reach * 14) + (horiz ? 0 : spread);
+            fy = ly + dy * (14 + reach * 12) + (horiz ? spread : 0);
+            fist.set_visible(true);
+            fist.set_item(bn::sprite_items::ui_fx, fist_f);
+            fist.set_horizontal_flip(flip_x);
+            fist.set_vertical_flip(flip_y);
+            fist.set_position(fx, fy);
+            return true;
+        }
+    };
+
     template <typename CollMap>
     void place_crew_safe_1536(const CollMap& coll, bn::fixed lx, bn::fixed ly,
                               bn::fixed& x, bn::fixed& y, int slot)
@@ -2100,17 +2183,30 @@ namespace
         bn::fixed tx = lead_x + FLANK_X[slot] + wx_off;
         bn::fixed ty = lead_y + FLANK_Y[slot] + wy_off;
 
+        // Narrow-pier/gangplank safety: if flank target is unwalkable (water/wall), pull inward toward leader!
+        if(!map_box_walkable_1536(coll, tx.integer(), (ty + 10).integer(), 5, 4))
+        {
+            bn::fixed mx = (lead_x + tx) / 2;
+            bn::fixed my = (lead_y + ty) / 2;
+            if(map_box_walkable_1536(coll, mx.integer(), (my + 10).integer(), 5, 4)) { tx = mx; ty = my; }
+            else { tx = lead_x; ty = lead_y; }
+        }
+
         // Soft separation from leader and other crewmates so they spread out like real players
         for(int i = 0; i < 5; ++i)
         {
             if(i == slot || !all_act[i]) continue;
             bn::fixed sdx = x - all_x[i];
             bn::fixed sdy = y - all_y[i];
-            bn::fixed min_sep = (i == active_char) ? bn::fixed(20) : bn::fixed(22);
+            bn::fixed min_sep = (i == active_char) ? bn::fixed(18) : bn::fixed(20);
             if(abs_fx(sdx) < min_sep && abs_fx(sdy) < min_sep)
             {
-                tx += (sdx >= 0) ? bn::fixed(16) : bn::fixed(-16);
-                ty += (sdy >= 0) ? bn::fixed(14) : bn::fixed(-14);
+                bn::fixed px_s = tx + ((sdx >= 0) ? bn::fixed(12) : bn::fixed(-12));
+                bn::fixed py_s = ty + ((sdy >= 0) ? bn::fixed(10) : bn::fixed(-10));
+                if(map_box_walkable_1536(coll, px_s.integer(), (py_s + 10).integer(), 5, 4))
+                {
+                    tx = px_s; ty = py_s;
+                }
             }
         }
 
@@ -3584,6 +3680,7 @@ namespace
         bn::sprite_ptr hero_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         hero.set_camera(cam); hero.set_bg_priority(2);
         hero_sh.set_camera(cam); hero_sh.set_bg_priority(2);
+        LuffyRubberArm rubber_arm(cam);
 
         // Spectators cheering on the perimeter!
         bn::sprite_ptr spec_ally = as_zoro ? bn::sprite_items::luffy_walk.create_sprite(-104, -104, 0)
@@ -3625,6 +3722,8 @@ namespace
                                            : bn::sprite_items::buggy_boss.create_sprite(bx, by, 1));
         boss.set_camera(cam); boss.set_bg_priority(2);
         boss.set_horizontal_flip(true);
+        bn::fixed b_sc = (beat == 1) ? bn::fixed(1.0) : bn::fixed(1.18);
+        boss.set_scale(b_sc, b_sc);
         boss.set_visible(beat >= 1);
         bn::sprite_ptr boss_sh = bn::sprite_items::ui_fx.create_sprite(bx, by + ((beat == 1) ? 24 : 13), UI_GROUND_SHADOW);
         boss_sh.set_camera(cam); boss_sh.set_bg_priority(2);
@@ -3829,6 +3928,20 @@ namespace
                 if(l_tm <= 0) { l_cd = (l_st == 2) ? 10 : 5; l_st = 0; }
             }
 
+            bn::fixed fist_x = lx, fist_y = ly;
+            bool arm_ext = (!as_zoro && beat >= 1) ? rubber_arm.update(lx, ly, dir, l_st, l_tm, tick, fist_x, fist_y) : false;
+            if(arm_ext && (l_st == 1 || (l_st == 2 && (l_tm % 8 == 0))) && !l_hit)
+            {
+                int admg = (l_st == 1) ? 24 : 8;
+                if(b_hp > 0 && abs_fx(fist_x - bx) < 34 && abs_fx(fist_y - by) < 32)
+                {
+                    l_hit = true;
+                    b_hp -= (b_st == 4) ? (admg + 12) : admg;
+                    b_poise -= 18; b_flash = 6; hitstop = 3; shake = 5;
+                    vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_HIT_STAR);
+                    vfx.set_position(bx, by); vfx_t = 8;
+                }
+            }
             hero.set_position(lx, ly);
             hero.set_visible((l_inv == 0) || ((l_inv & 2) == 0));
             hero.set_z_order(-(ly.integer() + 14));
@@ -4138,6 +4251,7 @@ namespace
         // Syrup Village Boss Encounter NPCs
         bn::sprite_ptr sham_npc = bn::sprite_items::sham_boss.create_sprite(-16, 220, 0);
         bn::sprite_ptr buchi_npc = bn::sprite_items::buchi_boss.create_sprite(18, 220, 0);
+        buchi_npc.set_scale(bn::fixed(1.32), bn::fixed(1.32));
         sham_npc.set_visible(prog.ch4_syrup_beat == 0);
         buchi_npc.set_visible(prog.ch4_syrup_beat == 0);
         bn::sprite_ptr jango_npc = bn::sprite_items::jango_boss.create_sprite(-16, -84, 0);
@@ -4503,12 +4617,15 @@ namespace
         bn::sprite_ptr hero_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         hero.set_camera(cam); hero.set_bg_priority(2);
         hero_sh.set_camera(cam); hero_sh.set_bg_priority(2);
+        LuffyRubberArm rubber_arm(cam);
 
         bn::sprite_ptr boss = (beat == 0) ? bn::sprite_items::sham_boss.create_sprite(bx, by, 1) :
                               ((beat == 1) ? bn::sprite_items::jango_boss.create_sprite(bx, by, 1)
                                            : bn::sprite_items::kuro_boss.create_sprite(bx, by, 1));
         boss.set_camera(cam); boss.set_bg_priority(2);
         boss.set_horizontal_flip(true);
+        bn::fixed b_sc = (beat == 0) ? bn::fixed(1.12) : ((beat == 1) ? bn::fixed(1.18) : bn::fixed(1.24));
+        boss.set_scale(b_sc, b_sc);
         bn::sprite_ptr boss_sh = bn::sprite_items::ui_fx.create_sprite(bx, by + 13, UI_GROUND_SHADOW);
         boss_sh.set_camera(cam); boss_sh.set_bg_priority(2);
         bn::sprite_palette_ptr b_pal = boss.palette();
@@ -4518,6 +4635,8 @@ namespace
         bn::sprite_ptr boss2 = bn::sprite_items::buchi_boss.create_sprite(b2x, b2y, 1);
         boss2.set_camera(cam); boss2.set_bg_priority(2);
         boss2.set_horizontal_flip(true);
+        bn::fixed b2_sc = bn::fixed(1.38);
+        boss2.set_scale(b2_sc, b2_sc);
         boss2.set_visible(beat == 0);
         bn::sprite_ptr boss2_sh = bn::sprite_items::ui_fx.create_sprite(b2x, b2y + 13, UI_GROUND_SHADOW);
         boss2_sh.set_camera(cam); boss2_sh.set_bg_priority(2);
@@ -4809,6 +4928,20 @@ namespace
                 }
             }
 
+            bn::fixed fist_x = lx, fist_y = ly;
+            bool arm_ext = (hero_id == 0) ? rubber_arm.update(lx, ly, dir, l_st, l_tm, tick, fist_x, fist_y) : false;
+            if(arm_ext && (l_st == 1 || (l_st == 2 && (l_tm % 8 == 0))) && !l_hit)
+            {
+                int admg = (l_st == 1) ? 24 : 8;
+                if(b_hp > 0 && abs_fx(fist_x - bx) < 34 && abs_fx(fist_y - by) < 32)
+                {
+                    l_hit = true;
+                    b_hp -= (b_st == 4) ? (admg + 12) : admg;
+                    b_poise -= 18; b_flash = 6; hitstop = 3; shake = 5;
+                    vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_HIT_STAR);
+                    vfx.set_position(bx, by); vfx_t = 8;
+                }
+            }
             hero.set_position(lx, ly);
             hero.set_visible((l_inv == 0) || ((l_inv & 2) == 0));
             hero.set_z_order(-(ly.integer() + 14));
@@ -5464,6 +5597,7 @@ namespace
         bn::sprite_ptr hero_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         hero.set_camera(cam); hero.set_bg_priority(2);
         hero_sh.set_camera(cam); hero_sh.set_bg_priority(2);
+        LuffyRubberArm rubber_arm(cam);
 
         bn::sprite_ptr boss = (beat == 0) ? bn::sprite_items::mihawk_boss.create_sprite(bx, by, 1) :
                               ((beat == 1) ? bn::sprite_items::pearl_boss.create_sprite(bx, by, 1) :
@@ -5471,6 +5605,8 @@ namespace
                                            : bn::sprite_items::krieg_boss.create_sprite(bx, by, 1)));
         boss.set_camera(cam); boss.set_bg_priority(2);
         boss.set_horizontal_flip(true);
+        bn::fixed b_sc = (beat == 0) ? bn::fixed(1.24) : ((beat == 1) ? bn::fixed(1.26) : ((beat == 2) ? bn::fixed(1.16) : bn::fixed(1.36)));
+        boss.set_scale(b_sc, b_sc);
         bn::sprite_ptr boss_sh = bn::sprite_items::ui_fx.create_sprite(bx, by + 13, UI_GROUND_SHADOW);
         boss_sh.set_camera(cam); boss_sh.set_bg_priority(2);
         bn::sprite_palette_ptr b_pal = boss.palette();
@@ -5653,6 +5789,20 @@ namespace
                 if(l_tm <= 0) { l_cd = (l_st == 2) ? 10 : 5; l_st = 0; }
             }
 
+            bn::fixed fist_x = lx, fist_y = ly;
+            bool arm_ext = (hero_id == 0) ? rubber_arm.update(lx, ly, dir, l_st, l_tm, tick, fist_x, fist_y) : false;
+            if(arm_ext && (l_st == 1 || (l_st == 2 && (l_tm % 8 == 0))) && !l_hit)
+            {
+                int admg = (l_st == 1) ? 24 : 8;
+                if(b_hp > 0 && abs_fx(fist_x - bx) < 34 && abs_fx(fist_y - by) < 32)
+                {
+                    l_hit = true;
+                    b_hp -= (b_st == 4) ? (admg + 12) : admg;
+                    b_poise -= 18; b_flash = 6; hitstop = 3; shake = 5;
+                    vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_HIT_STAR);
+                    vfx.set_position(bx, by); vfx_t = 8;
+                }
+            }
             hero.set_position(lx, ly);
             hero.set_visible((l_inv == 0) || ((l_inv & 2) == 0));
             hero.set_z_order(-(ly.integer() + 14));
@@ -6208,12 +6358,15 @@ namespace
         bn::sprite_ptr hero_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         hero.set_camera(cam); hero.set_bg_priority(2);
         hero_sh.set_camera(cam); hero_sh.set_bg_priority(2);
+        LuffyRubberArm rubber_arm(cam);
 
         bn::sprite_ptr boss = (beat == 0) ? bn::sprite_items::chew_boss.create_sprite(bx, by, 1) :
                               ((beat == 1) ? bn::sprite_items::hatchan_boss.create_sprite(bx, by, 1) :
                               ((beat == 2) ? bn::sprite_items::kuroobi_boss.create_sprite(bx, by, 1)
                                            : bn::sprite_items::arlong_boss.create_sprite(bx, by, 1)));
         boss.set_camera(cam); boss.set_bg_priority(2); boss.set_horizontal_flip(true);
+        bn::fixed b_sc = (beat == 0) ? bn::fixed(1.16) : ((beat == 1) ? bn::fixed(1.30) : ((beat == 2) ? bn::fixed(1.26) : bn::fixed(1.40)));
+        boss.set_scale(b_sc, b_sc);
         bn::sprite_ptr boss_sh = bn::sprite_items::ui_fx.create_sprite(bx, by + 13, UI_GROUND_SHADOW);
         boss_sh.set_camera(cam); boss_sh.set_bg_priority(2);
         bn::sprite_palette_ptr b_pal = boss.palette();
@@ -6434,6 +6587,20 @@ namespace
                 }
             }
 
+            bn::fixed fist_x = lx, fist_y = ly;
+            bool arm_ext = (hero_id == 0) ? rubber_arm.update(lx, ly, dir, l_st, l_tm, tick, fist_x, fist_y) : false;
+            if(arm_ext && (l_st == 1 || (l_st == 2 && (l_tm % 8 == 0))) && !l_hit)
+            {
+                int admg = (l_st == 1) ? 24 : 8;
+                if(b_hp > 0 && abs_fx(fist_x - bx) < 34 && abs_fx(fist_y - by) < 32)
+                {
+                    l_hit = true;
+                    b_hp -= (b_st == 4) ? (admg + 12) : admg;
+                    b_poise -= 18; b_flash = 6; hitstop = 3; shake = 5;
+                    vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_HIT_STAR);
+                    vfx.set_position(bx, by); vfx_t = 8;
+                }
+            }
             hero.set_position(lx, ly);
             hero.set_visible((l_inv == 0) || ((l_inv & 2) == 0));
             hero.set_z_order(-(ly.integer() + 14));
@@ -6944,6 +7111,7 @@ namespace
         bn::sprite_ptr hero_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         hero.set_camera(cam); hero.set_bg_priority(2);
         hero_sh.set_camera(cam); hero_sh.set_bg_priority(2);
+        LuffyRubberArm rubber_arm(cam);
 
         // Beat 1 Wave 0 = Mohji & Richie + Cabaji | Beat 1 Wave 1 = Buggy + Slim Alvida!
         int wave = 0;
@@ -6951,6 +7119,8 @@ namespace
                               ((beat == 1) ? bn::sprite_items::mohji_boss.create_sprite(bx, by, 1)
                                            : bn::sprite_items::smoker_boss.create_sprite(bx, by, 1));
         boss.set_camera(cam); boss.set_bg_priority(2); boss.set_horizontal_flip(true);
+        bn::fixed b_sc = (beat == 0) ? bn::fixed(1.10) : ((beat == 1) ? bn::fixed(1.05) : bn::fixed(1.28));
+        boss.set_scale(b_sc, b_sc);
         bn::sprite_ptr boss_sh = bn::sprite_items::ui_fx.create_sprite(bx, by + 13, UI_GROUND_SHADOW);
         boss_sh.set_camera(cam); boss_sh.set_bg_priority(2);
         bn::sprite_palette_ptr b_pal = boss.palette();
@@ -6958,6 +7128,8 @@ namespace
 
         bn::sprite_ptr boss2 = bn::sprite_items::cabaji_boss.create_sprite(b2x, b2y, 1);
         boss2.set_camera(cam); boss2.set_bg_priority(2); boss2.set_horizontal_flip(true);
+        bn::fixed b2_sc = bn::fixed(1.16);
+        boss2.set_scale(b2_sc, b2_sc);
         boss2.set_visible(beat == 1);
         bn::sprite_ptr boss2_sh = bn::sprite_items::ui_fx.create_sprite(b2x, b2y + 13, UI_GROUND_SHADOW);
         boss2_sh.set_camera(cam); boss2_sh.set_bg_priority(2);
@@ -7110,6 +7282,20 @@ namespace
                 if(l_tm <= 0) { l_cd = (l_st == 2) ? 10 : 5; l_st = 0; }
             }
 
+            bn::fixed fist_x = lx, fist_y = ly;
+            bool arm_ext = (!as_zoro) ? rubber_arm.update(lx, ly, dir, l_st, l_tm, tick, fist_x, fist_y) : false;
+            if(arm_ext && (l_st == 1 || (l_st == 2 && (l_tm % 8 == 0))) && !l_hit)
+            {
+                int admg = (l_st == 1) ? 24 : 8;
+                if(b_hp > 0 && abs_fx(fist_x - bx) < 34 && abs_fx(fist_y - by) < 32)
+                {
+                    l_hit = true;
+                    b_hp -= (b_st == 4) ? (admg + 12) : admg;
+                    b_poise -= 18; b_flash = 6; hitstop = 3; shake = 5;
+                    vfx.set_visible(true); vfx.set_item(bn::sprite_items::ui_fx, UI_HIT_STAR);
+                    vfx.set_position(bx, by); vfx_t = 8;
+                }
+            }
             hero.set_position(lx, ly);
             hero.set_visible((l_inv == 0) || ((l_inv & 2) == 0));
             hero.set_z_order(-(ly.integer() + 14));
