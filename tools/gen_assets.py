@@ -1,4 +1,5 @@
 import json
+import math
 import os
 import struct
 from collections import deque
@@ -3573,7 +3574,178 @@ def build_iso_foosha(_legacy_iso_pal=None):
 #     Bank 5 (91..94): Animated Emissive Lantern & Lit Window Glow
 # ==============================================================================
 def make_mana_island_palette(theme):
-    """Build a tailored 8-bank (128-color) 15-bit GBA-snapped Sword of Mana palette per island."""
+    """Build a tailored 9-bank (144-color) 15-bit GBA-snapped Sword of Mana palette per island."""
+    if theme == "whisky":
+        # Dedicated Whisky Peak Desert Canyon + Cactus Mountain 9-Bank Palette (144 colors)
+        bank0 = [
+            TRANS_KEY,
+            (40, 32, 48),    #  1 deep plum-umber ink
+            (120, 88, 56),   #  2 shaded canyon ochre
+            (160, 120, 72),  #  3 warm desert earth
+            (200, 160, 104), #  4 sunlit desert sand-scrub mid
+            (224, 192, 136), #  5 pale sunlit desert sand
+            (248, 224, 168), #  6 bright sand highlight
+            (128, 104, 88),  #  7 cool desert cast shadow
+            (184, 144, 88),  #  8 sandstone rim
+            (136, 96, 56),   #  9 dark sandstone ledge
+            (88, 128, 64),   # 10 desert scrub tuft mid
+            (128, 168, 80),  # 11 desert scrub tuft lit
+            (216, 104, 64),  # 12 desert terracotta pot
+            (248, 208, 96),  # 13 warm lantern reflection
+            (112, 72, 48),   # 14 timber post dark
+            (168, 120, 72),  # 15 timber post lit
+        ]
+        bank1 = [
+            TRANS_KEY,
+            (24, 72, 136),   # 17 ANIM deep Grand Line sea
+            (32, 104, 168),  # 18 ANIM mid-deep azure
+            (40, 136, 192),  # 19 ANIM sunlit canal body
+            (64, 176, 216),  # 20 ANIM coastal turquoise wave
+            (128, 216, 232), # 21 ANIM shallow aquamarine glint
+            (224, 248, 248), # 22 ANIM bright wave sparkle
+            (168, 232, 240), # 23 ANIM wet surf foam recess
+            (248, 248, 240), # 24 ANIM crisp breaker foam white
+            (40, 32, 48),    # 25 ink outline
+            (232, 192, 128), # 26 sunlit sandstone cliff highlight
+            (192, 144, 88),  # 27 warm sandstone cliff face
+            (152, 104, 64),  # 28 shaded canyon cliff face
+            (104, 64, 48),   # 29 deep sandstone cliff crevice
+            (144, 96, 56),   # 30 wooden jetty piling
+            (240, 224, 192), # 31 pale adobe quay stone
+        ]
+        bank2 = [
+            TRANS_KEY,
+            (40, 32, 48),    # 33 ink
+            (128, 104, 88),  # 34 sandstone paver mortar
+            (168, 144, 112), # 35 shaded desert paver
+            (208, 184, 144), # 36 mid sunlit desert plaza stone
+            (232, 208, 168), # 37 bright sandstone flagstone
+            (248, 232, 200), # 38 top-left sunlit stone bevel
+            (160, 120, 72),  # 39 warm earth blend
+            (200, 160, 104), # 40 sunlit dirt blend
+            (120, 88, 56),   # 41 shaded earth blend
+            (168, 120, 72),  # 42 warm desert sand shade
+            (208, 168, 112), # 43 mid warm desert sand
+            (232, 200, 144), # 44 sunlit golden beach sand
+            (248, 224, 176), # 45 bright sand highlight
+            (120, 104, 112), # 46 cool desert cast shadow
+            (240, 232, 216), # 47 adobe plaster blend
+        ]
+        bank3 = [
+            TRANS_KEY,
+            (40, 32, 48),    # 49 ink
+            (72, 48, 40),    # 50 deep plank seam
+            (112, 72, 48),   # 51 weathered dock piling / bridge dark
+            (152, 104, 64),  # 52 mid weathered canyon timber
+            (192, 144, 88),  # 53 sunlit bridge / jetty plank
+            (224, 184, 120), # 54 bright plank highlight
+            (32, 88, 96),    # 55 desert teal accent shadow (BW Hideout)
+            (48, 128, 136),  # 56 desert teal accent mid
+            (80, 168, 168),  # 57 sunlit teal fabric / parapet trim
+            (136, 208, 200), # 58 pale aqua trim highlight
+            (232, 200, 144), # 59 exact beach sand seam
+            (208, 184, 144), # 60 exact plaza stone seam
+            (64, 176, 216),  # 61 canal turquoise under jetty
+            (232, 224, 208), # 62 sun-bleached stucco trim
+            (248, 208, 96),  # 63 brass bolt / rope highlight
+        ]
+        bank4 = [
+            TRANS_KEY,
+            (40, 32, 48),    # 65 ink
+            (128, 112, 104), # 66 shaded adobe plinth / AO
+            (192, 176, 152), # 67 shaded warm tan adobe wall
+            (232, 216, 192), # 68 sunlit cream adobe wall
+            (248, 240, 224), # 69 bright sun-bleached adobe rim
+            (112, 72, 48),   # 70 wooden ladder / beam dark
+            (160, 104, 64),  # 71 warm wooden door / pergola beam
+            (208, 160, 104), # 72 sunlit sandstone terrace
+            (128, 56, 48),   # 73 terracotta desert roof shadow
+            (176, 88, 56),   # 74 terracotta mid
+            (216, 128, 72),  # 75 sunlit ochre-terracotta terrace
+            (240, 176, 112), # 76 warm terracotta rim
+            (208, 168, 112), # 77 exact desert sand base blend
+            (208, 184, 144), # 78 exact plaza stone blend
+            (248, 208, 96),  # 79 brass lantern / door trim
+        ]
+        bank5 = [
+            TRANS_KEY,
+            (40, 32, 48),    # 81 ink & iron lamp post
+            (88, 72, 88),    # 82 cool cast shadow / iron mid
+            (144, 128, 112), # 83 stone plinth
+            (192, 176, 152), # 84 exact shaded adobe wall
+            (232, 216, 192), # 85 exact sunlit adobe wall
+            (248, 240, 224), # 86 bright adobe highlight
+            (104, 64, 48),   # 87 timber window frame dark
+            (152, 104, 64),  # 88 timber window frame lit
+            (208, 168, 112), # 89 exact sand base around lamp
+            (208, 184, 144), # 90 exact plaza base around lamp
+            (232, 152, 40),  # 91 ANIM lantern amber halo A
+            (248, 192, 64),  # 92 ANIM lantern gold glow B
+            (248, 224, 112), # 93 ANIM warm lit window A
+            (248, 248, 192), # 94 ANIM bright lantern core B
+            (184, 72, 56),   # 95 terracotta accent
+        ]
+        # Bank 6 (96..111): Authentic Whisky Peak Ribbed Cactus Rock Mountains + Gravestone Needles!
+        bank6 = [
+            TRANS_KEY,
+            (24, 48, 40),    #  97 deep cactus rib crevice & ink outline
+            (40, 88, 56),    #  98 shaded olive-forest cactus lower slope
+            (64, 120, 72),   #  99 mid muted dusty cactus green
+            (96, 152, 88),   # 100 sunlit sage cactus rock dome
+            (136, 184, 104), # 101 warm upper-left sunlit cactus rib
+            (176, 208, 128), # 102 pale misty crown highlight
+            (120, 112, 104), # 103 gravestone dark shadow / rocky base
+            (176, 168, 152), # 104 gravestone mid stone
+            (224, 216, 200), # 105 gravestone sunlit face
+            (248, 248, 240), # 106 gravestone bright rim / canyon mist highlight
+            (88, 80, 72),    # 107 deep mountain ground shadow core
+            (144, 120, 88),  # 108 feathered shadow on desert sand
+            (208, 168, 112), # 109 exact desert sand base match
+            (192, 144, 88),  # 110 exact sandstone cliff base match
+            (216, 232, 224), # 111 soft canyon mist haze
+        ]
+        # Bank 7 (112..127): Desert Market Awnings, Crates, Barrels, Rowboats & Watchtowers
+        bank7 = [
+            TRANS_KEY,
+            (40, 32, 48),    # 113 ink
+            (128, 40, 48),   # 114 crimson awning shade
+            (184, 64, 56),   # 115 crimson awning mid
+            (232, 104, 72),  # 116 sunlit terracotta-crimson awning
+            (176, 168, 152), # 117 shaded cream fabric
+            (248, 240, 224), # 118 sunlit cream awning stripe
+            (112, 64, 40),   # 119 barrel / boat dark oak
+            (168, 112, 64),  # 120 barrel / boat warm oak
+            (224, 176, 72),  # 121 golden ochre awning / rope
+            (248, 224, 128), # 122 bright gold highlight
+            (128, 104, 88),  # 123 desert ground shadow
+            (208, 168, 112), # 124 exact desert sand blend
+            (128, 72, 120),  # 125 Baroque Works dusty violet awning!
+            (176, 112, 160), # 126 Baroque Works sunlit violet trim
+            (208, 184, 144), # 127 exact plaza stone blend
+        ]
+        # Bank 8 (128..143): Desert Coastal Palms & Saguaro Cacti (exact foliage slot map!)
+        bank8 = [
+            TRANS_KEY,
+            (24, 48, 40),    # 129 deep cactus/palm outline
+            (40, 88, 56),    # 130 shaded palm frond
+            (64, 128, 72),   # 131 mid desert palm green
+            (96, 160, 80),   # 132 sunlit palm green
+            (144, 192, 96),  # 133 bright frond spine
+            (192, 216, 120), # 134 sunlit frond tip
+            (48, 32, 32),    # 135 palm trunk outline
+            (96, 64, 48),    # 136 palm trunk shade
+            (152, 104, 64),  # 137 palm trunk mid
+            (200, 152, 96),  # 138 palm trunk lit
+            (120, 96, 72),   # 139 desert palm shadow core
+            (168, 136, 96),  # 140 feathered sand shadow
+            (232, 200, 144), # 141 exact golden beach sand match
+            (208, 168, 112), # 142 exact desert sand match
+            (248, 208, 88),  # 143 desert blossom
+        ]
+        pal = bank0 + bank1 + bank2 + bank3 + bank4 + bank5 + bank6 + bank7 + bank8
+        assert len(pal) == 144
+        return pal
+
     # Bank 0 (0..15): Lush Meadow / Tropical Island Grass & Wildflowers
     if theme == "arlong":
         bank0 = [
@@ -6544,6 +6716,537 @@ def build_iso_loguetown_1536(_legacy_pal=None):
 
 
 
+
+# ==============================================================================
+# GRAND LINE ISLAND 1: WHISKY PEAK (1536x1536 Dual-Layer 4bpp Isometric 2.5D!)
+#   - Uses raw_png/whisky_peak.png if present (snapped into the 9-bank 144-color
+#     4bpp Whisky Peak palette within 640/640 GBA VRAM tiles) and/or procedurally
+#     builds the dual-layer base (bg_whisky_peak.bmp) + magenta-keyed foreground
+#     (bg_whisky_peak_fg.bmp) with walk-behind roofs, cactus domes & bridges.
+#   - Collision grid: 192x192 (8px/cell, 1536x1536 px) packed into COLL_WHISKY_PEAK_1536[192][3]
+#     with lower harbor spawn (-144, 120) facing north into Whisky Peak.
+# ==============================================================================
+WHISKY_SPAWN_WX = -144
+WHISKY_SPAWN_WY = 120
+WHISKY_CAM_MIN_X = -640
+WHISKY_CAM_MAX_X = 640
+WHISKY_CAM_MIN_Y = -640
+WHISKY_CAM_MAX_Y = 640
+
+
+def generate_whisky_sea_128():
+    """128x64 Panoramic Anime Whisky Peak from the Sea (Colossal Multi-Domed Cactus Mountains + Twin Adobe Banks)."""
+    pal = [
+        TRANS_KEY,       # 0 transparent
+        (246, 242, 232), # 1 sunlit white adobe / foam
+        (216, 200, 174), # 2 shaded adobe / gravestone light
+        (178, 148, 108), # 3 desert cliff sandstone
+        (132, 98, 66),   # 4 shaded canyon cliff
+        (134, 178, 102), # 5 sunlit sage cactus ridge
+        (92, 144, 82),   # 6 mid cactus rock dome
+        (56, 98, 62),    # 7 deep cactus vertical rib shadow
+        (206, 128, 72),  # 8 terracotta roof / awning
+        (146, 86, 134),  # 9 Baroque Works violet awning
+        (46, 146, 206),  # 10 central harbor canal water
+        (124, 208, 240), # 11 canal shimmer
+        (168, 228, 248), # 12 waterline surf foam
+        (232, 204, 146), # 13 sandy beach shore
+        (224, 236, 232), # 14 canyon mist haze
+        (32, 24, 48),    # 15 ink outline
+    ]
+    img = Image.new("RGB", (128, 64), TRANS_KEY)
+    d = ImageDraw.Draw(img)
+
+    def draw_sea_cactus_mountain(cx, by, rx, ry, buds=()):
+        for bdx, bdy, br in buds:
+            bx, b_y = cx + bdx, by + bdy
+            d.ellipse([bx - br, b_y - br, bx + br, b_y + br], fill=pal[6], outline=pal[15])
+            d.ellipse([bx - br + 1, b_y - br + 1, bx + br - 2, b_y + br - 2], fill=pal[5])
+            d.line([(bx, b_y - br + 1), (bx, b_y + br - 1)], fill=pal[7])
+        d.chord([cx - rx, by - ry, cx + rx, by + ry], start=180, end=360, fill=pal[6], outline=pal[15])
+        d.chord([cx - rx + 2, by - ry + 2, cx + rx - 6, by + ry - 2], start=185, end=330, fill=pal[5])
+        for frac in (-0.58, -0.22, 0.22, 0.58):
+            rx_mid = int(cx + frac * rx)
+            d.line([(cx + int(frac * rx * 0.2), by - ry + 2), (rx_mid, by)], fill=pal[7], width=1)
+        for gi in range(5):
+            ang = math.pi + (math.pi * (gi + 1)) / 6.0
+            gx = int(cx + math.cos(ang) * (rx - 1))
+            gy = int(by + math.sin(ang) * (ry - 1))
+            d.rectangle([gx - 1, gy - 3, gx + 1, gy + 1], fill=pal[2], outline=pal[15])
+
+    draw_sea_cactus_mountain(18, 49, 24, 42, buds=[(-14, -34, 6), (16, -28, 5)])
+    draw_sea_cactus_mountain(108, 49, 25, 44, buds=[(-18, -32, 6), (-12, -40, 4), (16, -26, 5)])
+    draw_sea_cactus_mountain(40, 50, 17, 29, buds=[(12, -20, 5)])
+    draw_sea_cactus_mountain(86, 50, 18, 30, buds=[(-12, -22, 5)])
+    d.rectangle([8, 44, 120, 47], fill=pal[14])
+
+    d.polygon([(4, 55), (14, 45), (50, 48), (52, 56)], fill=pal[3], outline=pal[15])
+    d.polygon([(76, 56), (78, 48), (114, 45), (124, 55)], fill=pal[3], outline=pal[15])
+    for hx, hy, hw, hh, rc in [
+        (10, 46, 8, 8, 8), (19, 44, 7, 10, 1), (27, 47, 8, 7, 8), (36, 48, 7, 6, 2), (44, 49, 6, 5, 1),
+        (78, 49, 6, 5, 1), (85, 48, 7, 6, 9), (93, 47, 8, 7, 1), (102, 44, 7, 10, 9), (110, 46, 8, 8, 8)
+    ]:
+        d.rectangle([hx, hy, hx + hw, hy + hh], fill=pal[1], outline=pal[15])
+        d.rectangle([hx, hy, hx + hw, hy + 2], fill=pal[rc], outline=pal[15])
+
+    d.rectangle([4, 55, 50, 59], fill=pal[13], outline=pal[15])
+    d.rectangle([78, 55, 124, 59], fill=pal[13], outline=pal[15])
+    d.polygon([(48, 59), (58, 46), (70, 46), (80, 59)], fill=pal[10], outline=pal[15])
+    d.line([(60, 49), (68, 49)], fill=pal[11], width=1)
+    d.line([(56, 54), (72, 54)], fill=pal[11], width=1)
+    d.rectangle([2, 59, 125, 62], fill=pal[12])
+    d.line([(6, 59), (120, 59)], fill=pal[1])
+    _save_sea_pano_pair("whisky_sea", img, pal)
+    print("[OK]   Generated 128x64 Panoramic Whisky Peak Sea View (whisky_sea_l + whisky_sea_r)")
+
+
+def build_iso_whisky_peak_1536(_legacy_pal=None):
+    """Grand Line Island 1: Whisky Peak (1536x1536 Dual-Layer 4bpp Isometric 2.5D)."""
+    pal = make_mana_island_palette("whisky")
+    W, H = 1536, 1536
+    ox, oy = 768, 64
+    img = fill_mana_ocean_bg(W, H, pal)
+    fg = Image.new("RGB", (W, H), TRANS_KEY)
+    lock_bg = Image.new("L", (W, H), 2)
+    lock_fg = Image.new("L", (W, H), 0)
+    d = ImageDraw.Draw(img); dfg = ImageDraw.Draw(fg)
+    dl_bg = ImageDraw.Draw(lock_bg); dl_fg = ImageDraw.Draw(lock_fg)
+    solid_px = Image.new("L", (W, H), 255)
+    cd = ImageDraw.Draw(solid_px)
+
+    def canal_center(s):
+        return int(round(1.6 * math.sin((s - 60) * 0.08)))
+
+    def canal_half_width(s):
+        if s >= 106:
+            return 5
+        if s >= 90:
+            return 4
+        if s >= 68:
+            return 3
+        return 2
+
+    def is_canal(u, v):
+        s = u + v; diff = u - v
+        if s < 64 or s > 122:
+            return False
+        cc = canal_center(s)
+        hw = canal_half_width(s)
+        return abs(diff - cc) <= hw
+
+    def is_lower_bridge(u, v):
+        s = u + v; diff = u - v
+        cc = canal_center(s)
+        return (98 <= s <= 101) and (abs(diff - cc) <= 5)
+
+    def is_upper_bridge(u, v):
+        s = u + v; diff = u - v
+        cc = canal_center(s)
+        return (64 <= s <= 67) and (abs(diff - cc) <= 4)
+
+    land = set()
+    for u in range(14, 68):
+        for v in range(14, 68):
+            s = u + v; diff = u - v
+            ns = (s - 80.0) / 39.0
+            nd = diff / 31.0
+            cove = 0.09 * math.sin(s * 0.28) + 0.07 * math.cos(diff * 0.34)
+            bay_indent = 0.14 if (s > 110 and abs(diff) < 10) else 0.0
+            if (ns * ns + nd * nd) <= (1.0 + cove - bay_indent):
+                if is_canal(u, v) and not is_lower_bridge(u, v) and not is_upper_bridge(u, v):
+                    continue
+                land.add((u, v))
+
+    west_jetty = {(u, v) for u in range(47, 51) for v in range(55, 57)}
+    east_jetty = {(u, v) for u in range(55, 57) for v in range(47, 51)}
+    land |= west_jetty | east_jetty
+    sorted_land = sorted(land, key=lambda p: (p[0] + p[1], p[0]))
+
+    draw_sculpted_mana_cliff_edge(d, land, sorted_land, pal, ox, oy, drop_h=18)
+
+    def is_town_plaza(u, v):
+        s = u + v; diff = u - v
+        cc = canal_center(s)
+        ad = abs(diff - cc)
+        if 72 <= s <= 108 and 5 <= ad <= 16:
+            return True
+        if 52 <= s <= 65 and abs(diff) <= 13:
+            return True
+        return False
+
+    def is_canyon_trail(u, v):
+        s = u + v; diff = u - v
+        cc = canal_center(s)
+        ad = abs(diff - cc)
+        return (56 <= s <= 112) and (15 <= ad <= 22)
+
+    cell_kinds = {}
+    for (u, v) in sorted_land:
+        cx, cy = iso_to_px(u, v, ox, oy)
+        is_edge = any((u + du, v + dv) not in land for du, dv in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        if is_lower_bridge(u, v) or is_upper_bridge(u, v) or (u, v) in west_jetty or (u, v) in east_jetty:
+            cell_kinds[(u, v)] = "plank"
+        elif is_town_plaza(u, v):
+            cell_kinds[(u, v)] = "cobble"
+        elif is_canyon_trail(u, v):
+            cell_kinds[(u, v)] = "dirt"
+        else:
+            cell_kinds[(u, v)] = "sand"
+        if not is_edge or is_lower_bridge(u, v) or is_upper_bridge(u, v) or (u, v) in west_jetty or (u, v) in east_jetty:
+            draw_iso_diamond(cd, cx, cy, 0, edge=None)
+
+    paint_mana_terrain_layer(img, lock_bg, cell_kinds, pal, ox, oy, "whisky")
+
+    def draw_bridge_rails(s_mid, half_w, is_suspension=False):
+        cc = canal_center(s_mid)
+        for side_s in (s_mid - 1.5, s_mid + 1.8):
+            u_l = int(round((side_s + (cc - half_w)) / 2.0))
+            v_l = int(round((side_s - (cc - half_w)) / 2.0))
+            u_r = int(round((side_s + (cc + half_w)) / 2.0))
+            v_r = int(round((side_s - (cc + half_w)) / 2.0))
+            p0 = iso_to_px(u_l, v_l, ox, oy)
+            p1 = iso_to_px(u_r, v_r, ox, oy)
+            for px_p, py_p in (p0, p1):
+                dfg.rectangle([px_p - 2, py_p - 12, px_p + 2, py_p + 1], fill=pal[51], outline=pal[49])
+                dfg.point([(px_p - 1, py_p - 11)], fill=pal[54])
+            mid_x = (p0[0] + p1[0]) // 2
+            mid_y = (p0[1] + p1[1]) // 2 + (3 if is_suspension else 0)
+            dfg.line([(p0[0], p0[1] - 10), (mid_x, mid_y - 10), (p1[0], p1[1] - 10)], fill=pal[49], width=3)
+            dfg.line([(p0[0], p0[1] - 10), (mid_x, mid_y - 10), (p1[0], p1[1] - 10)], fill=pal[63], width=1)
+            dl_fg.rectangle([min(p0[0], p1[0]) - 6, min(p0[1], p1[1]) - 15, max(p0[0], p1[0]) + 6, max(p0[1], p1[1]) + 4], fill=4)
+
+    def draw_colossal_cactus_mountain(u, v, rx=64, ry=88, buds=(), n_graves=9):
+        cx, cy = iso_to_px(u, v, ox, oy)
+        bg_px = img.load()
+        fg_px = fg.load()
+        lb_px = lock_bg.load()
+        lf_px = lock_fg.load()
+        split_y = cy - 10
+
+        d.ellipse([cx - rx + 8, cy - 12, cx + rx + 22, cy + 20], fill=pal[108])
+        d.ellipse([cx - rx + 2, cy - 8, cx + rx + 12, cy + 16], fill=pal[107])
+        dl_bg.ellipse([cx - rx - 2, cy - 14, cx + rx + 24, cy + 22], fill=7)
+
+        def paint_ribbed_dome(dcx, dcy, drx, dry, is_bud=False, num_ribs=7):
+            y_top = max(0, int(dcy - dry - 2))
+            y_bot = min(H - 1, int(dcy + (dry if is_bud else 14)))
+            x_min = max(0, int(dcx - drx - 2))
+            x_max = min(W - 1, int(dcx + drx + 2))
+            for y in range(y_top, y_bot + 1):
+                for x in range(x_min, x_max + 1):
+                    nx = (x - dcx) / float(drx)
+                    if is_bud:
+                        ny = (y - dcy) / float(dry)
+                        r2 = nx * nx + ny * ny
+                        if r2 > 1.0:
+                            continue
+                    else:
+                        if y <= dcy:
+                            ny = (y - dcy) / float(dry)
+                            r2 = nx * nx + ny * ny
+                            if r2 > 1.0:
+                                continue
+                        else:
+                            ny = (y - dcy) / 14.0
+                            r2 = nx * nx + ny * ny
+                            if r2 > 1.0:
+                                continue
+                            ny = 0.0
+
+                    if r2 > 0.91:
+                        col = pal[97]
+                    else:
+                        theta = math.asin(max(-0.99, min(0.99, nx)))
+                        rib_val = math.cos(theta * num_ribs)
+                        lit = -0.58 * nx - 0.52 * ny + 0.26 * rib_val
+                        if rib_val < -0.78:
+                            col = pal[97]
+                        elif lit > 0.42:
+                            col = pal[102]
+                        elif lit > 0.16:
+                            col = pal[101]
+                        elif lit > -0.14:
+                            col = pal[100]
+                        elif lit > -0.44:
+                            col = pal[99]
+                        else:
+                            col = pal[98]
+                        if not is_bud and y > dcy + 4 and col in (pal[98], pal[99]):
+                            col = pal[103] if ((x + y) & 1) else pal[98]
+
+                    if y < split_y:
+                        fg_px[x, y] = col
+                        lf_px[x, y] = 7
+                    else:
+                        bg_px[x, y] = col
+                        lb_px[x, y] = 7
+
+        for bdx, bdy, brx, bry, front in buds:
+            if not front:
+                paint_ribbed_dome(cx + bdx, cy + bdy, brx, bry, is_bud=True, num_ribs=5)
+
+        paint_ribbed_dome(cx, cy, rx, ry, is_bud=False, num_ribs=9)
+
+        for bdx, bdy, brx, bry, front in buds:
+            if front:
+                paint_ribbed_dome(cx + bdx, cy + bdy, brx, bry, is_bud=True, num_ribs=5)
+
+        for i in range(n_graves):
+            ang = math.pi + (math.pi * (i + 1)) / float(n_graves + 1)
+            gx = int(cx + math.cos(ang) * (rx - 3))
+            gy = int(cy + math.sin(ang) * (ry - 3))
+            dfg.rectangle([gx - 2, gy - 7, gx + 2, gy + 1], fill=pal[105], outline=pal[97])
+            dfg.line([(gx - 1, gy - 6), (gx + 1, gy - 6)], fill=pal[106])
+            dfg.point([(gx, gy - 4)], fill=pal[103])
+            dl_fg.rectangle([gx - 4, gy - 9, gx + 4, gy + 3], fill=7)
+        for rib_f in (-0.48, 0.0, 0.48):
+            for h_f in (0.38, 0.68):
+                gx = int(cx + rib_f * rx * math.sqrt(max(0.1, 1.0 - h_f * h_f)))
+                gy = int(cy - h_f * ry)
+                dfg.rectangle([gx - 2, gy - 5, gx + 2, gy + 1], fill=pal[104], outline=pal[97])
+                dfg.point([(gx - 1, gy - 4)], fill=pal[106])
+                dl_fg.rectangle([gx - 3, gy - 6, gx + 3, gy + 2], fill=7)
+
+        cd.ellipse([cx - rx + 8, cy - 10, cx + rx - 8, cy + 12], fill=255)
+
+    def draw_desert_adobe(u0, v0, du=2, dv=2, h_px=20, style="flat", awning=None):
+        nx, ny = iso_to_px(u0, v0, ox, oy); ex, ey = iso_to_px(u0 + du, v0, ox, oy)
+        sx, sy = iso_to_px(u0 + du, v0 + dv, ox, oy); wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
+
+        d.polygon([(ex, ey), (ex + 16, ey + 8), (sx + 16, sy + 8), (sx, sy)], fill=pal[46])
+        d.polygon([(wx, wy), (sx, sy), (sx, sy - h_px), (wx, wy - h_px)], fill=pal[68], outline=pal[65])
+        d.polygon([(sx, sy), (ex, ey), (ex, ey - h_px), (sx, sy - h_px)], fill=pal[67], outline=pal[65])
+        d.polygon([(wx, wy), (sx, sy), (sx, sy - 4), (wx, wy - 4)], fill=pal[66], outline=pal[65])
+        d.polygon([(sx, sy), (ex, ey), (ex, ey - 4), (sx, sy - 4)], fill=pal[66], outline=pal[65])
+        d.line([(wx + 2, wy - 5), (wx + 2, wy - h_px + 2)], fill=pal[69], width=1)
+        for frac in (0.25, 0.50, 0.75):
+            vx = int(wx + (sx - wx) * frac); vy = int(wy + (sy - wy) * frac) - h_px + 3
+            d.rectangle([vx - 1, vy, vx + 1, vy + 2], fill=pal[70])
+
+        _mana_draw_doorway(d, wx, wy, sx, sy, pal, arched=True)
+        _mana_draw_window_bg(d, dl_bg, sx, sy, ex, ey, max(1, dv), pal, y_off=7, glowing=True)
+
+        if style in ("stepped", "flat") and du >= 2:
+            lx = (sx + ex) // 2 + 4; ly = (sy + ey) // 2 + 1
+            d.line([(lx - 2, ly), (lx - 2, ly - h_px + 2)], fill=pal[70], width=1)
+            d.line([(lx + 3, ly - 2), (lx + 3, ly - h_px)], fill=pal[70], width=1)
+            for ry_l in range(3, h_px - 2, 4):
+                d.line([(lx - 2, ly - ry_l), (lx + 3, ly - ry_l - 2)], fill=pal[71], width=1)
+
+        dfg.polygon([(nx, ny - h_px), (ex, ey - h_px), (sx, sy - h_px), (wx, wy - h_px)], fill=pal[69], outline=pal[65])
+        dfg.polygon([(nx, ny - h_px + 3), (ex - 5, ey - h_px + 1), (sx, sy - h_px - 3), (wx + 5, wy - h_px + 1)],
+                    fill=pal[72], outline=pal[66])
+        dl_fg.polygon([(nx - 3, ny - h_px - 3), (ex + 3, ey - h_px + 3), (sx + 3, sy - h_px + 3), (wx - 3, wy - h_px + 3)], fill=5)
+
+        if style == "fort":
+            for frac in (0.15, 0.45, 0.75):
+                bx = int(wx + (sx - wx) * frac); by = int(wy + (sy - wy) * frac) - h_px
+                dfg.rectangle([bx - 3, by - 5, bx + 3, by + 1], fill=pal[69], outline=pal[65])
+                bx2 = int(sx + (ex - sx) * frac); by2 = int(sy + (ey - sy) * frac) - h_px
+                dfg.rectangle([bx2 - 3, by2 - 5, bx2 + 3, by2 + 1], fill=pal[68], outline=pal[65])
+            rx_c, ry_c = (nx + sx) // 2, (ny + sy) // 2 - h_px
+            dfg.rectangle([rx_c - 12, ry_c - 10, rx_c + 12, ry_c - 6], fill=pal[75], outline=pal[65])
+            dfg.line([(rx_c - 10, ry_c - 6), (rx_c - 10, ry_c + 2)], fill=pal[70], width=2)
+            dfg.line([(rx_c + 10, ry_c - 6), (rx_c + 10, ry_c + 2)], fill=pal[70], width=2)
+            dl_fg.rectangle([wx - 4, ny - h_px - 14, ex + 4, sy - h_px + 4], fill=5)
+        elif style == "stepped":
+            u2, v2, du2, dv2, h2 = u0, v0, max(1, du - 1), max(1, dv - 1), 14
+            n2x, n2y = iso_to_px(u2, v2, ox, oy - h_px)
+            e2x, e2y = iso_to_px(u2 + du2, v2, ox, oy - h_px)
+            s2x, s2y = iso_to_px(u2 + du2, v2 + dv2, ox, oy - h_px)
+            w2x, w2y = iso_to_px(u2, v2 + dv2, ox, oy - h_px)
+            dfg.polygon([(w2x, w2y), (s2x, s2y), (s2x, s2y - h2), (w2x, w2y - h2)], fill=pal[68], outline=pal[65])
+            dfg.polygon([(s2x, s2y), (e2x, e2y), (e2x, e2y - h2), (s2x, s2y - h2)], fill=pal[67], outline=pal[65])
+            dfg.polygon([(n2x, n2y - h2), (e2x, e2y - h2), (s2x, s2y - h2), (w2x, w2y - h2)], fill=pal[69], outline=pal[65])
+            dfg.polygon([(n2x, n2y - h2 + 2), (e2x - 3, e2y - h2 + 1), (s2x, s2y - h2 - 2), (w2x + 3, w2y - h2 + 1)], fill=pal[75], outline=pal[66])
+            dl_fg.rectangle([w2x - 3, n2y - h2 - 3, e2x + 3, s2y + 3], fill=5)
+        elif style == "domed":
+            rcx, rcy = (nx + sx) // 2, (ny + sy) // 2 - h_px
+            dfg.ellipse([rcx - 16, rcy - 20, rcx + 16, rcy + 4], fill=pal[68], outline=pal[65])
+            dfg.ellipse([rcx - 14, rcy - 18, rcx + 8, rcy - 2], fill=pal[69])
+            dfg.ellipse([rcx - 3, rcy - 24, rcx + 3, rcy - 18], fill=pal[79], outline=pal[65])
+            dl_fg.rectangle([rcx - 18, rcy - 26, rcx + 18, rcy + 6], fill=5)
+
+        if awning:
+            if awning == "crimson":
+                ca, cb, co, lk = pal[115], pal[118], pal[113], 8
+            elif awning == "violet":
+                ca, cb, co, lk = pal[125], pal[118], pal[113], 8
+            else:
+                ca, cb, co, lk = pal[57], pal[62], pal[49], 4
+            for i in range(4):
+                t0 = (i + 0.2) / 4.4; t1 = (i + 1.2) / 4.4
+                ax0 = int(wx + (sx - wx) * t0); ay0 = int(wy + (sy - wy) * t0) - 13
+                ax1 = int(wx + (sx - wx) * t1); ay1 = int(wy + (sy - wy) * t1) - 13
+                poly = [(ax0, ay0), (ax1, ay1), (ax1 - 4, ay1 + 5), (ax0 - 4, ay0 + 5)]
+                dfg.polygon(poly, fill=ca if (i % 2 == 0) else cb, outline=co)
+                dl_fg.polygon(poly, fill=lk)
+
+        mark_iso_prism_solid_px(cd, u0, v0, du, dv, 10, ox, oy, roof_pitch=0, top_margin=0)
+
+    def draw_desert_watchtower(u, v):
+        cx, cy = iso_to_px(u, v, ox, oy)
+        d.ellipse([cx - 10, cy - 2, cx + 14, cy + 8], fill=pal[123])
+        for lx in (-8, 8):
+            d.line([(cx + lx, cy + 2), (cx + lx // 2, cy - 20)], fill=pal[119], width=3)
+            dfg.line([(cx + lx // 2, cy - 20), (cx + lx // 2, cy - 34)], fill=pal[119], width=2)
+        d.line([(cx - 7, cy - 4), (cx + 7, cy - 14)], fill=pal[120], width=1)
+        d.line([(cx + 7, cy - 4), (cx - 7, cy - 14)], fill=pal[120], width=1)
+        dfg.rectangle([cx - 12, cy - 36, cx + 12, cy - 26], fill=pal[120], outline=pal[113])
+        dfg.line([(cx - 12, cy - 36), (cx + 12, cy - 36)], fill=pal[121], width=2)
+        dl_fg.rectangle([cx - 14, cy - 38, cx + 14, cy - 18], fill=8)
+        cd.rectangle([cx - 9, cy - 5, cx + 9, cy + 5], fill=255)
+
+    def draw_canal_rowboat(u, v):
+        cx, cy = iso_to_px(u, v, ox, oy)
+        d.ellipse([cx - 15, cy - 5, cx + 15, cy + 8], fill=pal[23])
+        d.polygon([(cx - 12, cy + 1), (cx - 4, cy - 5), (cx + 11, cy - 3), (cx + 13, cy + 2), (cx + 3, cy + 6), (cx - 9, cy + 5)],
+                  fill=pal[120], outline=pal[113])
+        d.line([(cx - 6, cy), (cx + 7, cy + 1)], fill=pal[119], width=2)
+        dl_bg.rectangle([cx - 16, cy - 7, cx + 16, cy + 9], fill=8)
+
+    def draw_small_saguaro(u, v):
+        cx, cy = iso_to_px(u, v, ox, oy)
+        d.ellipse([cx - 4, cy - 1, cx + 6, cy + 4], fill=pal[139])
+        d.rectangle([cx - 2, cy - 14, cx + 2, cy + 1], fill=pal[131], outline=pal[129])
+        d.rectangle([cx - 6, cy - 11, cx - 2, cy - 8], fill=pal[132], outline=pal[129])
+        d.rectangle([cx - 6, cy - 14, cx - 4, cy - 8], fill=pal[132], outline=pal[129])
+        d.rectangle([cx + 2, cy - 9, cx + 6, cy - 6], fill=pal[131], outline=pal[129])
+        d.rectangle([cx + 4, cy - 12, cx + 6, cy - 6], fill=pal[131], outline=pal[129])
+        dl_bg.rectangle([cx - 8, cy - 16, cx + 8, cy + 5], fill=9)
+        cd.rectangle([cx - 4, cy - 3, cx + 4, cy + 3], fill=255)
+
+    objs = []
+    cactus_mountains = [
+        (19, 28, 86, 118, [(-62, -84, 24, 28, False), (56, -90, 20, 24, False)], 9),
+        (29, 18, 90, 124, [(-66, -88, 22, 26, False), (-50, -104, 15, 18, False), (62, -78, 24, 28, False)], 10),
+        (24, 38, 56, 78,  [(42, -52, 16, 20, True)], 7),
+        (38, 24, 58, 82,  [(-44, -50, 17, 21, True)], 7),
+        (24, 50, 48, 66,  [(-34, -42, 14, 18, False)], 6),
+        (33, 60, 44, 58,  [(30, -36, 12, 15, True)], 5),
+        (50, 24, 48, 66,  [(34, -44, 14, 18, False)], 6),
+        (60, 33, 44, 58,  [(-30, -36, 12, 15, True)], 5),
+    ]
+    for cu, cv, rx, ry, buds, ng in cactus_mountains:
+        objs.append((cu + cv - 12, lambda cu=cu, cv=cv, rx=rx, ry=ry, buds=buds, ng=ng:
+                     draw_colossal_cactus_mountain(cu, cv, rx, ry, buds, ng)))
+
+    west_buildings = [
+        (38, 49, 4, 3, 24, "fort",    "crimson"),
+        (34, 43, 3, 2, 22, "stepped", "teal"),
+        (43, 55, 3, 2, 20, "stepped", "crimson"),
+        (35, 53, 2, 2, 18, "flat",    None),
+        (30, 47, 2, 2, 20, "domed",   None),
+        (40, 59, 2, 2, 18, "flat",    "teal"),
+        (31, 39, 2, 2, 18, "flat",    "crimson"),
+    ]
+    for hu, hv, du, dv, hh, st, aw in west_buildings:
+        objs.append((hu + hv + 5, lambda hu=hu, hv=hv, du=du, dv=dv, hh=hh, st=st, aw=aw:
+                     draw_desert_adobe(hu, hv, du, dv, hh, st, aw)))
+
+    east_buildings = [
+        (49, 38, 4, 3, 24, "domed",   "violet"),
+        (43, 34, 3, 2, 22, "stepped", "crimson"),
+        (55, 43, 3, 2, 20, "stepped", "violet"),
+        (53, 35, 2, 2, 18, "flat",    None),
+        (47, 30, 2, 2, 20, "flat",    "teal"),
+        (59, 40, 2, 2, 18, "flat",    "crimson"),
+        (39, 31, 2, 2, 18, "flat",    None),
+    ]
+    for hu, hv, du, dv, hh, st, aw in east_buildings:
+        objs.append((hu + hv + 5, lambda hu=hu, hv=hv, du=du, dv=dv, hh=hh, st=st, aw=aw:
+                     draw_desert_adobe(hu, hv, du, dv, hh, st, aw)))
+
+    objs.append((25 + 25 + 4, lambda: draw_desert_adobe(25, 25, 3, 2, 24, "fort", "violet")))
+    objs.append((34 + 57, lambda: draw_desert_watchtower(34, 57)))
+    objs.append((57 + 34, lambda: draw_desert_watchtower(57, 34)))
+    objs.append((44 + 50, lambda: draw_mana_market_stall(d, dfg, dl_bg, dl_fg, cd, 44, 50, pal, ox, oy, "red")))
+    objs.append((50 + 44, lambda: draw_mana_market_stall(d, dfg, dl_bg, dl_fg, cd, 50, 44, pal, ox, oy, "blue")))
+
+    for ru, rv in [(51, 56), (55, 51), (44, 46)]:
+        objs.append((ru + rv, lambda ru=ru, rv=rv: draw_canal_rowboat(ru, rv)))
+
+    objs.append((101, lambda: draw_bridge_rails(99.5, 4.5, is_suspension=False)))
+    objs.append((67,  lambda: draw_bridge_rails(65.5, 3.8, is_suspension=True)))
+
+    for idx_p, (pu, pv) in enumerate([(44, 65), (49, 64), (65, 44), (64, 49), (26, 56), (56, 26)]):
+        if (pu, pv) in land:
+            objs.append((pu + pv, lambda pu=pu, pv=pv, idx_p=idx_p:
+                         stamp_mana_foliage(img, fg, lock_bg, lock_fg, cd, pu, pv, pal, ox, oy,
+                                            kind="palm", bank_idx=8, flip_x=(idx_p % 2 == 1), snap_x=16, snap_y=8)))
+
+    for su, sv in [(37, 63), (63, 37), (29, 53), (53, 29)]:
+        if (su, sv) in land:
+            objs.append((su + sv, lambda su=su, sv=sv: draw_small_saguaro(su, sv)))
+
+    for lu, lv in [(45, 53), (42, 46), (53, 45), (46, 42), (33, 33)]:
+        objs.append((lu + lv + 1, lambda lu=lu, lv=lv: mana_lamp(d, dfg, dl_bg, dl_fg, cd, lu, lv, pal, ox, oy)))
+
+    objs.sort(key=lambda item: item[0])
+    for _, fn in objs:
+        fn()
+
+    # If raw_png/whisky_peak.png is provided, composite the full upgraded island cleanly
+    # into the 1536x1536 canvas (unclipped cactus peaks & beaches!) and let the 9-bank 4bpp
+    # encoder pick the optimal palette bank per 8x8 tile while keeping outer ocean animated.
+    raw_wp = find_raw_file("whisky_peak", ["whisky_peak", "whisky", "1797180053629"])
+    if raw_wp is not None:
+        wp_src = Image.open(raw_wp).convert("RGB")
+        rw_s, rh_s = wp_src.size
+        if rw_s > 64 and rh_s > 64:
+            # Strip bottom-right corner watermark cleanly by replacing it with sampled ocean
+            wp_px_raw = wp_src.load()
+            ocean_c = wp_px_raw[8, 8]
+            for wy in range(int(rh_s * 0.90), rh_s):
+                for wx in range(int(rw_s * 0.90), rw_s):
+                    wp_px_raw[wx, wy] = ocean_c
+        # Scale proportionally to match the 1536x1536 island footprint and center on canvas
+        scale_w = W
+        scale_h = int(round(rh_s * (W / float(rw_s))))
+        wp_scaled = wp_src.resize((scale_w, scale_h), Image.Resampling.LANCZOS)
+        wp_canvas = Image.new("RGB", (W, H), wp_src.getpixel((8, 8)))
+        y_off = (H - scale_h) // 2
+        wp_canvas.paste(wp_scaled, (0, y_off))
+
+        sp_px = wp_canvas.load()
+        ib_px = img.load()
+        lb_m = lock_bg.load()
+        for y in range(H):
+            for x in range(W):
+                r, g, b = sp_px[x, y]
+                ib_px[x, y] = snap_gba_rgb(r, g, b)
+                # Lock deep ocean pixels to Bank 1 (animated sea); unlock island/cactus/bridges for best bank match
+                if b > r + 42 and b > g + 16 and g < 175:
+                    lb_m[x, y] = 2
+                else:
+                    lb_m[x, y] = 0
+        # Keep FG layer clean (empty transparent) when using the full painted Whisky Peak map
+        # so legacy procedural roofs/cacti don't double-render over the upgraded artwork
+        fg = Image.new("RGB", (W, H), TRANS_KEY)
+        lock_fg = Image.new("L", (W, H), 0)
+
+    # Keep bridges, jetties, west/east promenades, upper plateau & spawn walkable
+    for (u, v) in sorted_land:
+        if is_lower_bridge(u, v) or is_upper_bridge(u, v) or (u, v) in west_jetty or (u, v) in east_jetty:
+            cx, cy = iso_to_px(u, v, ox, oy)
+            draw_iso_diamond(cd, cx, cy, 0, edge=None)
+
+    save_bg_4bpp_multibank("bg_whisky_peak", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=640)
+    save_bg_4bpp_multibank("bg_whisky_peak_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=640)
+    coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=10)
+    rows = pack_coll_192(coll_192)
+
+    verify_bfs_walkability("Whisky Peak 1536", rows, 192, WHISKY_SPAWN_WX, WHISKY_SPAWN_WY, [
+        ("West Jetty Spawn", WHISKY_SPAWN_WX, WHISKY_SPAWN_WY),
+        ("Banquet Hall", -128, 48),
+        ("Lower Harbor Bridge", 0, 96),
+        ("East BW Hideout", 128, 48),
+        ("Upper Suspension Bridge", 0, -176),
+        ("North Canyon Plaza", 0, -224),
+    ])
+    return rows
+
+
 # ==============================================================================
 # CHAPTER 1 SHIP MAPS: MISS LOVE DUCK — ORTHOGONAL 2.5D TOP-DOWN (SWORD OF MANA STYLE!)
 #   - 100% Orthogonal 3/4 Overhead (NO isometric distortion, NO ocean water!)
@@ -8093,7 +8796,7 @@ def build_tps_sailing_bgs(pal=None):
     save_bg_4bpp_multibank("bg_sailing_sea", sea, spal, bank_lock_img=lock_sea, allow_transparent=True, max_tiles=160)
 
 
-def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, alvida_hold_64, alvida_galley_64, alvida_deck_64, shells_arena_64, marine_floor_64, morgan_chamber_64):
+def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, whisky_192, alvida_hold_64, alvida_galley_64, alvida_deck_64, shells_arena_64, marine_floor_64, morgan_chamber_64):
     os.makedirs(SRC_DIR, exist_ok=True)
     path = os.path.join(SRC_DIR, "world_maps.h")
 
@@ -8135,6 +8838,8 @@ def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, ba
         fmt192("COLL_ARLONG_PARK_1536", arlong_192),
         "",
         fmt192("COLL_LOGUETOWN_1536", loguetown_192),
+        "",
+        fmt192("COLL_WHISKY_PEAK_1536", whisky_192),
         "",
         fmt64("COLL_ALVIDA_HOLD", alvida_hold_64),
         "",
@@ -8475,7 +9180,7 @@ def write_world_registry_header():
         ("LOGUETOWN",       "EAST BLUE",  "CH.3 GOLD ROGER",     8950, -1950, 0,  7, 0),
         ("REVERSE MTN",     "RED LINE",   "GATE TO PARADISE",    8600, -1620, 3, 10, 1),
         ("TWIN CAPE",       "PARADISE",   "CH.4 LABOON GATE",    8720,     0, 3, 10, 1),
-        ("WHISKY PEAK",     "PARADISE",   "CH.4 BAROQUE WKS",    9450,  -260, 5,  0, 0),
+        ("WHISKY PEAK",     "PARADISE",   "CH.4 BAROQUE WKS",    9450,  -260, 5,  9, 0),
         ("LITTLE GARDEN",   "PARADISE",   "CH.4 GIANTS ISLE",   10200,   320, 5,  0, 0),
         ("DRUM ISLAND",     "PARADISE",   "CH.4 CHOPPER ARC",   10950,  -380, 5,  0, 0),
         ("ALABASTA",        "PARADISE",   "CH.5 CROCODILE",     11750,   180, 5,  0, 0),
@@ -8586,7 +9291,21 @@ def write_world_registry_header():
     ]
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines))
-    print(f"[OK]   Generated {path} (6 LIVE East Blue Towns: Foosha/Shells/Orange/Syrup/Baratie/Arlong!)")
+    with open(path, "r", encoding="utf-8") as rf:
+        reg_txt = rf.read()
+    if "WHISKY_PEAK_SPAWN_WX" not in reg_txt:
+        whisky_consts = (
+            "constexpr int WHISKY_PEAK_SPAWN_WX = -144;\n"
+            "constexpr int WHISKY_PEAK_SPAWN_WY = 120;\n"
+            "constexpr int WHISKY_PEAK_CAM_MIN_X = -640;\n"
+            "constexpr int WHISKY_PEAK_CAM_MAX_X = 640;\n"
+            "constexpr int WHISKY_PEAK_CAM_MIN_Y = -640;\n"
+            "constexpr int WHISKY_PEAK_CAM_MAX_Y = 640;\n\n"
+        )
+        reg_txt = reg_txt.replace("#endif", whisky_consts + "#endif", 1)
+        with open(path, "w", encoding="utf-8", newline="\n") as wf:
+            wf.write(reg_txt)
+    print(f"[OK]   Generated {path} (LIVE Towns + Whisky Peak spawn/camera bounds!)")
 
 
 
@@ -9020,6 +9739,7 @@ def main():
     generate_port_landmarks()
     generate_shells_sea_128()
     generate_east_blue_sea_panos_128()
+    generate_whisky_sea_128()
 
     iso_pal = make_iso_palette()
     foosha_coll = build_iso_foosha(iso_pal)
@@ -9029,6 +9749,7 @@ def main():
     baratie_1536_coll = build_iso_baratie_1536(iso_pal)
     arlong_1536_coll = build_iso_arlong_park_1536(iso_pal)
     loguetown_1536_coll = build_iso_loguetown_1536(iso_pal)
+    whisky_1536_coll = build_iso_whisky_peak_1536(iso_pal)
     alvida_hold_coll = build_iso_alvida_hold(iso_pal)
     alvida_galley_coll = build_iso_alvida_galley(iso_pal)
     alvida_deck_coll = build_iso_alvida_deck(iso_pal)
@@ -9045,7 +9766,7 @@ def main():
     morgan_chamber_coll = build_iso_morgan_chamber(iso_pal)
     write_collision_header(
         foosha_coll, shells_town_coll,
-        orange_1536_coll, syrup_1536_coll, baratie_1536_coll, arlong_1536_coll, loguetown_1536_coll,
+        orange_1536_coll, syrup_1536_coll, baratie_1536_coll, arlong_1536_coll, loguetown_1536_coll, whisky_1536_coll,
         alvida_hold_coll, alvida_galley_coll, alvida_deck_coll, shells_arena_coll,
         marine_floor_coll, morgan_chamber_coll
     )
