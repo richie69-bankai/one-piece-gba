@@ -6354,101 +6354,226 @@ def build_iso_loguetown_1536(_legacy_pal=None):
 
 
 # ==============================================================================
-# CHAPTER 1 SHIP MAPS: MISS LOVE DUCK LOWER HOLD & UPPER DECK (512x512 Dual-Layer 4bpp!)
-#   - ZERO water in isometric view! Full Sword of Mana timber interior & deck craftsmanship:
-#     1) bg_alvida_hold: Dimly lit cargo basement with curved hull ribs, wine barrels, crates,
-#        warm glowing hanging lanterns, and wooden stairs leading up to the deck!
-#     2) bg_alvida_deck + bg_alvida_deck_fg: Full-screen sunlit wooden ship deck with mahogany
-#        gunwales, iron cannons, coiled ropes, cargo hatch, quarterdeck helm, barrels & mast!
+# CHAPTER 1 SHIP MAPS: MISS LOVE DUCK — ORTHOGONAL 2.5D TOP-DOWN (SWORD OF MANA STYLE!)
+#   - 100% Orthogonal 3/4 Overhead (NO isometric distortion, NO ocean water!)
+#   - 3-Room Mini-Dungeon:
+#     1) bg_alvida_hold:   Cargo Hold Basement (barrels, crates, hull ribs, lanterns, stairs up)
+#     2) bg_alvida_galley: Crew Quarters & Galley (mess tables, bunks, crimson rug, key chest, stairs)
+#     3) bg_alvida_deck + bg_alvida_deck_fg: Full Upper Ship Deck (gunwales, cannons, hatch, ropes, mast)
 # ==============================================================================
+def _paint_ortho_planks(img, lock_bg, x0, y0, x1, y1, pal, dark_mode=False):
+    """Fill an orthogonal rectangle with crisp horizontal Sword of Mana oak/teak ship planks (Bank 3)."""
+    px = img.load()
+    lpx = lock_bg.load()
+    c_seam = pal[49] if dark_mode else pal[50]
+    c_dark = pal[50] if dark_mode else pal[51]
+    c_mid  = pal[51] if dark_mode else pal[52]
+    c_lit  = pal[52] if dark_mode else pal[53]
+    c_hi   = pal[53] if dark_mode else pal[54]
+    for y in range(y0, y1):
+        row_m = y & 7
+        plank_row = y >> 3
+        joint_x = (plank_row * 24) & 31
+        for x in range(x0, x1):
+            if row_m == 0:
+                c = c_seam
+            elif row_m == 1:
+                c = c_hi
+            elif row_m == 7:
+                c = c_dark
+            else:
+                c = c_lit if ((x + plank_row * 7) & 15) < 11 else c_mid
+            if ((x - joint_x) & 31) == 0 and row_m > 0:
+                c = c_seam
+            elif ((x - joint_x) & 31) == 1 and row_m in (2, 5):
+                c = pal[63] if not dark_mode else c_dark  # Brass plank nail
+            px[x, y] = c
+            lpx[x, y] = 4  # Bank 3
+
+
+def _mark_ortho_coll(coll_img, x0, y0, x1, y1, val):
+    """Mark an orthogonal pixel rectangle on the 64x64 (8px/tile) collision grid."""
+    cd = ImageDraw.Draw(coll_img)
+    cd.rectangle([max(0, x0 // 8), max(0, y0 // 8), min(63, (x1 - 1) // 8), min(63, (y1 - 1) // 8)], fill=val)
+
+
+def _draw_ortho_barrel_crate(d, dl_bg, coll, x, y, pal, with_crate=True):
+    """Crisp orthogonal 3/4 overhead rum barrel (+ optional cargo crate)."""
+    # Grounded shadow
+    d.ellipse([x - 10, y + 6, x + 12, y + 14], fill=pal[113])
+    # Wooden barrel
+    d.ellipse([x - 9, y - 10, x + 7, y + 10], fill=pal[119], outline=pal[113])
+    d.ellipse([x - 8, y - 10, x + 6, y - 3], fill=pal[120], outline=pal[113])
+    d.line([(x - 8, y), (x + 6, y)], fill=pal[121], width=2)
+    d.line([(x - 8, y + 5), (x + 6, y + 5)], fill=pal[121], width=1)
+    if with_crate:
+        d.rectangle([x + 6, y - 8, x + 22, y + 10], fill=pal[120], outline=pal[113])
+        d.rectangle([x + 6, y - 8, x + 22, y - 2], fill=pal[121], outline=pal[113])
+        d.line([(x + 7, y - 1), (x + 21, y + 9)], fill=pal[119], width=1)
+        d.line([(x + 21, y - 1), (x + 7, y + 9)], fill=pal[119], width=1)
+        dl_bg.rectangle([x - 11, y - 12, x + 24, y + 15], fill=8)
+        _mark_ortho_coll(coll, x - 8, y - 6, x + 22, y + 10, 255)
+    else:
+        dl_bg.rectangle([x - 11, y - 12, x + 10, y + 15], fill=8)
+        _mark_ortho_coll(coll, x - 8, y - 6, x + 8, y + 10, 255)
+
+
+def _draw_ortho_lantern(d, dl_bg, x, y, pal):
+    """Warm glowing wall lantern (animated Bank 5 slots 91..94)."""
+    d.ellipse([x - 9, y - 9, x + 9, y + 9], fill=pal[91])
+    d.rectangle([x - 5, y - 6, x + 5, y + 6], fill=pal[92], outline=pal[81])
+    d.rectangle([x - 3, y - 4, x + 3, y + 4], fill=pal[94])
+    d.rectangle([x - 6, y - 8, x + 6, y - 6], fill=pal[81])
+    dl_bg.rectangle([x - 10, y - 10, x + 10, y + 10], fill=6)
+
+
+def _draw_ortho_stairs(d, dl_bg, x, y, pal, going_up=True):
+    """Crisp orthogonal wooden ship staircase with handrails."""
+    d.rectangle([x, y, x + 32, y + 32], fill=pal[50], outline=pal[49])
+    for s in range(5):
+        sy = y + s * 6
+        c_step = pal[53] if (s % 2 == 0) else pal[52]
+        d.rectangle([x + 3, sy + 1, x + 29, sy + 6], fill=c_step, outline=pal[49])
+        d.line([(x + 4, sy + 2), (x + 28, sy + 2)], fill=pal[54])
+    # Side timber rails
+    d.rectangle([x, y, x + 3, y + 32], fill=pal[54], outline=pal[49])
+    d.rectangle([x + 29, y, x + 32, y + 32], fill=pal[54], outline=pal[49])
+    if going_up:
+        # Bright sunlit hatch glow at top of stairs
+        d.rectangle([x + 4, y + 1, x + 28, y + 5], fill=pal[63])
+    dl_bg.rectangle([x, y, x + 32, y + 32], fill=4)
+
+
 def build_iso_alvida_hold(_legacy_pal=None):
+    """Room 1: Orthogonal 2.5D Cargo Hold Basement (512x512, 4bpp, ZERO water)."""
     pal = make_mana_island_palette("baratie")
     W, H = 512, 512
-    ox, oy = 256, 64
-    # Deep mahogany ship-hull timber backdrop (ZERO ocean water!)
-    img = Image.new("RGB", (W, H), pal[50])
-    lock_bg = Image.new("L", (W, H), 4)  # Bank 3 timber
+    img = Image.new("RGB", (W, H), pal[49])
+    lock_bg = Image.new("L", (W, H), 4)
     d = ImageDraw.Draw(img)
     dl_bg = ImageDraw.Draw(lock_bg)
     coll = Image.new("L", (64, 64), 255)
 
-    # Dark timber wall planking lines across the outer hull
-    for y in range(0, H, 16):
-        d.line([(0, y), (W - 1, y)], fill=pal[49], width=2)
-        d.line([(0, y + 8), (W - 1, y + 8)], fill=pal[51], width=1)
+    # Room bounds: x=112..400, y=136..368 (world coords: x=-144..144, y=-120..112)
+    rx0, ry0, rx1, ry1 = 112, 136, 400, 368
+    # North bulkhead timber wall (3/4 overhead height = 40px: y=136..176)
+    d.rectangle([rx0 - 12, ry0 - 12, rx1 + 12, ry1 + 12], fill=pal[50], outline=pal[49])
+    d.rectangle([rx0, ry0, rx1, ry0 + 40], fill=pal[51], outline=pal[49])
+    for wy in range(ry0 + 8, ry0 + 40, 8):
+        d.line([(rx0, wy), (rx1, wy)], fill=pal[49], width=1)
+    # Structural vertical ship hull ribs along north wall
+    for bx in range(rx0 + 24, rx1 - 16, 48):
+        d.rectangle([bx - 5, ry0, bx + 5, ry0 + 40], fill=pal[52], outline=pal[49])
+        d.line([(bx - 3, ry0 + 1), (bx - 3, ry0 + 39)], fill=pal[53])
+    # Top wainscoting trim
+    d.rectangle([rx0 - 8, ry0 - 8, rx1 + 8, ry0 + 4], fill=pal[53], outline=pal[49])
 
-    hold = set()
-    for u in range(5, 14):
-        for v in range(6, 13):
-            hold.add((u, v))
-    sorted_hold = sorted(hold, key=lambda p: (p[0] + p[1], p[0]))
+    # Walkable oak cargo hold floor
+    _paint_ortho_planks(img, lock_bg, rx0, ry0 + 40, rx1, ry1, pal, dark_mode=True)
+    # Subtle wall drop shadow onto floor
+    d.rectangle([rx0, ry0 + 40, rx1, ry0 + 46], fill=pal[49])
+    _mark_ortho_coll(coll, rx0 + 8, ry0 + 48, rx1 - 8, ry1 - 8, 0)
 
-    # Paint warm wooden cargo hold floor planks
-    cell_kinds = {(u, v): "plank" for (u, v) in sorted_hold}
-    paint_mana_terrain_layer(img, lock_bg, cell_kinds, pal, ox, oy, "baratie")
+    # Stairs UP to Crew Quarters (NE corner: x=352..384, y=176..208 -> world x=96..128, y=-80..-48)
+    _draw_ortho_stairs(d, dl_bg, 352, 176, pal, going_up=True)
 
-    # Raised wooden hull ribs & bulkheads framing the NW & NE walls of the basement
-    for u in range(5, 14):
-        cx, cy = iso_to_px(u, 6, ox, oy)
-        d.polygon([(cx - 16, cy), (cx, cy - 8), (cx, cy - 34), (cx - 16, cy - 26)], fill=pal[51], outline=pal[49])
-        d.line([(cx - 14, cy - 24), (cx - 2, cy - 30)], fill=pal[52], width=2)
-        if u % 2 == 0:
-            # Structural vertical hull rib beam
-            d.rectangle([cx - 10, cy - 30, cx - 5, cy - 2], fill=pal[52], outline=pal[49])
-    for v in range(6, 13):
-        cx, cy = iso_to_px(5, v, ox, oy)
-        d.polygon([(cx - 16, cy), (cx, cy + 8), (cx, cy - 18), (cx - 16, cy - 26)], fill=pal[52], outline=pal[49])
-        if v % 2 == 0:
-            d.rectangle([cx - 10, cy - 22, cx - 5, cy + 4], fill=pal[51], outline=pal[49])
+    # Stacked Cargo Barrels & Crates (Luffy pops out of the NW barrel cluster!)
+    _draw_ortho_barrel_crate(d, dl_bg, coll, 136, 198, pal, with_crate=True)
+    _draw_ortho_barrel_crate(d, dl_bg, coll, 136, 336, pal, with_crate=True)
+    _draw_ortho_barrel_crate(d, dl_bg, coll, 360, 336, pal, with_crate=True)
+    _draw_ortho_barrel_crate(d, dl_bg, coll, 248, 194, pal, with_crate=False)
 
-    # Walkable interior floor (excluding outer wall border)
-    for (u, v) in sorted_hold:
-        if 6 <= u <= 12 and 7 <= v <= 11:
-            mark_iso_coll(coll, u, v, 1, 1, 0, ox, oy)
-
-    # Wooden Stairs leading UP to the Main Deck (NE corner u=11..12, v=7)
-    sx, sy = iso_to_px(12, 7, ox, oy)
-    for step in range(4):
-        st_y = sy - step * 6
-        d.rectangle([sx - 12, st_y - 6, sx + 12, st_y], fill=pal[53], outline=pal[49])
-        d.line([(sx - 11, st_y - 5), (sx + 11, st_y - 5)], fill=pal[54], width=1)
-
-    # Stacked Cargo Barrels & Crates around the hold perimeter (where Luffy pops out!)
-    for (bu, bv) in [(6, 7), (7, 7), (6, 11), (12, 11)]:
-        bx, by = iso_to_px(bu, bv, ox, oy)
-        d.ellipse([bx - 9, by - 9, bx + 1, by + 3], fill=pal[119], outline=pal[113])
-        d.line([(bx - 8, by - 3), (bx, by - 3)], fill=pal[121], width=1)
-        d.rectangle([bx + 1, by - 8, bx + 11, by + 3], fill=pal[120], outline=pal[113])
-        d.line([(bx + 2, by - 7), (bx + 10, by + 2)], fill=pal[119], width=1)
-        dl_bg.rectangle([bx - 10, by - 10, bx + 12, by + 4], fill=8)
-        mark_iso_coll(coll, bu, bv, 1, 1, 255, ox, oy)
-
-    # Warm Glowing Hanging Basement Lanterns (animated Bank 5 slots 91..94!)
-    for (lu, lv) in [(8, 6), (11, 6)]:
-        lx, ly = iso_to_px(lu, lv, ox, oy)
-        d.ellipse([lx - 7, ly - 26, lx + 7, ly - 12], fill=pal[91])
-        d.rectangle([lx - 4, ly - 23, lx + 4, ly - 15], fill=pal[93], outline=pal[81])
-        d.rectangle([lx - 2, ly - 21, lx + 2, ly - 17], fill=pal[94])
-        dl_bg.rectangle([lx - 8, ly - 28, lx + 8, ly - 11], fill=6)
+    # Warm Hanging Basement Lanterns
+    _draw_ortho_lantern(d, dl_bg, 184, 156, pal)
+    _draw_ortho_lantern(d, dl_bg, 280, 156, pal)
+    _draw_ortho_lantern(d, dl_bg, 368, 156, pal)
 
     save_bg_4bpp_multibank("bg_alvida_hold", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=490)
     rows = pack_coll_64(coll)
-    verify_bfs_walkability("Alvida Hold", rows, 64, -16, -40, [
-        ("Barrel Spot", -16, -48),
-        ("Hold Center", 0, -40),
-        ("Stairs Up", 32, -48),
+    verify_bfs_walkability("Alvida Hold", rows, 64, -72, 0, [
+        ("Barrel Spawn", -72, 0),
+        ("Hold Center", 0, 16),
+        ("Stairs Up", 104, -56),
+    ])
+    return rows
+
+
+def build_iso_alvida_galley(_legacy_pal=None):
+    """Room 2: Orthogonal 2.5D Crew Quarters & Galley Mid-Deck (512x512, 4bpp, ZERO water)."""
+    pal = make_mana_island_palette("baratie")
+    W, H = 512, 512
+    img = Image.new("RGB", (W, H), pal[49])
+    lock_bg = Image.new("L", (W, H), 4)
+    d = ImageDraw.Draw(img)
+    dl_bg = ImageDraw.Draw(lock_bg)
+    coll = Image.new("L", (64, 64), 255)
+
+    # Larger mid-deck cabin: x=64..448, y=112..392 (world coords: x=-192..192, y=-144..136)
+    rx0, ry0, rx1, ry1 = 64, 112, 448, 392
+    d.rectangle([rx0 - 12, ry0 - 12, rx1 + 12, ry1 + 12], fill=pal[50], outline=pal[49])
+    d.rectangle([rx0, ry0, rx1, ry0 + 40], fill=pal[51], outline=pal[49])
+    for wy in range(ry0 + 8, ry0 + 40, 8):
+        d.line([(rx0, wy), (rx1, wy)], fill=pal[49], width=1)
+    for bx in range(rx0 + 32, rx1 - 16, 64):
+        d.rectangle([bx - 5, ry0, bx + 5, ry0 + 40], fill=pal[52], outline=pal[49])
+    d.rectangle([rx0 - 8, ry0 - 8, rx1 + 8, ry0 + 4], fill=pal[53], outline=pal[49])
+
+    # Brass porthole windows on north bulkhead wall
+    for px_w in (160, 256, 352):
+        d.ellipse([px_w - 10, ry0 + 10, px_w + 10, ry0 + 30], fill=pal[63], outline=pal[49])
+        d.ellipse([px_w - 7, ry0 + 13, px_w + 7, ry0 + 27], fill=pal[56], outline=pal[49])
+        d.point([(px_w - 3, ry0 + 17), (px_w - 2, ry0 + 17)], fill=pal[62])
+
+    _paint_ortho_planks(img, lock_bg, rx0, ry0 + 40, rx1, ry1, pal, dark_mode=False)
+    d.rectangle([rx0, ry0 + 40, rx1, ry0 + 46], fill=pal[50])
+    _mark_ortho_coll(coll, rx0 + 8, ry0 + 48, rx1 - 8, ry1 - 8, 0)
+
+    # Ornate Crimson & Gold Pirate Carpet Runner down the central hallway!
+    d.rectangle([104, 248, 408, 296], fill=pal[115], outline=pal[113])
+    d.rectangle([108, 252, 404, 292], fill=pal[114], outline=pal[121])
+    d.line([(112, 272), (400, 272)], fill=pal[121], width=2)
+    dl_bg.rectangle([104, 248, 408, 296], fill=8)
+
+    # Wooden Crew Mess Tables (left-top & right-bottom)
+    for (tx, ty) in [(168, 192), (312, 320)]:
+        d.rectangle([tx, ty + 16, tx + 48, ty + 24], fill=pal[50])  # Table shadow
+        d.rectangle([tx, ty, tx + 48, ty + 20], fill=pal[53], outline=pal[49])
+        d.rectangle([tx + 2, ty + 2, tx + 46, ty + 14], fill=pal[54])
+        # Mugs on table
+        d.rectangle([tx + 10, ty + 5, tx + 15, ty + 11], fill=pal[63], outline=pal[49])
+        d.rectangle([tx + 34, ty + 6, tx + 39, ty + 12], fill=pal[63], outline=pal[49])
+        _mark_ortho_coll(coll, tx, ty, tx + 48, ty + 20, 255)
+
+    # Supply Barrels & Crates
+    _draw_ortho_barrel_crate(d, dl_bg, coll, 92, 184, pal, with_crate=True)
+    _draw_ortho_barrel_crate(d, dl_bg, coll, 396, 184, pal, with_crate=False)
+    _draw_ortho_barrel_crate(d, dl_bg, coll, 168, 352, pal, with_crate=True)
+
+    # Stairs DOWN to Hold (SW: x=80..112, y=344..376) & Stairs UP to Main Deck (NE: x=400..432, y=156..188)
+    _draw_ortho_stairs(d, dl_bg, 80, 344, pal, going_up=False)
+    _draw_ortho_stairs(d, dl_bg, 400, 156, pal, going_up=True)
+
+    # Wall Lanterns
+    _draw_ortho_lantern(d, dl_bg, 120, 132, pal)
+    _draw_ortho_lantern(d, dl_bg, 256, 132, pal)
+    _draw_ortho_lantern(d, dl_bg, 392, 132, pal)
+
+    save_bg_4bpp_multibank("bg_alvida_galley", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=490)
+    rows = pack_coll_64(coll)
+    verify_bfs_walkability("Alvida Galley", rows, 64, -144, 96, [
+        ("Hold Stairs", -144, 96),
+        ("Galley Center", 0, 16),
+        ("Deck Stairs", 152, -72),
     ])
     return rows
 
 
 def build_iso_alvida_deck(_legacy_pal=None):
-    """Full-Viewport Sword of Mana Pirate Ship Deck (ZERO water in isometric view!).
-    Features rich timber planking, carved mahogany gunwales, iron cannons, coiled ropes,
-    cargo hatch, stacked barrels, quarterdeck cabin doors, lanterns & northern mast/sail."""
+    """Room 3: Orthogonal 2.5D Upper Pirate Ship Deck (512x512 Dual-Layer 4bpp, ZERO water!).
+    Full Sword of Mana woodwork: sunlit horizontal teak planking, thick mahogany & crimson
+    gunwales, iron broadside cannons, coiled ropes, central cargo hatch, lanterns & mast."""
     pal = make_mana_island_palette("baratie")
     W, H = 512, 512
-    ox, oy = 256, 64
-    # Fill entire canvas with deep mahogany timber deck trim (ZERO ocean water!)
     img = Image.new("RGB", (W, H), pal[50])
     fg = Image.new("RGB", (W, H), TRANS_KEY)
     lock_bg = Image.new("L", (W, H), 4)
@@ -6457,89 +6582,82 @@ def build_iso_alvida_deck(_legacy_pal=None):
     dl_bg = ImageDraw.Draw(lock_bg); dl_fg = ImageDraw.Draw(lock_fg)
     coll = Image.new("L", (64, 64), 255)
 
-    # Rich outer mahogany ship-rail trim pattern
-    for y in range(0, H, 16):
-        d.line([(0, y), (W - 1, y)], fill=pal[49], width=2)
-        d.line([(0, y + 6), (W - 1, y + 6)], fill=pal[51], width=1)
+    # Full-width orthogonal ship deck: x=48..464, y=96..408 (world: x=-208..208, y=-160..152)
+    rx0, ry0, rx1, ry1 = 48, 96, 464, 408
 
-    deck = set()
-    for u in range(2, 17):
-        for v in range(3, 15):
-            deck.add((u, v))
-    sorted_deck = sorted(deck, key=lambda p: (p[0] + p[1], p[0]))
+    # Outer carved mahogany hull trim
+    d.rectangle([rx0 - 16, ry0 - 16, rx1 + 16, ry1 + 16], fill=pal[50], outline=pal[49])
+    # North Gunwale Railing (3/4 overhead wall face y=96..132)
+    d.rectangle([rx0, ry0, rx1, ry0 + 36], fill=pal[51], outline=pal[49])
+    d.rectangle([rx0 - 8, ry0 - 8, rx1 + 8, ry0 + 8], fill=pal[53], outline=pal[49])
+    d.line([(rx0 - 6, ry0 - 6), (rx1 + 6, ry0 - 6)], fill=pal[54], width=2)
+    # Crimson & Gold pirate trim band along top gunwale
+    d.rectangle([rx0, ry0 + 12, rx1, ry0 + 18], fill=pal[26], outline=pal[49])
+    for px_p in range(rx0 + 24, rx1 - 16, 48):
+        d.rectangle([px_p - 4, ry0 + 6, px_p + 4, ry0 + 36], fill=pal[52], outline=pal[49])
 
-    # Paint sunlit teak ship planking across the entire deck
-    cell_kinds = {(u, v): "plank" for (u, v) in sorted_deck}
-    paint_mana_terrain_layer(img, lock_bg, cell_kinds, pal, ox, oy, "baratie")
+    # Sunlit Horizontal Teak Ship Planking
+    _paint_ortho_planks(img, lock_bg, rx0, ry0 + 36, rx1, ry1, pal, dark_mode=False)
+    d.rectangle([rx0, ry0 + 36, rx1, ry0 + 42], fill=pal[50])
 
-    # Ornate Carved Mahogany & Crimson-Trimmed Gunwale Railings framing all 4 edges!
-    for u in range(2, 17):
-        cx, cy = iso_to_px(u, 3, ox, oy)
-        d.polygon([(cx - 16, cy), (cx, cy - 8), (cx, cy - 22), (cx - 16, cy - 14)], fill=pal[51], outline=pal[49])
-        d.line([(cx - 16, cy - 14), (cx, cy - 22)], fill=pal[54], width=2)
-        d.line([(cx - 15, cy - 10), (cx - 1, cy - 17)], fill=pal[26], width=2)
-    for v in range(3, 15):
-        cx, cy = iso_to_px(2, v, ox, oy)
-        d.polygon([(cx - 16, cy), (cx, cy + 8), (cx, cy - 6), (cx - 16, cy - 14)], fill=pal[52], outline=pal[49])
-        d.line([(cx - 16, cy - 14), (cx, cy - 6)], fill=pal[54], width=2)
+    # South, West & East Carved Gunwale Railings
+    d.rectangle([rx0 - 8, ry1 - 4, rx1 + 8, ry1 + 12], fill=pal[53], outline=pal[49])
+    d.rectangle([rx0 - 10, ry0, rx0 + 4, ry1 + 8], fill=pal[52], outline=pal[49])
+    d.rectangle([rx1 - 4, ry0, rx1 + 10, ry1 + 8], fill=pal[52], outline=pal[49])
 
-    # Walkable deck interior (wide, open Sword of Mana battle arena!)
-    for (u, v) in sorted_deck:
-        if 4 <= u <= 14 and 5 <= v <= 12:
-            mark_iso_coll(coll, u, v, 1, 1, 0, ox, oy)
+    # Wide open walkable combat deck!
+    _mark_ortho_coll(coll, rx0 + 12, ry0 + 44, rx1 - 12, ry1 - 12, 0)
 
-    # Central Recessed Wooden Cargo Hatch Grate (walkable visual detail!)
-    hx, hy = iso_to_px(8, 8, ox, oy)
-    d.polygon([(hx, hy - 14), (hx + 28, hy), (hx, hy + 14), (hx - 28, hy)], fill=pal[51], outline=pal[49])
-    for k in range(-18, 20, 6):
-        d.line([(hx + k, hy - 6), (hx + k, hy + 6)], fill=pal[50], width=1)
-    d.line([(hx - 24, hy), (hx + 24, hy)], fill=pal[53], width=2)
+    # Central Recessed Wooden Cargo Hatch Grate (walkable visual centerpiece!)
+    d.rectangle([216, 232, 296, 288], fill=pal[50], outline=pal[49])
+    d.rectangle([220, 236, 292, 284], fill=pal[51], outline=pal[49])
+    for gx in range(228, 290, 8):
+        d.line([(gx, 237), (gx, 283)], fill=pal[49], width=2)
+    for gy in range(244, 282, 10):
+        d.line([(221, gy), (291, gy)], fill=pal[52], width=2)
 
-    # Iron Broadside Cannons along the Northern Gunwale (u=5, v=4 & u=12, v=4)
-    for (cu, cv) in [(5, 4), (12, 4)]:
-        cx, cy = iso_to_px(cu, cv, ox, oy)
-        d.rectangle([cx - 10, cy - 8, cx + 10, cy + 4], fill=pal[51], outline=pal[49])
-        d.ellipse([cx - 8, cy - 12, cx + 8, cy - 2], fill=pal[81], outline=pal[49])
-        d.line([(cx - 6, cy - 9), (cx + 6, cy - 9)], fill=pal[82], width=2)
-        mark_iso_coll(coll, cu, cv, 1, 1, 255, ox, oy)
+    # Iron Broadside Cannons along the North Gunwale (x=128 & x=384)
+    for cx_c in (128, 384):
+        d.rectangle([cx_c - 14, ry0 + 26, cx_c + 14, ry0 + 46], fill=pal[51], outline=pal[49])
+        d.rectangle([cx_c - 7, ry0 + 14, cx_c + 7, ry0 + 42], fill=pal[81], outline=pal[49])
+        d.line([(cx_c - 3, ry0 + 16), (cx_c - 3, ry0 + 40)], fill=pal[82], width=2)
+        _mark_ortho_coll(coll, cx_c - 14, ry0 + 24, cx_c + 14, ry0 + 48, 255)
 
-    # Coiled Ship Ropes & Stacked Rum Barrels near the rails
-    for (ru, rv) in [(4, 6), (13, 6), (4, 11), (13, 11)]:
-        rx, ry = iso_to_px(ru, rv, ox, oy)
-        d.ellipse([rx - 8, ry - 4, rx + 8, ry + 5], fill=pal[121], outline=pal[113])
-        d.ellipse([rx - 5, ry - 2, rx + 5, ry + 3], fill=pal[120], outline=pal[113])
-        dl_bg.ellipse([rx - 9, ry - 5, rx + 9, ry + 6], fill=8)
+    # Coiled Hemp Ropes on Deck (walkable detail)
+    for (rx, ry) in [(96, 212), (416, 212), (96, 344), (416, 344)]:
+        d.ellipse([rx - 10, ry - 6, rx + 10, ry + 6], fill=pal[121], outline=pal[113])
+        d.ellipse([rx - 6, ry - 3, rx + 6, ry + 3], fill=pal[120], outline=pal[113])
+        dl_bg.ellipse([rx - 11, ry - 7, rx + 11, ry + 7], fill=8)
 
-    # Northern Edge Main Mast (u=9, v=4 -> keeps center combat deck 100% open & unobstructed!)
-    mx, my = iso_to_px(9, 4, ox, oy)
-    d.rectangle([mx - 5, my - 16, mx + 5, my + 2], fill=pal[51], outline=pal[49])
-    dfg.rectangle([mx - 5, my - 64, mx + 5, my - 14], fill=pal[52], outline=pal[49])
-    dfg.polygon([(mx - 28, my - 48), (mx + 28, my - 56), (mx + 24, my - 30), (mx - 24, my - 22)],
-                fill=pal[118], outline=pal[113])
-    # Crossed bones + pink heart pirate emblem
-    dfg.line([(mx - 9, my - 46), (mx + 9, my - 32)], fill=pal[113], width=2)
-    dfg.line([(mx + 9, my - 46), (mx - 9, my - 32)], fill=pal[113], width=2)
-    dfg.ellipse([mx - 5, my - 44, mx + 5, my - 35], fill=pal[118], outline=pal[113])
-    dfg.point([(mx - 2, my - 40), (mx + 2, my - 40)], fill=pal[113])
-    dfg.rectangle([mx - 2, my - 45, mx + 2, my - 42], fill=pal[115])
-    dl_fg.rectangle([mx - 30, my - 66, mx + 30, my - 12], fill=8)
-    mark_iso_coll(coll, 9, 4, 1, 1, 255, ox, oy)
+    # Deck Barrels tucked in SW & SE corners
+    _draw_ortho_barrel_crate(d, dl_bg, coll, 76, 376, pal, with_crate=False)
+    _draw_ortho_barrel_crate(d, dl_bg, coll, 432, 376, pal, with_crate=False)
 
-    # Warm Glowing Deck Lanterns on the Rail Posts (animated Bank 5!)
-    for (lu, lv) in [(6, 4), (11, 4)]:
-        lx, ly = iso_to_px(lu, lv, ox, oy)
-        d.rectangle([lx - 2, ly - 16, lx + 2, ly], fill=pal[81])
-        d.rectangle([lx - 4, ly - 22, lx + 4, ly - 15], fill=pal[92], outline=pal[81])
-        d.rectangle([lx - 2, ly - 20, lx + 2, ly - 17], fill=pal[94])
-        dl_bg.rectangle([lx - 6, ly - 24, lx + 6, ly + 2], fill=6)
+    # Northern Main Mast Base (x=256, y=144 -> keeps center battle arena 100% open!)
+    mx, my = 256, 144
+    d.ellipse([mx - 12, my - 4, mx + 12, my + 8], fill=pal[50])
+    d.rectangle([mx - 8, my - 12, mx + 8, my + 4], fill=pal[51], outline=pal[49])
+    _mark_ortho_coll(coll, mx - 10, my - 10, mx + 10, my + 6, 255)
+    # Upper Mast & Crossed-Bones/Heart Sail on Priority 1 FG layer
+    dfg.rectangle([mx - 7, my - 72, mx + 7, my - 10], fill=pal[52], outline=pal[49])
+    dfg.rectangle([mx - 42, my - 58, mx + 42, my - 26], fill=pal[118], outline=pal[113])
+    dfg.line([(mx - 12, my - 50), (mx + 12, my - 34)], fill=pal[113], width=2)
+    dfg.line([(mx + 12, my - 50), (mx - 12, my - 34)], fill=pal[113], width=2)
+    dfg.ellipse([mx - 6, my - 48, mx + 6, my - 36], fill=pal[118], outline=pal[113])
+    dfg.rectangle([mx - 2, my - 49, mx + 2, my - 45], fill=pal[115])
+    dl_fg.rectangle([mx - 44, my - 74, mx + 44, my - 8], fill=8)
+
+    # Warm Deck Rail Lanterns
+    _draw_ortho_lantern(d, dl_bg, 184, 114, pal)
+    _draw_ortho_lantern(d, dl_bg, 328, 114, pal)
 
     save_bg_4bpp_multibank("bg_alvida_deck", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=490)
     save_bg_4bpp_multibank("bg_alvida_deck_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=260)
     rows = pack_coll_64(coll)
-    verify_bfs_walkability("Alvida Deck", rows, 64, -32, -48, [
-        ("Coby Spot", -16, -64),
-        ("Center Deck", 0, -48),
-        ("Alvida Quarterdeck", 64, -32),
+    verify_bfs_walkability("Alvida Deck", rows, 64, -80, 0, [
+        ("Coby Spot", -48, -40),
+        ("Center Deck", 0, 8),
+        ("Alvida Quarterdeck", 96, 8),
     ])
     return rows
 
@@ -7369,7 +7487,7 @@ def build_tps_sailing_bgs(pal=None):
     save_bg_4bpp_multibank("bg_sailing_sea", sea, spal, bank_lock_img=lock_sea, allow_transparent=True, max_tiles=160)
 
 
-def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, alvida_hold_64, alvida_deck_64, shells_arena_64):
+def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, alvida_hold_64, alvida_galley_64, alvida_deck_64, shells_arena_64):
     os.makedirs(SRC_DIR, exist_ok=True)
     path = os.path.join(SRC_DIR, "world_maps.h")
 
@@ -7413,6 +7531,8 @@ def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, ba
         fmt192("COLL_LOGUETOWN_1536", loguetown_192),
         "",
         fmt64("COLL_ALVIDA_HOLD", alvida_hold_64),
+        "",
+        fmt64("COLL_ALVIDA_GALLEY", alvida_galley_64),
         "",
         fmt64("COLL_ALVIDA_DECK", alvida_deck_64),
         "",
@@ -7896,6 +8016,15 @@ def main():
     process_sprite_grid_custom("alvida_pirate_b", 32, 32, 15, 16,
                                [(3, 0), (4, 0), (5, 0), (5, 2), (3, 12), (4, 12), (5, 12), (5, 14), (3, 8), (4, 8), (5, 8), (5, 10)],
                                ["alvida_pirates", "pirates", "bandits"], (152, 96, 64))
+    process_sprite_grid_custom("alvida_pirate_c", 32, 32, 15, 16,
+                               [(6, 0), (7, 0), (8, 0), (8, 2), (6, 12), (7, 12), (8, 12), (8, 14), (6, 8), (7, 8), (8, 8), (8, 10)],
+                               ["alvida_pirates", "pirates", "bandits"], (112, 88, 144))
+    process_sprite_grid_custom("alvida_pirate_d", 32, 32, 15, 16,
+                               [(9, 0), (10, 0), (11, 0), (11, 2), (9, 12), (10, 12), (11, 12), (11, 14), (9, 8), (10, 8), (11, 8), (11, 10)],
+                               ["alvida_pirates", "pirates", "bandits"], (72, 136, 112))
+    process_sprite_grid_custom("alvida_pirate_e", 32, 32, 15, 16,
+                               [(12, 0), (13, 0), (14, 0), (14, 2), (12, 12), (13, 12), (14, 12), (14, 14), (12, 8), (13, 8), (14, 8), (14, 10)],
+                               ["alvida_pirates", "pirates", "bandits"], (168, 64, 56))
 
     generate_bg_ui_layers()
     generate_ui_fx_sheet()
@@ -7912,12 +8041,13 @@ def main():
     arlong_1536_coll = build_iso_arlong_park_1536(iso_pal)
     loguetown_1536_coll = build_iso_loguetown_1536(iso_pal)
     alvida_hold_coll = build_iso_alvida_hold(iso_pal)
+    alvida_galley_coll = build_iso_alvida_galley(iso_pal)
     alvida_deck_coll = build_iso_alvida_deck(iso_pal)
     shells_arena_coll = build_iso_boss_arena(iso_pal)
     write_collision_header(
         foosha_coll, shells_town_coll,
         orange_1536_coll, syrup_1536_coll, baratie_1536_coll, arlong_1536_coll, loguetown_1536_coll,
-        alvida_hold_coll, alvida_deck_coll, shells_arena_coll
+        alvida_hold_coll, alvida_galley_coll, alvida_deck_coll, shells_arena_coll
     )
     build_tps_sailing_bgs(iso_pal)
     build_world_sea_chart_bg(iso_pal)
