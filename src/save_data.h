@@ -4,13 +4,13 @@
 #include "bn_sram.h"
 
 constexpr unsigned int SAVE_MAGIC = 0x4F504742U; // "OPGB"
-constexpr unsigned short SAVE_VERSION = 1;
+constexpr unsigned short SAVE_VERSION = 2;
 
 struct SaveSlot
 {
     unsigned int magic;
     unsigned short version;
-    unsigned short story_step; // 0=Foosha, 1=SeaKingClear, 2=AlvidaClear, 3=MorganClear, 4=BuggyClear
+    unsigned short story_step; // 0=Foosha, 1=SeaKing, 2=Alvida, 3=Morgan, 4=Buggy, 5=Krieg
     unsigned int bounty;
     unsigned int berries;
     unsigned char sea_king_cleared;
@@ -21,6 +21,9 @@ struct SaveSlot
     unsigned char zoro_joined;
     unsigned char buggy_cleared;
     unsigned char nami_joined;
+    unsigned char krieg_cleared;
+    unsigned char sanji_joined;
+    unsigned char reserved[2];
 };
 
 inline void init_default_save(SaveSlot& s)
@@ -38,6 +41,10 @@ inline void init_default_save(SaveSlot& s)
     s.zoro_joined = 0;
     s.buggy_cleared = 0;
     s.nami_joined = 0;
+    s.krieg_cleared = 0;
+    s.sanji_joined = 0;
+    s.reserved[0] = 0;
+    s.reserved[1] = 0;
 }
 
 inline bool load_game_sram(SaveSlot& out)
