@@ -6989,100 +6989,69 @@ def build_iso_morgan_chamber(_legacy_pal=None):
 
 def process_laboon_whale():
     """64x64 x 2f Laboon the Island Whale:
-    - If raw_png/laboon.png exists, slices/downscales it automatically.
-    - Otherwise draws a crisp cel-shaded 64x64 Laboon (f0: scarred head, f1: Luffy's Jolly Roger painted!)."""
+    - If raw_png/laboon.png exists (5x6 sheet), slices Row 0 Col 0 (front-facing scarred Laboon)
+      for Frame 0, and overlays Luffy's Straw Hat Jolly Roger onto Laboon's forehead for Frame 1!
+    - Otherwise draws a crisp cel-shaded 64x64 fallback Laboon."""
     src_path = find_raw_file("laboon_whale", ["laboon", "whale"])
     if src_path is not None:
         raw = Image.open(src_path).convert("RGBA")
         rw, rh = raw.size
-        # Support either single-frame image or 2-frame horizontal/vertical sheet
-        if rw >= rh * 1.6:
-            c0 = clean_cell_hq(raw.crop((0, 0, rw // 2, rh)), strip_floor_shadow=False, tol=40)
-            c1 = clean_cell_hq(raw.crop((rw // 2, 0, rw, rh)), strip_floor_shadow=False, tol=40)
-        elif rh >= rw * 1.6:
-            c0 = clean_cell_hq(raw.crop((0, 0, rw, rh // 2)), strip_floor_shadow=False, tol=40)
-            c1 = clean_cell_hq(raw.crop((0, rh // 2, rw, rh)), strip_floor_shadow=False, tol=40)
-        else:
-            c0 = clean_cell_hq(raw, strip_floor_shadow=False, tol=40)
-            c1 = c0.copy()
+        rpx = raw.load()
+        s_corners = [rpx[2, 2], rpx[rw - 3, 2], rpx[2, rh - 3], rpx[rw - 3, rh - 3]]
+        sheet_bg = (
+            sorted(c[0] for c in s_corners)[1],
+            sorted(c[1] for c in s_corners)[1],
+            sorted(c[2] for c in s_corners)[1],
+        )
+
+        # Slice Row 0 Col 0 from the 5x6 custom Laboon sheet (front-facing iconic scarred head!)
+        row_bands = _detect_sprite_bands(raw, 5, axis=0, tol=36)
+        col_bands = _detect_sprite_bands(raw, 6, axis=1, tol=36)
+        y0, y1 = row_bands[0]
+        x0, x1 = col_bands[0]
+        x0 = max(0, x0 - 2); y0 = max(0, y0 - 2)
+        x1 = min(rw, x1 + 2); y1 = min(rh, y1 + 2)
+        cell0 = clean_cell_hq(raw.crop((x0, y0, x1, y1)), strip_floor_shadow=False, tol=36, sheet_bg_rgb=sheet_bg)
+
+        f0 = downscale_cell_hq(cell0, 64, 64, anchor_bottom=True, max_h_px=58)
+        f1 = f0.copy()
+
+        # Paint Luffy's iconic Straw Hat Jolly Roger onto Laboon's forehead on Frame 1!
+        d1 = ImageDraw.Draw(f1)
+        ink = (32, 24, 48, 255)
+        wht = (248, 248, 240, 255)
+        hat_y = (248, 208, 64, 255)
+        hat_r = (216, 48, 56, 255)
+        # Crossbones
+        d1.line([(21, 20), (43, 34)], fill=wht, width=3)
+        d1.line([(43, 20), (21, 34)], fill=wht, width=3)
+        # Skull
+        d1.ellipse([26, 21, 38, 33], fill=wht, outline=ink)
+        d1.ellipse([28, 25, 30, 27], fill=ink)
+        d1.ellipse([34, 25, 36, 27], fill=ink)
+        d1.line([(29, 30), (35, 30)], fill=ink, width=1)
+        # Straw Hat + Red Ribbon
+        d1.ellipse([25, 16, 39, 24], fill=hat_y, outline=ink)
+        d1.line([(23, 22), (41, 22)], fill=hat_y, width=2)
+        d1.line([(26, 21), (38, 21)], fill=hat_r, width=2)
+
         stacked = Image.new("RGBA", (64, 128), (0, 0, 0, 0))
-        stacked.paste(downscale_cell_hq(c0, 64, 64, anchor_bottom=True, max_h_px=60), (0, 0))
-        stacked.paste(downscale_cell_hq(c1, 64, 64, anchor_bottom=True, max_h_px=60), (0, 64))
+        stacked.paste(f0, (0, 0))
+        stacked.paste(f1, (0, 64))
         indices, palette = quantize_rgba_to_4bpp_hq(stacked, reserve_ink=True)
         write_bmp_4bpp(os.path.join(OUT_DIR, "laboon_whale.bmp"), indices, 64, 128, palette)
         with open(os.path.join(OUT_DIR, "laboon_whale.json"), "w", encoding="utf-8") as jf:
             json.dump({"type": "sprite", "height": 64, "bpp_mode": "bpp_4"}, jf, indent=4)
-        print(f"[OK]   Custom Laboon {src_path} -> graphics/laboon_whale.bmp (64x64 x 2f)")
+        print(f"[OK]   Custom 5x6 Laboon {src_path} -> graphics/laboon_whale.bmp (64x64 x 2f)")
         return
 
-    pal = [
-        TRANS_KEY,       # 0  transparent
-        (24, 24, 40),    # 1  deep indigo-black ink
-        (40, 48, 72),    # 2  whale dark slate shadow
-        (56, 72, 104),   # 3  whale deep blue-grey body
-        (80, 104, 136),  # 4  whale sunlit blue-grey brow
-        (112, 136, 168), # 5  whale top highlight
-        (184, 192, 200), # 6  scar pale grey
-        (224, 224, 224), # 7  belly / teeth / skull white
-        (248, 248, 240), # 8  bright specular / foam / skull highlight
-        (168, 224, 240), # 9  waterline surf collar
-        (64, 160, 216),  # 10 sea spray accent
-        (248, 208, 64),  # 11 Luffy painted straw hat yellow
-        (216, 48, 56),   # 12 Luffy painted straw hat red band
-        (152, 88, 96),   # 13 scar pink-brown recess
-        (128, 128, 144), # 14 lower jaw shade
-        (32, 32, 48),    # 15 eye pupil
-    ]
-    img = Image.new("RGB", (64, 128), TRANS_KEY)
-    d = ImageDraw.Draw(img)
-
-    for f_idx in (0, 1):
-        yo = f_idx * 64
-        # Massive dome-shaped Island Whale head rising out of the sea!
-        d.ellipse([4, yo + 6, 60, yo + 58], fill=pal[3], outline=pal[1])
-        d.chord([4, yo + 6, 60, yo + 58], start=180, end=360, fill=pal[4], outline=pal[1])
-        d.arc([8, yo + 8, 54, yo + 44], start=200, end=330, fill=pal[5], width=3)
-        # Shaded right flank
-        d.chord([4, yo + 6, 60, yo + 58], start=310, end=60, fill=pal[2])
-        # Wide smiling whale mouth & baleen teeth line
-        d.polygon([(8, yo + 46), (52, yo + 48), (50, yo + 56), (12, yo + 56)], fill=pal[7], outline=pal[1])
-        d.line([(8, yo + 46), (52, yo + 48)], fill=pal[1], width=2)
-        for tx in range(14, 48, 6):
-            d.line([(tx, yo + 47), (tx, yo + 55)], fill=pal[14], width=1)
-        # Big expressive Laboon eye (left-front)
-        d.ellipse([12, yo + 32, 22, yo + 41], fill=pal[8], outline=pal[1])
-        d.ellipse([14, yo + 34, 19, yo + 39], fill=pal[15])
-        d.point([(15, yo + 35)], fill=pal[8])
-        # Cross-hatched Red Line impact scars across Laboon's forehead
-        for sx0, sy0, sx1, sy1 in [(18, 14, 44, 28), (22, 28, 46, 14), (26, 12, 36, 30), (16, 22, 48, 22)]:
-            d.line([(sx0, yo + sy0), (sx1, yo + sy1)], fill=pal[13], width=2)
-            d.line([(sx0, yo + sy0 - 1), (sx1, yo + sy1 - 1)], fill=pal[6], width=1)
-        # Frame 1: Luffy's iconic crudely-painted Straw Hat Jolly Roger right on Laboon's forehead!
-        if f_idx == 1:
-            # Crossbones
-            d.line([(20, yo + 16), (44, yo + 32)], fill=pal[8], width=3)
-            d.line([(44, yo + 16), (20, yo + 32)], fill=pal[8], width=3)
-            # Skull
-            d.ellipse([25, yo + 18, 39, yo + 31], fill=pal[8], outline=pal[1])
-            d.ellipse([27, yo + 22, 30, yo + 25], fill=pal[1])
-            d.ellipse([34, yo + 22, 37, yo + 25], fill=pal[1])
-            d.line([(28, yo + 28), (36, yo + 28)], fill=pal[1], width=1)
-            # Straw Hat + Red Ribbon on top of the skull!
-            d.ellipse([24, yo + 13, 40, yo + 21], fill=pal[11], outline=pal[1])
-            d.line([(22, yo + 19), (42, yo + 19)], fill=pal[11], width=2)
-            d.line([(25, yo + 18), (39, yo + 18)], fill=pal[12], width=2)
-        # Sparkling waterline surf foam at Laboon's base
-        d.rectangle([2, yo + 56, 61, yo + 61], fill=pal[9])
-        d.line([(4, yo + 56), (59, yo + 56)], fill=pal[8], width=2)
-        d.line([(6, yo + 61), (57, yo + 61)], fill=pal[10], width=1)
-
-    c2i = {c: i for i, c in enumerate(pal)}
-    px = img.load()
-    indices = [c2i[px[x, y]] for y in range(128) for x in range(64)]
-    write_bmp_4bpp(os.path.join(OUT_DIR, "laboon_whale.bmp"), indices, 64, 128, pal)
+    # Fallback placeholder if raw_png/laboon.png is missing
+    stacked = make_placeholder_sheet(64, 64, 2, (80, 104, 136))
+    indices, palette = quantize_rgba_to_4bpp_hq(stacked, reserve_ink=True)
+    write_bmp_4bpp(os.path.join(OUT_DIR, "laboon_whale.bmp"), indices, 64, 128, palette)
     with open(os.path.join(OUT_DIR, "laboon_whale.json"), "w", encoding="utf-8") as jf:
         json.dump({"type": "sprite", "height": 64, "bpp_mode": "bpp_4"}, jf, indent=4)
-    print("[OK]   Placeholder Cel-Shaded Laboon -> graphics/laboon_whale.bmp (64x64 x 2f)")
+    print("[WARN] Missing raw_png/laboon.png -> placeholder graphics/laboon_whale.bmp")
 
 
 def build_reverse_mountain_canal():
