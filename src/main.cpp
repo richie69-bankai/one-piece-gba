@@ -8649,7 +8649,7 @@ namespace
                     if(bn::keypad::up_held()) { dy = bn::fixed(-1.5); dir = Facing::UP; }
                     else if(bn::keypad::down_held()) { dy = bn::fixed(1.5); dir = Facing::DOWN; }
 
-                    if(bn::keypad::l_pressed()) { parry_w = 14; if(dx != 0 || dy != 0) { l_st = 4; l_tm = 10; l_inv = 12; } else { dir = face_toward(lx, ly, ax, ay); } }
+                    if(bn::keypad::l_pressed()) { parry_w = 14; if(dx != 0 || dy != 0) { l_st = 4; l_tm = 10; l_inv = 12; } }
                     if(l_st == 0 && bn::keypad::b_pressed()) { l_st = 1; l_tm = 18; l_hit = false; }
                     else if(l_st == 0 && bn::keypad::a_pressed()) { l_st = 2; l_tm = 26; l_hit = false; }
                     else if(l_st == 0 && bn::keypad::r_pressed()) { l_st = 3; l_tm = 20; l_hit = false; }
@@ -10218,7 +10218,7 @@ namespace
                             vfx.set_position(lx, ly);
                             vfx_t = 12;
                             spawn_shock_ring(lx, ly, UI_PARRY_RING);
-                            spec_cheer = 24; dir = face_toward(lx, ly, bx, by); set_banner("PERFECT PARRY! +55 POISE!");
+                            spec_cheer = 24; dir = face_toward(lx, ly, mx, my); set_banner("PERFECT PARRY! +55 POISE!");
                             banner_hold = 50;
                         }
                         else
