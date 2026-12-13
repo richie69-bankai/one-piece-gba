@@ -2475,13 +2475,18 @@ def make_mana_foosha_palette():
     return pal
 
 
-def _canonical_4bpp_tile_key(tile_4bit):
-    """Canonicalize an 8x8 4-bit tile under H/V flips (mirrors grit -mR4 tile reduction)."""
+def _all_4bpp_flips(tile_4bit):
+    """Return all 4 H/V flip variants of an 8x8 4-bit tile."""
     t0 = bytes(tile_4bit)
     th = bytes(tile_4bit[r * 8 + (7 - c)] for r in range(8) for c in range(8))
     tv = bytes(tile_4bit[(7 - r) * 8 + c] for r in range(8) for c in range(8))
     thv = bytes(tile_4bit[(7 - r) * 8 + (7 - c)] for r in range(8) for c in range(8))
-    return min(t0, th, tv, thv)
+    return (t0, th, tv, thv)
+
+
+def _canonical_4bpp_tile_key(tile_4bit):
+    """Canonicalize an 8x8 4-bit tile under H/V flips (mirrors grit -mR4 tile reduction)."""
+    return min(_all_4bpp_flips(tile_4bit))
 
 
 def save_bg_4bpp_multibank(name, rgb_img, palette_rgb, bank_lock_img=None, allow_transparent=False, max_tiles=650):
@@ -2644,26 +2649,24 @@ def save_bg_4bpp_multibank(name, rgb_img, palette_rgb, bank_lock_img=None, allow
     raw_count = len(unique_4bit)
     count = raw_count
     if count > max_tiles:
-        # Rank tiles by frequency * visual detail variance so crisp building/landmark outlines & roofs
-        # are ALWAYS preserved intact while near-duplicate low-contrast interior tiles merge cleanly.
+        # Group tiles strictly by (palette_bank, canonical_shape) so colors NEVER cross banks
+        # and H/V flip orientation is preserved 100% intact!
         freq = {}
-        rep_bank = {}
+        sample_4bit = {}
         for ty in range(0, h, 8):
             for tx in range(0, w, 8):
                 b0 = indices[ty * w + tx] >> 4
-                t4 = bytearray(64)
-                for dy in range(8):
-                    for dx in range(8):
-                        t4[dy * 8 + dx] = indices[(ty + dy) * w + (tx + dx)] & 0x0F
+                t4 = bytes(indices[(ty + dy) * w + (tx + dx)] & 0x0F for dy in range(8) for dx in range(8))
                 ck = _canonical_4bpp_tile_key(t4)
-                freq[ck] = freq.get(ck, 0) + 1
-                if ck not in rep_bank:
-                    rep_bank[ck] = b0
+                bk = (b0, ck)
+                freq[bk] = freq.get(bk, 0) + 1
+                if bk not in sample_4bit:
+                    sample_4bit[bk] = t4
 
-        def tile_score(tk):
+        def tile_score(bk):
+            b0, tk = bk
             if tk == bytes(64):
                 return 1 << 60
-            # Edge contrast inside 8x8 tile (protects ink lines, roof ridges, window mullions)
             edges = 0
             for r in range(8):
                 for c in range(7):
@@ -2673,58 +2676,72 @@ def save_bg_4bpp_multibank(name, rgb_img, palette_rgb, bank_lock_img=None, allow
                 for c in range(8):
                     if tk[r * 8 + c] != tk[(r + 1) * 8 + c]:
                         edges += 1
-            return freq.get(tk, 1) * (16 + edges * 3)
+            return freq.get(bk, 1) * (16 + edges * 4)
 
-        canon_sorted = sorted(unique_4bit, key=tile_score, reverse=True)
-        kept = canon_sorted[:max_tiles]
-        # Precompute 64-pixel RGB tuples for kept tiles using their representative palette bank
-        kept_rgb = []
-        for kk in kept:
-            b_k = rep_bank.get(kk, 0) * 16
-            kept_rgb.append([palette_rgb[b_k + (kk[i] & 0x0F)] for i in range(64)])
+        all_bks = sorted(freq.keys(), key=tile_score, reverse=True)
+        kept_bks = []
+        kept_shapes = set()
+        for bk in all_bks:
+            if bk[1] in kept_shapes or len(kept_shapes) < max_tiles:
+                kept_bks.append(bk)
+                kept_shapes.add(bk[1])
+
+        kept_by_bank = {}
+        for bk in kept_bks:
+            b0, ck = bk
+            base_c = b0 * 16
+            variants = []
+            for var in _all_4bpp_flips(sample_4bit[bk]):
+                rgb64 = [palette_rgb[base_c + (var[i] & 0x0F)] for i in range(64)]
+                variants.append((var, rgb64))
+            kept_by_bank.setdefault(b0, []).append(variants)
 
         remap = {}
-        for t_key in canon_sorted[max_tiles:]:
-            b_t = rep_bank.get(t_key, 0) * 16
-            t_rgb_64 = [palette_rgb[b_t + (t_key[i] & 0x0F)] for i in range(64)]
-            best_k = kept[0]
+        for bk in all_bks:
+            b0, ck = bk
+            if ck in kept_shapes:
+                continue
+            base_c = b0 * 16
+            t_raw = sample_4bit[bk]
+            t_rgb64 = [palette_rgb[base_c + (t_raw[i] & 0x0F)] for i in range(64)]
+            candidates = kept_by_bank.get(b0)
+            if not candidates:
+                continue
+            best_var = candidates[0][0][0]
             best_d = 1 << 60
-            for idx_k, kk in enumerate(kept):
-                kr = kept_rgb[idx_k]
-                dist = 0
-                for i in range(64):
-                    c1 = t_rgb_64[i]; c2 = kr[i]
-                    if c1 == c2:
-                        continue
-                    if (c1 == TRANS_KEY) != (c2 == TRANS_KEY):
-                        dist += 1 << 24
-                        continue
-                    dr = c1[0] - c2[0]; dg = c1[1] - c2[1]; db = c1[2] - c2[2]
-                    dist += 2 * dr * dr + 4 * dg * dg + 3 * db * db
-                    if dist >= best_d:
-                        break
-                if dist < best_d:
-                    best_d = dist
-                    best_k = kk
-                    if dist == 0:
-                        break
-            remap[t_key] = best_k
+            for variants in candidates:
+                for var, kr in variants:
+                    dist = 0
+                    for i in range(64):
+                        c1 = t_rgb64[i]; c2 = kr[i]
+                        if c1 == c2:
+                            continue
+                        if (c1 == TRANS_KEY) != (c2 == TRANS_KEY):
+                            dist += 1 << 24
+                            continue
+                        dr = c1[0] - c2[0]; dg = c1[1] - c2[1]; db = c1[2] - c2[2]
+                        dist += 2 * dr * dr + 4 * dg * dg + 3 * db * db
+                        if dist >= best_d:
+                            break
+                    if dist < best_d:
+                        best_d = dist
+                        best_var = var
+                        if dist == 0:
+                            break
+            remap[bk] = best_var
 
         if remap:
             for ty in range(0, h, 8):
                 for tx in range(0, w, 8):
                     b0 = indices[ty * w + tx] >> 4
-                    t4 = bytearray(64)
-                    for dy in range(8):
-                        for dx in range(8):
-                            t4[dy * 8 + dx] = indices[(ty + dy) * w + (tx + dx)] & 0x0F
-                    ck = _canonical_4bpp_tile_key(t4)
-                    if ck in remap:
-                        mk = remap[ck]
+                    t4 = bytes(indices[(ty + dy) * w + (tx + dx)] & 0x0F for dy in range(8) for dx in range(8))
+                    bk = (b0, _canonical_4bpp_tile_key(t4))
+                    if bk in remap:
+                        mv = remap[bk]
                         for dy in range(8):
                             for dx in range(8):
-                                indices[(ty + dy) * w + (tx + dx)] = (b0 << 4) | (mk[dy * 8 + dx] & 0x0F)
-        count = max_tiles
+                                indices[(ty + dy) * w + (tx + dx)] = (b0 << 4) | (mv[dy * 8 + dx] & 0x0F)
+        count = len(kept_shapes)
 
     bmp_path = os.path.join(OUT_DIR, f"{name}.bmp")
     json_path = os.path.join(OUT_DIR, f"{name}.json")
@@ -4896,75 +4913,79 @@ def build_iso_shells_town(_legacy_pal=None):
         mark_iso_prism_solid_px(cd, u0, v0, du, dv, 12, ox, oy, roof_pitch=0, top_margin=0)
 
     def draw_colossal_shell_tower_mana(u, v, n_bands, with_flag=False):
-        """2.5D Octagonal-Conical Spiral Marine Shell Tower (Plinth Prio 3, Towering Spiral Spire & Flag Prio 1!)."""
-        fg_px = fg.load()
+        """Pointed Conical Spiral Marine Shell Tower with exact polygon bank-lock (zero blue cobble bleed!)."""
         cx, cy = iso_to_px(u, v, ox, oy)
-        total_h = n_bands * 32
-        r_top = 16
-        r_bot = r_top + n_bands * 8
-        top_y = cy - 8 - total_h
-        base_y = cy - 8
-        split_y = base_y - 16  # Lower plinth & base on Prio 3; upper spire on Prio 1 walk-behind!
+        total_h = n_bands * 28
+        r_top = 4
+        r_bot = 14 + n_bands * 6
+        top_y = cy - 6 - total_h
+        base_y = cy - 6
 
-        d.rectangle([cx + r_bot, base_y, cx + r_bot + 7, base_y + 15], fill=pal[66])
-        hb = r_bot; qb = r_bot - 16
-        d.polygon([(cx - hb, base_y), (cx - qb, base_y + 8), (cx - qb, base_y + 16), (cx - hb, base_y + 8)], fill=pal[69], outline=pal[65])
-        d.rectangle([cx - qb, base_y + 8, cx + qb - 1, base_y + 15], fill=pal[68], outline=pal[65])
-        d.polygon([(cx + qb, base_y + 8), (cx + hb - 1, base_y), (cx + hb - 1, base_y + 8), (cx + qb, base_y + 16)], fill=pal[67], outline=pal[65])
+        # Grounded stone-and-blue base plinth
+        hb = r_bot; qb = max(6, r_bot - 12)
+        d.polygon([(cx - hb, base_y), (cx - qb, base_y + 7), (cx - qb, base_y + 13), (cx - hb, base_y + 6)], fill=pal[69], outline=pal[65])
+        d.rectangle([cx - qb, base_y + 7, cx + qb - 1, base_y + 13], fill=pal[68], outline=pal[65])
+        d.polygon([(cx + qb, base_y + 7), (cx + hb - 1, base_y), (cx + hb - 1, base_y + 6), (cx + qb, base_y + 13)], fill=pal[67], outline=pal[65])
 
-        # Paint the full spiral shell tower cleanly onto BG (pal[49..58] are in Bank 3)
-        # and lock its bounding footprint in lock_bg to Bank 3 (index 4) so no cobblestone
-        # or grass palette bank leaks into the spiral ridges.
+        # Conical spiral tower body on BG + upper spire on FG (walk-behind tip!)
         bg_px = img.load()
+        fg_px = fg.load()
+        split_y = base_y - 22
+        cone_poly = [
+            (cx - r_top, top_y), (cx + r_top, top_y),
+            (cx + r_bot, base_y), (cx + qb, base_y + 7),
+            (cx - qb, base_y + 7), (cx - r_bot, base_y)
+        ]
+
         for y in range(top_y, base_y + 8):
             dy = y - top_y
-            hw = r_top + (min(dy, total_h) >> 2)
-            qw = hw - 16
+            t = dy / max(1, total_h)
+            hw = int(round(r_top + (r_bot - r_top) * t))
+            qw = max(2, hw - 12)
             x0 = cx - hw; x1 = cx + hw - 1
             for x in range(x0, x1 + 1):
                 dx = x - cx; adx = -dx if dx < 0 else dx
                 y_bot = (base_y + 7) if adx <= qw else (base_y + 7 - ((adx - qw) >> 1))
                 if y > y_bot:
                     continue
-                if x == x0 or x == x0 + 1 or x == x1 or x == x1 - 1 or y == y_bot:
-                    bg_px[x, y] = pal[49]
-                    continue
-                if x < x0 + 8:   c = pal[58]
-                elif x < cx:     c = pal[57]
-                elif x < x1 - 8: c = pal[56]
-                else:            c = pal[55]
-                ph = (y + (x >> 1)) & 15
-                if ph == 0 or ph == 1:     c = pal[49]
-                elif ph == 2:              c = pal[55]
-                elif ph == 14 or ph == 15: c = pal[58]
+                if x <= x0 + 1 or x >= x1 - 1 or y >= y_bot - 1 or y <= top_y + 1:
+                    c = pal[49]
+                else:
+                    if x < x0 + max(3, hw // 3):
+                        c = pal[58]
+                    elif x < cx + 2:
+                        c = pal[57]
+                    elif x < x1 - max(3, hw // 3):
+                        c = pal[56]
+                    else:
+                        c = pal[55]
+                    ph = (y + (x >> 1)) & 15
+                    if ph in (0, 1):
+                        c = pal[49]
+                    elif ph == 2:
+                        c = pal[55]
+                    elif ph in (14, 15):
+                        c = pal[58]
                 bg_px[x, y] = c
-        dl_bg.rectangle([cx - r_bot - 2, top_y - 10, cx + r_bot + 2, base_y + 16], fill=4)
+                if y < split_y:
+                    fg_px[x, y] = c
 
-        # Mid-tower projecting stone cornice band for architectural depth
-        mid_y = (top_y + base_y) // 2
-        if mid_y < split_y:
-            hw_m = r_top + (total_h >> 3) + 2
-            dfg.rectangle([cx - hw_m - 1, mid_y - 2, cx + hw_m, mid_y + 1], fill=pal[62], outline=pal[49])
-            dfg.line([(cx - hw_m, mid_y - 2), (cx + hw_m - 1, mid_y - 2)], fill=pal[58], width=1)
+        dl_bg.polygon(cone_poly, fill=4)
+        dl_fg.polygon([(cx - r_top - 2, top_y - 2), (cx + r_top + 2, top_y - 2),
+                       (cx + r_bot, split_y), (cx - r_bot, split_y)], fill=4)
 
-        rt = r_top; qt = 8
-        d.polygon([
-            (cx - rt, top_y - 4), (cx - qt, top_y - 8), (cx + qt, top_y - 8),
-            (cx + rt - 1, top_y - 4), (cx + qt, top_y - 1), (cx - qt, top_y - 1)
-        ], fill=pal[62], outline=pal[49])
-        d.rectangle([cx - qt + 1, top_y - 6, cx + qt - 2, top_y - 3], fill=pal[58])
-        d.point([(cx - qt + 1, top_y - 6)], fill=pal[63])
-
+        # Pointed golden finial & optional Marine seagull flag at spire tip
+        dfg.polygon([(cx - 5, top_y + 1), (cx, top_y - 7), (cx + 5, top_y + 1)], fill=pal[63], outline=pal[49])
         if with_flag:
-            fx, fy = cx, top_y - 6
-            d.line([(fx, fy), (fx, fy - 25)], fill=pal[49], width=2)
-            d.ellipse([fx - 2, fy - 27, fx + 2, fy - 23], fill=pal[63], outline=pal[49])
-            d.polygon([(fx, fy - 23), (fx + 23, fy - 18), (fx + 20, fy - 11), (fx, fy - 11)], fill=pal[62], outline=pal[49])
-            d.line([(fx + 1, fy - 22), (fx + 21, fy - 18)], fill=pal[58], width=1)
-            d.line([(fx + 4, fy - 17), (fx + 9, fy - 14), (fx + 14, fy - 17)], fill=pal[56], width=2)
-            dl_bg.rectangle([fx - 4, fy - 28, fx + 25, fy], fill=4)
+            fx, fy = cx, top_y - 7
+            dfg.line([(fx, fy), (fx, fy - 20)], fill=pal[49], width=2)
+            dfg.polygon([(fx, fy - 20), (fx + 20, fy - 16), (fx + 17, fy - 10), (fx, fy - 10)], fill=pal[62], outline=pal[49])
+            dfg.line([(fx + 3, fy - 15), (fx + 8, fy - 13), (fx + 13, fy - 15)], fill=pal[56], width=2)
+            dl_fg.rectangle([fx - 3, fy - 22, fx + 22, top_y + 2], fill=4)
+        else:
+            dl_fg.rectangle([cx - 6, top_y - 9, cx + 6, top_y + 2], fill=4)
 
-        cd.rectangle([cx - r_bot + 4, base_y - 12, cx + r_bot - 4, base_y + 12], fill=255)
+        cd.rectangle([cx - r_bot + 4, base_y - 10, cx + r_bot - 4, base_y + 11], fill=255)
 
     def draw_iso_wall(u0, v0, du, dv, h_px=16):
         draw_iso_prism(d, u0, v0, du, dv, h_px, pal[69], pal[68], pal[67], pal[65], ox, oy)
@@ -5028,8 +5049,8 @@ def build_iso_shells_town(_legacy_pal=None):
         fn()
     mark_ground_px(40, 35, 6, 3, 0)
 
-    save_bg_4bpp_multibank("bg_shells_town", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=490)
-    save_bg_4bpp_multibank("bg_shells_town_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=490)
+    save_bg_4bpp_multibank("bg_shells_town", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=640)
+    save_bg_4bpp_multibank("bg_shells_town_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=640)
     coll_128 = downsample_solid_mask(solid_px, 128, 128, threshold=10)
     rows = pack_coll_128(coll_128)
     verify_bfs_walkability("Shells Town", rows, 128, 96, 160, [
@@ -5122,12 +5143,22 @@ def build_iso_orange_town_1536(_legacy_pal=None):
         mark_iso_prism_solid_px(cd, u0, v0, du, dv, 12, ox, oy, roof_pitch=0, top_margin=0)
 
     def draw_buggy_big_top_ship_mana(u0, v0):
-        du, dv, h_hull = 4, 2, 16
-        nx, ny, ex, ey, sx, sy, wx, wy = draw_iso_prism(d, u0, v0, du, dv, h_hull, pal[53], pal[52], pal[51], pal[49], ox, oy)
-        dl_bg.polygon([(wx, wy), (sx, sy), (ex, ey), (ex, ey - h_hull), (nx, ny - h_hull), (wx, wy - h_hull)], fill=4)
-        cx, cy = (nx + sx) // 2, (ny + sy) // 2 - h_hull
+        """Tapered Pirate Galleon Hull + Surf Collar + Buggy's Striped Big Top Tent (no floating brown box!)."""
+        bx, by = iso_to_px(u0 + 2, v0 + 1, ox, oy)
+        d.ellipse([bx - 54, by - 14, bx + 54, by + 24], fill=pal[24])
+        d.ellipse([bx - 50, by - 12, bx + 50, by + 21], fill=pal[23])
+
+        hull_deck = [(bx - 48, by + 4), (bx - 22, by - 14), (bx + 42, by - 16), (bx + 48, by - 2), (bx + 18, by + 14), (bx - 26, by + 14)]
+        hull_side = [(bx - 48, by + 4), (bx - 26, by + 14), (bx + 18, by + 14), (bx + 48, by - 2),
+                     (bx + 44, by + 10), (bx + 16, by + 22), (bx - 24, by + 22), (bx - 44, by + 12)]
+        d.polygon(hull_side, fill=pal[51], outline=pal[49])
+        d.line([(bx - 44, by + 9), (bx - 24, by + 18), (bx + 16, by + 18), (bx + 45, by + 5)], fill=pal[52], width=2)
+        d.polygon(hull_deck, fill=pal[53], outline=pal[49])
+        d.polygon([(bx + 20, by - 15), (bx + 42, by - 16), (bx + 48, by - 4), (bx + 26, by - 3)], fill=pal[54], outline=pal[49])
+        dl_bg.rectangle([bx - 52, by - 18, bx + 52, by + 24], fill=4)
+
+        cx, cy = bx + 2, by - 2
         r, hw, hp = 18, 10, 38
-        # Walk-behind Red/White Striped Circus Big Top Tent on Prio 1 (Bank 7)
         dfg.rectangle([cx - r, cy - hw, cx + r, cy], fill=pal[115], outline=pal[113])
         for off in (-12, -2, 8):
             dfg.rectangle([cx + off, cy - hw, cx + off + 5, cy], fill=pal[118])
@@ -5136,11 +5167,11 @@ def build_iso_orange_town_1536(_legacy_pal=None):
         dfg.polygon([(cx + 4, cy - hw), (cx, cy - hp), (cx + 11, cy - hw)], fill=pal[118], outline=pal[113])
         dfg.line([(cx, cy - hp), (cx, cy - hp - 10)], fill=pal[113], width=2)
         dfg.polygon([(cx, cy - hp - 10), (cx + 12, cy - hp - 7), (cx, cy - hp - 4)], fill=pal[121], outline=pal[113])
-        bx, by = (nx + wx) // 2 - 4, (ny + wy) // 2 - h_hull - 4
-        dfg.ellipse([bx - 8, by - 8, bx + 8, by + 8], fill=pal[118], outline=pal[113])
-        dfg.ellipse([bx - 12, by - 4, bx - 4, by + 4], fill=pal[115], outline=pal[113])
-        dl_fg.rectangle([bx - 14, cy - hp - 12, cx + r + 4, cy + 6], fill=8)
-        mark_iso_prism_solid_px(cd, u0, v0, du, dv, h_hull, ox, oy, roof_pitch=0, top_margin=0)
+        fx, fy = bx - 44, by + 2
+        dfg.ellipse([fx - 7, fy - 7, fx + 7, fy + 7], fill=pal[118], outline=pal[113])
+        dfg.ellipse([fx - 10, fy - 3, fx - 3, fy + 3], fill=pal[115], outline=pal[113])
+        dl_fg.rectangle([fx - 12, cy - hp - 12, cx + r + 6, cy + 6], fill=8)
+        cd.ellipse([bx - 46, by - 14, bx + 46, by + 18], fill=255)
 
     objs = []
     # Vibrant Spring-Emerald Trees (Bank 6) paired with Warm Autumn-Gold/Burnt-Orange Accent Trees (Bank 8 -> 0 Extra Tiles!)
@@ -5207,8 +5238,8 @@ def build_iso_orange_town_1536(_legacy_pal=None):
         fn()
     mark_ground_px(51, 48, 17, 3, 0)
 
-    save_bg_4bpp_multibank("bg_orange_town", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=490)
-    save_bg_4bpp_multibank("bg_orange_town_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=490)
+    save_bg_4bpp_multibank("bg_orange_town", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=640)
+    save_bg_4bpp_multibank("bg_orange_town_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=640)
     coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=10)
     rows = pack_coll_192(coll_192)
     verify_bfs_walkability("Orange Town 1536", rows, 192, 256, 200, [
@@ -5401,8 +5432,8 @@ def build_iso_syrup_village_1536(_legacy_pal=None):
     mark_ground_px(62, 62, 6, 6, 0)
     mark_ground_px(41, 31, 3, 3, 0)
 
-    save_bg_4bpp_multibank("bg_syrup_village", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=490)
-    save_bg_4bpp_multibank("bg_syrup_village_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=490)
+    save_bg_4bpp_multibank("bg_syrup_village", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=640)
+    save_bg_4bpp_multibank("bg_syrup_village_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=640)
     coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=10)
     rows = pack_coll_192(coll_192)
     verify_bfs_walkability("Syrup Village 1536", rows, 192, 0, 320, [
@@ -5600,8 +5631,8 @@ def build_iso_baratie_1536(_legacy_pal=None):
         fn()
     mark_ground_px(55, 44, 9, 3, 0)
 
-    save_bg_4bpp_multibank("bg_baratie", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=490)
-    save_bg_4bpp_multibank("bg_baratie_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=490)
+    save_bg_4bpp_multibank("bg_baratie", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=640)
+    save_bg_4bpp_multibank("bg_baratie_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=640)
     coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=10)
     rows = pack_coll_192(coll_192)
     verify_bfs_walkability("Baratie 1536", rows, 192, 272, 126, [
@@ -5836,8 +5867,8 @@ def build_iso_arlong_park_1536(_legacy_pal=None):
     mark_ground_px(42, 40, 4, 5, 0)
     mark_ground_px(42, 31, 5, 3, 0)
 
-    save_bg_4bpp_multibank("bg_arlong_park", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=490)
-    save_bg_4bpp_multibank("bg_arlong_park_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=490)
+    save_bg_4bpp_multibank("bg_arlong_park", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=640)
+    save_bg_4bpp_multibank("bg_arlong_park_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=640)
     coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=10)
     rows = pack_coll_192(coll_192)
     verify_bfs_walkability("Arlong Park 1536", rows, 192, -336, 152, [
