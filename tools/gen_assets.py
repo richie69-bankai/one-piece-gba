@@ -7317,7 +7317,15 @@ def build_iso_whisky_peak_1536(_legacy_pal=None):
                 dfg.polygon(poly, fill=ca if (i % 2 == 0) else cb, outline=co)
                 dl_fg.polygon(poly, fill=lk)
 
-        mark_iso_prism_solid_px(cd, u0, v0, du, dv, 10, ox, oy, roof_pitch=0, top_margin=0)
+        # Clean inset ground-only footprint (zero upward wall inflation -> smooth walk-behind & alley gaps!)
+        gcx = (nx + sx) // 2; gcy = (ny + sy) // 2
+        inset_pts = [
+            (int(nx + (gcx - nx) * 0.22), int(ny + (gcy - ny) * 0.22)),
+            (int(ex + (gcx - ex) * 0.22), int(ey + (gcy - ey) * 0.22)),
+            (int(sx + (gcx - sx) * 0.22), int(sy + (gcy - sy) * 0.22)),
+            (int(wx + (gcx - wx) * 0.22), int(wy + (gcy - wy) * 0.22)),
+        ]
+        cd.polygon(inset_pts, fill=255)
 
     def draw_desert_watchtower(u, v):
         cx, cy = iso_to_px(u, v, ox, oy)
@@ -7373,7 +7381,7 @@ def build_iso_whisky_peak_1536(_legacy_pal=None):
             d.rectangle([cx + mx, cy - 8, cx + mx + 2, cy - 5], fill=pal[121], outline=pal[113])
             d.point([(cx + mx, cy - 8)], fill=pal[118])  # Frothy foam top
         dl_bg.rectangle([cx - 15, cy - 9, cx + 16, cy + 8], fill=8)
-        cd.rectangle([cx - 13, cy - 5, cx + 13, cy + 4], fill=255)
+        cd.rectangle([cx - 9, cy - 3, cx + 9, cy + 3], fill=255)
 
     def draw_whisky_barrels_pots(u, v):
         """Stacked Whisky barrels, cargo crate & terracotta desert amphoras (16x8 aligned)."""
@@ -7390,7 +7398,7 @@ def build_iso_whisky_peak_1536(_legacy_pal=None):
         d.rectangle([cx + 3, cy - 10, cx + 6, cy - 6], fill=pal[116], outline=pal[113])
         d.point([(cx + 3, cy - 5)], fill=pal[118])
         dl_bg.rectangle([cx - 10, cy - 11, cx + 12, cy + 7], fill=8)
-        cd.rectangle([cx - 9, cy - 5, cx + 8, cy + 3], fill=255)
+        cd.rectangle([cx - 6, cy - 3, cx + 6, cy + 2], fill=255)
 
     def draw_canyon_boulder_grave(u, v, with_cross=True):
         """Weathered sandstone boulder & Baroque Works bounty-hunter gravestone cross (16x8 aligned)."""
@@ -7455,15 +7463,15 @@ def build_iso_whisky_peak_1536(_legacy_pal=None):
 
     west_buildings = [
         (38, 49, 4, 3, 26, "fort",    "crimson"),
-        (34, 43, 3, 2, 24, "stepped", "teal"),
-        (43, 55, 3, 2, 22, "stepped", "crimson"),
-        (35, 53, 2, 2, 20, "domed",   "teal"),
-        (30, 47, 2, 2, 22, "domed",   None),
-        (40, 59, 2, 2, 18, "flat",    "teal"),
-        (31, 39, 2, 2, 20, "stepped", "crimson"),
-        (35, 48, 2, 2, 18, "flat",    "crimson"),
-        (39, 55, 2, 2, 20, "flat",    "violet"),
-        (31, 56, 2, 2, 18, "flat",    None),
+        (33, 42, 3, 2, 24, "stepped", "teal"),
+        (43, 56, 3, 2, 22, "stepped", "crimson"),
+        (34, 54, 2, 2, 20, "domed",   "teal"),
+        (29, 47, 2, 2, 22, "domed",   None),
+        (39, 60, 2, 2, 18, "flat",    "teal"),
+        (30, 38, 2, 2, 20, "stepped", "crimson"),
+        (33, 48, 2, 2, 18, "flat",    "crimson"),
+        (38, 56, 2, 2, 20, "flat",    "violet"),
+        (30, 56, 2, 2, 18, "flat",    None),
     ]
     for hu, hv, du, dv, hh, st, aw in west_buildings:
         objs.append((hu + hv + 5, lambda hu=hu, hv=hv, du=du, dv=dv, hh=hh, st=st, aw=aw:
@@ -7471,15 +7479,15 @@ def build_iso_whisky_peak_1536(_legacy_pal=None):
 
     east_buildings = [
         (49, 38, 4, 3, 26, "domed",   "violet"),
-        (43, 34, 3, 2, 24, "stepped", "crimson"),
-        (55, 43, 3, 2, 22, "stepped", "violet"),
-        (53, 35, 2, 2, 20, "domed",   "crimson"),
-        (47, 30, 2, 2, 22, "stepped", "teal"),
-        (59, 40, 2, 2, 18, "flat",    "crimson"),
-        (39, 31, 2, 2, 20, "flat",    "teal"),
-        (48, 35, 2, 2, 18, "flat",    "violet"),
-        (55, 39, 2, 2, 20, "flat",    "crimson"),
-        (56, 31, 2, 2, 18, "flat",    None),
+        (42, 33, 3, 2, 24, "stepped", "crimson"),
+        (56, 43, 3, 2, 22, "stepped", "violet"),
+        (54, 34, 2, 2, 20, "domed",   "crimson"),
+        (47, 29, 2, 2, 22, "stepped", "teal"),
+        (60, 39, 2, 2, 18, "flat",    "crimson"),
+        (38, 30, 2, 2, 20, "flat",    "teal"),
+        (48, 33, 2, 2, 18, "flat",    "violet"),
+        (56, 38, 2, 2, 20, "flat",    "crimson"),
+        (56, 30, 2, 2, 18, "flat",    None),
     ]
     for hu, hv, du, dv, hh, st, aw in east_buildings:
         objs.append((hu + hv + 5, lambda hu=hu, hv=hv, du=du, dv=dv, hh=hh, st=st, aw=aw:
@@ -7542,7 +7550,7 @@ def build_iso_whisky_peak_1536(_legacy_pal=None):
 
     save_bg_4bpp_multibank("bg_whisky_peak", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=512)
     save_bg_4bpp_multibank("bg_whisky_peak_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=448)
-    coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=10)
+    coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=28)
     rows = pack_coll_192(coll_192)
 
     verify_bfs_walkability("Whisky Peak 1536", rows, 192, WHISKY_SPAWN_WX, WHISKY_SPAWN_WY, [
@@ -8002,18 +8010,70 @@ def build_iso_little_garden_1536(_legacy_pal=None):
     objs.append((99, lambda: draw_river_bridge_rails(97.5, 4.0)))
     objs.append((75, lambda: draw_river_bridge_rails(73.5, 3.6)))
 
-    # 6. Lush Prehistoric Jungle Canopy Trees & Coastal Palms
-    jungle_trees = [
-        (27, 45, "hero_oak", 6, False, True),  (30, 54, "oak",      8, True,  False),
-        (38, 56, "hero_oak", 6, True,  True),  (45, 22, "hero_oak", 6, False, True),
-        (56, 30, "oak",      8, True,  False), (54, 49, "hero_oak", 6, True,  True),
-        (48, 54, "oak",      6, False, False), (37, 36, "oak",      8, True,  True),
+    # 6. COLOSSAL PREHISTORIC GIANT-ISLAND JUNGLE TREES (~96-112px tall — Straw Hats look like ants beneath them!)
+    #    Strictly 16x8 tile-snapped so identical canopy tiles deduplicate cleanly inside GBA 4bpp VRAM!
+    def draw_colossal_giant_tree(u, v, bank_idx=6, tall=True):
+        raw_cx, raw_cy = iso_to_px(u, v, ox, oy)
+        cx = (raw_cx // 16) * 16 + 8
+        cy = (raw_cy // 8) * 8 + 4
+        b = bank_idx * 16
+        lk = bank_idx + 1
+        trunk_h = 64 if tall else 52
+        can_rx = 40 if tall else 34
+        can_ry = 24 if tall else 20
+
+        # Grounded cool-teal AO shadow pool + massive buttress roots on BG (Prio 3)
+        d.ellipse([cx - can_rx + 6, cy - 10, cx + can_rx + 12, cy + 14], fill=pal[b + 12])
+        d.ellipse([cx - 22, cy - 6, cx + 22, cy + 10], fill=pal[b + 11])
+        d.polygon([
+            (cx - 18, cy + 6), (cx - 10, cy - 18), (cx + 10, cy - 18), (cx + 18, cy + 6),
+            (cx + 8, cy + 4), (cx + 3, cy + 8), (cx - 3, cy + 8), (cx - 8, cy + 4)
+        ], fill=pal[b + 8], outline=pal[b + 7])
+        d.polygon([(cx - 14, cy + 4), (cx - 8, cy - 17), (cx - 1, cy - 17), (cx - 3, cy + 6)], fill=pal[b + 9])
+        d.line([(cx - 12, cy + 3), (cx - 6, cy - 16)], fill=pal[b + 10], width=2)
+        d.line([(cx + 1, cy - 16), (cx + 6, cy + 4)], fill=pal[b + 7], width=1)
+        dl_bg.ellipse([cx - can_rx + 4, cy - 20, cx + can_rx + 14, cy + 16], fill=lk)
+
+        # Towering upper trunk + massive layered prehistoric umbrella canopy on FG (Prio 1 — walk completely under!)
+        dfg.polygon([
+            (cx - 10, cy - 16), (cx - 7, cy - trunk_h), (cx + 7, cy - trunk_h), (cx + 10, cy - 16)
+        ], fill=pal[b + 8], outline=pal[b + 7])
+        dfg.polygon([(cx - 8, cy - 16), (cx - 6, cy - trunk_h), (cx - 1, cy - trunk_h), (cx - 1, cy - 16)], fill=pal[b + 9])
+        dfg.line([(cx - 6, cy - 17), (cx - 4, cy - trunk_h + 2)], fill=pal[b + 10], width=2)
+        dfg.line([(cx - 4, cy - trunk_h + 6), (cx - 22, cy - trunk_h - 6)], fill=pal[b + 7], width=4)
+        dfg.line([(cx - 4, cy - trunk_h + 6), (cx - 22, cy - trunk_h - 6)], fill=pal[b + 9], width=2)
+        dfg.line([(cx + 4, cy - trunk_h + 6), (cx + 22, cy - trunk_h - 6)], fill=pal[b + 7], width=4)
+        dfg.line([(cx + 4, cy - trunk_h + 6), (cx + 22, cy - trunk_h - 6)], fill=pal[b + 8], width=2)
+
+        top_y = cy - trunk_h - 10
+        lobes = [
+            (0,   6, can_rx,      can_ry - 4, 2),
+            (-20, 0, can_rx // 2 + 4, can_ry - 6, 3),
+            (20,  2, can_rx // 2 + 4, can_ry - 6, 2),
+            (-14, -10, can_rx // 2 + 6, can_ry - 6, 4),
+            (14,  -8,  can_rx // 2 + 4, can_ry - 7, 3),
+            (0,   -14, can_rx // 2 + 8, can_ry - 6, 4),
+        ]
+        for ldx, ldy, lrx, lry, c_i in lobes:
+            dfg.ellipse([cx + ldx - lrx, top_y + ldy - lry, cx + ldx + lrx, top_y + ldy + lry],
+                        fill=pal[b + c_i], outline=pal[b + 1])
+        for hdx, hdy, hrx, hry in [(-16, -12, 16, 10), (2, -16, 18, 10), (-22, -2, 12, 8), (12, -10, 12, 8)]:
+            dfg.ellipse([cx + hdx - hrx, top_y + hdy - hry, cx + hdx + hrx, top_y + hdy + hry], fill=pal[b + 5])
+            dfg.ellipse([cx + hdx - hrx + 3, top_y + hdy - hry + 2, cx + hdx + 2, top_y + hdy], fill=pal[b + 6])
+        dl_fg.rectangle([cx - can_rx - 4, top_y - can_ry - 16, cx + can_rx + 4, cy - 14], fill=lk)
+
+        # Narrow trunk-base collision ONLY so Straw Hats walk right underneath the colossal canopy!
+        cd.ellipse([cx - 10, cy - 4, cx + 10, cy + 6], fill=255)
+
+    colossal_trees = [
+        (26, 44, 6, True),  (28, 53, 8, False), (38, 57, 6, True),
+        (46, 22, 6, True),  (57, 29, 8, True),  (55, 50, 6, True),
+        (48, 55, 8, False), (23, 52, 6, False), (60, 44, 8, False),
     ]
-    for tu, tv, knd, b_idx, flp, fr in jungle_trees:
+    for tu, tv, b_idx, t_tall in colossal_trees:
         if (tu, tv) in land and not is_river(tu, tv):
-            objs.append((tu + tv, lambda tu=tu, tv=tv, knd=knd, b_idx=b_idx, flp=flp, fr=fr:
-                         stamp_mana_foliage(img, fg, lock_bg, lock_fg, cd, tu, tv, pal, ox, oy,
-                                            kind=knd, bank_idx=b_idx, flip_x=flp, fruit=fr, snap_x=16, snap_y=8)))
+            objs.append((tu + tv, lambda tu=tu, tv=tv, b_idx=b_idx, t_tall=t_tall:
+                         draw_colossal_giant_tree(tu, tv, bank_idx=b_idx, tall=t_tall)))
 
     for idx_p, (pu, pv) in enumerate([(42, 62), (46, 60), (54, 54), (58, 50), (39, 63), (62, 42)]):
         if (pu, pv) in land and not is_river(pu, pv):
