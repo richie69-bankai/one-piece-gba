@@ -3024,6 +3024,45 @@ namespace
     // =========================================================================
     // CHAPTER 1 STORY ARC: 3-ROOM ORTHOGONAL 2.5D SHIP DUNGEON + ALL 5 BANDITS + 2-PHASE ALVIDA!
     // =========================================================================
+    void set_luffy_ship_combat_pose(bn::sprite_ptr& luffy, Facing dir, int l_st, int l_tm)
+    {
+        if(l_st == 1) // Gomu Gomu Pistol (uses luffy_combat_ud for UP/DOWN!)
+        {
+            int f = min_i(3, (18 - l_tm) / 5);
+            if(dir == Facing::DOWN)      { luffy.set_item(bn::sprite_items::luffy_combat_ud, f); luffy.set_horizontal_flip(false); }
+            else if(dir == Facing::UP)   { luffy.set_item(bn::sprite_items::luffy_combat_ud, 8 + f); luffy.set_horizontal_flip(false); }
+            else                         { luffy.set_item(bn::sprite_items::luffy_combat_side, f); luffy.set_horizontal_flip(dir == Facing::LEFT); }
+        }
+        else if(l_st == 2) // Gomu Gomu Gatling (uses luffy_combat_ud for UP/DOWN!)
+        {
+            int f = ((26 - l_tm) / 4) & 3;
+            if(dir == Facing::DOWN)      { luffy.set_item(bn::sprite_items::luffy_combat_ud, 4 + f); luffy.set_horizontal_flip(false); }
+            else if(dir == Facing::UP)   { luffy.set_item(bn::sprite_items::luffy_combat_ud, 12 + f); luffy.set_horizontal_flip(false); }
+            else                         { luffy.set_item(bn::sprite_items::luffy_combat_side, 4 + f); luffy.set_horizontal_flip(dir == Facing::LEFT); }
+        }
+        else if(l_st == 3) // 360 Whip
+        {
+            luffy.set_item(bn::sprite_items::luffy_combat_side, 8 + (((20 - l_tm) / 5) & 1));
+            luffy.set_horizontal_flip(dir == Facing::LEFT);
+        }
+        else if(l_st == 4) // Stretch Dash
+        {
+            luffy.set_item(bn::sprite_items::luffy_combat_side, 10);
+            luffy.set_horizontal_flip(dir == Facing::LEFT);
+        }
+    }
+
+    int bandit_dir_base(bn::fixed dx, bn::fixed dy, bool& flip_x)
+    {
+        if(abs_fx(dy) > abs_fx(dx))
+        {
+            flip_x = false;
+            return (dy >= 0) ? 0 : 4; // 0=Down, 4=Up
+        }
+        flip_x = (dx < 0);
+        return 8; // 8=Side
+    }
+
     GameState run_alvida_ship_arc(bn::sprite_text_generator& text_gen, WorldProgress& prog)
     {
         // ---------------------------------------------------------------------
@@ -3080,7 +3119,7 @@ namespace
                 cyclone.set_position(54 - i / 2, 16);
                 cyclone.set_scale(bn::fixed(1.4) + ((i / 3) & 1) * bn::fixed(0.5), bn::fixed(1.9));
             }
-            sea_say("LUFFY:", "WHOA! What's happening?! A whirlpool?!");
+            sea_say("LUFFY:", "WHOA! A giant whirlpool?!");
             sea_say("LUFFY:", "My boat's sinking! Into the barrel!");
 
             luffy.set_visible(false);
@@ -3094,7 +3133,7 @@ namespace
                 boat.set_position(-30 + i * bn::fixed(1.6), 24 + ((i / 10) % 2));
                 ship.set_item(bn::sprite_items::alvida_ship, (i / 14) & 3);
             }
-            sea_say("ALVIDA PIRATES:", "Hey! A giant barrel! Haul it below!");
+            sea_say("ALVIDA PIRATES:", "A giant barrel! Haul it below!");
             fade_out();
         }
 
@@ -3127,7 +3166,7 @@ namespace
             pir_a.set_horizontal_flip(true);
             bn::sprite_ptr pir_b = bn::sprite_items::alvida_pirate_b.create_sprite(56, 36, 8);
             pir_b.set_horizontal_flip(true);
-            bn::sprite_ptr coby = bn::sprite_items::npc_coby.create_sprite(88, -36, 0);
+            bn::sprite_ptr coby = bn::sprite_items::npc_coby.create_sprite(72, -32, 0);
             coby.set_visible(false);
             bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_HIT_STAR);
             vfx.set_visible(false);
@@ -3187,6 +3226,9 @@ namespace
 
             bn::fixed pax = 36, pay = -24, pbx = 56, pby = 36;
             int pa_hp = 80, pb_hp = 100, pa_cd = 28, pb_cd = 48;
+            int pa_atk = 0, pb_atk = 0;
+            int pa_dir = 8, pb_dir = 8;
+            bool pa_flip = true, pb_flip = true;
             int l_hp = 120, l_max = 120, l_st = 0, l_tm = 0, l_inv = 0, parry_w = 0;
             bool l_hit = false, cleared = false;
             Facing dir = Facing::RIGHT;
@@ -3212,10 +3254,21 @@ namespace
                     if(bn::keypad::up_held()) { dy = bn::fixed(-1.5); dir = Facing::UP; }
                     else if(bn::keypad::down_held()) { dy = bn::fixed(1.5); dir = Facing::DOWN; }
 
-                    if(bn::keypad::l_pressed()) { parry_w = 12; if(dx != 0 || dy != 0) { l_st = 4; l_tm = 10; l_inv = 12; } }
-                    if(l_st == 0 && bn::keypad::b_pressed()) { l_st = 1; l_tm = 18; l_hit = false; }
-                    else if(l_st == 0 && bn::keypad::a_pressed()) { l_st = 2; l_tm = 26; l_hit = false; }
-                    else if(l_st == 0 && bn::keypad::r_pressed()) { l_st = 3; l_tm = 20; l_hit = false; }
+                    // After clearing the 2 bandits, pressing [A] near Coby talks to him instead of punching!
+                    if(cleared && bn::keypad::a_pressed() && abs_fx(lx - 72) < 38 && abs_fx(ly + 32) < 38)
+                    {
+                        hold_dialog("COBY:", "The Galley crew has the Deck Key!");
+                        hold_dialog("COBY:", "Walk onto the NE stairs to go up!");
+                        hud.clear();
+                        text_gen.set_center_alignment();
+                        text_gen.generate(0, 68, "WALK UP NE STAIRS TO GALLEY!", hud);
+                        continue;
+                    }
+
+                    if(!cleared && bn::keypad::l_pressed()) { parry_w = 12; if(dx != 0 || dy != 0) { l_st = 4; l_tm = 10; l_inv = 12; } }
+                    if(!cleared && l_st == 0 && bn::keypad::b_pressed()) { l_st = 1; l_tm = 18; l_hit = false; }
+                    else if(!cleared && l_st == 0 && bn::keypad::a_pressed()) { l_st = 2; l_tm = 26; l_hit = false; }
+                    else if(!cleared && l_st == 0 && bn::keypad::r_pressed()) { l_st = 3; l_tm = 20; l_hit = false; }
                     else if(l_st == 0)
                     {
                         if(dx != 0 || dy != 0)
@@ -3231,12 +3284,9 @@ namespace
                 else
                 {
                     --l_tm;
-                    if(l_st == 1) { luffy.set_item(bn::sprite_items::luffy_combat_side, min_i(3, (18 - l_tm) / 5)); luffy.set_horizontal_flip(dir == Facing::LEFT); }
-                    else if(l_st == 2) { luffy.set_item(bn::sprite_items::luffy_combat_side, 4 + (((26 - l_tm) / 4) & 3)); luffy.set_horizontal_flip(dir == Facing::LEFT); }
-                    else if(l_st == 3) { luffy.set_item(bn::sprite_items::luffy_combat_side, 8 + (((20 - l_tm) / 5) & 1)); }
-                    else if(l_st == 4)
+                    set_luffy_ship_combat_pose(luffy, dir, l_st, l_tm);
+                    if(l_st == 4)
                     {
-                        luffy.set_item(bn::sprite_items::luffy_combat_side, 10);
                         bn::fixed ddx = (dir == Facing::RIGHT) ? bn::fixed(2.8) : (dir == Facing::LEFT ? bn::fixed(-2.8) : 0);
                         bn::fixed ddy = (dir == Facing::DOWN) ? bn::fixed(2.4) : (dir == Facing::UP ? bn::fixed(-2.4) : 0);
                         if(map_box_walkable(COLL_ALVIDA_HOLD, (lx + ddx).integer(), (ly + 10).integer(), 6, 4)) lx += ddx;
@@ -3266,37 +3316,70 @@ namespace
                 luffy.set_position(lx, ly); luffy.set_z_order(-(ly.integer() + 14));
                 luffy_sh.set_position(lx, ly + 13); luffy_sh.set_z_order(200);
 
-                // Cutlass Bandit: fast slasher
+                // Cutlass Bandit: 4-dir walking + visible 20-frame windup & slash animation!
                 if(pa_hp > 0)
                 {
-                    bn::fixed sx = (lx > pax + 16) ? bn::fixed(0.95) : ((lx < pax - 16) ? bn::fixed(-0.95) : 0);
-                    bn::fixed sy = (ly > pay + 12) ? bn::fixed(0.80) : ((ly < pay - 12) ? bn::fixed(-0.80) : 0);
-                    if(map_box_walkable(COLL_ALVIDA_HOLD, (pax + sx).integer(), (pay + 10).integer(), 6, 4)) pax += sx;
-                    if(map_box_walkable(COLL_ALVIDA_HOLD, pax.integer(), (pay + sy + 10).integer(), 6, 4)) pay += sy;
-                    pir_a.set_position(pax, pay); pir_a.set_horizontal_flip(lx < pax);
-                    pir_a.set_item(bn::sprite_items::alvida_pirate_a, 8 + ((tick / 9) & 1));
-                    pir_a.set_z_order(-(pay.integer() + 14));
-                    if(--pa_cd <= 0 && abs_fx(lx - pax) < 28 && abs_fx(ly - pay) < 24)
+                    if(pa_atk > 0)
                     {
-                        pa_cd = 44; pir_a.set_item(bn::sprite_items::alvida_pirate_a, 10);
-                        if(l_inv == 0 && parry_w == 0) { l_hp -= 10; l_inv = 26; shake = 5; }
+                        --pa_atk;
+                        int frame = pa_dir + ((pa_atk > 10) ? 2 : 3);
+                        pir_a.set_item(bn::sprite_items::alvida_pirate_a, frame);
+                        pir_a.set_horizontal_flip(pa_flip);
+                        if(pa_atk == 8 && abs_fx(lx - pax) < 32 && abs_fx(ly - pay) < 28)
+                        {
+                            if(l_inv == 0 && parry_w == 0) { l_hp -= 10; l_inv = 26; shake = 5; }
+                        }
                     }
+                    else
+                    {
+                        bn::fixed ddx = lx - pax, ddy = ly - pay;
+                        bn::fixed sx = (ddx > 16) ? bn::fixed(0.95) : ((ddx < -16) ? bn::fixed(-0.95) : 0);
+                        bn::fixed sy = (ddy > 12) ? bn::fixed(0.80) : ((ddy < -12) ? bn::fixed(-0.80) : 0);
+                        if(map_box_walkable(COLL_ALVIDA_HOLD, (pax + sx).integer(), (pay + 10).integer(), 6, 4)) pax += sx;
+                        if(map_box_walkable(COLL_ALVIDA_HOLD, pax.integer(), (pay + sy + 10).integer(), 6, 4)) pay += sy;
+                        pa_dir = bandit_dir_base(ddx, ddy, pa_flip);
+                        pir_a.set_item(bn::sprite_items::alvida_pirate_a, pa_dir + ((tick / 9) & 1));
+                        pir_a.set_horizontal_flip(pa_flip);
+                        if(--pa_cd <= 0 && abs_fx(ddx) < 30 && abs_fx(ddy) < 26)
+                        {
+                            pa_cd = 48; pa_atk = 20;
+                        }
+                    }
+                    pir_a.set_position(pax, pay);
+                    pir_a.set_z_order(-(pay.integer() + 14));
                 }
-                // Club Bandit: tough bruiser
+
+                // Club Bandit: 4-dir walking + visible 22-frame windup & heavy swing animation!
                 if(pb_hp > 0)
                 {
-                    bn::fixed sx = (lx > pbx + 18) ? bn::fixed(0.65) : ((lx < pbx - 18) ? bn::fixed(-0.65) : 0);
-                    bn::fixed sy = (ly > pby + 14) ? bn::fixed(0.55) : ((ly < pby - 14) ? bn::fixed(-0.55) : 0);
-                    if(map_box_walkable(COLL_ALVIDA_HOLD, (pbx + sx).integer(), (pby + 10).integer(), 6, 4)) pbx += sx;
-                    if(map_box_walkable(COLL_ALVIDA_HOLD, pbx.integer(), (pby + sy + 10).integer(), 6, 4)) pby += sy;
-                    pir_b.set_position(pbx, pby); pir_b.set_horizontal_flip(lx < pbx);
-                    pir_b.set_item(bn::sprite_items::alvida_pirate_b, 8 + ((tick / 12) & 1));
-                    pir_b.set_z_order(-(pby.integer() + 14));
-                    if(--pb_cd <= 0 && abs_fx(lx - pbx) < 30 && abs_fx(ly - pby) < 26)
+                    if(pb_atk > 0)
                     {
-                        pb_cd = 58; pir_b.set_item(bn::sprite_items::alvida_pirate_b, 10);
-                        if(l_inv == 0 && parry_w == 0) { l_hp -= 15; l_inv = 28; shake = 6; }
+                        --pb_atk;
+                        int frame = pb_dir + ((pb_atk > 11) ? 2 : 3);
+                        pir_b.set_item(bn::sprite_items::alvida_pirate_b, frame);
+                        pir_b.set_horizontal_flip(pb_flip);
+                        if(pb_atk == 9 && abs_fx(lx - pbx) < 34 && abs_fx(ly - pby) < 28)
+                        {
+                            if(l_inv == 0 && parry_w == 0) { l_hp -= 15; l_inv = 28; shake = 6; }
+                        }
                     }
+                    else
+                    {
+                        bn::fixed ddx = lx - pbx, ddy = ly - pby;
+                        bn::fixed sx = (ddx > 18) ? bn::fixed(0.65) : ((ddx < -18) ? bn::fixed(-0.65) : 0);
+                        bn::fixed sy = (ddy > 14) ? bn::fixed(0.55) : ((ddy < -14) ? bn::fixed(-0.55) : 0);
+                        if(map_box_walkable(COLL_ALVIDA_HOLD, (pbx + sx).integer(), (pby + 10).integer(), 6, 4)) pbx += sx;
+                        if(map_box_walkable(COLL_ALVIDA_HOLD, pbx.integer(), (pby + sy + 10).integer(), 6, 4)) pby += sy;
+                        pb_dir = bandit_dir_base(ddx, ddy, pb_flip);
+                        pir_b.set_item(bn::sprite_items::alvida_pirate_b, pb_dir + ((tick / 12) & 1));
+                        pir_b.set_horizontal_flip(pb_flip);
+                        if(--pb_cd <= 0 && abs_fx(ddx) < 32 && abs_fx(ddy) < 28)
+                        {
+                            pb_cd = 60; pb_atk = 22;
+                        }
+                    }
+                    pir_b.set_position(pbx, pby);
+                    pir_b.set_z_order(-(pby.integer() + 14));
                 }
 
                 if(l_hp <= 0) { hold_dialog("DEFEATED!", "Press A to retry Cargo Hold!"); fade_out(); return GameState::ALVIDA_SHIP_ARC; }
@@ -3304,17 +3387,19 @@ namespace
                 if(!cleared && pa_hp <= 0 && pb_hp <= 0)
                 {
                     cleared = true;
+                    l_st = 0; vfx.set_visible(false);
                     coby.set_visible(true);
+                    coby.set_z_order(-(-32 + 14));
                     hold_dialog("COBY:", "Y-You beat them?! I'm Coby!");
                     hold_dialog("COBY:", "The upper deck hatch is locked!");
-                    hold_dialog("COBY:", "The crew in the Galley has the key!");
-                    hold_dialog("LUFFY:", "Shishishi! Let's climb the NE stairs!");
+                    hold_dialog("COBY:", "The Galley crew has the Deck Key!");
+                    hold_dialog("LUFFY:", "Shishishi! Up the NE stairs!");
                     hud.clear();
                     text_gen.set_center_alignment();
                     text_gen.generate(0, 68, "WALK UP NE STAIRS TO GALLEY!", hud);
                 }
 
-                if(cleared && lx >= 88 && ly <= -44)
+                if(cleared && lx >= 84 && ly <= -40)
                 {
                     fade_out();
                     break;
@@ -3350,7 +3435,6 @@ namespace
 
             bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 8);
             bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
-            // Bandit 3 (Pistol), Bandit 4 (Spear), Bandit 5 (Axe)
             bn::sprite_ptr pir_c = bn::sprite_items::alvida_pirate_c.create_sprite(120, -24, 8);
             pir_c.set_horizontal_flip(true);
             bn::sprite_ptr pir_d = bn::sprite_items::alvida_pirate_d.create_sprite(16, 16, 8);
@@ -3408,7 +3492,7 @@ namespace
             };
 
             fade_in();
-            galley_dialog("ELITE CREW:", "Intruder in the Galley! Guard the Deck Key!");
+            galley_dialog("ELITE CREW:", "Intruder! Guard the Deck Key!");
             set_galley_hud(true);
             hud.clear();
             text_gen.set_center_alignment();
@@ -3417,12 +3501,15 @@ namespace
             bn::fixed pcx = 120, pcy = -24, pdx = 16, pdy = 16, pex = 96, pey = 64;
             int pc_hp = 85, pd_hp = 95, pe_hp = 125;
             int pc_cd = 60, pd_cd = 38, pe_cd = 56;
+            int pc_atk = 0, pd_atk = 0, pe_atk = 0;
+            int pc_dir = 8, pd_dir = 8, pe_dir = 8;
+            bool pc_flip = true, pd_flip = true, pe_flip = true;
             bool bul_act = false, meat_act = true, has_key = false;
             bn::fixed bx = 0, by = 0, bvx = 0, bvy = 0;
             int l_hp = 120, l_max = 120, l_st = 0, l_tm = 0, l_inv = 0, parry_w = 0;
             bool l_hit = false;
             Facing dir = Facing::RIGHT;
-            int walk_t = 0, walk_s = 0, tick = 0, vfx_t = 0, shake = 0;
+            int walk_t = 0, walk_s = 0, tick = 0, vfx_t = 0, shake = 0, hint_cd = 0;
 
             while(true)
             {
@@ -3431,6 +3518,7 @@ namespace
                 animate_mana_island_palette(bg_pal, tick);
                 if(l_inv > 0) --l_inv;
                 if(parry_w > 0) --parry_w;
+                if(hint_cd > 0) --hint_cd;
                 if(vfx_t > 0 && --vfx_t == 0) vfx.set_visible(false);
 
                 update_bar(l_hp_bar, l_hp, l_max, UI_HP_LUFFY_BASE);
@@ -3469,12 +3557,9 @@ namespace
                 else
                 {
                     --l_tm;
-                    if(l_st == 1) { luffy.set_item(bn::sprite_items::luffy_combat_side, min_i(3, (18 - l_tm) / 5)); luffy.set_horizontal_flip(dir == Facing::LEFT); }
-                    else if(l_st == 2) { luffy.set_item(bn::sprite_items::luffy_combat_side, 4 + (((26 - l_tm) / 4) & 3)); luffy.set_horizontal_flip(dir == Facing::LEFT); }
-                    else if(l_st == 3) { luffy.set_item(bn::sprite_items::luffy_combat_side, 8 + (((20 - l_tm) / 5) & 1)); }
-                    else if(l_st == 4)
+                    set_luffy_ship_combat_pose(luffy, dir, l_st, l_tm);
+                    if(l_st == 4)
                     {
-                        luffy.set_item(bn::sprite_items::luffy_combat_side, 10);
                         bn::fixed ddx = (dir == Facing::RIGHT) ? bn::fixed(2.8) : (dir == Facing::LEFT ? bn::fixed(-2.8) : 0);
                         bn::fixed ddy = (dir == Facing::DOWN) ? bn::fixed(2.4) : (dir == Facing::UP ? bn::fixed(-2.4) : 0);
                         if(map_box_walkable(COLL_ALVIDA_GALLEY, (lx + ddx).integer(), (ly + 10).integer(), 6, 4)) lx += ddx;
@@ -3507,24 +3592,36 @@ namespace
                 luffy.set_position(lx, ly); luffy.set_z_order(-(ly.integer() + 14));
                 luffy_sh.set_position(lx, ly + 13); luffy_sh.set_z_order(200);
 
-                // Bandit 3 (Pistol): keeps distance & fires shots!
+                // Bandit 3 (Pistol): 4-dir walking + visible aim/shoot animation!
                 if(pc_hp > 0)
                 {
-                    bn::fixed sx = (abs_fx(lx - pcx) < 64) ? ((lx > pcx) ? bn::fixed(-0.6) : bn::fixed(0.6)) : ((lx > pcx + 110) ? bn::fixed(0.6) : ((lx < pcx - 110) ? bn::fixed(-0.6) : 0));
-                    bn::fixed sy = (ly > pcy + 14) ? bn::fixed(0.6) : ((ly < pcy - 14) ? bn::fixed(-0.6) : 0);
-                    if(map_box_walkable(COLL_ALVIDA_GALLEY, (pcx + sx).integer(), (pcy + 10).integer(), 6, 4)) pcx += sx;
-                    if(map_box_walkable(COLL_ALVIDA_GALLEY, pcx.integer(), (pcy + sy + 10).integer(), 6, 4)) pcy += sy;
-                    pir_c.set_position(pcx, pcy); pir_c.set_horizontal_flip(lx < pcx);
-                    pir_c.set_item(bn::sprite_items::alvida_pirate_c, 8 + ((tick / 11) & 1));
-                    pir_c.set_z_order(-(pcy.integer() + 14));
-                    if(--pc_cd <= 0 && !bul_act)
+                    if(pc_atk > 0)
                     {
-                        pc_cd = 78; pir_c.set_item(bn::sprite_items::alvida_pirate_c, 10);
-                        bul_act = true; bx = pcx; by = pcy;
-                        bvx = (lx >= pcx) ? bn::fixed(2.2) : bn::fixed(-2.2);
-                        bvy = (ly > pcy + 16) ? bn::fixed(0.6) : ((ly < pcy - 16) ? bn::fixed(-0.6) : 0);
-                        bullet.set_visible(true);
+                        --pc_atk;
+                        pir_c.set_item(bn::sprite_items::alvida_pirate_c, pc_dir + ((pc_atk > 10) ? 2 : 3));
+                        pir_c.set_horizontal_flip(pc_flip);
+                        if(pc_atk == 10 && !bul_act)
+                        {
+                            bul_act = true; bx = pcx; by = pcy;
+                            bvx = (lx >= pcx) ? bn::fixed(2.2) : bn::fixed(-2.2);
+                            bvy = (ly > pcy + 16) ? bn::fixed(0.6) : ((ly < pcy - 16) ? bn::fixed(-0.6) : 0);
+                            bullet.set_visible(true);
+                        }
                     }
+                    else
+                    {
+                        bn::fixed ddx = lx - pcx, ddy = ly - pcy;
+                        bn::fixed sx = (abs_fx(ddx) < 64) ? ((ddx > 0) ? bn::fixed(-0.6) : bn::fixed(0.6)) : ((ddx > 110) ? bn::fixed(0.6) : ((ddx < -110) ? bn::fixed(-0.6) : 0));
+                        bn::fixed sy = (ddy > 14) ? bn::fixed(0.6) : ((ddy < -14) ? bn::fixed(-0.6) : 0);
+                        if(map_box_walkable(COLL_ALVIDA_GALLEY, (pcx + sx).integer(), (pcy + 10).integer(), 6, 4)) pcx += sx;
+                        if(map_box_walkable(COLL_ALVIDA_GALLEY, pcx.integer(), (pcy + sy + 10).integer(), 6, 4)) pcy += sy;
+                        pc_dir = bandit_dir_base(ddx, ddy, pc_flip);
+                        pir_c.set_item(bn::sprite_items::alvida_pirate_c, pc_dir + ((tick / 11) & 1));
+                        pir_c.set_horizontal_flip(pc_flip);
+                        if(--pc_cd <= 0 && !bul_act) { pc_cd = 80; pc_atk = 20; }
+                    }
+                    pir_c.set_position(pcx, pcy);
+                    pir_c.set_z_order(-(pcy.integer() + 14));
                 }
                 if(bul_act)
                 {
@@ -3541,38 +3638,62 @@ namespace
                     }
                 }
 
-                // Bandit 4 (Spear): long-reach forward thrust!
+                // Bandit 4 (Spear): 4-dir walking + visible 20-frame spear thrust!
                 if(pd_hp > 0)
                 {
-                    bn::fixed sx = (lx > pdx + 26) ? bn::fixed(0.85) : ((lx < pdx - 26) ? bn::fixed(-0.85) : 0);
-                    bn::fixed sy = (ly > pdy + 10) ? bn::fixed(0.75) : ((ly < pdy - 10) ? bn::fixed(-0.75) : 0);
-                    if(map_box_walkable(COLL_ALVIDA_GALLEY, (pdx + sx).integer(), (pdy + 10).integer(), 6, 4)) pdx += sx;
-                    if(map_box_walkable(COLL_ALVIDA_GALLEY, pdx.integer(), (pdy + sy + 10).integer(), 6, 4)) pdy += sy;
-                    pir_d.set_position(pdx, pdy); pir_d.set_horizontal_flip(lx < pdx);
-                    pir_d.set_item(bn::sprite_items::alvida_pirate_d, 8 + ((tick / 10) & 1));
-                    pir_d.set_z_order(-(pdy.integer() + 14));
-                    if(--pd_cd <= 0 && abs_fx(lx - pdx) < 40 && abs_fx(ly - pdy) < 22)
+                    if(pd_atk > 0)
                     {
-                        pd_cd = 48; pir_d.set_item(bn::sprite_items::alvida_pirate_d, 10);
-                        if(l_inv == 0 && parry_w == 0) { l_hp -= 13; l_inv = 26; shake = 5; }
+                        --pd_atk;
+                        pir_d.set_item(bn::sprite_items::alvida_pirate_d, pd_dir + ((pd_atk > 10) ? 2 : 3));
+                        pir_d.set_horizontal_flip(pd_flip);
+                        if(pd_atk == 8 && abs_fx(lx - pdx) < 42 && abs_fx(ly - pdy) < 26)
+                        {
+                            if(l_inv == 0 && parry_w == 0) { l_hp -= 13; l_inv = 26; shake = 5; }
+                        }
                     }
+                    else
+                    {
+                        bn::fixed ddx = lx - pdx, ddy = ly - pdy;
+                        bn::fixed sx = (ddx > 26) ? bn::fixed(0.85) : ((ddx < -26) ? bn::fixed(-0.85) : 0);
+                        bn::fixed sy = (ddy > 10) ? bn::fixed(0.75) : ((ddy < -10) ? bn::fixed(-0.75) : 0);
+                        if(map_box_walkable(COLL_ALVIDA_GALLEY, (pdx + sx).integer(), (pdy + 10).integer(), 6, 4)) pdx += sx;
+                        if(map_box_walkable(COLL_ALVIDA_GALLEY, pdx.integer(), (pdy + sy + 10).integer(), 6, 4)) pdy += sy;
+                        pd_dir = bandit_dir_base(ddx, ddy, pd_flip);
+                        pir_d.set_item(bn::sprite_items::alvida_pirate_d, pd_dir + ((tick / 10) & 1));
+                        pir_d.set_horizontal_flip(pd_flip);
+                        if(--pd_cd <= 0 && abs_fx(ddx) < 40 && abs_fx(ddy) < 24) { pd_cd = 52; pd_atk = 20; }
+                    }
+                    pir_d.set_position(pdx, pdy);
+                    pir_d.set_z_order(-(pdy.integer() + 14));
                 }
 
-                // Bandit 5 (Axe): heavy slow hitter!
+                // Bandit 5 (Axe): 4-dir walking + visible 24-frame heavy axe chop!
                 if(pe_hp > 0)
                 {
-                    bn::fixed sx = (lx > pex + 18) ? bn::fixed(0.60) : ((lx < pex - 18) ? bn::fixed(-0.60) : 0);
-                    bn::fixed sy = (ly > pey + 12) ? bn::fixed(0.55) : ((ly < pey - 12) ? bn::fixed(-0.55) : 0);
-                    if(map_box_walkable(COLL_ALVIDA_GALLEY, (pex + sx).integer(), (pey + 10).integer(), 6, 4)) pex += sx;
-                    if(map_box_walkable(COLL_ALVIDA_GALLEY, pex.integer(), (pey + sy + 10).integer(), 6, 4)) pey += sy;
-                    pir_e.set_position(pex, pey); pir_e.set_horizontal_flip(lx < pex);
-                    pir_e.set_item(bn::sprite_items::alvida_pirate_e, 8 + ((tick / 13) & 1));
-                    pir_e.set_z_order(-(pey.integer() + 14));
-                    if(--pe_cd <= 0 && abs_fx(lx - pex) < 32 && abs_fx(ly - pey) < 28)
+                    if(pe_atk > 0)
                     {
-                        pe_cd = 64; pir_e.set_item(bn::sprite_items::alvida_pirate_e, 10);
-                        if(l_inv == 0 && parry_w == 0) { l_hp -= 18; l_inv = 30; shake = 7; }
+                        --pe_atk;
+                        pir_e.set_item(bn::sprite_items::alvida_pirate_e, pe_dir + ((pe_atk > 12) ? 2 : 3));
+                        pir_e.set_horizontal_flip(pe_flip);
+                        if(pe_atk == 10 && abs_fx(lx - pex) < 34 && abs_fx(ly - pey) < 30)
+                        {
+                            if(l_inv == 0 && parry_w == 0) { l_hp -= 18; l_inv = 30; shake = 7; }
+                        }
                     }
+                    else
+                    {
+                        bn::fixed ddx = lx - pex, ddy = ly - pey;
+                        bn::fixed sx = (ddx > 18) ? bn::fixed(0.60) : ((ddx < -18) ? bn::fixed(-0.60) : 0);
+                        bn::fixed sy = (ddy > 12) ? bn::fixed(0.55) : ((ddy < -12) ? bn::fixed(-0.55) : 0);
+                        if(map_box_walkable(COLL_ALVIDA_GALLEY, (pex + sx).integer(), (pey + 10).integer(), 6, 4)) pex += sx;
+                        if(map_box_walkable(COLL_ALVIDA_GALLEY, pex.integer(), (pey + sy + 10).integer(), 6, 4)) pey += sy;
+                        pe_dir = bandit_dir_base(ddx, ddy, pe_flip);
+                        pir_e.set_item(bn::sprite_items::alvida_pirate_e, pe_dir + ((tick / 13) & 1));
+                        pir_e.set_horizontal_flip(pe_flip);
+                        if(--pe_cd <= 0 && abs_fx(ddx) < 32 && abs_fx(ddy) < 28) { pe_cd = 66; pe_atk = 24; }
+                    }
+                    pir_e.set_position(pex, pey);
+                    pir_e.set_z_order(-(pey.integer() + 14));
                 }
 
                 if(l_hp <= 0) { galley_dialog("DEFEATED!", "Press A to retry Galley!"); fade_out(); return GameState::ALVIDA_SHIP_ARC; }
@@ -3581,13 +3702,23 @@ namespace
                 {
                     has_key = true; bul_act = false; bullet.set_visible(false);
                     galley_dialog("GOT THE DECK KEY!", "All 5 Pirate Bandits defeated!");
-                    galley_dialog("LUFFY:", "Time to meet this Alvida! Up the NE stairs!");
+                    galley_dialog("LUFFY:", "Up the TOP-RIGHT stairs to Alvida!");
                     hud.clear();
                     text_gen.set_center_alignment();
-                    text_gen.generate(0, 68, "UNLOCKED! WALK UP NE STAIRS!", hud);
+                    text_gen.generate(0, 68, "GO TO TOP-RIGHT (NE) STAIRS!", hud);
                 }
 
-                if(has_key && lx >= 132 && ly <= -56)
+                // Helpful hint if player walks onto the SW stairs (which lead back DOWN to Hold)
+                if(has_key && hint_cd == 0 && lx <= -128 && ly >= 72)
+                {
+                    hint_cd = 90;
+                    hud.clear();
+                    text_gen.set_center_alignment();
+                    text_gen.generate(0, 68, "USE TOP-RIGHT STAIRS FOR DECK!", hud);
+                }
+
+                // Generous NE (top-right) stairs trigger!
+                if(has_key && lx >= 116 && ly <= -44)
                 {
                     fade_out();
                     break;
@@ -3600,7 +3731,7 @@ namespace
 
         // ---------------------------------------------------------------------
         // BEAT 4: ROOM 3 — UPPER SHIP DECK (ORTHOGONAL 2.5D, ZERO WATER!)
-        //   2-Phase Alvida Boss (400 HP + Backup + 360 Spin) -> 3-Parry Climax!
+        //   2-Phase Alvida Boss (400 HP + 360 Spin) -> 3-Parry Climax!
         // ---------------------------------------------------------------------
         {
             bn::bg_palettes::set_transparent_color(bn::colors::black);
@@ -3697,10 +3828,10 @@ namespace
             };
 
             fade_in();
-            show_dialog("ALVIDA:", "Coby! Who is the fairest on all the seas?!");
+            show_dialog("ALVIDA:", "Coby! Who is the fairest at sea?!");
             show_dialog("COBY:", "A-Alvida is an ugly old hag!!");
-            show_dialog("ALVIDA:", "WHAT?! I'll crush you both with my mace!");
-            show_dialog("LUFFY:", "Shishishi! Nice one Coby! My turn!");
+            show_dialog("ALVIDA:", "WHAT?! I'll crush you both!");
+            show_dialog("LUFFY:", "Shishishi! Nice one Coby!");
 
             set_boss_hud_vis(true);
             set_combat_banner("IRON MACE ALVIDA! PARRY [L]!");
@@ -3766,12 +3897,9 @@ namespace
                 else
                 {
                     --l_tm;
-                    if(l_st == 1) { luffy.set_item(bn::sprite_items::luffy_combat_side, min_i(3, (18 - l_tm) / 5)); luffy.set_horizontal_flip(dir == Facing::LEFT); }
-                    else if(l_st == 2) { luffy.set_item(bn::sprite_items::luffy_combat_side, 4 + (((26 - l_tm) / 4) & 3)); luffy.set_horizontal_flip(dir == Facing::LEFT); }
-                    else if(l_st == 3) { luffy.set_item(bn::sprite_items::luffy_combat_side, 8 + (((20 - l_tm) / 5) & 1)); }
-                    else if(l_st == 4)
+                    set_luffy_ship_combat_pose(luffy, dir, l_st, l_tm);
+                    if(l_st == 4)
                     {
-                        luffy.set_item(bn::sprite_items::luffy_combat_side, 10);
                         bn::fixed ddx = (dir == Facing::RIGHT) ? bn::fixed(2.8) : (dir == Facing::LEFT ? bn::fixed(-2.8) : 0);
                         bn::fixed ddy = (dir == Facing::DOWN) ? bn::fixed(2.4) : (dir == Facing::UP ? bn::fixed(-2.4) : 0);
                         if(map_box_walkable(COLL_ALVIDA_DECK, (lx + ddx).integer(), (ly + 10).integer(), 6, 4)) lx += ddx;
@@ -4010,8 +4138,8 @@ namespace
             // -----------------------------------------------------------------
             show_dialog("COBY:", "She went flying!! You're amazing!");
             show_dialog("LUFFY:", "I'm gonna be King of the Pirates!");
-            show_dialog("COBY:", "And I'll join the Marines at Shells Town!");
-            show_dialog("LUFFY:", "Hey! My dinghy survived! Let's sail!");
+            show_dialog("COBY:", "I'll join the Marines at Shells Town!");
+            show_dialog("LUFFY:", "My dinghy survived! Let's sail!");
 
             prog.alvida_cleared = true;
             prog.coby_rescued = true;
