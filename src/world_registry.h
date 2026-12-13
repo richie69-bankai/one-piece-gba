@@ -29,7 +29,7 @@ constexpr IslandNode WORLD_ISLANDS[ISLAND_COUNT] = {
     {"LOGUETOWN", "EAST BLUE", "CH.3 GOLD ROGER", 8950, -1950, 0, 7, false},
     {"REVERSE MTN", "RED LINE", "GATE TO PARADISE", 8600, -1620, 3, 10, true},
     {"TWIN CAPE", "PARADISE", "CH.4 LABOON GATE", 8720, 0, 3, 10, true},
-    {"WHISKY PEAK", "PARADISE", "CH.4 BAROQUE WKS", 9450, -260, 5, 0, false},
+    {"WHISKY PEAK", "PARADISE", "CH.4 BAROQUE WKS", 9450, -260, 5, 9, false},
     {"LITTLE GARDEN", "PARADISE", "CH.4 GIANTS ISLE", 10200, 320, 5, 0, false},
     {"DRUM ISLAND", "PARADISE", "CH.4 CHOPPER ARC", 10950, -380, 5, 0, false},
     {"ALABASTA", "PARADISE", "CH.5 CROCODILE", 11750, 180, 5, 0, false},
@@ -118,5 +118,12 @@ inline int get_sea_region_id(int x, int z)
     if(wx >= 14350 && wx <= 15200 && z >= -650 && z <= -50) return 3;
     return (wx < 8192) ? 4 : 2;
 }
+
+constexpr int WHISKY_PEAK_SPAWN_WX = -144;
+constexpr int WHISKY_PEAK_SPAWN_WY = 120;
+constexpr int WHISKY_PEAK_CAM_MIN_X = -640;
+constexpr int WHISKY_PEAK_CAM_MAX_X = 640;
+constexpr int WHISKY_PEAK_CAM_MIN_Y = -640;
+constexpr int WHISKY_PEAK_CAM_MAX_Y = 640;
 
 #endif
