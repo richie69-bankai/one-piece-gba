@@ -3746,6 +3746,179 @@ def make_mana_island_palette(theme):
         assert len(pal) == 144
         return pal
 
+    if theme == "little_garden":
+        # Dedicated Little Garden Prehistoric Jungle + Twin Dino Skeletons + Twin Volcanoes 9-Bank Palette
+        bank0 = [
+            TRANS_KEY,
+            (24, 32, 48),    #  1 deep jungle-indigo ink
+            (32, 72, 48),    #  2 deep mossy jungle turf shadow
+            (48, 112, 56),   #  3 shaded prehistoric fern turf
+            (72, 152, 64),   #  4 lush sunlit jungle grass midtone
+            (112, 184, 72),  #  5 bright spring-fern blade
+            (168, 216, 88),  #  6 warm sunlit leaf-tip highlight
+            (48, 88, 72),    #  7 cool cast ground shadow on jungle grass
+            (168, 128, 80),  #  8 warm mud/soil edge blend
+            (120, 88, 56),   #  9 shaded mud edge blend
+            (248, 232, 192), # 10 tropical white orchid petal
+            (248, 192, 64),  # 11 golden jungle blossom
+            (232, 88, 72),   # 12 crimson prehistoric hibiscus
+            (136, 176, 232), # 13 blue jungle bellflower
+            (112, 72, 40),   # 14 fallen log dark bark
+            (168, 112, 64),  # 15 fallen log sunlit bark
+        ]
+        bank1 = [
+            TRANS_KEY,
+            (24, 72, 136),   # 17 ANIM deep Grand Line sea
+            (32, 104, 168),  # 18 ANIM mid-deep azure
+            (40, 136, 192),  # 19 ANIM sunlit river / bay body
+            (64, 176, 216),  # 20 ANIM coastal turquoise wave
+            (128, 216, 232), # 21 ANIM shallow aquamarine glint
+            (224, 248, 248), # 22 ANIM bright wave sparkle
+            (168, 232, 240), # 23 ANIM wet surf foam recess
+            (248, 248, 240), # 24 ANIM crisp breaker foam white
+            (32, 24, 48),    # 25 ink outline
+            (192, 152, 104), # 26 sunlit coastal sandstone cliff
+            (152, 112, 72),  # 27 warm coastal cliff face
+            (112, 80, 56),   # 28 shaded cliff face
+            (72, 48, 40),    # 29 deep cliff crevice
+            (136, 88, 48),   # 30 wooden dock piling
+            (224, 216, 192), # 31 pale river stone
+        ]
+        bank2 = [
+            TRANS_KEY,
+            (32, 24, 48),    # 33 ink
+            (88, 72, 64),    # 34 volcanic basalt crack / duel ground scar
+            (120, 96, 80),   # 35 shaded volcanic earth / duel arena
+            (152, 120, 88),  # 36 mid beaten jungle trail
+            (184, 144, 96),  # 37 sunlit packed earth trail
+            (216, 176, 120), # 38 warm pebble / trail highlight
+            (72, 152, 64),   # 39 exact jungle grass blend
+            (112, 184, 72),  # 40 sunlit grass edge blend
+            (48, 112, 56),   # 41 shaded grass edge blend
+            (168, 136, 88),  # 42 warm beach sand shade
+            (208, 176, 120), # 43 mid beach sand
+            (232, 208, 152), # 44 sunlit golden beach sand
+            (248, 232, 184), # 45 bright sand highlight
+            (72, 64, 88),    # 46 cool cast shadow on earth/sand
+            (208, 200, 184), # 47 ancient stone ruin blend
+        ]
+        bank3 = [
+            TRANS_KEY,
+            (32, 24, 48),    # 49 ink
+            (72, 48, 40),    # 50 deep plank / timber seam
+            (112, 72, 48),   # 51 weathered bridge / raft timber dark
+            (152, 104, 64),  # 52 mid bridge / dock timber
+            (192, 144, 88),  # 53 sunlit bridge / jetty plank
+            (224, 184, 120), # 54 bright plank highlight
+            (64, 56, 72),    # 55 volcanic basalt rock shadow (Twin Volcanoes!)
+            (96, 80, 96),    # 56 volcanic basalt rock mid
+            (136, 112, 120), # 57 sunlit volcanic ridge
+            (232, 96, 48),   # 58 glowing volcanic magma / lava vent!
+            (232, 208, 152), # 59 exact beach sand seam
+            (184, 144, 96),  # 60 exact dirt trail seam
+            (64, 176, 216),  # 61 turquoise river water under bridge
+            (216, 208, 192), # 62 bone / stone accent
+            (248, 200, 72),  # 63 golden magma spark / brass trim
+        ]
+        # Bank 4 (64..79): Colossal Prehistoric Dinosaur Skeletons & Ancient Stone Ruins!
+        bank4 = [
+            TRANS_KEY,
+            (32, 24, 48),    # 65 ink outline
+            (120, 112, 112), # 66 deep bone socket / moss-stone shadow
+            (168, 160, 152), # 67 shaded fossil bone / ruin stone
+            (216, 208, 192), # 68 sunlit fossil ivory bone
+            (248, 248, 232), # 69 bright sun-bleached skull/rib highlight
+            (96, 64, 48),    # 70 timber ruin beam dark
+            (144, 96, 64),   # 71 timber ruin beam lit
+            (192, 168, 136), # 72 warm fossil patina
+            (56, 112, 64),   # 73 creeping ruin vine shadow
+            (88, 152, 72),   # 74 creeping ruin vine mid
+            (136, 192, 88),  # 75 creeping ruin vine sunlit
+            (184, 224, 112), # 76 vine highlight
+            (72, 152, 64),   # 77 exact jungle grass blend
+            (184, 144, 96),  # 78 exact earth trail blend
+            (248, 208, 88),  # 79 ancient golden idol / relic glint
+        ]
+        # Bank 5 (80..95): Giant Campfires, Torches & Emissive Fire Glow (Animated 91..94!)
+        bank5 = [
+            TRANS_KEY,
+            (32, 24, 48),    # 81 ink
+            (64, 56, 72),    # 82 charred firepit stone / ash
+            (112, 104, 112), # 83 fire-ring stone mid
+            (168, 160, 152), # 84 fire-ring stone lit
+            (216, 208, 192), # 85 bone/stone highlight
+            (248, 240, 224), # 86 bright highlight
+            (96, 48, 32),    # 87 campfire log dark
+            (152, 80, 48),   # 88 campfire log ember-lit
+            (72, 152, 64),   # 89 exact jungle grass blend
+            (184, 144, 96),  # 90 exact earth trail blend
+            (224, 96, 40),   # 91 ANIM campfire crimson-orange flame A
+            (248, 168, 48),  # 92 ANIM campfire golden flame B
+            (248, 216, 96),  # 93 ANIM warm firelight core A
+            (248, 248, 184), # 94 ANIM bright flame tip B
+            (184, 48, 48),   # 95 deep ember red
+        ]
+        # Bank 6 (96..111): Deep Prehistoric Jungle Canopy Oaks & Giant Fern Palms (exact foliage slot map!)
+        bank6 = [
+            TRANS_KEY,
+            (16, 40, 56),    #  97 deep jungle-indigo outer outline
+            (24, 80, 64),    #  98 cool deep jungle-teal shadow pocket
+            (40, 128, 64),   #  99 shaded prehistoric emerald leaf body
+            (72, 168, 64),   # 100 rich jungle midtone
+            (136, 208, 72),  # 101 warm sunlit upper-left jungle cluster
+            (200, 240, 96),  # 102 bright sunlit crown dab
+            (48, 24, 32),    # 103 deep plum-brown bark outline
+            (80, 40, 48),    # 104 deep plum-brown bark shadow
+            (152, 88, 72),   # 105 warm mahogany bark mid
+            (216, 160, 112), # 106 sunlit bark ridge
+            (24, 56, 64),    # 107 cool dark-teal ground AO core
+            (48, 96, 64),    # 108 feathered cool ground shadow on jungle grass
+            (72, 152, 64),   # 109 exact Little Garden jungle grass match
+            (184, 144, 96),  # 110 exact Little Garden earth trail match
+            (240, 96, 72),   # 111 exotic jungle fruit / blossom
+        ]
+        # Bank 7 (112..127): Giants' Weapons (Elbaf Broadsword & Battle Axe), Mr. 3 Wax Shelter & Dino Meat!
+        bank7 = [
+            TRANS_KEY,
+            (32, 24, 48),    # 113 ink
+            (96, 104, 128),  # 114 tempered giant steel blade shadow
+            (152, 168, 192), # 115 tempered giant steel blade mid
+            (216, 224, 240), # 116 sunlit steel edge gleam
+            (216, 208, 192), # 117 Mr. 3 candle-wax wall shade
+            (248, 248, 232), # 118 Mr. 3 candle-wax sunlit dome
+            (112, 64, 40),   # 119 giant weapon haft / timber dark
+            (168, 112, 64),  # 120 giant weapon haft / timber lit
+            (216, 168, 56),  # 121 antique brass crossguard / shield boss
+            (248, 224, 112), # 122 bright gold gleam
+            (56, 88, 72),    # 123 cool ground shadow
+            (72, 152, 64),   # 124 exact jungle grass blend
+            (192, 64, 56),   # 125 giant roasted Sea King / dino meat & Viking shield
+            (240, 128, 64),  # 126 seared meat highlight
+            (184, 144, 96),  # 127 exact earth trail blend
+        ]
+        # Bank 8 (128..143): Tropical Coastal Palms & Sunlit Lime Jungle Trees (exact foliage slot map!)
+        bank8 = [
+            TRANS_KEY,
+            (16, 48, 56),    # 129 deep jungle-teal outline
+            (24, 96, 72),    # 130 shaded palm frond
+            (56, 152, 72),   # 131 mid tropical palm green
+            (96, 192, 72),   # 132 sunlit tropical palm green
+            (160, 224, 80),  # 133 bright frond spine
+            (216, 248, 104), # 134 sunlit frond tip
+            (48, 32, 32),    # 135 palm trunk outline
+            (96, 64, 48),    # 136 palm trunk shade
+            (152, 104, 64),  # 137 palm trunk mid
+            (200, 152, 96),  # 138 palm trunk lit
+            (32, 64, 64),    # 139 jungle palm shadow core
+            (56, 104, 64),   # 140 feathered grass shadow
+            (72, 152, 64),   # 141 exact jungle grass match
+            (232, 208, 152), # 142 exact golden beach sand match
+            (248, 208, 72),  # 143 golden tropical flower
+        ]
+        pal = bank0 + bank1 + bank2 + bank3 + bank4 + bank5 + bank6 + bank7 + bank8
+        assert len(pal) == 144
+        return pal
+
     # Bank 0 (0..15): Lush Meadow / Tropical Island Grass & Wildflowers
     if theme == "arlong":
         bank0 = [
@@ -4173,6 +4346,16 @@ def _make_mana_terrain_16x8(kind, pal, theme):
     sw = Image.new("RGB", (16, 8), pal[4])
     p = sw.load()
     if kind == "grass":
+        if theme == "little_garden":
+            # Dense prehistoric jungle fern & moss floor (16x8 seamless, Bank 0)
+            for y in range(8):
+                for x in range(16):
+                    p[x, y] = pal[5] if ((x >> 2) + (y >> 1)) % 3 == 0 else pal[4]
+            for bx, by in [(2, 2), (10, 6), (6, 3), (14, 7)]:
+                p[bx, by] = pal[2]; p[(bx - 1) & 15, by] = pal[3]; p[(bx + 1) & 15, by] = pal[3]
+                p[bx, (by - 1) & 7] = pal[3]; p[(bx + 1) & 15, (by - 1) & 7] = pal[6]
+            p[0, 1] = pal[6]; p[8, 5] = pal[6]; p[4, 6] = pal[2]; p[12, 2] = pal[2]
+            return sw, 1  # Bank 0
         # Warm sunlit yellow-green mottled meadow + 3-5px dark-emerald grass tuft clusters
         for y in range(8):
             for x in range(16):
@@ -4186,6 +4369,19 @@ def _make_mana_terrain_16x8(kind, pal, theme):
         p[0, 0] = pal[6]; p[8, 4] = pal[6]
         return sw, 1  # Bank 0 -> lock value 1
     elif kind == "cobble":
+        if theme == "little_garden":
+            # Scorched volcanic basalt & cracked duel-ground earth (Dorry & Brogy's Arena, Bank 2!)
+            for y in range(8):
+                for x in range(16):
+                    p[x, y] = pal[36]
+            for x, y in [(1, 1), (2, 1), (3, 2), (9, 5), (10, 5), (11, 6), (6, 4), (14, 2)]:
+                p[x, y] = pal[34]
+            for x, y in [(4, 2), (5, 2), (12, 6), (13, 6), (2, 5), (10, 1)]:
+                p[x, y] = pal[35]
+            for x, y in [(6, 1), (7, 1), (14, 5), (15, 5), (3, 6), (11, 2)]:
+                p[x, y] = pal[37]
+            p[7, 0] = pal[38]; p[15, 4] = pal[38]
+            return sw, 3  # Bank 2
         # Uneven hand-laid warm ivory/buff flagstones (NO sterile graph-paper grid!)
         for y in range(8):
             for x in range(16):
@@ -7361,6 +7557,501 @@ def build_iso_whisky_peak_1536(_legacy_pal=None):
 
 
 # ==============================================================================
+
+
+# ==============================================================================
+# GRAND LINE ISLAND 2: LITTLE GARDEN (1536x1536 Dual-Layer 4bpp Isometric 2.5D!)
+#   Faithful to the original One Piece Little Garden island layout (Screenshot_20261213_211330):
+#   - TWO COLOSSAL Jungle-Overgrown Sea King Ribcage & Skull Mountain Ranges (NW & SE)
+#     with dark twilight-indigo cavern hollows between giant ivory ribs and lush green jungle canopies draped on top!
+#   - Central Lush Prehistoric Jungle Valley with Northern Crater Lake & Winding River to the South-West Landing Beach!
+#   - Ring of Active Smoking Volcanoes around the island perimeter + Dorry & Brogy's Camps + Mr. 3's Wax Hut!
+# ==============================================================================
+LITTLE_GARDEN_SPAWN_WX = -160
+LITTLE_GARDEN_SPAWN_WY = 168
+LITTLE_GARDEN_CAM_MIN_X = -640
+LITTLE_GARDEN_CAM_MAX_X = 640
+LITTLE_GARDEN_CAM_MIN_Y = -640
+LITTLE_GARDEN_CAM_MAX_Y = 640
+
+
+def generate_little_garden_sea_128():
+    """128x64 Panoramic Anime Little Garden from the Sea (matches Screenshot_20261213_211330 top-right & top-left!)."""
+    pal = [
+        TRANS_KEY,       # 0 transparent
+        (246, 248, 244), # 1 sunlit ivory skeleton ribs & surf foam
+        (206, 212, 224), # 2 shaded fossil bone / volcanic steam
+        (36, 28, 64),    # 3 deep purple-indigo cavern shadow inside giant ribs
+        (68, 56, 104),   # 4 mid violet cavern interior
+        (136, 200, 72),  # 5 bright sunlit jungle canopy draped over ribs
+        (78, 156, 56),   # 6 mid lush prehistoric jungle slope
+        (38, 96, 48),    # 7 deep jungle shadow
+        (120, 78, 48),   # 8 perimeter volcano cone shade
+        (168, 112, 64),  # 9 perimeter volcano sunlit ridge
+        (240, 108, 40),  # 10 glowing crater magma
+        (232, 204, 146), # 11 golden landing beach
+        (56, 160, 216),  # 12 lagoon / river mouth water
+        (168, 228, 248), # 13 waterline surf foam
+        (248, 208, 72),  # 14 magma spark
+        (24, 24, 48),    # 15 ink outline
+    ]
+    img = Image.new("RGB", (128, 64), TRANS_KEY)
+    d = ImageDraw.Draw(img)
+
+    # Lush green island base mound
+    d.polygon([(4, 56), (14, 40), (114, 40), (124, 56)], fill=pal[7], outline=pal[15])
+    d.polygon([(10, 54), (20, 41), (108, 41), (118, 54)], fill=pal[6])
+
+    def draw_sea_colossal_rib_ridge(x0, y0, x1, y1, h_ridge, flip=False):
+        # Dark purple-indigo cavern body under giant white ribs
+        pts = [(x0, y0), (x0 + 10, y0 - h_ridge), (x1 - 10, y1 - h_ridge), (x1, y1)]
+        d.polygon(pts, fill=pal[3], outline=pal[15])
+        d.polygon([(x0 + 6, y0 - 2), (x0 + 12, y0 - h_ridge + 3), (x1 - 12, y1 - h_ridge + 3), (x1 - 6, y1 - 2)], fill=pal[4])
+        # Massive curved ivory rib arches
+        n_r = 6
+        for k in range(n_r):
+            t = (k + 0.5) / float(n_r)
+            rx = int(x0 + (x1 - x0) * t)
+            ry = int(y0 + (y1 - y0) * t)
+            d.line([(rx - 2, ry), (rx - 4, ry - h_ridge + 2)], fill=pal[2], width=3)
+            d.line([(rx - 3, ry), (rx - 5, ry - h_ridge + 2)], fill=pal[1], width=2)
+        # Giant skull at one end
+        sx = x1 - 4 if not flip else x0 + 4
+        sy = y1 - 6 if not flip else y0 - 6
+        d.ellipse([sx - 8, sy - 8, sx + 8, sy + 5], fill=pal[1], outline=pal[15])
+        d.ellipse([sx - 3, sy - 4, sx + 2, sy + 1], fill=pal[3])
+        # Thick bright-green jungle canopy draped across the top spine of the ribs!
+        for k in range(7):
+            t = k / 6.0
+            cx = int(x0 + 6 + (x1 - x0 - 12) * t)
+            cy = int(y0 + (y1 - y0) * t) - h_ridge + 2
+            d.ellipse([cx - 7, cy - 5, cx + 7, cy + 4], fill=pal[6], outline=pal[15])
+            d.ellipse([cx - 5, cy - 4, cx + 4, cy + 1], fill=pal[5])
+
+    # Left & Right Colossal Jungle-Draped Sea King Skeleton Ridges (matching Screenshot top-right!)
+    draw_sea_colossal_rib_ridge(12, 46, 56, 42, 22, flip=False)
+    draw_sea_colossal_rib_ridge(68, 43, 114, 48, 21, flip=True)
+
+    # Ring of smaller perimeter volcanoes with glowing magma craters & smoke puffs
+    for vx, vy, vw, vh in [(24, 52, 9, 12), (56, 49, 10, 14), (82, 51, 9, 12), (108, 53, 8, 11)]:
+        d.polygon([(vx - vw, vy), (vx - 2, vy - vh), (vx + 2, vy - vh), (vx + vw, vy)], fill=pal[8], outline=pal[15])
+        d.polygon([(vx - vw + 1, vy), (vx - 2, vy - vh + 1), (vx, vy - vh + 1), (vx - 2, vy)], fill=pal[9])
+        d.rectangle([vx - 2, vy - vh, vx + 2, vy - vh + 2], fill=pal[10])
+        d.ellipse([vx - 3, vy - vh - 5, vx + 4, vy - vh - 1], fill=pal[2])
+
+    # Golden landing beach, central river mouth & surf foam
+    d.rectangle([6, 54, 122, 59], fill=pal[11], outline=pal[15])
+    d.polygon([(58, 59), (61, 51), (67, 51), (70, 59)], fill=pal[12], outline=pal[15])
+    d.rectangle([2, 59, 125, 62], fill=pal[13])
+    d.line([(6, 59), (120, 59)], fill=pal[1])
+    _save_sea_pano_pair("little_garden_sea", img, pal)
+    print("[OK]   Generated 128x64 Panoramic Little Garden Sea View (little_garden_sea_l + little_garden_sea_r)")
+
+
+def build_iso_little_garden_1536(_legacy_pal=None):
+    """Grand Line Island 2: Little Garden (1536x1536 Dual-Layer 4bpp Isometric 2.5D).
+    Matches the iconic anime Little Garden layout (Screenshot_20261213_211330):
+      - Colossal NW & SE Jungle-Draped Sea King Skeleton Mountain Ranges with dark purple-indigo cavern hollows
+      - Central Lush Prehistoric Jungle Valley with Northern Crater Lake & Winding River to South-West Bay
+      - Ring of Active Smoking Volcanoes around the island perimeter
+      - Dorry's Camp, Brogy's Camp, Central Giants' Duel Scar & Mr. 3's Candle-Wax Hideout
+    """
+    pal = make_mana_island_palette("little_garden")
+    W, H = 1536, 1536
+    ox, oy = 768, 64
+    img = fill_mana_ocean_bg(W, H, pal)
+    fg = Image.new("RGB", (W, H), TRANS_KEY)
+    lock_bg = Image.new("L", (W, H), 2)
+    lock_fg = Image.new("L", (W, H), 0)
+    d = ImageDraw.Draw(img); dfg = ImageDraw.Draw(fg)
+    dl_bg = ImageDraw.Draw(lock_bg); dl_fg = ImageDraw.Draw(lock_fg)
+    solid_px = Image.new("L", (W, H), 255)
+    cd = ImageDraw.Draw(solid_px)
+
+    def river_center(s):
+        return int(round(3.5 * math.sin((s - 66) * 0.10)))
+
+    def is_crater_lake(u, v):
+        # Scenic blue lagoon in the northern-central valley (seen in top-left anime ref!)
+        du = u - 33; dv = v - 32
+        return (du * du + dv * dv) <= 13
+
+    def is_river(u, v):
+        if is_crater_lake(u, v):
+            return True
+        s = u + v; diff = u - v
+        if s < 64 or s > 122:
+            return False
+        rc = river_center(s)
+        hw = 3 if s >= 104 else 2
+        return abs(diff - rc) <= hw
+
+    def is_south_bridge(u, v):
+        s = u + v; diff = u - v
+        rc = river_center(s)
+        return (96 <= s <= 99) and (abs(diff - rc) <= 4)
+
+    def is_north_bridge(u, v):
+        s = u + v; diff = u - v
+        rc = river_center(s)
+        return (72 <= s <= 75) and (abs(diff - rc) <= 4)
+
+    land = set()
+    for u in range(14, 68):
+        for v in range(14, 68):
+            s = u + v; diff = u - v
+            ns = (s - 80.0) / 39.0
+            nd = diff / 31.0
+            cove = 0.11 * math.sin(s * 0.25) + 0.08 * math.cos(diff * 0.31)
+            if (ns * ns + nd * nd) <= (1.0 + cove):
+                if is_river(u, v) and not is_south_bridge(u, v) and not is_north_bridge(u, v):
+                    continue
+                land.add((u, v))
+
+    landing_pier = {(u, v) for u in range(48, 52) for v in range(56, 59)}
+    land |= landing_pier
+    sorted_land = sorted(land, key=lambda p: (p[0] + p[1], p[0]))
+
+    draw_sculpted_mana_cliff_edge(d, land, sorted_land, pal, ox, oy, drop_h=16)
+
+    def is_duel_arena(u, v):
+        du = u - 43; dv = v - 43
+        return (du * du + dv * dv) <= 22
+
+    def is_beach(u, v):
+        s = u + v
+        return (s >= 108) or any((u + du, v + dv) not in land for du, dv in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+
+    def is_jungle_trail(u, v):
+        s = u + v; diff = u - v
+        if (44 <= u <= 51) and (45 <= v <= 56):
+            return True
+        if (78 <= s <= 95) and (abs(diff) <= 15):
+            return True
+        if (60 <= s <= 78) and (abs(diff) <= 9):
+            return True
+        return False
+
+    cell_kinds = {}
+    for (u, v) in sorted_land:
+        cx, cy = iso_to_px(u, v, ox, oy)
+        is_edge = any((u + du, v + dv) not in land for du, dv in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        if is_south_bridge(u, v) or is_north_bridge(u, v) or (u, v) in landing_pier:
+            cell_kinds[(u, v)] = "plank"
+        elif is_duel_arena(u, v):
+            cell_kinds[(u, v)] = "cobble"  # Scorched volcanic duel scar
+        elif is_jungle_trail(u, v):
+            cell_kinds[(u, v)] = "dirt"
+        elif is_beach(u, v):
+            cell_kinds[(u, v)] = "sand"
+        else:
+            cell_kinds[(u, v)] = "grass"
+        if not is_edge or is_south_bridge(u, v) or is_north_bridge(u, v) or (u, v) in landing_pier:
+            draw_iso_diamond(cd, cx, cy, 0, edge=None)
+
+    paint_mana_terrain_layer(img, lock_bg, cell_kinds, pal, ox, oy, "little_garden")
+    scatter_mana_wildflowers(d, cell_kinds, pal, ox, oy, mod_step=15)
+
+    # --------------------------------------------------------------------------
+    # HERO LANDMARK 1: COLOSSAL JUNGLE-OVERGROWN SEA KING SKELETON MOUNTAIN RANGES
+    # (Matches the twin massive ribcage & skull ranges in Screenshot_20261213_211330!)
+    # --------------------------------------------------------------------------
+    def draw_colossal_sea_king_skeleton_mountain(u0, v0, u1, v1, skull_at_end=True):
+        p0 = iso_to_px(u0, v0, ox, oy)
+        p1 = iso_to_px(u1, v1, ox, oy)
+        x0, y0 = p0; x1, y1 = p1
+        h_spine = 56
+        w_base = 34
+
+        # 1. Grounded cast shadow & dark twilight-indigo cavern hollow on BG (Bank 4 + Bank 6)
+        cavern_bg = [
+            (x0 - w_base, y0 + 6), (x0 + w_base, y0 + 12),
+            (x1 + w_base, y1 + 12), (x1 - w_base, y1 + 6)
+        ]
+        d.polygon([(pt[0] + 10, pt[1] + 8) for pt in cavern_bg], fill=pal[7])
+        d.polygon(cavern_bg, fill=pal[65], outline=pal[65])
+        dl_bg.polygon([(x0 - w_base - 4, y0 - 8), (x0 + w_base + 4, y0 + 16),
+                       (x1 + w_base + 14, y1 + 22), (x1 - w_base - 4, y1 + 14)], fill=5)
+
+        # 2. Towering upper cavern wall & massive curved ivory ribs on FG (Prio 1, Bank 4)
+        cavern_fg = [
+            (x0 - w_base + 4, y0 + 4), (x0 - 12, y0 - h_spine + 8),
+            (x1 - 12, y1 - h_spine + 8), (x1 + w_base - 4, y1 + 8),
+            (x1 - w_base + 4, y1 + 6)
+        ]
+        dfg.polygon(cavern_fg, fill=pal[65], outline=pal[65])
+        # Subtle deep cavern rock facets inside the ribcage shadow
+        dfg.polygon([(x0 - 16, y0), (x0 - 8, y0 - h_spine + 14), (x1 - 8, y1 - h_spine + 14), (x1 + 12, y1 + 4)],
+                    fill=pal[66])
+
+        # Giant curved prehistoric ribs arching over the dark cavern hollows!
+        n_ribs = 7
+        for k in range(n_ribs):
+            t = (k + 0.6) / float(n_ribs + 0.4)
+            rx = int(x0 + (x1 - x0) * t)
+            ry = int(y0 + (y1 - y0) * t)
+            rib_h = int(h_spine * (0.86 + 0.16 * math.sin(t * math.pi)))
+            # Left-front massive curved ivory rib
+            rib_poly = [
+                (rx - w_base + 4, ry + 5),
+                (rx - w_base + 11, ry + 7),
+                (rx - 4, ry - rib_h + 10),
+                (rx + 4, ry - rib_h + 6),
+                (rx - 10, ry - rib_h + 4),
+            ]
+            dfg.polygon(rib_poly, fill=pal[68], outline=pal[65])
+            dfg.line([(rx - w_base + 5, ry + 4), (rx - 9, ry - rib_h + 5)], fill=pal[69], width=2)
+            # Right-rear rib arch peeking into cavern depth
+            dfg.polygon([
+                (rx + 4, ry - rib_h + 8), (rx + 11, ry - rib_h + 10),
+                (rx + w_base - 4, ry + 9), (rx + w_base - 11, ry + 8)
+            ], fill=pal[67], outline=pal[65])
+            # Grounded bone socket base on BG
+            d.ellipse([rx - w_base + 2, ry + 1, rx - w_base + 13, ry + 9], fill=pal[68], outline=pal[65])
+            d.ellipse([rx + w_base - 13, ry + 4, rx + w_base - 2, ry + 11], fill=pal[67], outline=pal[65])
+
+        # Colossal Prehistoric Sea King Skull at the headland of the skeleton range!
+        sx_k, sy_k = (x1 + 8, y1 - 6) if skull_at_end else (x0 - 8, y0 - 6)
+        d.ellipse([sx_k - 32, sy_k - 6, sx_k + 34, sy_k + 18], fill=pal[67], outline=pal[65])
+        dfg.polygon([
+            (sx_k - 34, sy_k - 6), (sx_k - 14, sy_k - 38), (sx_k + 22, sy_k - 34),
+            (sx_k + 36, sy_k - 10), (sx_k + 16, sy_k + 6), (sx_k - 26, sy_k + 4)
+        ], fill=pal[68], outline=pal[65])
+        dfg.line([(sx_k - 30, sy_k - 8), (sx_k - 12, sy_k - 36), (sx_k + 18, sy_k - 32)], fill=pal[69], width=3)
+        # Giant dark eye socket & nasal cavity
+        dfg.ellipse([sx_k + 2, sy_k - 26, sx_k + 18, sy_k - 12], fill=pal[65])
+        dfg.ellipse([sx_k - 18, sy_k - 18, sx_k - 8, sy_k - 10], fill=pal[66])
+        # Giant serrated skull teeth
+        for tx in range(-26, 16, 7):
+            dfg.polygon([(sx_k + tx, sy_k + 3), (sx_k + tx + 4, sy_k + 4), (sx_k + tx + 2, sy_k + 12)],
+                        fill=pal[69], outline=pal[65])
+        dl_fg.rectangle([min(x0, x1) - w_base - 12, min(y0, y1) - h_spine - 18,
+                         max(x0, x1) + w_base + 42, max(y0, y1) + 20], fill=5)
+
+        # 3. Thick Lush Green Jungle Canopy Draped Across the Top Ridge of the Skeleton!
+        n_mounds = 8
+        for m in range(n_mounds):
+            t = m / float(max(1, n_mounds - 1))
+            mx = int(x0 + (x1 - x0) * t)
+            my = int(y0 + (y1 - y0) * t) - h_spine + 4
+            mr = 18 + (m % 3) * 3
+            dfg.ellipse([mx - mr, my - mr + 4, mx + mr, my + mr - 4], fill=pal[98], outline=pal[97])
+            dfg.ellipse([mx - mr + 2, my - mr + 5, mx + mr - 3, my + mr - 6], fill=pal[99])
+            dfg.ellipse([mx - mr + 4, my - mr + 6, mx + mr - 6, my + mr - 9], fill=pal[100])
+            dfg.ellipse([mx - mr + 6, my - mr + 7, mx - 1, my - 2], fill=pal[101])
+            dfg.point([(mx - mr + 8, my - mr + 9), (mx - mr + 9, my - mr + 9)], fill=pal[102])
+            dl_fg.ellipse([mx - mr - 2, my - mr + 2, mx + mr + 2, my + mr - 2], fill=7)
+
+        # Mark skeleton ridge base as solid collision so player walks around the colossal bones
+        steps_c = 16
+        for s_i in range(steps_c + 1):
+            t = s_i / float(steps_c)
+            cx_c = int(x0 + (x1 - x0) * t)
+            cy_c = int(y0 + (y1 - y0) * t)
+            cd.ellipse([cx_c - w_base + 6, cy_c - 8, cx_c + w_base - 6, cy_c + 10], fill=255)
+
+    # --------------------------------------------------------------------------
+    # HERO LANDMARK 2: PERIMETER SMOKING VOLCANO CONES (Ring of volcanoes around island!)
+    # --------------------------------------------------------------------------
+    def draw_perimeter_volcano(u, v, rx=40, ry=54):
+        cx, cy = iso_to_px(u, v, ox, oy)
+        bg_px = img.load()
+        fg_px = fg.load()
+        lb_px = lock_bg.load()
+        lf_px = lock_fg.load()
+        split_y = cy - 6
+
+        d.ellipse([cx - rx + 4, cy - 6, cx + rx + 12, cy + 12], fill=pal[7])
+        dl_bg.ellipse([cx - rx, cy - 8, cx + rx + 14, cy + 14], fill=1)
+
+        y_top = max(0, int(cy - ry))
+        y_bot = min(H - 1, int(cy + 8))
+        for y in range(y_top, y_bot + 1):
+            t = max(0.0, min(1.0, (y - y_top) / float(max(1, cy - y_top))))
+            hw = int(round(9 + (rx - 9) * (t ** 0.88)))
+            for x in range(max(0, cx - hw), min(W, cx + hw + 1)):
+                if y > cy:
+                    ny = (y - cy) / 8.0
+                    nx = (x - cx) / float(rx)
+                    if nx * nx + ny * ny > 1.0:
+                        continue
+                nx = (x - cx) / float(max(1, hw))
+                ridge = math.sin(nx * 7.0 + t * 2.0)
+                if abs(x - (cx - hw)) <= 1 or abs(x - (cx + hw)) <= 1:
+                    col = pal[49]
+                elif t < 0.11 and abs(nx) < 0.65:
+                    col = pal[63] if ((x + y) & 1) else pal[58]  # Glowing crater magma!
+                elif t < 0.30 and abs(nx + 0.14 * math.sin(t * 16.0)) < 0.14:
+                    col = pal[58]
+                elif nx < -0.18 or ridge > 0.35:
+                    col = pal[57]
+                elif nx < 0.35:
+                    col = pal[56]
+                else:
+                    col = pal[55]
+
+                if y < split_y:
+                    fg_px[x, y] = col
+                    lf_px[x, y] = 4
+                else:
+                    bg_px[x, y] = col
+                    lb_px[x, y] = 4
+        cd.ellipse([cx - rx + 6, cy - 6, cx + rx - 6, cy + 8], fill=255)
+
+    # Helper: Giants' Broadsword & Battle Axe stuck in the Duel Arena (Bank 7)
+    def draw_giants_weapons(u, v):
+        cx, cy = iso_to_px(u, v, ox, oy)
+        d.ellipse([cx - 22, cy + 2, cx - 6, cy + 9], fill=pal[123])
+        dfg.polygon([(cx - 17, cy + 4), (cx - 19, cy - 26), (cx - 11, cy - 26), (cx - 13, cy + 4)], fill=pal[115], outline=pal[113])
+        dfg.line([(cx - 17, cy + 2), (cx - 17, cy - 25)], fill=pal[116], width=2)
+        dfg.rectangle([cx - 25, cy - 29, cx - 5, cy - 25], fill=pal[121], outline=pal[113])
+        dfg.rectangle([cx - 17, cy - 39, cx - 13, cy - 29], fill=pal[119], outline=pal[113])
+        dfg.ellipse([cx - 18, cy - 43, cx - 12, cy - 38], fill=pal[121], outline=pal[113])
+        d.ellipse([cx + 8, cy - 2, cx + 26, cy + 6], fill=pal[123])
+        dfg.rectangle([cx + 15, cy - 36, cx + 19, cy + 2], fill=pal[120], outline=pal[113])
+        dfg.polygon([(cx + 5, cy - 32), (cx + 15, cy - 26), (cx + 15, cy - 16), (cx + 5, cy - 12)], fill=pal[115], outline=pal[113])
+        dfg.polygon([(cx + 29, cy - 32), (cx + 19, cy - 26), (cx + 19, cy - 16), (cx + 29, cy - 12)], fill=pal[114], outline=pal[113])
+        dfg.line([(cx + 6, cy - 30), (cx + 6, cy - 14)], fill=pal[116], width=2)
+        dl_fg.rectangle([cx - 27, cy - 45, cx + 31, cy + 6], fill=8)
+        cd.rectangle([cx - 20, cy - 4, cx + 22, cy + 6], fill=255)
+
+    # Helper: Giants' Campfire + Roasted Sea King Feast (Bank 5 + Bank 7)
+    def draw_giant_camp(u, v):
+        cx, cy = iso_to_px(u, v, ox, oy)
+        d.ellipse([cx - 14, cy - 6, cx + 14, cy + 8], fill=pal[82], outline=pal[81])
+        d.line([(cx - 8, cy + 2), (cx + 8, cy - 2)], fill=pal[88], width=3)
+        d.line([(cx - 6, cy - 3), (cx + 6, cy + 3)], fill=pal[87], width=3)
+        d.ellipse([cx - 8, cy - 5, cx + 8, cy + 4], fill=pal[91])
+        d.ellipse([cx - 5, cy - 4, cx + 5, cy + 2], fill=pal[92])
+        dl_bg.ellipse([cx - 16, cy - 8, cx + 16, cy + 10], fill=6)
+        dfg.polygon([(cx - 6, cy - 1), (cx - 2, cy - 14), (cx + 2, cy - 4), (cx + 5, cy - 12), (cx + 7, cy - 1)],
+                    fill=pal[92], outline=pal[81])
+        dfg.polygon([(cx - 3, cy - 2), (cx, cy - 11), (cx + 3, cy - 2)], fill=pal[94])
+        dl_fg.rectangle([cx - 8, cy - 16, cx + 9, cy + 1], fill=6)
+        d.rectangle([cx + 16, cy - 4, cx + 32, cy + 5], fill=pal[125], outline=pal[113])
+        d.line([(cx + 18, cy - 2), (cx + 30, cy - 2)], fill=pal[126], width=2)
+        d.rectangle([cx + 13, cy - 1, cx + 16, cy + 2], fill=pal[118], outline=pal[113])
+        d.rectangle([cx + 32, cy - 1, cx + 35, cy + 2], fill=pal[118], outline=pal[113])
+        dl_bg.rectangle([cx + 12, cy - 6, cx + 36, cy + 7], fill=8)
+        cd.ellipse([cx - 13, cy - 5, cx + 13, cy + 7], fill=255)
+
+    # Helper: Mr. 3's Candle-Wax Hideout Hut (Bank 7)
+    def draw_mr3_wax_house(u0, v0):
+        du, dv, h_px = 3, 2, 22
+        nx, ny = iso_to_px(u0, v0, ox, oy); ex, ey = iso_to_px(u0 + du, v0, ox, oy)
+        sx, sy = iso_to_px(u0 + du, v0 + dv, ox, oy); wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
+        d.polygon([(ex, ey), (ex + 16, ey + 8), (sx + 16, sy + 8), (sx, sy)], fill=pal[123])
+        d.polygon([(wx, wy), (sx, sy), (sx, sy - h_px), (wx, wy - h_px)], fill=pal[118], outline=pal[113])
+        d.polygon([(sx, sy), (ex, ey), (ex, ey - h_px), (sx, sy - h_px)], fill=pal[117], outline=pal[113])
+        mx, my = (wx + sx) // 2, (wy + sy) // 2
+        d.polygon([(mx - 5, my - 2), (mx + 4, my + 2), (mx + 4, my - 11), (mx - 5, my - 15)], fill=pal[119], outline=pal[113])
+        dl_bg.rectangle([wx - 2, ny - h_px, ex + 2, sy + 2], fill=8)
+        dfg.polygon([(nx, ny - h_px), (ex, ey - h_px), (sx, sy - h_px), (wx, wy - h_px)], fill=pal[118], outline=pal[113])
+        rcx, rcy = (nx + sx) // 2, (ny + sy) // 2 - h_px
+        dfg.ellipse([rcx - 14, rcy - 14, rcx + 14, rcy + 4], fill=pal[118], outline=pal[113])
+        dfg.rectangle([rcx - 3, rcy - 22, rcx + 3, rcy - 12], fill=pal[117], outline=pal[113])
+        dfg.ellipse([rcx - 4, rcy - 30, rcx + 4, rcy - 21], fill=pal[121], outline=pal[113])
+        dfg.point([(rcx, rcy - 26)], fill=pal[122])
+        dl_fg.rectangle([wx - 3, rcy - 32, ex + 3, sy - h_px + 3], fill=8)
+        mark_iso_prism_solid_px(cd, u0, v0, du, dv, 12, ox, oy, roof_pitch=0, top_margin=0)
+
+    def draw_river_bridge_rails(s_mid, half_w):
+        rc = river_center(s_mid)
+        for side_s in (s_mid - 1.3, s_mid + 1.5):
+            u_l = int(round((side_s + (rc - half_w)) / 2.0))
+            v_l = int(round((side_s - (rc - half_w)) / 2.0))
+            u_r = int(round((side_s + (rc + half_w)) / 2.0))
+            v_r = int(round((side_s - (rc + half_w)) / 2.0))
+            p0 = iso_to_px(u_l, v_l, ox, oy)
+            p1 = iso_to_px(u_r, v_r, ox, oy)
+            for px_p, py_p in (p0, p1):
+                dfg.rectangle([px_p - 2, py_p - 11, px_p + 2, py_p + 1], fill=pal[51], outline=pal[49])
+            dfg.line([(p0[0], p0[1] - 9), (p1[0], p1[1] - 9)], fill=pal[49], width=3)
+            dfg.line([(p0[0], p0[1] - 9), (p1[0], p1[1] - 9)], fill=pal[54], width=1)
+            dl_fg.rectangle([min(p0[0], p1[0]) - 5, min(p0[1], p1[1]) - 13, max(p0[0], p1[0]) + 5, max(p0[1], p1[1]) + 3], fill=4)
+
+    objs = []
+    # 1. TWO COLOSSAL JUNGLE-DRAPED SEA KING SKELETON MOUNTAIN RANGES (NW & SE — iconic Little Garden!)
+    #    Flanking the central river & duel valley on both sides, matching Screenshot_20261213_211330.jpg!
+    objs.append((22 + 34, lambda: draw_colossal_sea_king_skeleton_mountain(19, 38, 29, 28, skull_at_end=True)))
+    objs.append((51 + 42, lambda: draw_colossal_sea_king_skeleton_mountain(49, 44, 59, 34, skull_at_end=False)))
+
+    # 2. Ring of Perimeter Smoking Volcano Cones (matching Screenshot_20261213_211330!)
+    volcanoes = [
+        (24, 21, 38, 52),  # North-West Volcano
+        (36, 20, 42, 58),  # North-Central Volcano overlooking Crater Lake
+        (52, 24, 38, 52),  # North-East Volcano
+        (21, 50, 34, 46),  # West Volcano
+        (60, 50, 34, 46),  # East Volcano
+        (35, 61, 32, 42),  # South-West Coastal Volcano
+    ]
+    for vu, vv, vrx, vry in volcanoes:
+        if (vu, vv) in land:
+            objs.append((vu + vv - 6, lambda vu=vu, vv=vv, vrx=vrx, vry=vry:
+                         draw_perimeter_volcano(vu, vv, vrx, vry)))
+
+    # 3. Central Giants' Duel Ground Weapons & Dorry/Brogy Camps
+    objs.append((41 + 41, lambda: draw_giants_weapons(41, 41)))
+    objs.append((34 + 49, lambda: draw_giant_camp(34, 49)))  # Dorry's Camp (West)
+    objs.append((48 + 27, lambda: draw_giant_camp(48, 27)))  # Brogy's Camp (East)
+
+    # 4. Mr. 3's Wax Hideout Hut (North-East Jungle Glade)
+    objs.append((42 + 25 + 4, lambda: draw_mr3_wax_house(42, 25)))
+
+    # 5. Twin River Footbridges
+    objs.append((99, lambda: draw_river_bridge_rails(97.5, 4.0)))
+    objs.append((75, lambda: draw_river_bridge_rails(73.5, 3.6)))
+
+    # 6. Lush Prehistoric Jungle Canopy Trees & Coastal Palms
+    jungle_trees = [
+        (27, 45, "hero_oak", 6, False, True),  (30, 54, "oak",      8, True,  False),
+        (38, 56, "hero_oak", 6, True,  True),  (45, 22, "hero_oak", 6, False, True),
+        (56, 30, "oak",      8, True,  False), (54, 49, "hero_oak", 6, True,  True),
+        (48, 54, "oak",      6, False, False), (37, 36, "oak",      8, True,  True),
+    ]
+    for tu, tv, knd, b_idx, flp, fr in jungle_trees:
+        if (tu, tv) in land and not is_river(tu, tv):
+            objs.append((tu + tv, lambda tu=tu, tv=tv, knd=knd, b_idx=b_idx, flp=flp, fr=fr:
+                         stamp_mana_foliage(img, fg, lock_bg, lock_fg, cd, tu, tv, pal, ox, oy,
+                                            kind=knd, bank_idx=b_idx, flip_x=flp, fruit=fr, snap_x=16, snap_y=8)))
+
+    for idx_p, (pu, pv) in enumerate([(42, 62), (46, 60), (54, 54), (58, 50), (39, 63), (62, 42)]):
+        if (pu, pv) in land and not is_river(pu, pv):
+            objs.append((pu + pv, lambda pu=pu, pv=pv, idx_p=idx_p:
+                         stamp_mana_foliage(img, fg, lock_bg, lock_fg, cd, pu, pv, pal, ox, oy,
+                                            kind="palm", bank_idx=8, flip_x=(idx_p % 2 == 1), snap_x=16, snap_y=8)))
+
+    for idx_b, (bu, bv) in enumerate([(40, 53), (52, 49), (33, 44), (45, 33), (38, 39)]):
+        if (bu, bv) in land and not is_river(bu, bv):
+            mana_bush(img, lock_bg, cd, bu, bv, pal, ox, oy, bank_idx=(6 if idx_b % 2 == 0 else 8),
+                      flip_x=(idx_b % 2 == 1), blossoms=True, snap_x=16, snap_y=8)
+
+    objs.sort(key=lambda item: item[0])
+    for _, fn in objs:
+        fn()
+
+    # Guarantee landing pier, both river bridges & central paths remain 100% walkable
+    for (u, v) in sorted_land:
+        if is_south_bridge(u, v) or is_north_bridge(u, v) or (u, v) in landing_pier:
+            cx, cy = iso_to_px(u, v, ox, oy)
+            draw_iso_diamond(cd, cx, cy, 0, edge=None)
+
+    save_bg_4bpp_multibank("bg_little_garden", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=512)
+    save_bg_4bpp_multibank("bg_little_garden_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=448)
+    coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=10)
+    rows = pack_coll_192(coll_192)
+
+    verify_bfs_walkability("Little Garden 1536", rows, 192, LITTLE_GARDEN_SPAWN_WX, LITTLE_GARDEN_SPAWN_WY, [
+        ("Landing Pier Spawn", LITTLE_GARDEN_SPAWN_WX, LITTLE_GARDEN_SPAWN_WY),
+        ("Dorry's West Camp", -224, 32),
+        ("Giants' Duel Arena", -32, -48),
+        ("Brogy's East Camp", 304, -104),
+        ("North Bridge & Crater Lake", 0, -116),
+        ("Mr. 3 Wax Hideout", 256, -136),
+    ])
+    return rows
+
+
 # CHAPTER 1 SHIP MAPS: MISS LOVE DUCK — ORTHOGONAL 2.5D TOP-DOWN (SWORD OF MANA STYLE!)
 #   - 100% Orthogonal 3/4 Overhead (NO isometric distortion, NO ocean water!)
 #   - 3-Room Mini-Dungeon:
@@ -8909,7 +9600,7 @@ def build_tps_sailing_bgs(pal=None):
     save_bg_4bpp_multibank("bg_sailing_sea", sea, spal, bank_lock_img=lock_sea, allow_transparent=True, max_tiles=160)
 
 
-def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, whisky_192, alvida_hold_64, alvida_galley_64, alvida_deck_64, shells_arena_64, marine_floor_64, morgan_chamber_64):
+def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, whisky_192, little_garden_192, alvida_hold_64, alvida_galley_64, alvida_deck_64, shells_arena_64, marine_floor_64, morgan_chamber_64):
     os.makedirs(SRC_DIR, exist_ok=True)
     path = os.path.join(SRC_DIR, "world_maps.h")
 
@@ -8953,6 +9644,8 @@ def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, ba
         fmt192("COLL_LOGUETOWN_1536", loguetown_192),
         "",
         fmt192("COLL_WHISKY_PEAK_1536", whisky_192),
+        "",
+        fmt192("COLL_LITTLE_GARDEN_1536", little_garden_192),
         "",
         fmt64("COLL_ALVIDA_HOLD", alvida_hold_64),
         "",
@@ -9294,7 +9987,7 @@ def write_world_registry_header():
         ("REVERSE MTN",     "RED LINE",   "GATE TO PARADISE",    8600, -1620, 3, 10, 1),
         ("TWIN CAPE",       "PARADISE",   "CH.4 LABOON GATE",    8720,     0, 3, 10, 1),
         ("WHISKY PEAK",     "PARADISE",   "CH.4 BAROQUE WKS",    9450,  -260, 5,  9, 0),
-        ("LITTLE GARDEN",   "PARADISE",   "CH.4 GIANTS ISLE",   10200,   320, 5,  0, 0),
+        ("LITTLE GARDEN",   "PARADISE",   "CH.4 GIANTS ISLE",   10200,   320, 5, 12, 0),
         ("DRUM ISLAND",     "PARADISE",   "CH.4 CHOPPER ARC",   10950,  -380, 5,  0, 0),
         ("ALABASTA",        "PARADISE",   "CH.5 CROCODILE",     11750,   180, 5,  0, 0),
         ("JAYA / SKYPIEA",  "PARADISE",   "CH.6 ENEL SKY ARC",  12550,  -220, 5,  0, 0),
@@ -9413,7 +10106,13 @@ def write_world_registry_header():
             "constexpr int WHISKY_PEAK_CAM_MIN_X = -640;\n"
             "constexpr int WHISKY_PEAK_CAM_MAX_X = 640;\n"
             "constexpr int WHISKY_PEAK_CAM_MIN_Y = -640;\n"
-            "constexpr int WHISKY_PEAK_CAM_MAX_Y = 640;\n\n"
+            "constexpr int WHISKY_PEAK_CAM_MAX_Y = 640;\n"
+            "constexpr int LITTLE_GARDEN_SPAWN_WX = -160;\n"
+            "constexpr int LITTLE_GARDEN_SPAWN_WY = 168;\n"
+            "constexpr int LITTLE_GARDEN_CAM_MIN_X = -640;\n"
+            "constexpr int LITTLE_GARDEN_CAM_MAX_X = 640;\n"
+            "constexpr int LITTLE_GARDEN_CAM_MIN_Y = -640;\n"
+            "constexpr int LITTLE_GARDEN_CAM_MAX_Y = 640;\n\n"
         )
         reg_txt = reg_txt.replace("#endif", whisky_consts + "#endif", 1)
         with open(path, "w", encoding="utf-8", newline="\n") as wf:
@@ -9853,6 +10552,7 @@ def main():
     generate_shells_sea_128()
     generate_east_blue_sea_panos_128()
     generate_whisky_sea_128()
+    generate_little_garden_sea_128()
 
     iso_pal = make_iso_palette()
     foosha_coll = build_iso_foosha(iso_pal)
@@ -9863,6 +10563,7 @@ def main():
     arlong_1536_coll = build_iso_arlong_park_1536(iso_pal)
     loguetown_1536_coll = build_iso_loguetown_1536(iso_pal)
     whisky_1536_coll = build_iso_whisky_peak_1536(iso_pal)
+    little_garden_1536_coll = build_iso_little_garden_1536(iso_pal)
     alvida_hold_coll = build_iso_alvida_hold(iso_pal)
     alvida_galley_coll = build_iso_alvida_galley(iso_pal)
     alvida_deck_coll = build_iso_alvida_deck(iso_pal)
@@ -9879,7 +10580,7 @@ def main():
     morgan_chamber_coll = build_iso_morgan_chamber(iso_pal)
     write_collision_header(
         foosha_coll, shells_town_coll,
-        orange_1536_coll, syrup_1536_coll, baratie_1536_coll, arlong_1536_coll, loguetown_1536_coll, whisky_1536_coll,
+        orange_1536_coll, syrup_1536_coll, baratie_1536_coll, arlong_1536_coll, loguetown_1536_coll, whisky_1536_coll, little_garden_1536_coll,
         alvida_hold_coll, alvida_galley_coll, alvida_deck_coll, shells_arena_coll,
         marine_floor_coll, morgan_chamber_coll
     )
