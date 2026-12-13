@@ -88,6 +88,7 @@
 #include "bn_sprite_items_arlong_boss.h"
 #include "bn_sprite_items_smoker_boss.h"
 #include "bn_sprite_items_tashigi_boss.h"
+#include "bn_sprite_items_laboon_whale.h"
 
 #include "bn_regular_bg_items_bg_foosha.h"
 #include "bn_regular_bg_items_bg_foosha_fg.h"
@@ -131,6 +132,7 @@
 #include "bn_regular_bg_items_bg_world_map.h"
 #include "bn_regular_bg_items_bg_tps_ocean.h"
 #include "bn_regular_bg_items_bg_red_line.h"
+#include "bn_regular_bg_items_bg_reverse_canal.h"
 
 namespace
 {
@@ -154,6 +156,8 @@ namespace
         BARATIE_BOSS_ARC,
         ARLONG_PARK_BOSS_ARC,
         LOGUETOWN_BOSS_ARC,
+        REVERSE_MOUNTAIN_ARC,
+        TWIN_CAPE_LABOON_ARC,
         VICTORY_SCREEN
     };
 
@@ -1809,13 +1813,19 @@ namespace
                 else if(isl.town_id == 10) // Reverse Mountain (East Blue <-> Paradise Twin Cape!)
                 {
                     bool to_paradise = (prog.sea_z < -800);
-                    set_sea_hud("REVERSE MOUNTAIN CANAL!", to_paradise ? "Entering GRAND LINE!" : "Returning to EAST BLUE!");
-                    wait_frames(38);
-                    fade_out(8);
                     if(to_paradise)
                     {
-                        set_sea_spawn_near_island(prog, 9, 130, 64); // Twin Cape facing East into Paradise!
-                        prog.log_pose_idx = 13; // Lock Log Pose to Alabasta!
+                        set_sea_hud("REVERSE MOUNTAIN STORM!", "Heading for the Grand Line!");
+                        wait_frames(28);
+                        fade_out(8);
+                        return GameState::REVERSE_MOUNTAIN_ARC;
+                    }
+                    set_sea_hud("REVERSE MOUNTAIN CANAL!", "Returning to EAST BLUE!");
+                    wait_frames(38);
+                    fade_out(8);
+                    if(false)
+                    {
+                        set_sea_spawn_near_island(prog, 9, 130, 64);
                     }
                     else
                     {
@@ -10478,6 +10488,616 @@ namespace
     }
 }
 
+
+    // =========================================================================
+    // GRAND LINE ENTRY SET-PIECE:
+    //   PART 1: Storm + Guiding Light + 5-Straw-Hat Barrel Launching Ceremony ("AYE!!")
+    //   PART 2: Playable Reverse Mountain Uphill Canal Climb (dodge boulders + clouds!)
+    //         -> Summit Peak Flash & Mid-Air Free-Fall Gag
+    //         -> Downhill Chute & 5 Straw Hat Dreams Montage
+    //         -> "ENTERING THE GRAND LINE / TO BE CONTINUED" Card -> Twin Cape!
+    // =========================================================================
+    GameState run_reverse_mountain_arc(bn::sprite_text_generator& text_gen, WorldProgress& prog)
+    {
+        // ---------------------------------------------------------------------
+        // PART 1: THE STORM, GUIDING LIGHT & BARREL LAUNCHING CEREMONY!
+        // ---------------------------------------------------------------------
+        {
+            bn::bg_palettes::set_transparent_color(bn::colors::black);
+            bn::regular_bg_ptr sky = bn::regular_bg_items::bg_sailing_sky.create_bg(0, 0);
+            sky.set_priority(3);
+            bn::bg_palette_ptr sky_pal = sky.palette();
+            sky_pal.set_fade(bn::color(3, 5, 11), bn::fixed(0.42)); // Dark stormy night-blue!
+
+            bn::regular_bg_ptr sea = bn::regular_bg_items::bg_sailing_sea.create_bg(0, 0);
+            sea.set_priority(2);
+
+            bn::regular_bg_ptr deck = bn::regular_bg_items::bg_alvida_deck_2d.create_bg(0, 0);
+            deck.set_priority(1);
+
+            bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
+            ui_bg.set_priority(0);
+            ui_bg.set_visible(false);
+
+            // Distant Guiding Light (Reverse Mountain Lighthouse Beacon!)
+            bn::sprite_ptr beacon = bn::sprite_items::ui_fx.create_sprite(76, -34, UI_PARRY_RING);
+            beacon.set_bg_priority(2);
+            beacon.set_z_order(-20);
+
+            // Wooden Barrel centered on Going Merry's rainy deck!
+            bn::sprite_ptr barrel = bn::sprite_items::barrel_prop.create_sprite(0, 22, 0);
+            barrel.set_bg_priority(1);
+            barrel.set_z_order(-18);
+
+            // All 5 Straw Hats gathered around the barrel in the pouring rain!
+            bn::sprite_ptr sanji = bn::sprite_items::npc_sanji.create_sprite(-58, 16, 5);
+            bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(-30, 14, 8);
+            bn::sprite_ptr zoro  = bn::sprite_items::npc_zoro.create_sprite(30, 14, 6);
+            bn::sprite_ptr nami  = bn::sprite_items::npc_nami.create_sprite(56, 16, 5);
+            bn::sprite_ptr usopp = bn::sprite_items::npc_usopp.create_sprite(-82, 18, 5);
+            zoro.set_horizontal_flip(true);
+            nami.set_horizontal_flip(true);
+            bn::sprite_ptr* crew[5] = {&sanji, &luffy, &zoro, &nami, &usopp};
+            for(int i = 0; i < 5; ++i)
+            {
+                crew[i]->set_bg_priority(1);
+                crew[i]->set_z_order(-25 - i);
+            }
+
+            // 6 Slanted Rain Streaks sweeping across the deck
+            bn::vector<bn::sprite_ptr, 6> rain;
+            for(int i = 0; i < 6; ++i)
+            {
+                bn::sprite_ptr r = bn::sprite_items::ui_fx.create_sprite(-100 + i * 40, -60 + i * 18, UI_WAVE_CREST);
+                r.set_bg_priority(1);
+                r.set_z_order(-120);
+                set_tilt(r, 65);
+                r.set_scale(bn::fixed(0.75), bn::fixed(0.45));
+                rain.push_back(r);
+            }
+
+            bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 18, UI_PARRY_SPARK);
+            vfx.set_bg_priority(1);
+            vfx.set_z_order(-140);
+            vfx.set_visible(false);
+
+            bn::sprite_ptr portrait = bn::sprite_items::port_luffy.create_sprite(-96, 57, 0);
+            portrait.set_visible(false);
+            portrait.set_bg_priority(0);
+            portrait.set_z_order(-450);
+
+            bn::vector<bn::sprite_ptr, 64> hud;
+            int tick = 0;
+
+            auto anim_storm = [&](int shake_mag) {
+                ++tick;
+                sea.set_x(sea.x() - bn::fixed(1.2));
+                int sx = (shake_mag > 0) ? ((tick & 1) ? shake_mag : -shake_mag) : 0;
+                int sy = ((tick / 14) & 1) ? 1 : 0;
+                deck.set_position(sx, sy);
+                barrel.set_position(sx, 22 + sy);
+                bn::fixed b_sc = bn::fixed(0.85) + bn::fixed((tick / 8) % 4) * bn::fixed(0.14);
+                beacon.set_scale(b_sc, b_sc);
+                for(int i = 0; i < 6; ++i)
+                {
+                    int rx = -116 + (((i * 43) - tick * 3) & 255);
+                    if(rx > 120) rx -= 240;
+                    int ry = -78 + (((i * 29) + tick * 5) % 156);
+                    rain[i].set_position(rx, ry);
+                }
+            };
+
+            auto storm_say = [&](const char* spk, const char* txt, bool luffy_p, int min_f) {
+                ui_bg.set_visible(true);
+                set_portrait(portrait, luffy_p ? 0 : -1);
+                hud.clear();
+                text_gen.set_left_alignment();
+                int tx = luffy_p ? -74 : -106;
+                text_gen.generate(tx, 50, spk, hud);
+                text_gen.generate(tx, 64, txt, hud);
+                for(int f = 0; f < min_f; ++f) { bn::core::update(); anim_storm(0); }
+                while(true)
+                {
+                    bn::core::update();
+                    anim_storm(0);
+                    if(bn::keypad::a_pressed() || bn::keypad::b_pressed() || debug_skip_pressed()) break;
+                }
+                hud.clear();
+                portrait.set_visible(false);
+                ui_bg.set_visible(false);
+            };
+
+            fade_in(10);
+            for(int f = 0; f < 26; ++f) { bn::core::update(); anim_storm(0); }
+
+            storm_say("NAMI:", "Look! The Guiding Light!!", false, 20);
+            storm_say("NAMI:", "Reverse Mountain is straight ahead!", false, 18);
+            storm_say("SANJI:", "Let's hold a launching ceremony!", false, 18);
+
+            // Each Straw Hat steps up and stomps their foot onto the wooden barrel!
+            struct DreamStomp { int idx; bn::fixed tx; const char* spk; const char* line; bool lp; };
+            const DreamStomp stomps[5] = {
+                {0, -24, "SANJI:", "To find All Blue!", false},
+                {1, -14, "LUFFY:", "To become the Pirate King!", true},
+                {2,  14, "ZORO:",  "To be the greatest swordsman!", false},
+                {3,  26, "NAMI:",  "To draw a map of the world!", false},
+                {4, -36, "USOPP:", "To become a brave warrior of the sea!!", false}
+            };
+
+            for(int s = 0; s < 5; ++s)
+            {
+                bn::sprite_ptr* sp = crew[stomps[s].idx];
+                bn::fixed start_x = sp->x();
+                for(int k = 1; k <= 12; ++k)
+                {
+                    bn::core::update();
+                    anim_storm(0);
+                    bn::fixed nx = start_x + ((stomps[s].tx - start_x) * k) / 12;
+                    bn::fixed arc = (k <= 6) ? bn::fixed(-k) : bn::fixed(-(12 - k));
+                    sp->set_position(nx, 14 + arc);
+                }
+                // Stomp impact on barrel!
+                vfx.set_visible(true);
+                vfx.set_position(0, 14);
+                for(int k = 0; k < 8; ++k) { bn::core::update(); anim_storm(3); }
+                vfx.set_visible(false);
+                storm_say(stomps[s].spk, stomps[s].line, stomps[s].lp, 16);
+                if(debug_skip_pressed()) break;
+            }
+
+            // "LET'S GO TO THE GRAND LINE!" -> "AYE!!" Barrel Kick-Off!
+            storm_say("LUFFY:", "LET'S GO TO THE GRAND LINE!!", true, 16);
+            barrel.set_item(bn::sprite_items::barrel_prop, 1);
+            vfx.set_visible(true);
+            vfx.set_item(bn::sprite_items::ui_fx, UI_HIT_STAR);
+            vfx.set_position(0, 16);
+            ui_bg.set_visible(true);
+            hud.clear();
+            text_gen.set_center_alignment();
+            text_gen.generate(0, 56, "STRAW HATS: AYE!!", hud);
+            for(int k = 0; k < 34; ++k)
+            {
+                bn::core::update();
+                anim_storm(k < 14 ? 4 : 0);
+                for(int i = 0; i < 5; ++i)
+                {
+                    crew[i]->set_y(14 - (k < 12 ? k : max_i(0, 24 - k)));
+                }
+            }
+            fade_out(10);
+        }
+
+        // ---------------------------------------------------------------------
+        // PART 2: PLAYABLE REVERSE MOUNTAIN ASCENT -> SUMMIT -> GRAND LINE!
+        // ---------------------------------------------------------------------
+        {
+            bn::bg_palettes::set_transparent_color(bn::colors::black);
+            bn::regular_bg_ptr sky = bn::regular_bg_items::bg_sailing_sky.create_bg(0, 0);
+            sky.set_priority(3);
+            bn::bg_palette_ptr sky_pal = sky.palette();
+            sky_pal.set_fade(bn::color(4, 6, 12), bn::fixed(0.32)); // Clears as you break through the clouds!
+
+            bn::regular_bg_ptr canal = bn::regular_bg_items::bg_reverse_canal.create_bg(0, 0);
+            canal.set_priority(2);
+
+            bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_bars.create_bg(0, 0);
+            ui_bg.set_priority(0);
+
+            bn::sprite_ptr merry = bn::sprite_items::going_merry.create_sprite(0, 34, 0);
+            merry.set_bg_priority(1);
+            merry.set_z_order(-40);
+
+            bn::sprite_ptr spray_l = bn::sprite_items::ui_fx.create_sprite(-14, 52, UI_WAVE_CREST);
+            bn::sprite_ptr spray_r = bn::sprite_items::ui_fx.create_sprite(14, 52, UI_WAVE_CREST);
+            spray_l.set_bg_priority(1); spray_l.set_z_order(-35);
+            spray_r.set_bg_priority(1); spray_r.set_z_order(-35);
+
+            // 3 Falling Red Line Cliff Boulders to dodge during the uphill climb!
+            bn::vector<bn::sprite_ptr, 3> rocks;
+            bn::fixed rx[3] = {-44, 36, 0};
+            bn::fixed ry[3] = {-96, -152, -208};
+            for(int i = 0; i < 3; ++i)
+            {
+                bn::sprite_ptr rk = bn::sprite_items::ui_fx.create_sprite(rx[i], ry[i], UI_SEA_ROCK);
+                rk.set_bg_priority(1);
+                rk.set_z_order(-30);
+                rk.set_scale(bn::fixed(1.25), bn::fixed(1.25));
+                rocks.push_back(rk);
+            }
+
+            // 4 Sweeping White Cloud Puffs for the mid-climb Cloud Breakthrough!
+            bn::vector<bn::sprite_ptr, 4> clouds;
+            for(int i = 0; i < 4; ++i)
+            {
+                bn::sprite_ptr cl = bn::sprite_items::ui_fx.create_sprite(-72 + i * 48, -96, UI_DUST_LG);
+                cl.set_bg_priority(1);
+                cl.set_z_order(-100);
+                cl.set_scale(bn::fixed(1.95), bn::fixed(1.65));
+                cl.set_visible(false);
+                clouds.push_back(cl);
+            }
+
+            bn::vector<bn::sprite_ptr, 64> hud;
+            auto set_canal_hud = [&](const char* top, const char* bot) {
+                hud.clear();
+                text_gen.set_center_alignment();
+                text_gen.generate(0, -68, top, hud);
+                text_gen.generate(0, 68, bot, hud);
+            };
+
+            set_canal_hud("REVERSE MOUNTAIN ASCENT!", "L/R:Steer Current! Dodge Rocks!");
+            fade_in(8);
+
+            // --- PHASE 1: PLAYABLE UPHILL CANAL CLIMB (320 frames = ~5.3s) ---
+            bn::fixed mx = 0;
+            bn::fixed scroll_y = 0;
+            int shake = 0;
+            bool clouds_shown = false;
+            constexpr int CLIMB_FRAMES = 320;
+
+            for(int t = 0; t < CLIMB_FRAMES; ++t)
+            {
+                bn::core::update();
+                if(debug_skip_pressed()) break;
+
+                // Scroll canal downward -> Going Merry rockets UP Reverse Mountain!
+                scroll_y += bn::fixed(3.4);
+                int shx = (shake > 0) ? ((--shake & 1) ? 3 : -3) : 0;
+                canal.set_position(shx, scroll_y);
+
+                // Player L/R steering + Going Merry banking!
+                bn::fixed vx = 0;
+                if(bn::keypad::left_held())       { vx = bn::fixed(-2.2); merry.set_item(bn::sprite_items::going_merry, 1); merry.set_horizontal_flip(true); set_tilt(merry, 7); }
+                else if(bn::keypad::right_held()) { vx = bn::fixed(2.2);  merry.set_item(bn::sprite_items::going_merry, 1); merry.set_horizontal_flip(false); set_tilt(merry, -7); }
+                else                              { merry.set_item(bn::sprite_items::going_merry, 0); merry.set_horizontal_flip(false); set_tilt(merry, 0); }
+                mx = clamp_fx(mx + vx, bn::fixed(-54), bn::fixed(54));
+
+                int bob = (t / 6) & 1;
+                merry.set_position(mx + shx, 34 + bob);
+                spray_l.set_position(mx - 15 + shx, 52 + bob);
+                spray_r.set_position(mx + 15 + shx, 52 + bob);
+
+                // Falling cliff boulders
+                for(int i = 0; i < 3; ++i)
+                {
+                    ry[i] += bn::fixed(2.6);
+                    if(ry[i] > 96 && t < CLIMB_FRAMES - 70)
+                    {
+                        ry[i] = -96 - (i * 24);
+                        rx[i] = -46 + (((t * 17 + i * 37) % 92));
+                    }
+                    rocks[i].set_position(rx[i] + shx, ry[i]);
+                    if(abs_fx(rx[i] - mx) < 18 && abs_fx(ry[i] - 34) < 18)
+                    {
+                        shake = 10;
+                        ry[i] = 110;
+                    }
+                }
+
+                // Halfway Cloud Breakthrough -> Storm fades into bright sunlit sky!
+                if(t == 150)
+                {
+                    clouds_shown = true;
+                    set_canal_hud("THROUGH THE CLOUDS!!", "We can see the Summit Peak!");
+                    for(int i = 0; i < 4; ++i) clouds[i].set_visible(true);
+                }
+                if(clouds_shown)
+                {
+                    int ct = t - 150;
+                    if(ct < 64)
+                    {
+                        bn::fixed fade_v = bn::fixed(0.32) * bn::fixed(64 - ct) / 64;
+                        sky_pal.set_fade(bn::color(4, 6, 12), fade_v);
+                    }
+                    else sky_pal.set_fade_intensity(0);
+                    for(int i = 0; i < 4; ++i)
+                    {
+                        bn::fixed cy = -92 + ct * bn::fixed(3.4) + (i & 1) * 18;
+                        clouds[i].set_position(-68 + i * 44, cy);
+                        if(cy > 104) clouds[i].set_visible(false);
+                    }
+                }
+            }
+
+            for(int i = 0; i < 3; ++i) rocks[i].set_visible(false);
+            for(int i = 0; i < 4; ++i) clouds[i].set_visible(false);
+            sky_pal.set_fade_intensity(0);
+
+            // --- PHASE 2: SPARKLING SUMMIT LAUNCH & MID-AIR FREE-FALL GAG! ---
+            set_canal_hud("IT'S THE SUMMIT PEAK!!", "WHOAAAAAAA!!");
+            bn::bg_palettes::set_fade(bn::colors::white, bn::fixed(0.85));
+            wait_frames(8);
+            bn::bg_palettes::set_fade_intensity(0);
+            canal.set_visible(false);
+
+            // All 5 Straw Hat sprites pop off Going Merry in mid-air!
+            bn::sprite_ptr f_luf = bn::sprite_items::luffy_walk.create_sprite(0, 12, 0);
+            bn::sprite_ptr f_zor = bn::sprite_items::npc_zoro.create_sprite(-20, 14, 0);
+            bn::sprite_ptr f_nam = bn::sprite_items::npc_nami.create_sprite(20, 14, 0);
+            bn::sprite_ptr f_uso = bn::sprite_items::npc_usopp.create_sprite(-36, 18, 0);
+            bn::sprite_ptr f_san = bn::sprite_items::npc_sanji.create_sprite(36, 18, 0);
+            bn::sprite_ptr* flyers[5] = {&f_luf, &f_zor, &f_nam, &f_uso, &f_san};
+            for(int i = 0; i < 5; ++i) { flyers[i]->set_bg_priority(1); flyers[i]->set_z_order(-50 - i); }
+
+            for(int k = 0; k < 56; ++k)
+            {
+                bn::core::update();
+                bn::fixed lift = (k < 28) ? bn::fixed(-k) : bn::fixed(-(56 - k));
+                merry.set_item(bn::sprite_items::going_merry, 0);
+                merry.set_position(0, 32 + lift * bn::fixed(0.7));
+                set_tilt(merry, (k < 28) ? bn::fixed(-10) : bn::fixed(10));
+                spray_l.set_position(-22, 42 + lift * bn::fixed(0.5));
+                spray_r.set_position(22, 42 + lift * bn::fixed(0.5));
+                for(int i = 0; i < 5; ++i)
+                {
+                    bn::fixed ox = (i == 0 ? 0 : (i == 1 ? -18 : (i == 2 ? 18 : (i == 3 ? -34 : 34))));
+                    flyers[i]->set_position(ox, 10 + lift * bn::fixed(1.25));
+                }
+            }
+            for(int i = 0; i < 5; ++i) flyers[i]->set_visible(false);
+            set_tilt(merry, 0);
+
+            // Splash-down onto the Downhill Chute!
+            canal.set_visible(true);
+            for(int k = 0; k < 14; ++k)
+            {
+                bn::core::update();
+                scroll_y -= bn::fixed(5.0);
+                canal.set_position((k & 1) ? 4 : -4, scroll_y);
+                merry.set_position(0, 34);
+            }
+
+            // --- PHASE 3: HIGH-SPEED DOWNHILL CHUTE & 5 STRAW HAT DREAMS MONTAGE! ---
+            const char* d_top[5] = {
+                "ZORO: Mihawk is here...",
+                "SANJI: Closer to All Blue...",
+                "NAMI: A map of the whole world...",
+                "USOPP: Sea's bravest warrior!",
+                "LUFFY: ONE PIECE IS WAITING!!"
+            };
+            const char* d_bot[5] = {
+                "Rushing down into the Grand Line!",
+                "Rushing down into the Grand Line!",
+                "Rushing down into the Grand Line!",
+                "Rushing down into the Grand Line!",
+                "LET'S GO!! ENTERING GRAND LINE!!"
+            };
+            for(int i = 0; i < 5; ++i)
+            {
+                set_canal_hud(d_top[i], d_bot[i]);
+                for(int f = 0; f < 56; ++f)
+                {
+                    bn::core::update();
+                    scroll_y -= bn::fixed(4.6); // High-speed downward plunge!
+                    canal.set_position(0, scroll_y);
+                    int bob = (f / 4) & 1;
+                    merry.set_position(0, 32 + bob);
+                    spray_l.set_position(-16, 50 + bob);
+                    spray_r.set_position(16, 50 + bob);
+                    if(bn::keypad::a_pressed() && f > 18) break;
+                    if(debug_skip_pressed()) break;
+                }
+                if(debug_skip_pressed()) break;
+            }
+
+            // --- PHASE 4: WHITE-GOLD HORIZON FLASH & "ENTERING THE GRAND LINE" CARD! ---
+            bn::bg_palettes::set_fade_color(bn::colors::white);
+            bn::sprite_palettes::set_fade_color(bn::colors::white);
+            for(int i = 1; i <= 12; ++i)
+            {
+                bn::fixed a = bn::fixed(i) / 12;
+                bn::bg_palettes::set_fade_intensity(a);
+                bn::sprite_palettes::set_fade_intensity(a);
+                bn::core::update();
+            }
+
+            canal.set_visible(false);
+            merry.set_visible(false);
+            spray_l.set_visible(false);
+            spray_r.set_visible(false);
+            ui_bg.set_visible(false);
+            bn::regular_bg_ptr ui_vic = bn::regular_bg_items::bg_ui_victory.create_bg(0, 0);
+            ui_vic.set_priority(0);
+            hud.clear();
+            text_gen.set_center_alignment();
+            text_gen.generate(0, -34, "ENTERING THE GRAND LINE!", hud);
+            text_gen.set_left_alignment();
+            text_gen.generate(-44, -8, "THE LEGEND HAS BEGUN!", hud);
+            text_gen.generate(-44, 10, "NEXT: TWIN CAPE & LABOON", hud);
+            text_gen.set_center_alignment();
+            text_gen.generate(0, 42, "Press [A] to Sail Paradise!", hud);
+
+            for(int i = 11; i >= 0; --i)
+            {
+                bn::fixed a = bn::fixed(i) / 12;
+                bn::bg_palettes::set_fade_intensity(a);
+                bn::sprite_palettes::set_fade_intensity(a);
+                bn::core::update();
+            }
+            wait_frames(24);
+            while(true)
+            {
+                bn::core::update();
+                if(bn::keypad::a_pressed() || bn::keypad::start_pressed()) break;
+            }
+            fade_out(10);
+        }
+
+        // Flow straight into Twin Cape & Laboon Cutscene!
+        return GameState::TWIN_CAPE_LABOON_ARC;
+    }
+
+
+    // =========================================================================
+    // TWIN CAPE & LABOON CUTSCENE (GRAND LINE ARRIVAL!)
+    //   1. Towering Giant Whale Laboon rises in front of Going Merry!
+    //   2. Crocus explains Laboon's 50-year promise to his pirate friends
+    //   3. Luffy paints the Straw Hat Jolly Roger onto Laboon's forehead!
+    //   4. Crocus gifts the Log Pose -> Spawn in Paradise facing East!
+    // =========================================================================
+    GameState run_twin_cape_laboon_arc(bn::sprite_text_generator& text_gen, WorldProgress& prog)
+    {
+        bn::bg_palettes::set_transparent_color(bn::colors::black);
+        bn::regular_bg_ptr sky = bn::regular_bg_items::bg_sailing_sky.create_bg(0, 0);
+        sky.set_priority(3);
+        bn::bg_palette_ptr sky_pal = sky.palette();
+
+        bn::regular_bg_ptr sea = bn::regular_bg_items::bg_sailing_sea.create_bg(0, 0);
+        sea.set_priority(2);
+
+        bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
+        ui_bg.set_priority(0);
+        ui_bg.set_visible(false);
+
+        // Going Merry on the left facing Laboon!
+        bn::sprite_ptr merry = bn::sprite_items::going_merry.create_sprite(-72, 22, 3);
+        merry.set_bg_priority(2);
+        merry.set_z_order(-15);
+
+        // Luffy standing ready at the bow
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(-54, 14, 8);
+        luffy.set_bg_priority(1);
+        luffy.set_z_order(-40);
+
+        // Giant Island Whale Laboon rising on the right (1.75x scale -> towering 112px!)
+        bn::sprite_ptr laboon = bn::sprite_items::laboon_whale.create_sprite(46, 56, 0);
+        laboon.set_bg_priority(2);
+        laboon.set_z_order(-10);
+        laboon.set_scale(bn::fixed(1.75), bn::fixed(1.75));
+
+        bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(40, -14, UI_HIT_STAR);
+        vfx.set_bg_priority(1);
+        vfx.set_z_order(-100);
+        vfx.set_visible(false);
+
+        bn::sprite_ptr portrait = bn::sprite_items::port_luffy.create_sprite(-96, 57, 0);
+        portrait.set_visible(false);
+        portrait.set_bg_priority(0);
+        portrait.set_z_order(-450);
+
+        bn::vector<bn::sprite_ptr, 64> hud;
+        int tick = 0;
+
+        auto anim_cape = [&](int shake_mag) {
+            ++tick;
+            if((tick % 8) == 0) animate_sea_ocean_palette(sky_pal, tick / 8);
+            int bob = (tick / 14) & 1;
+            int sx = (shake_mag > 0) ? ((tick & 1) ? shake_mag : -shake_mag) : 0;
+            sea.set_x(sea.x() - bn::fixed(0.3) + sx);
+            merry.set_position(-72 + sx, 22 + bob);
+            set_tilt(merry, bob ? bn::fixed(2) : bn::fixed(-2));
+        };
+
+        auto cape_say = [&](const char* spk, const char* txt, bool luffy_p) {
+            ui_bg.set_visible(true);
+            set_portrait(portrait, luffy_p ? 0 : -1);
+            hud.clear();
+            text_gen.set_left_alignment();
+            int tx = luffy_p ? -74 : -106;
+            text_gen.generate(tx, 50, spk, hud);
+            text_gen.generate(tx, 64, txt, hud);
+            for(int f = 0; f < 16; ++f) { bn::core::update(); anim_cape(0); }
+            while(true)
+            {
+                bn::core::update();
+                anim_cape(0);
+                if(bn::keypad::a_pressed() || bn::keypad::b_pressed() || debug_skip_pressed()) break;
+            }
+            hud.clear();
+            portrait.set_visible(false);
+            ui_bg.set_visible(false);
+        };
+
+        fade_in(10);
+
+        // 1. Dramatic Rise of Giant Island Whale Laboon!
+        for(int k = 0; k < 48; ++k)
+        {
+            bn::core::update();
+            anim_cape(k < 34 ? 3 : 0);
+            laboon.set_position(46, 56 - (k * 64) / 48);
+        }
+
+        cape_say("USOPP:", "A giant black mountain?! No... A WHALE!!", false);
+        cape_say("LUFFY:", "WHOA!! That whale is HUGE!!", true);
+        cape_say("CROCUS:", "His name is Laboon, an Island Whale.", false);
+        cape_say("CROCUS:", "He's waited 50 years for his crew...", false);
+        cape_say("CROCUS:", "He rams the Red Line hoping they return.", false);
+        cape_say("LUFFY:", "Hey Laboon! We're rivals now!", true);
+
+        // 2. Luffy leaps to Laboon's forehead and paints the Straw Hat Jolly Roger!
+        for(int k = 1; k <= 24; ++k)
+        {
+            bn::core::update();
+            anim_cape(0);
+            bn::fixed lx = -54 + (94 * k) / 24;
+            bn::fixed arc = (k <= 12) ? bn::fixed(-k * 3) : bn::fixed(-(24 - k) * 3);
+            luffy.set_position(lx, 14 + arc);
+        }
+
+        // Flash & switch Laboon to Frame 1 (Straw Hat Jolly Roger painted!)
+        laboon.set_item(bn::sprite_items::laboon_whale, 1);
+        vfx.set_visible(true);
+        vfx.set_position(42, -14);
+        for(int k = 0; k < 22; ++k)
+        {
+            bn::core::update();
+            anim_cape(k < 10 ? 2 : 0);
+            vfx.set_visible((k / 3) & 1);
+        }
+        vfx.set_visible(false);
+
+        // Luffy hops back to Going Merry!
+        for(int k = 1; k <= 20; ++k)
+        {
+            bn::core::update();
+            anim_cape(0);
+            bn::fixed lx = 40 - (94 * k) / 20;
+            bn::fixed arc = (k <= 10) ? bn::fixed(-k * 2) : bn::fixed(-(20 - k) * 2);
+            luffy.set_position(lx, 14 + arc);
+        }
+
+        cape_say("LUFFY:", "Don't scratch my mark till we return!", true);
+        cape_say("LABOON:", "BOOOOOOOWWWWWW!! (Happy Roar!)", false);
+        for(int k = 0; k < 20; ++k)
+        {
+            bn::core::update();
+            anim_cape(2);
+            laboon.set_y(-8 + ((k / 4) & 1 ? -4 : 2));
+        }
+        cape_say("CROCUS:", "Take this Log Pose! Sail the Grand Line!", false);
+
+        // 3. Twin Cape Complete / Log Pose Acquired Card!
+        fade_out(8);
+        laboon.set_visible(false);
+        merry.set_visible(false);
+        luffy.set_visible(false);
+        bn::regular_bg_ptr ui_vic = bn::regular_bg_items::bg_ui_victory.create_bg(0, 0);
+        ui_vic.set_priority(0);
+        hud.clear();
+        text_gen.set_center_alignment();
+        text_gen.generate(0, -36, "TWIN CAPE COMPLETE!", hud);
+        text_gen.set_left_alignment();
+        text_gen.generate(-44, -10, "PROMISE WITH LABOON", hud);
+        text_gen.generate(-44, 6, "LOG POSE ACQUIRED!", hud);
+        text_gen.generate(-44, 22, "NEXT: WHISKY PEAK", hud);
+        text_gen.set_center_alignment();
+        text_gen.generate(0, 44, "Press [A] to Sail Paradise!", hud);
+        fade_in(8);
+        wait_frames(20);
+        while(true)
+        {
+            bn::core::update();
+            if(bn::keypad::a_pressed() || bn::keypad::start_pressed()) break;
+        }
+        fade_out(10);
+
+        // Spawn Going Merry at Twin Cape (Paradise) facing East toward Whisky Peak / Alabasta!
+        set_sea_spawn_near_island(prog, 9, 130, 64);
+        prog.log_pose_idx = 13;
+        return GameState::EAST_BLUE_SAILING;
+    }
+
 int main()
 {
     bn::core::init();
@@ -10574,6 +11194,12 @@ int main()
                 break;
             case GameState::LOGUETOWN_BOSS_ARC:
                 state = run_loguetown_boss_arc(text_gen, prog);
+                break;
+            case GameState::REVERSE_MOUNTAIN_ARC:
+                state = run_reverse_mountain_arc(text_gen, prog);
+                break;
+            case GameState::TWIN_CAPE_LABOON_ARC:
+                state = run_twin_cape_laboon_arc(text_gen, prog);
                 break;
             case GameState::VICTORY_SCREEN:
                 state = run_victory_screen(text_gen, stats, prog);
