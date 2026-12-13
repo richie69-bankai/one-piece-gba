@@ -11175,7 +11175,7 @@ namespace
         sanji.set_visible(prog.sanji_joined);
         sanji_sh.set_visible(prog.sanji_joined);
 
-        bn::sprite_ptr boat = bn::sprite_items::going_merry.create_sprite(-36, 158, 3);
+        bn::sprite_ptr boat = bn::sprite_items::going_merry.create_sprite(-56, 154, 3);
         bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
         dust.set_visible(false);
         bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_PARRY_SPARK);
@@ -11265,7 +11265,7 @@ namespace
                 continue;
             }
 
-            boat.set_y(156 + ((tick / 18) % 2));
+            boat.set_y(152 + ((tick / 18) % 2));
             set_tilt(boat, ((tick / 18) % 2 == 0) ? bn::fixed(2) : bn::fixed(-2));
 
             if(dust_t > 0)
@@ -11359,8 +11359,9 @@ namespace
             if(prog.usopp_joined) usopp.set_position(ux_p, uy_p);
             if(prog.sanji_joined) sanji.set_position(sx_p, sy_p);
 
-            if(abs_fx(px - WHISKY_PEAK_SPAWN_WX) < 36 && abs_fx(py - WHISKY_PEAK_SPAWN_WY) < 36 &&
-               dialog_cooldown == 0 && bn::keypad::a_pressed())
+            bool near_wp_boat = (abs_fx(px - (-56)) < 68 && abs_fx(py - 154) < 60) ||
+                                (abs_fx(px - WHISKY_PEAK_SPAWN_WX) < 56 && abs_fx(py - WHISKY_PEAK_SPAWN_WY) < 56);
+            if(near_wp_boat && dialog_cooldown == 0 && bn::keypad::a_pressed())
             {
                 show_hud("BOARDING GOING MERRY...", "Sailing into the Grand Line!", false);
                 wait_frames(26);
@@ -11433,7 +11434,7 @@ namespace
         sanji.set_visible(prog.sanji_joined);
         sanji_sh.set_visible(prog.sanji_joined);
 
-        bn::sprite_ptr boat = bn::sprite_items::going_merry.create_sprite(-52, 224, 3);
+        bn::sprite_ptr boat = bn::sprite_items::going_merry.create_sprite(-68, 194, 3);
         bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
         dust.set_visible(false);
         bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_PARRY_SPARK);
@@ -11524,7 +11525,7 @@ namespace
                 continue;
             }
 
-            boat.set_y(222 + ((tick / 18) % 2));
+            boat.set_y(192 + ((tick / 18) % 2));
             set_tilt(boat, ((tick / 18) % 2 == 0) ? bn::fixed(2) : bn::fixed(-2));
 
             if(dust_t > 0)
@@ -11618,8 +11619,9 @@ namespace
             if(prog.usopp_joined) usopp.set_position(ux_p, uy_p);
             if(prog.sanji_joined) sanji.set_position(sx_p, sy_p);
 
-            if(abs_fx(px - LITTLE_GARDEN_SPAWN_WX) < 36 && abs_fx(py - LITTLE_GARDEN_SPAWN_WY) < 36 &&
-               dialog_cooldown == 0 && bn::keypad::a_pressed())
+            bool near_lg_boat = (abs_fx(px - (-68)) < 68 && abs_fx(py - 194) < 60) ||
+                                (abs_fx(px - LITTLE_GARDEN_SPAWN_WX) < 56 && abs_fx(py - LITTLE_GARDEN_SPAWN_WY) < 56);
+            if(near_lg_boat && dialog_cooldown == 0 && bn::keypad::a_pressed())
             {
                 show_hud("BOARDING GOING MERRY...", "Sailing toward Drum Island!", false);
                 wait_frames(26);
