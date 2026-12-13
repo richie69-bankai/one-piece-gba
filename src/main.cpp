@@ -49,6 +49,8 @@
 #include "bn_sprite_items_baratie_sea_r.h"
 #include "bn_sprite_items_arlong_sea_l.h"
 #include "bn_sprite_items_arlong_sea_r.h"
+#include "bn_sprite_items_loguetown_sea_l.h"
+#include "bn_sprite_items_loguetown_sea_r.h"
 
 #include "bn_regular_bg_items_bg_foosha.h"
 #include "bn_regular_bg_items_bg_foosha_fg.h"
@@ -62,6 +64,8 @@
 #include "bn_regular_bg_items_bg_baratie_fg.h"
 #include "bn_regular_bg_items_bg_arlong_park.h"
 #include "bn_regular_bg_items_bg_arlong_park_fg.h"
+#include "bn_regular_bg_items_bg_loguetown.h"
+#include "bn_regular_bg_items_bg_loguetown_fg.h"
 #include "bn_regular_bg_items_bg_shells.h"
 #include "bn_regular_bg_items_bg_shells_fg.h"
 #include "bn_regular_bg_items_bg_sailing_sky.h"
@@ -87,6 +91,7 @@ namespace
         SYRUP_VILLAGE_EXPLORE,
         BARATIE_EXPLORE,
         ARLONG_PARK_EXPLORE,
+        LOGUETOWN_EXPLORE,
         SHELLS_TOWN_MORGAN,
         VICTORY_SCREEN
     };
@@ -1193,7 +1198,8 @@ namespace
             else if(idx == 3) { sl.set_item(bn::sprite_items::orange_sea_l, 0);  sr.set_item(bn::sprite_items::orange_sea_r, 0); }
             else if(idx == 4) { sl.set_item(bn::sprite_items::syrup_sea_l, 0);   sr.set_item(bn::sprite_items::syrup_sea_r, 0); }
             else if(idx == 5) { sl.set_item(bn::sprite_items::baratie_sea_l, 0); sr.set_item(bn::sprite_items::baratie_sea_r, 0); }
-            else              { sl.set_item(bn::sprite_items::arlong_sea_l, 0);  sr.set_item(bn::sprite_items::arlong_sea_r, 0); }
+            else if(idx == 6) { sl.set_item(bn::sprite_items::arlong_sea_l, 0);  sr.set_item(bn::sprite_items::arlong_sea_r, 0); }
+            else              { sl.set_item(bn::sprite_items::loguetown_sea_l, 0); sr.set_item(bn::sprite_items::loguetown_sea_r, 0); }
         };
 
         // Floating Log Pose Horizon Indicator pointing toward your locked destination!
@@ -1503,7 +1509,7 @@ namespace
                     bn::fixed y_base = bn::fixed(2) + t2 * 18;
                     bn::fixed sy = y_base - bn::fixed(29) * sc;
 
-                    bool is_east_blue_pano = (idx == 0) || (idx >= 2 && idx <= 6);
+                    bool is_east_blue_pano = (idx == 0) || (idx >= 2 && idx <= 7);
                     if(is_east_blue_pano)
                     {
                         vis_islands[slot].set_visible(false);
@@ -1609,6 +1615,13 @@ namespace
                     wait_frames(22);
                     fade_out();
                     return GameState::ARLONG_PARK_EXPLORE;
+                }
+                else if(isl.town_id == 7)
+                {
+                    set_sea_hud("DOCKING AT LOGUETOWN!", "Town of Beginning & End...");
+                    wait_frames(22);
+                    fade_out();
+                    return GameState::LOGUETOWN_EXPLORE;
                 }
                 else if(isl.town_id == 10) // Reverse Mountain (East Blue <-> Paradise Twin Cape!)
                 {
@@ -1724,7 +1737,7 @@ namespace
         {
             const IslandNode& isl = WORLD_ISLANDS[i];
             int frame = UI_PIN_CYAN;
-            if((isl.town_id >= 1 && isl.town_id <= 6) || isl.is_passage) frame = UI_PIN_GOLD;
+            if((isl.town_id >= 1 && isl.town_id <= 7) || isl.is_passage) frame = UI_PIN_GOLD;
             else if(i == 27 || i == 19) frame = UI_PIN_RED; // Wano Country & Marineford!
             bn::sprite_ptr p = bn::sprite_items::ui_fx.create_sprite(to_map_x(isl.x), to_map_y(isl.z), frame);
             p.set_bg_priority(2);
@@ -1761,7 +1774,7 @@ namespace
 
             char bot_l[48];
             int bp = append_str(bot_l, 0, "A:Pose R:Sail ");
-            append_str(bot_l, bp, (isl.town_id >= 1 && isl.town_id <= 6) ? "[LIVE TOWN]" : isl.arc);
+            append_str(bot_l, bp, (isl.town_id >= 1 && isl.town_id <= 7) ? "[LIVE TOWN]" : isl.arc);
 
             hud.clear();
             text_gen.set_center_alignment();
@@ -2784,6 +2797,192 @@ namespace
     }
 
     // =========================================================================
+    // ACT 4F: FULL 1536x1536 ISOMETRIC 2.5D LOGUETOWN EXPLORATION!
+    // - Main Harbor Pier -> Execution Plaza & Gold Roger's Scaffold ->
+    //   Marine/Town Hall -> Domed Cathedral -> Smoker's Base -> Weapon Shop -> Red Market Arch!
+    // =========================================================================
+    GameState run_loguetown_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog)
+    {
+        bn::bg_palettes::set_transparent_color(bn::colors::black);
+
+        // Spawn cleanly on Main South Harbor Pier (feet at (48, 184) -> BFS verified!)
+        bn::fixed lx = 48, ly = 174;
+        bn::fixed cx = clamp_fx(lx, bn::fixed(-648), bn::fixed(648));
+        bn::fixed cy = clamp_fx(ly, bn::fixed(-688), bn::fixed(688));
+        bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
+
+        bn::regular_bg_ptr bg = bn::regular_bg_items::bg_loguetown.create_bg(0, 0);
+        bg.set_camera(cam);
+        bg.set_priority(3);
+        bn::bg_palette_ptr bg_pal = bg.palette();
+
+        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_loguetown_fg.create_bg(0, 0);
+        bg_fg.set_camera(cam);
+        bg_fg.set_priority(1);
+        AmbientMotes motes(0);
+
+        bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
+        ui_bg.set_priority(0);
+        ui_bg.set_visible(false);
+
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 4);
+        bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
+        bn::sprite_ptr boat = bn::sprite_items::boat_battle.create_sprite(124, 218, 0);
+        bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
+        dust.set_visible(false);
+
+        bn::sprite_ptr* w_sprs[4] = {&luffy, &luffy_sh, &boat, &dust};
+        for(int i = 0; i < 4; ++i)
+        {
+            w_sprs[i]->set_camera(cam);
+            w_sprs[i]->set_bg_priority(2);
+        }
+        boat.set_z_order(-40);
+
+        bn::sprite_ptr portrait = bn::sprite_items::port_luffy.create_sprite(-96, 57, 0);
+        portrait.set_visible(false);
+        portrait.set_bg_priority(0);
+        portrait.set_z_order(-450);
+
+        bn::vector<bn::sprite_ptr, 64> hud;
+        auto show_hud = [&](const char* l1, const char* l2, bool with_port) {
+            ui_bg.set_visible(true);
+            hud.clear();
+            text_gen.set_left_alignment();
+            int tx = with_port ? -74 : -106;
+            text_gen.generate(tx, 50, l1, hud);
+            text_gen.generate(tx, 64, l2, hud);
+        };
+        auto hide_hud = [&]() {
+            hud.clear();
+            portrait.set_visible(false);
+            ui_bg.set_visible(false);
+        };
+
+        struct LandmarkInfo
+        {
+            int x;
+            int y;
+            const char* title;
+            const char* desc;
+        };
+        const LandmarkInfo landmarks[6] = {
+            {    0,  -64, "EXECUTION SCAFFOLD:", "Where Gold Roger smiled!" },
+            {    0, -144, "LOGUETOWN HALL:",     "Grand Plaza & Garden!"    },
+            {  160,  -96, "LOGUE CATHEDRAL:",    "Terracotta-domed spire!"  },
+            { -256, -112, "MARINE GARRISON:",    "Capt. Smoker's HQ!"       },
+            { -176,  -56, "WEAPON SHOP:",        "Ipponmatsu's blade shop!" },
+            {  128,   16, "LOGUETOWN MARKET:",   "Gateway to Grand Line!"   }
+        };
+
+        fade_in();
+
+        Facing dir = Facing::UP;
+        int walk_t = 0, walk_s = 0, tick = 0, dust_t = 0;
+        int dialog_cooldown = 0;
+        bool dialog_open = false;
+
+        while(true)
+        {
+            bn::core::update();
+            ++tick;
+            animate_mana_island_palette(bg_pal, tick);
+            motes.update(tick);
+            if(dialog_cooldown > 0) --dialog_cooldown;
+
+            boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4);
+            boat.set_y(218 + ((tick / 18) % 2));
+            set_tilt(boat, ((tick / 16) % 2 == 0) ? bn::fixed(3) : bn::fixed(-3));
+
+            if(dust_t > 0)
+            {
+                --dust_t;
+                dust.set_item(bn::sprite_items::ui_fx, (dust_t > 4) ? UI_DUST_SM : UI_DUST_LG);
+                if(dust_t == 0) dust.set_visible(false);
+            }
+
+            luffy.set_z_order(-(ly.integer() + 14));
+            luffy_sh.set_position(lx, ly + 13);
+            luffy_sh.set_z_order(200);
+
+            bn::fixed look_x = (dir == Facing::RIGHT) ? 16 : (dir == Facing::LEFT ? -16 : 0);
+            bn::fixed look_y = (dir == Facing::DOWN) ? 20 : (dir == Facing::UP ? -8 : 8);
+            update_camera_1536(cam, cx, cy, lx + look_x, ly + look_y);
+
+            if(dialog_open)
+            {
+                apply_breath(luffy, tick, 0);
+                if(dialog_cooldown == 0 && (bn::keypad::a_pressed() || bn::keypad::b_pressed()))
+                {
+                    dialog_open = false;
+                    dialog_cooldown = 14;
+                    hide_hud();
+                }
+                continue;
+            }
+
+            bn::fixed dx = 0, dy = 0;
+            if(bn::keypad::left_held()) { dx = bn::fixed(-1.8); dir = Facing::LEFT; }
+            else if(bn::keypad::right_held()) { dx = bn::fixed(1.8); dir = Facing::RIGHT; }
+            if(bn::keypad::up_held()) { dy = bn::fixed(-1.8); dir = Facing::UP; }
+            else if(bn::keypad::down_held()) { dy = bn::fixed(1.8); dir = Facing::DOWN; }
+
+            if(dx != 0 || dy != 0)
+            {
+                bn::fixed nx = lx + dx;
+                if(map_box_walkable_1536(COLL_LOGUETOWN_1536, nx.integer(), (ly + 10).integer(), 5, 4)) lx = nx;
+                bn::fixed ny = ly + dy;
+                if(map_box_walkable_1536(COLL_LOGUETOWN_1536, lx.integer(), (ny + 10).integer(), 5, 4)) ly = ny;
+                if(++walk_t >= TICKS_PER_WALK_FRAME)
+                {
+                    walk_t = 0;
+                    walk_s = (walk_s + 1) & 3;
+                    if(walk_s == 0 || walk_s == 2)
+                    {
+                        dust.set_visible(true);
+                        dust.set_position(lx - dx * 3, ly + 12);
+                        dust_t = 9;
+                    }
+                }
+                set_luffy_walk(luffy, dir, WALK_SEQ[walk_s]);
+                luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04));
+            }
+            else
+            {
+                walk_t = 0; walk_s = 0;
+                set_luffy_walk(luffy, dir, 0);
+                apply_breath(luffy, tick, 0);
+            }
+            luffy.set_position(lx, ly);
+
+            // Board dinghy at Main Harbor Pier
+            if(lx >= 24 && ly >= 152 && dialog_cooldown == 0 && bn::keypad::a_pressed())
+            {
+                show_hud("BOARDING DINGHY...", "Sailing toward Grand Line!", false);
+                wait_frames(26);
+                set_sea_spawn_near_island(prog, 7, 165, 160);
+                fade_out();
+                return GameState::EAST_BLUE_SAILING;
+            }
+
+            if(dialog_cooldown == 0 && bn::keypad::a_pressed())
+            {
+                for(int i = 0; i < 6; ++i)
+                {
+                    if(abs_fx(lx - landmarks[i].x) < 58 && abs_fx(ly - landmarks[i].y) < 58)
+                    {
+                        set_portrait(portrait, (i == 0 || i == 3) ? 0 : -1);
+                        show_hud(landmarks[i].title, landmarks[i].desc, (i == 0 || i == 3));
+                        dialog_open = true;
+                        dialog_cooldown = 14;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    // =========================================================================
     // ACT 5: REBALANCED ISOMETRIC 2.5D BOSS COURTYARD (Body Push + Top HUD Plates!)
     // =========================================================================
     GameState run_shells_town_morgan(bn::sprite_text_generator& text_gen, FightStats& stats, WorldProgress& prog)
@@ -3613,6 +3812,9 @@ int main()
                 break;
             case GameState::ARLONG_PARK_EXPLORE:
                 state = run_arlong_park_explore(text_gen, prog);
+                break;
+            case GameState::LOGUETOWN_EXPLORE:
+                state = run_loguetown_explore(text_gen, prog);
                 break;
             case GameState::SHELLS_TOWN_MORGAN:
                 state = run_shells_town_morgan(text_gen, stats, prog);

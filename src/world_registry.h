@@ -26,7 +26,7 @@ constexpr IslandNode WORLD_ISLANDS[ISLAND_COUNT] = {
     {"SYRUP VILLAGE", "EAST BLUE", "CH.2 USOPP & KURO", 11150, -2500, 7, 4, false},
     {"BARATIE", "EAST BLUE", "CH.2 SANJI & KRIEG", 10400, -2050, 8, 5, false},
     {"ARLONG PARK", "EAST BLUE", "CH.3 NAMI'S ARC", 9650, -2450, 9, 6, false},
-    {"LOGUETOWN", "EAST BLUE", "CH.3 GOLD ROGER", 8950, -1950, 0, 0, false},
+    {"LOGUETOWN", "EAST BLUE", "CH.3 GOLD ROGER", 8950, -1950, 0, 7, false},
     {"REVERSE MTN", "RED LINE", "GATE TO PARADISE", 8600, -1620, 3, 10, true},
     {"TWIN CAPE", "PARADISE", "CH.4 LABOON GATE", 8720, 0, 3, 10, true},
     {"WHISKY PEAK", "PARADISE", "CH.4 BAROQUE WKS", 9450, -260, 5, 0, false},
