@@ -61,6 +61,8 @@
 #include "bn_sprite_items_drum_sea_r.h"
 #include "bn_sprite_items_alabasta_sea_l.h"
 #include "bn_sprite_items_alabasta_sea_r.h"
+#include "bn_sprite_items_jaya_sea_l.h"
+#include "bn_sprite_items_jaya_sea_r.h"
 #include "bn_sprite_items_alvida_ship.h"
 #include "bn_sprite_items_npc_coby.h"
 #include "bn_sprite_items_alvida_boss.h"
