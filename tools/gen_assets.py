@@ -11603,7 +11603,7 @@ def build_iso_water_7_1536(_legacy_pal=None):
     ])
     return rows
 
-def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, whisky_192, little_garden_192, drum_192, alabasta_192, jaya_192, skypiea_192, alvida_hold_64, alvida_galley_64, alvida_deck_64, shells_arena_64, marine_floor_64, morgan_chamber_64):
+def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, whisky_192, little_garden_192, drum_192, alabasta_192, jaya_192, skypiea_1536, water_7_1536, alvida_hold_64, alvida_galley_64, alvida_deck_64, shells_arena_64, marine_floor_64, morgan_chamber_64):
     os.makedirs(SRC_DIR, exist_ok=True)
     path = os.path.join(SRC_DIR, "world_maps.h")
 
@@ -11652,7 +11652,9 @@ def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, ba
         fmt192("COLL_DRUM_ISLAND_1536", drum_192),
         fmt192("COLL_ALABASTA_1536", alabasta_192),
         fmt192("COLL_JAYA_1536", jaya_192),
-        fmt192("COLL_SKYPIEA_1536", skypiea_192),
+        fmt192("COLL_SKYPIEA_1536", skypiea_1536),
+        "",
+        fmt192("COLL_WATER_7_1536", water_7_1536),
         "",
         fmt64("COLL_ALVIDA_HOLD", alvida_hold_64),
         "",
@@ -12590,6 +12592,7 @@ def main():
     generate_drum_sea_128()
     generate_alabasta_sea_128()
     generate_jaya_sea_128()
+    generate_water_7_sea_128()
 
     iso_pal = make_iso_palette()
     foosha_coll = build_iso_foosha(iso_pal)
@@ -12605,6 +12608,7 @@ def main():
     alabasta_1536_coll = build_iso_alabasta_1536(iso_pal)
     jaya_1536_coll = build_iso_jaya_1536(iso_pal)
     skypiea_1536_coll = build_iso_skypiea_1536(iso_pal)
+    water_7_1536_coll = build_iso_water_7_1536(iso_pal)
     alvida_hold_coll = build_iso_alvida_hold(iso_pal)
     alvida_galley_coll = build_iso_alvida_galley(iso_pal)
     alvida_deck_coll = build_iso_alvida_deck(iso_pal)
@@ -12621,7 +12625,7 @@ def main():
     morgan_chamber_coll = build_iso_morgan_chamber(iso_pal)
     write_collision_header(
         foosha_coll, shells_town_coll,
-        orange_1536_coll, syrup_1536_coll, baratie_1536_coll, arlong_1536_coll, loguetown_1536_coll, whisky_1536_coll, little_garden_1536_coll, drum_1536_coll, alabasta_1536_coll, jaya_1536_coll, skypiea_1536_coll,
+        orange_1536_coll, syrup_1536_coll, baratie_1536_coll, arlong_1536_coll, loguetown_1536_coll, whisky_1536_coll, little_garden_1536_coll, drum_1536_coll, alabasta_1536_coll, jaya_1536_coll, skypiea_1536_coll, water_7_1536_coll,
         alvida_hold_coll, alvida_galley_coll, alvida_deck_coll, shells_arena_coll,
         marine_floor_coll, morgan_chamber_coll
     )
