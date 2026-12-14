@@ -4,7 +4,7 @@
 constexpr int WORLD_W = 16384;
 constexpr int WORLD_Z_MIN = -3950;
 constexpr int WORLD_Z_MAX = 3950;
-constexpr int ISLAND_COUNT = 32;
+constexpr int ISLAND_COUNT = 33;
 
 struct IslandNode
 {
@@ -33,7 +33,8 @@ constexpr IslandNode WORLD_ISLANDS[ISLAND_COUNT] = {
     {"LITTLE GARDEN", "PARADISE", "CH.4 GIANTS ISLE", 10200, 320, 5, 12, false},
     {"DRUM ISLAND", "PARADISE", "CH.4 CHOPPER ARC", 10950, -380, 5, 13, false},
     {"ALABASTA", "PARADISE", "CH.5 CROCODILE", 11750, 180, 5, 14, false},
-    {"JAYA / SKYPIEA", "PARADISE", "CH.6 ENEL SKY ARC", 12550, -220, 5, 0, false},
+    {"JAYA", "PARADISE", "CH.6 MOCK TOWN", 12550, -220, 5, 15, false},
+    {"SKYPIEA", "SKY SEA", "CH.6 UPPER YARD", 12750, -520, 5, 16, false},
     {"WATER 7", "PARADISE", "CH.7 FRANKY ARC", 13350, -80, 0, 0, false},
     {"ENIES LOBBY", "PARADISE", "CH.7 CP9 ROB LUCCI", 14100, 520, 0, 0, false},
     {"THRILLER BARK", "FLORIAN", "CH.8 BROOK & MORIA", 14750, -360, 5, 0, false},
@@ -143,5 +144,17 @@ constexpr int ALABASTA_CAM_MIN_X = -640;
 constexpr int ALABASTA_CAM_MAX_X = 640;
 constexpr int ALABASTA_CAM_MIN_Y = -640;
 constexpr int ALABASTA_CAM_MAX_Y = 640;
+constexpr int JAYA_SPAWN_WX = -496;
+constexpr int JAYA_SPAWN_WY = -168;
+constexpr int JAYA_CAM_MIN_X = -640;
+constexpr int JAYA_CAM_MAX_X = 640;
+constexpr int JAYA_CAM_MIN_Y = -640;
+constexpr int JAYA_CAM_MAX_Y = 640;
+constexpr int SKYPIEA_SPAWN_WX = 64;
+constexpr int SKYPIEA_SPAWN_WY = 144;
+constexpr int SKYPIEA_CAM_MIN_X = -640;
+constexpr int SKYPIEA_CAM_MAX_X = 640;
+constexpr int SKYPIEA_CAM_MIN_Y = -640;
+constexpr int SKYPIEA_CAM_MAX_Y = 640;
 
 #endif
