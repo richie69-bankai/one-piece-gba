@@ -8950,28 +8950,61 @@ def build_iso_alabasta_1536(_legacy_pal=None):
 # GRAND LINE ISLAND 5: JAYA ISLAND (1536x1536 Dual-Layer 4bpp — CANON SKULL JAW!)
 # ==============================================================================
 def generate_jaya_sea_128():
-    """128x64 Panoramic Anime Jaya Island from the Sea (Crescent Skull Jaw + Mock Town + Cricket's Bluff)."""
+    """128x64 Panoramic Anime Jaya Island from the Sea:
+    - Broad low-lying skull-jaw / South Grave jungle island (wide horizontal profile, not a steep peak!)
+    - Mock Town waterfront houses & wooden pier on the west/left shore
+    - Mont Blanc Cricket's half-cut house + flat plywood castle facade on the east/right shore
+    """
     pal = [
         TRANS_KEY,
-        (248, 240, 224), (208, 176, 128), (152, 104, 64),  (104, 64, 40),
-        (176, 64, 48),   (120, 32, 40),   (104, 176, 72),  (56, 128, 56),
-        (32, 80, 48),    (232, 192, 120), (248, 208, 72),  (168, 228, 248),
-        (88, 112, 136),  (128, 88, 64),   (40, 32, 48),
+        (248, 240, 224), #  1 cream plaster / plywood castle front
+        (208, 176, 128), #  2 warm timber / wall shade
+        (152, 104, 64),  #  3 weathered oak pier / trim
+        (104, 64, 40),   #  4 dark timber / piling
+        (176, 64, 48),   #  5 terracotta / crimson roof
+        (120, 32, 40),   #  6 deep roof shadow
+        (104, 176, 72),  #  7 sunlit South Grave jungle canopy
+        (56, 128, 56),   #  8 mid forest green
+        (32, 80, 48),    #  9 deep forest shadow
+        (232, 192, 120), # 10 golden beach sand
+        (248, 208, 72),  # 11 warm lit window / brass accent
+        (168, 228, 248), # 12 sea surf foam
+        (88, 112, 136),  # 13 castle turret blue / slate shade
+        (128, 88, 64),   # 14 earth / ridge accent
+        (40, 32, 48),    # 15 ink outline
     ]
     img = Image.new("RGB", (128, 64), TRANS_KEY)
     d = ImageDraw.Draw(img)
-    d.polygon([(6, 56), (18, 26), (44, 16), (68, 22), (78, 36), (110, 38), (122, 56)], fill=pal[8], outline=pal[15])
-    d.polygon([(44, 16), (68, 22), (78, 36), (64, 55), (32, 55)], fill=pal[9])
-    d.polygon([(14, 54), (24, 30), (46, 22), (62, 28), (52, 54)], fill=pal[7])
-    for hx, hy, hw, hh, rc in [(16, 44, 10, 11, 5), (28, 40, 12, 15, 3), (42, 42, 11, 13, 5), (54, 45, 10, 10, 3)]:
-        d.rectangle([hx, hy, hx + hw, hy + hh], fill=pal[2], outline=pal[15])
+
+    # Wide low-lying skull-jaw / South Grave jungle ridge (y=30..56, spanning x=6..122)
+    d.polygon([(6, 56), (16, 40), (38, 33), (64, 30), (92, 33), (114, 41), (122, 56)], fill=pal[8], outline=pal[15])
+    d.polygon([(14, 55), (34, 38), (64, 34), (96, 38), (116, 55)], fill=pal[7])
+    d.polygon([(46, 55), (64, 37), (84, 55)], fill=pal[9])
+
+    # Lush rounded jungle tree crowns along the South Grave ridge
+    for tx, ty, tr in [(18, 42, 7), (32, 38, 8), (48, 36, 9), (64, 35, 9), (80, 37, 8), (94, 40, 7)]:
+        d.ellipse([tx - tr, ty - tr, tx + tr, ty + tr - 2], fill=pal[8], outline=pal[15])
+        d.ellipse([tx - tr + 1, ty - tr + 1, tx + tr - 3, ty + tr - 4], fill=pal[7])
+
+    # Mock Town waterfront buildings on the left/west arm (x=14..52)
+    for hx, hy, hw, hh, rc in [(14, 45, 9, 9, 5), (25, 43, 10, 11, 3), (37, 45, 9, 9, 5)]:
+        d.rectangle([hx, hy, hx + hw, hy + hh], fill=pal[1], outline=pal[15])
         d.polygon([(hx - 1, hy + 1), (hx + hw // 2, hy - 4), (hx + hw + 1, hy + 1)], fill=pal[rc], outline=pal[15])
-        d.point([(hx + 3, hy + 4), (hx + hw - 4, hy + 4)], fill=pal[11])
-    d.rectangle([96, 32, 108, 44], fill=pal[1], outline=pal[15])
-    d.polygon([(95, 33), (102, 25), (109, 33)], fill=pal[5], outline=pal[15])
-    d.line([(108, 28), (108, 44)], fill=pal[3], width=2)
-    d.rectangle([6, 55, 122, 58], fill=pal[10], outline=pal[15])
-    d.rectangle([32, 54, 48, 59], fill=pal[3], outline=pal[15])
+        d.point([(hx + 2, hy + 4), (hx + hw - 3, hy + 4)], fill=pal[11])
+
+    # Cricket's half-cut house + flat plywood castle facade on the right/east arm (x=94..114)
+    d.rectangle([94, 42, 105, 53], fill=pal[1], outline=pal[15])
+    d.polygon([(93, 43), (99, 36), (106, 43)], fill=pal[5], outline=pal[15])
+    # Flat plywood castle facade with crenellations & tiny blue turret spires
+    d.rectangle([105, 38, 114, 53], fill=pal[1], outline=pal[15])
+    d.polygon([(105, 38), (107, 32), (109, 38)], fill=pal[13], outline=pal[15])
+    d.polygon([(111, 38), (113, 32), (115, 38)], fill=pal[13], outline=pal[15])
+    d.point([(108, 44), (111, 44)], fill=pal[13])
+
+    # Sandy beach shore + Mock Town wooden pier + sea surf foam
+    d.rectangle([6, 54, 121, 58], fill=pal[10], outline=pal[15])
+    d.rectangle([22, 54, 38, 59], fill=pal[3], outline=pal[15])
+    d.line([(24, 56), (36, 56)], fill=pal[4])
     d.rectangle([2, 59, 125, 62], fill=pal[12])
     d.line([(6, 59), (120, 59)], fill=pal[1])
     _save_sea_pano_pair("jaya_sea", img, pal)
