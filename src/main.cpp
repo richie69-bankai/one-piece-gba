@@ -1339,8 +1339,7 @@ namespace
             else if(idx == 6) { sl.set_item(bn::sprite_items::arlong_sea_l, 0);  sr.set_item(bn::sprite_items::arlong_sea_r, 0); }
             else if(idx == 7)  { sl.set_item(bn::sprite_items::loguetown_sea_l, 0); sr.set_item(bn::sprite_items::loguetown_sea_r, 0); }
             else if(idx == 10) { sl.set_item(bn::sprite_items::whisky_sea_l, 0); sr.set_item(bn::sprite_items::whisky_sea_r, 0); }
-            else if(idx == 11) { sl.set_item(bn::sprite_items::little_garden_sea_l, 0); sr.set_item(bn::sprite_items::little_garden_sea_r, 0); }
-            else               { sl.set_item(bn::sprite_items::drum_sea_l, 0); sr.set_item(bn::sprite_items::drum_sea_r, 0); }
+            else               { sl.set_item(bn::sprite_items::little_garden_sea_l, 0); sr.set_item(bn::sprite_items::little_garden_sea_r, 0); }
         };
 
         // Floating Log Pose Horizon Indicator pointing toward your locked destination!
@@ -1700,7 +1699,7 @@ namespace
                     bn::fixed y_base = bn::fixed(2) + t2 * 18;
                     bn::fixed sy = y_base - bn::fixed(29) * sc;
 
-                    bool is_east_blue_pano = (idx == 0) || (idx >= 2 && idx <= 7) || (idx >= 10 && idx <= 12);
+                    bool is_east_blue_pano = (idx == 0) || (idx >= 2 && idx <= 7) || (idx == 10) || (idx == 11);
                     if(is_east_blue_pano)
                     {
                         vis_islands[slot].set_visible(false);
@@ -1842,13 +1841,6 @@ namespace
                     wait_frames(22);
                     fade_out();
                     return GameState::LITTLE_GARDEN_EXPLORE;
-                }
-                else if(isl.town_id == 13)
-                {
-                    set_sea_hud("DOCKING AT DRUM ISLAND!", "Winter Kingdom Harbor...");
-                    wait_frames(22);
-                    fade_out();
-                    return GameState::DRUM_ISLAND_EXPLORE;
                 }
                 else if(isl.town_id == 10) // Reverse Mountain (East Blue <-> Paradise Twin Cape!)
                 {
@@ -11447,7 +11439,7 @@ namespace
         sanji.set_visible(prog.sanji_joined);
         sanji_sh.set_visible(prog.sanji_joined);
 
-        bn::sprite_ptr boat = bn::sprite_items::going_merry.create_sprite(0, 214, 3);
+        bn::sprite_ptr boat = bn::sprite_items::going_merry.create_sprite(-8, 212, 3);
         bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
         dust.set_visible(false);
         bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_PARRY_SPARK);
@@ -11488,12 +11480,12 @@ namespace
 
         struct LandmarkInfo { int x; int y; const char* title; const char* desc; };
         const LandmarkInfo landmarks[6] = {
-            { -224, -144, "DORRY'S GIANT SKULL:", "Colossal prehistoric skull!"  },
-            {  -32, -112, "GIANTS' DUEL VALLEY:", "100-year Elbaf duel scar!"    },
-            {  224,  -48, "BROGY'S GIANT SKULL:", "Massive dinosaur skull camp!" },
-            {   16,   40, "FALLEN LOG CROSSING:", "Bridges the jungle river!"    },
-            {  320,   48, "MR. 3'S WAX HOUSE:",   "Secret Baroque Works hut!"    },
-            {  -48,  184, "SE LANDING COVE:",     "Going Merry anchorage!"       }
+            { -224,   32, "DORRY'S CAMP:",      "Blue Ogre's roaring fire!"   },
+            {  -32,  -48, "GIANTS' DUEL ARENA:","100-year Elbaf duel scar!"   },
+            {  304, -104, "BROGY'S CAMP:",      "Red Ogre's Sea King feast!"  },
+            { -288, -144, "NW SKELETON RIDGE:", "Colossal Sea King bones!"    },
+            {  256, -136, "CANDLE WAX HUT:",    "Mr. 3's secret jungle base!" },
+            {  240,   40, "SE SKELETON RIDGE:", "Jungle-covered giant ribs!"  }
         };
 
         Facing dir = Facing::UP;
@@ -11538,7 +11530,7 @@ namespace
                 continue;
             }
 
-            boat.set_y(212 + ((tick / 18) % 2));
+            boat.set_y(210 + ((tick / 18) % 2));
             set_tilt(boat, ((tick / 18) % 2 == 0) ? bn::fixed(2) : bn::fixed(-2));
 
             if(dust_t > 0)
@@ -11632,7 +11624,7 @@ namespace
             if(prog.usopp_joined) usopp.set_position(ux_p, uy_p);
             if(prog.sanji_joined) sanji.set_position(sx_p, sy_p);
 
-            bool near_lg_boat = (abs_fx(px - 0) < 72 && abs_fx(py - 214) < 64) ||
+            bool near_lg_boat = (abs_fx(px - (-8)) < 68 && abs_fx(py - 212) < 60) ||
                                 (abs_fx(px - LITTLE_GARDEN_SPAWN_WX) < 56 && abs_fx(py - LITTLE_GARDEN_SPAWN_WY) < 56);
             if(near_lg_boat && dialog_cooldown == 0 && bn::keypad::a_pressed())
             {
@@ -11651,271 +11643,6 @@ namespace
                     {
                         set_portrait(portrait, (i == 1 && prog.active_char == 0) ? 0 : -1);
                         show_hud(landmarks[i].title, landmarks[i].desc, i == 1 && prog.active_char == 0);
-                        dialog_open = true;
-                        dialog_cooldown = 14;
-                        break;
-                    }
-                }
-            }
-        }
-    }
-
-
-    // =========================================================================
-    // GRAND LINE ISLAND 3: DRUM ISLAND (1536x1536 DUAL-LAYER 4BPP WINTER!)
-    // =========================================================================
-    GameState run_drum_island_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog)
-    {
-        bn::bg_palettes::set_transparent_color(bn::colors::black);
-
-        bn::fixed lx = DRUM_ISLAND_SPAWN_WX;
-        bn::fixed ly = DRUM_ISLAND_SPAWN_WY;
-        bn::fixed zx, zy, nx_p, ny_p, ux_p, uy_p, sx_p, sy_p;
-        place_crew_safe_1536(COLL_DRUM_ISLAND_1536, lx, ly, zx, zy, 1);
-        place_crew_safe_1536(COLL_DRUM_ISLAND_1536, lx, ly, nx_p, ny_p, 2);
-        place_crew_safe_1536(COLL_DRUM_ISLAND_1536, lx, ly, ux_p, uy_p, 3);
-        place_crew_safe_1536(COLL_DRUM_ISLAND_1536, lx, ly, sx_p, sy_p, 4);
-
-        bn::fixed cx = clamp_fx(lx, bn::fixed(DRUM_ISLAND_CAM_MIN_X), bn::fixed(DRUM_ISLAND_CAM_MAX_X));
-        bn::fixed cy = clamp_fx(ly, bn::fixed(DRUM_ISLAND_CAM_MIN_Y), bn::fixed(DRUM_ISLAND_CAM_MAX_Y));
-        bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
-
-        bn::regular_bg_ptr bg = bn::regular_bg_items::bg_drum_island.create_bg(0, 0);
-        bg.set_camera(cam);
-        bg.set_priority(3);
-        bn::bg_palette_ptr bg_pal = bg.palette();
-
-        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_drum_island_fg.create_bg(0, 0);
-        bg_fg.set_camera(cam);
-        bg_fg.set_priority(1);
-
-        ManaAmbientMotes motes(cam, true);
-
-        bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
-        ui_bg.set_priority(0);
-        ui_bg.set_visible(false);
-
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 4);
-        bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
-        bn::sprite_ptr zoro = bn::sprite_items::npc_zoro.create_sprite(zx, zy, 0);
-        bn::sprite_ptr zoro_sh = bn::sprite_items::ui_fx.create_sprite(zx, zy + 13, UI_GROUND_SHADOW);
-        bn::sprite_ptr nami = bn::sprite_items::npc_nami.create_sprite(nx_p, ny_p, 0);
-        bn::sprite_ptr nami_sh = bn::sprite_items::ui_fx.create_sprite(nx_p, ny_p + 13, UI_GROUND_SHADOW);
-        nami.set_visible(prog.nami_joined);
-        nami_sh.set_visible(prog.nami_joined);
-        bn::sprite_ptr usopp = bn::sprite_items::npc_usopp.create_sprite(ux_p, uy_p, 0);
-        bn::sprite_ptr usopp_sh = bn::sprite_items::ui_fx.create_sprite(ux_p, uy_p + 13, UI_GROUND_SHADOW);
-        usopp.set_visible(prog.usopp_joined);
-        usopp_sh.set_visible(prog.usopp_joined);
-        bn::sprite_ptr sanji = bn::sprite_items::npc_sanji.create_sprite(sx_p, sy_p, 0);
-        bn::sprite_ptr sanji_sh = bn::sprite_items::ui_fx.create_sprite(sx_p, sy_p + 13, UI_GROUND_SHADOW);
-        sanji.set_visible(prog.sanji_joined);
-        sanji_sh.set_visible(prog.sanji_joined);
-
-        bn::sprite_ptr boat = bn::sprite_items::going_merry.create_sprite(256, 214, 3);
-        bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
-        dust.set_visible(false);
-        bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_PARRY_SPARK);
-        vfx.set_visible(false);
-
-        bn::sprite_ptr* w_sprs[13] = {
-            &luffy, &luffy_sh, &zoro, &zoro_sh, &nami, &nami_sh,
-            &usopp, &usopp_sh, &sanji, &sanji_sh, &boat, &dust, &vfx
-        };
-        for(int i = 0; i < 13; ++i)
-        {
-            w_sprs[i]->set_camera(cam);
-            w_sprs[i]->set_bg_priority(2);
-        }
-        boat.set_z_order(-40);
-        vfx.set_bg_priority(1);
-        vfx.set_z_order(-250);
-
-        bn::sprite_ptr portrait = bn::sprite_items::port_luffy.create_sprite(-96, 57, 0);
-        portrait.set_visible(false);
-        portrait.set_bg_priority(0);
-        portrait.set_z_order(-450);
-
-        bn::vector<bn::sprite_ptr, 64> hud;
-        auto show_hud = [&](const char* l1, const char* l2, bool with_port) {
-            ui_bg.set_visible(true);
-            hud.clear();
-            text_gen.set_left_alignment();
-            int tx = with_port ? -74 : -106;
-            text_gen.generate(tx, 50, l1, hud);
-            text_gen.generate(tx, 64, l2, hud);
-        };
-        auto hide_hud = [&]() {
-            hud.clear();
-            portrait.set_visible(false);
-            ui_bg.set_visible(false);
-        };
-
-        struct LandmarkInfo { int x; int y; const char* title; const char* desc; };
-        const LandmarkInfo landmarks[6] = {
-            {   48,  128, "BIGHORN VILLAGE:",     "Dalton's snowy port town!"    },
-            { -160,   88, "FROZEN GLACIAL POND:", "Crystal ice in the valley!"   },
-            {  -16,  -56, "GYASTA ROPEWAY:",      "Cable car to Drum Castle!"    },
-            {  272,  -16, "COCOA WEED VILLAGE:",  "Cozy eastern alpine hamlet!"  },
-            { -128, -160, "DRUM CASTLE PEAK:",    "Hiriluk's sakura flag flies!" },
-            {  192,  176, "BIGHORN HARBOR PIER:", "Going Merry docked in ice!"   }
-        };
-
-        Facing dir = Facing::UP;
-        int walk_t = 0, walk_s = 0, tick = 0, dust_t = 0, dialog_cooldown = 0;
-        bool dialog_open = false;
-
-        fade_in();
-
-        while(true)
-        {
-            bn::core::update();
-            ++tick;
-            animate_mana_island_palette(bg_pal, tick);
-            motes.update(tick);
-            if(dialog_cooldown > 0) --dialog_cooldown;
-
-            if(!dialog_open && bn::keypad::select_pressed())
-            {
-                for(int tries = 0; tries < 5; ++tries)
-                {
-                    prog.active_char = (prog.active_char + 1) % 5;
-                    if(prog.active_char == 0 || prog.active_char == 1) break;
-                    if(prog.active_char == 2 && prog.nami_joined) break;
-                    if(prog.active_char == 3 && prog.usopp_joined) break;
-                    if(prog.active_char == 4 && prog.sanji_joined) break;
-                }
-                prog.playing_zoro = (prog.active_char == 1);
-                bn::fixed sx = (prog.active_char == 0) ? lx : ((prog.active_char == 1) ? zx : ((prog.active_char == 2) ? nx_p : ((prog.active_char == 3) ? ux_p : sx_p)));
-                bn::fixed sy = (prog.active_char == 0) ? ly : ((prog.active_char == 1) ? zy : ((prog.active_char == 2) ? ny_p : ((prog.active_char == 3) ? uy_p : sy_p)));
-                vfx.set_visible(true);
-                vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK);
-                vfx.set_position(sx, sy);
-                show_hud("CHARACTER SWAP!",
-                         prog.active_char == 0 ? "Now controlling: LUFFY" :
-                         (prog.active_char == 1 ? "Now controlling: ZORO" :
-                         (prog.active_char == 2 ? "Now controlling: NAMI" :
-                         (prog.active_char == 3 ? "Now controlling: USOPP" : "Now controlling: SANJI"))),
-                         prog.active_char == 0);
-                wait_frames(22);
-                vfx.set_visible(false);
-                hide_hud();
-                continue;
-            }
-
-            boat.set_y(212 + ((tick / 18) % 2));
-            set_tilt(boat, ((tick / 18) % 2 == 0) ? bn::fixed(2) : bn::fixed(-2));
-
-            if(dust_t > 0)
-            {
-                --dust_t;
-                dust.set_item(bn::sprite_items::ui_fx, (dust_t > 4) ? UI_DUST_SM : UI_DUST_LG);
-                if(dust_t == 0) dust.set_visible(false);
-            }
-
-            bn::fixed& px = (prog.active_char == 0) ? lx : ((prog.active_char == 1) ? zx : ((prog.active_char == 2) ? nx_p : ((prog.active_char == 3) ? ux_p : sx_p)));
-            bn::fixed& py = (prog.active_char == 0) ? ly : ((prog.active_char == 1) ? zy : ((prog.active_char == 2) ? ny_p : ((prog.active_char == 3) ? uy_p : sy_p)));
-
-            {
-                bn::fixed cx_a[5] = {lx, zx, nx_p, ux_p, sx_p};
-                bn::fixed cy_a[5] = {ly, zy, ny_p, uy_p, sy_p};
-                bool ca_a[5] = {true, true, prog.nami_joined, prog.usopp_joined, prog.sanji_joined};
-                if(prog.active_char != 0) update_crew_ai_1536(COLL_DRUM_ISLAND_1536, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.active_char != 1) update_crew_ai_1536(COLL_DRUM_ISLAND_1536, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_1536(COLL_DRUM_ISLAND_1536, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_1536(COLL_DRUM_ISLAND_1536, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_1536(COLL_DRUM_ISLAND_1536, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
-            }
-
-            luffy.set_z_order(-(ly.integer() + 14)); luffy_sh.set_position(lx, ly + 13); luffy_sh.set_z_order(200);
-            zoro.set_z_order(-(zy.integer() + 14)); zoro_sh.set_position(zx, zy + 13); zoro_sh.set_z_order(200);
-            if(nami.visible()) { nami.set_z_order(-(ny_p.integer() + 14)); nami_sh.set_position(nx_p, ny_p + 13); nami_sh.set_z_order(200); }
-            if(usopp.visible()) { usopp.set_z_order(-(uy_p.integer() + 14)); usopp_sh.set_position(ux_p, uy_p + 13); usopp_sh.set_z_order(200); }
-            if(sanji.visible()) { sanji.set_z_order(-(sy_p.integer() + 14)); sanji_sh.set_position(sx_p, sy_p + 13); sanji_sh.set_z_order(200); }
-
-            bn::fixed look_x = (dir == Facing::RIGHT) ? 16 : (dir == Facing::LEFT ? -16 : 0);
-            bn::fixed look_y = (dir == Facing::DOWN) ? 20 : (dir == Facing::UP ? -8 : 8);
-            bn::fixed goal_x = clamp_fx(px + look_x, bn::fixed(DRUM_ISLAND_CAM_MIN_X), bn::fixed(DRUM_ISLAND_CAM_MAX_X));
-            bn::fixed goal_y = clamp_fx(py + look_y, bn::fixed(DRUM_ISLAND_CAM_MIN_Y), bn::fixed(DRUM_ISLAND_CAM_MAX_Y));
-            cx += (goal_x - cx) / 7;
-            cy += (goal_y - cy) / 7;
-            cam.set_position(cx, cy);
-
-            if(dialog_open)
-            {
-                if(dialog_cooldown == 0 && (bn::keypad::a_pressed() || bn::keypad::b_pressed()))
-                {
-                    dialog_open = false;
-                    dialog_cooldown = 14;
-                    hide_hud();
-                }
-                continue;
-            }
-
-            bn::fixed dx = 0, dy = 0;
-            if(bn::keypad::left_held()) { dx = bn::fixed(-1.8); dir = Facing::LEFT; }
-            else if(bn::keypad::right_held()) { dx = bn::fixed(1.8); dir = Facing::RIGHT; }
-            if(bn::keypad::up_held()) { dy = bn::fixed(-1.8); dir = Facing::UP; }
-            else if(bn::keypad::down_held()) { dy = bn::fixed(1.8); dir = Facing::DOWN; }
-
-            if(dx != 0 || dy != 0)
-            {
-                bn::fixed nx = px + dx;
-                if(map_box_walkable_1536(COLL_DRUM_ISLAND_1536, nx.integer(), (py + 10).integer(), 5, 4)) px = nx;
-                bn::fixed ny = py + dy;
-                if(map_box_walkable_1536(COLL_DRUM_ISLAND_1536, px.integer(), (ny + 10).integer(), 5, 4)) py = ny;
-                if(++walk_t >= TICKS_PER_WALK_FRAME)
-                {
-                    walk_t = 0;
-                    walk_s = (walk_s + 1) & 3;
-                    if(walk_s == 0 || walk_s == 2)
-                    {
-                        dust.set_visible(true);
-                        dust.set_position(px - dx * 3, py + 12);
-                        dust.set_z_order(200);
-                        dust_t = 9;
-                    }
-                }
-                if(prog.active_char == 0) set_luffy_walk(luffy, dir, WALK_SEQ[walk_s]);
-                else if(prog.active_char == 1) set_zoro_walk(zoro, dir, walk_s, true);
-                else if(prog.active_char == 2) set_nami_walk(nami, dir, walk_s, true);
-                else if(prog.active_char == 3) set_usopp_walk(usopp, dir, walk_s, true);
-                else set_sanji_walk(sanji, dir, walk_s, true);
-            }
-            else
-            {
-                walk_t = 0; walk_s = 0;
-                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, 0); apply_breath(luffy, tick, 0); }
-                else if(prog.active_char == 1) { set_zoro_walk(zoro, dir, 0, false); apply_breath(zoro, tick, 0); }
-                else if(prog.active_char == 2) { set_nami_walk(nami, dir, 0, false); apply_breath(nami, tick, 0); }
-                else if(prog.active_char == 3) { set_usopp_walk(usopp, dir, 0, false); apply_breath(usopp, tick, 0); }
-                else { set_sanji_walk(sanji, dir, 0, false); apply_breath(sanji, tick, 0); }
-            }
-            luffy.set_position(lx, ly);
-            zoro.set_position(zx, zy);
-            if(prog.nami_joined) nami.set_position(nx_p, ny_p);
-            if(prog.usopp_joined) usopp.set_position(ux_p, uy_p);
-            if(prog.sanji_joined) sanji.set_position(sx_p, sy_p);
-
-            bool near_drum_boat = (abs_fx(px - 256) < 72 && abs_fx(py - 214) < 64) ||
-                                  (abs_fx(px - DRUM_ISLAND_SPAWN_WX) < 56 && abs_fx(py - DRUM_ISLAND_SPAWN_WY) < 56);
-            if(near_drum_boat && dialog_cooldown == 0 && bn::keypad::a_pressed())
-            {
-                show_hud("BOARDING GOING MERRY...", "Sailing toward Alabasta!", false);
-                wait_frames(26);
-                set_sea_spawn_near_island(prog, 12, 165, 64);
-                fade_out();
-                return GameState::EAST_BLUE_SAILING;
-            }
-
-            if(dialog_cooldown == 0 && bn::keypad::a_pressed())
-            {
-                for(int i = 0; i < 6; ++i)
-                {
-                    if(abs_fx(px - landmarks[i].x) < 56 && abs_fx(py - landmarks[i].y) < 56)
-                    {
-                        set_portrait(portrait, (i == 4 && prog.active_char == 0) ? 0 : -1);
-                        show_hud(landmarks[i].title, landmarks[i].desc, i == 4 && prog.active_char == 0);
                         dialog_open = true;
                         dialog_cooldown = 14;
                         break;
@@ -12023,7 +11750,268 @@ namespace
                 }
             }
         }
+    
+    // =========================================================================
+    // GRAND LINE ISLAND 3: DRUM ISLAND (1536x1536 DUAL-LAYER 4BPP EXPLORATION!)
+    // =========================================================================
+    GameState run_drum_island_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog)
+    {
+        bn::fixed lx = DRUM_ISLAND_SPAWN_WX;
+        bn::fixed ly = DRUM_ISLAND_SPAWN_WY;
+        bn::fixed zx = lx, zy = ly, nx_p = lx, ny_p = ly, ux_p = lx, uy_p = ly, sx_p = lx, sy_p = ly;
+        place_crew_safe_1536(COLL_DRUM_ISLAND_1536, lx, ly, zx, zy, 1);
+        place_crew_safe_1536(COLL_DRUM_ISLAND_1536, lx, ly, nx_p, ny_p, 2);
+        place_crew_safe_1536(COLL_DRUM_ISLAND_1536, lx, ly, ux_p, uy_p, 3);
+        place_crew_safe_1536(COLL_DRUM_ISLAND_1536, lx, ly, sx_p, sy_p, 4);
+
+        bn::fixed cx = clamp_fx(lx, bn::fixed(DRUM_ISLAND_CAM_MIN_X), bn::fixed(DRUM_ISLAND_CAM_MAX_X));
+        bn::fixed cy = clamp_fx(ly, bn::fixed(DRUM_ISLAND_CAM_MIN_Y), bn::fixed(DRUM_ISLAND_CAM_MAX_Y));
+        bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
+
+        bn::regular_bg_ptr bg = bn::regular_bg_items::bg_drum_island.create_bg(0, 0);
+        bg.set_camera(cam);
+        bg.set_priority(3);
+        bn::bg_palette_ptr bg_pal = bg.palette();
+
+        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_drum_island_fg.create_bg(0, 0);
+        bg_fg.set_camera(cam);
+        bg_fg.set_priority(1);
+        AmbientMotes motes(0);
+
+        bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
+        ui_bg.set_priority(0);
+        ui_bg.set_visible(false);
+
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 0);
+        bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
+        bn::sprite_ptr zoro = bn::sprite_items::npc_zoro.create_sprite(zx, zy, 0);
+        bn::sprite_ptr zoro_sh = bn::sprite_items::ui_fx.create_sprite(zx, zy + 13, UI_GROUND_SHADOW);
+        bn::sprite_ptr nami = bn::sprite_items::npc_nami.create_sprite(nx_p, ny_p, 0);
+        bn::sprite_ptr nami_sh = bn::sprite_items::ui_fx.create_sprite(nx_p, ny_p + 13, UI_GROUND_SHADOW);
+        nami.set_visible(prog.nami_joined);
+        nami_sh.set_visible(prog.nami_joined);
+        bn::sprite_ptr usopp = bn::sprite_items::npc_usopp.create_sprite(ux_p, uy_p, 0);
+        bn::sprite_ptr usopp_sh = bn::sprite_items::ui_fx.create_sprite(ux_p, uy_p + 13, UI_GROUND_SHADOW);
+        usopp.set_visible(prog.usopp_joined);
+        usopp_sh.set_visible(prog.usopp_joined);
+        bn::sprite_ptr sanji = bn::sprite_items::npc_sanji.create_sprite(sx_p, sy_p, 0);
+        bn::sprite_ptr sanji_sh = bn::sprite_items::ui_fx.create_sprite(sx_p, sy_p + 13, UI_GROUND_SHADOW);
+        sanji.set_visible(prog.sanji_joined);
+        sanji_sh.set_visible(prog.sanji_joined);
+
+        bn::sprite_ptr boat = bn::sprite_items::going_merry.create_sprite(232, 198, 3);
+        bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
+        dust.set_visible(false);
+        bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_PARRY_SPARK);
+        vfx.set_visible(false);
+
+        bn::sprite_ptr* w_sprs[13] = {
+            &luffy, &luffy_sh, &zoro, &zoro_sh, &nami, &nami_sh,
+            &usopp, &usopp_sh, &sanji, &sanji_sh, &boat, &dust, &vfx
+        };
+        for(int i = 0; i < 13; ++i)
+        {
+            w_sprs[i]->set_camera(cam);
+            w_sprs[i]->set_bg_priority(2);
+        }
+        boat.set_z_order(-40);
+        vfx.set_bg_priority(1);
+        vfx.set_z_order(-250);
+
+        bn::sprite_ptr portrait = bn::sprite_items::port_luffy.create_sprite(-96, 57, 0);
+        portrait.set_visible(false);
+        portrait.set_bg_priority(0);
+        portrait.set_z_order(-450);
+
+        bn::vector<bn::sprite_ptr, 64> hud;
+        auto show_hud = [&](const char* l1, const char* l2, bool with_port) {
+            ui_bg.set_visible(true);
+            hud.clear();
+            text_gen.set_left_alignment();
+            int tx = with_port ? -74 : -106;
+            text_gen.generate(tx, 50, l1, hud);
+            text_gen.generate(tx, 64, l2, hud);
+        };
+        auto hide_hud = [&]() {
+            hud.clear();
+            portrait.set_visible(false);
+            ui_bg.set_visible(false);
+        };
+
+        struct LandmarkInfo { int x; int y; const char* title; const char* desc; };
+        const LandmarkInfo landmarks[5] = {
+            {   48,  128, "BIGHORN PORT:",      "Dalton's snowy harbor town." },
+            { -160,   88, "FROZEN POND:",       "Glacial ice in the valley."  },
+            {  -16,  -56, "ROPEWAY STATION:",   "Cable lift to Drum Castle!"  },
+            {  272,  -16, "COCOA WEED:",        "Alpine village on east coast."},
+            { -128, -160, "DRUM ROCKIES:",      "Dr. Kureha & Chopper live up there!"}
+        };
+
+        Facing dir = Facing::UP;
+        int walk_t = 0, walk_s = 0, tick = 0, dust_t = 0, dialog_cooldown = 0;
+        bool dialog_open = false;
+
+        fade_in();
+
+        while(true)
+        {
+            bn::core::update();
+            ++tick;
+            animate_mana_island_palette(bg_pal, tick);
+            motes.update(tick);
+            if(dialog_cooldown > 0) --dialog_cooldown;
+
+            if(!dialog_open && bn::keypad::select_pressed())
+            {
+                for(int tries = 0; tries < 5; ++tries)
+                {
+                    prog.active_char = (prog.active_char + 1) % 5;
+                    if(prog.active_char == 0 || prog.active_char == 1) break;
+                    if(prog.active_char == 2 && prog.nami_joined) break;
+                    if(prog.active_char == 3 && prog.usopp_joined) break;
+                    if(prog.active_char == 4 && prog.sanji_joined) break;
+                }
+                prog.playing_zoro = (prog.active_char == 1);
+                bn::fixed sx = (prog.active_char == 0) ? lx : ((prog.active_char == 1) ? zx : ((prog.active_char == 2) ? nx_p : ((prog.active_char == 3) ? ux_p : sx_p)));
+                bn::fixed sy = (prog.active_char == 0) ? ly : ((prog.active_char == 1) ? zy : ((prog.active_char == 2) ? ny_p : ((prog.active_char == 3) ? uy_p : sy_p)));
+                vfx.set_visible(true);
+                vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK);
+                vfx.set_position(sx, sy);
+                show_hud("CHARACTER SWAP!",
+                         prog.active_char == 0 ? "Now controlling: LUFFY" :
+                         (prog.active_char == 1 ? "Now controlling: ZORO" :
+                         (prog.active_char == 2 ? "Now controlling: NAMI" :
+                         (prog.active_char == 3 ? "Now controlling: USOPP" : "Now controlling: SANJI"))),
+                         prog.active_char == 0);
+                wait_frames(22);
+                vfx.set_visible(false);
+                hide_hud();
+                continue;
+            }
+
+            boat.set_y(196 + ((tick / 18) % 2));
+            set_tilt(boat, ((tick / 18) % 2 == 0) ? bn::fixed(2) : bn::fixed(-2));
+
+            if(dust_t > 0)
+            {
+                --dust_t;
+                dust.set_item(bn::sprite_items::ui_fx, (dust_t > 4) ? UI_DUST_SM : UI_DUST_LG);
+                if(dust_t == 0) dust.set_visible(false);
+            }
+
+            bn::fixed& px = (prog.active_char == 0) ? lx : ((prog.active_char == 1) ? zx : ((prog.active_char == 2) ? nx_p : ((prog.active_char == 3) ? ux_p : sx_p)));
+            bn::fixed& py = (prog.active_char == 0) ? ly : ((prog.active_char == 1) ? zy : ((prog.active_char == 2) ? ny_p : ((prog.active_char == 3) ? uy_p : sy_p)));
+
+            {
+                bn::fixed cx_a[5] = {lx, zx, nx_p, ux_p, sx_p};
+                bn::fixed cy_a[5] = {ly, zy, ny_p, uy_p, sy_p};
+                bool ca_a[5] = {true, true, prog.nami_joined, prog.usopp_joined, prog.sanji_joined};
+                if(prog.active_char != 0) update_crew_ai_1536(COLL_DRUM_ISLAND_1536, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 1) update_crew_ai_1536(COLL_DRUM_ISLAND_1536, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_1536(COLL_DRUM_ISLAND_1536, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_1536(COLL_DRUM_ISLAND_1536, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_1536(COLL_DRUM_ISLAND_1536, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
+            }
+
+            luffy.set_z_order(-(ly.integer() + 14)); luffy_sh.set_position(lx, ly + 13); luffy_sh.set_z_order(200);
+            zoro.set_z_order(-(zy.integer() + 14)); zoro_sh.set_position(zx, zy + 13); zoro_sh.set_z_order(200);
+            if(nami.visible()) { nami.set_z_order(-(ny_p.integer() + 14)); nami_sh.set_position(nx_p, ny_p + 13); nami_sh.set_z_order(200); }
+            if(usopp.visible()) { usopp.set_z_order(-(uy_p.integer() + 14)); usopp_sh.set_position(ux_p, uy_p + 13); usopp_sh.set_z_order(200); }
+            if(sanji.visible()) { sanji.set_z_order(-(sy_p.integer() + 14)); sanji_sh.set_position(sx_p, sy_p + 13); sanji_sh.set_z_order(200); }
+
+            bn::fixed look_x = (dir == Facing::RIGHT) ? 16 : (dir == Facing::LEFT ? -16 : 0);
+            bn::fixed look_y = (dir == Facing::DOWN) ? 20 : (dir == Facing::UP ? -8 : 8);
+            bn::fixed goal_x = clamp_fx(px + look_x, bn::fixed(DRUM_ISLAND_CAM_MIN_X), bn::fixed(DRUM_ISLAND_CAM_MAX_X));
+            bn::fixed goal_y = clamp_fx(py + look_y, bn::fixed(DRUM_ISLAND_CAM_MIN_Y), bn::fixed(DRUM_ISLAND_CAM_MAX_Y));
+            cx += (goal_x - cx) / 7;
+            cy += (goal_y - cy) / 7;
+            cam.set_position(cx, cy);
+
+            if(dialog_open)
+            {
+                if(dialog_cooldown == 0 && (bn::keypad::a_pressed() || bn::keypad::b_pressed()))
+                {
+                    dialog_open = false;
+                    dialog_cooldown = 14;
+                    hide_hud();
+                }
+                continue;
+            }
+
+            bn::fixed dx = 0, dy = 0;
+            if(bn::keypad::left_held()) { dx = bn::fixed(-1.8); dir = Facing::LEFT; }
+            else if(bn::keypad::right_held()) { dx = bn::fixed(1.8); dir = Facing::RIGHT; }
+            if(bn::keypad::up_held()) { dy = bn::fixed(-1.8); dir = Facing::UP; }
+            else if(bn::keypad::down_held()) { dy = bn::fixed(1.8); dir = Facing::DOWN; }
+
+            if(dx != 0 || dy != 0)
+            {
+                bn::fixed nx = px + dx;
+                if(map_box_walkable_1536(COLL_DRUM_ISLAND_1536, nx.integer(), (py + 10).integer(), 5, 4)) px = nx;
+                bn::fixed ny = py + dy;
+                if(map_box_walkable_1536(COLL_DRUM_ISLAND_1536, px.integer(), (ny + 10).integer(), 5, 4)) py = ny;
+                if(++walk_t >= TICKS_PER_WALK_FRAME)
+                {
+                    walk_t = 0;
+                    walk_s = (walk_s + 1) & 3;
+                    if(walk_s == 0 || walk_s == 2)
+                    {
+                        dust.set_visible(true);
+                        dust.set_position(px - dx * 3, py + 12);
+                        dust.set_z_order(200);
+                        dust_t = 9;
+                    }
+                }
+                if(prog.active_char == 0) set_luffy_walk(luffy, dir, WALK_SEQ[walk_s]);
+                else if(prog.active_char == 1) set_zoro_walk(zoro, dir, walk_s, true);
+                else if(prog.active_char == 2) set_nami_walk(nami, dir, walk_s, true);
+                else if(prog.active_char == 3) set_usopp_walk(usopp, dir, walk_s, true);
+                else set_sanji_walk(sanji, dir, walk_s, true);
+            }
+            else
+            {
+                walk_t = 0; walk_s = 0;
+                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, 0); apply_breath(luffy, tick, 0); }
+                else if(prog.active_char == 1) { set_zoro_walk(zoro, dir, 0, false); apply_breath(zoro, tick, 0); }
+                else if(prog.active_char == 2) { set_nami_walk(nami, dir, 0, false); apply_breath(nami, tick, 0); }
+                else if(prog.active_char == 3) { set_usopp_walk(usopp, dir, 0, false); apply_breath(usopp, tick, 0); }
+                else { set_sanji_walk(sanji, dir, 0, false); apply_breath(sanji, tick, 0); }
+            }
+            luffy.set_position(lx, ly);
+            zoro.set_position(zx, zy);
+            if(prog.nami_joined) nami.set_position(nx_p, ny_p);
+            if(prog.usopp_joined) usopp.set_position(ux_p, uy_p);
+            if(prog.sanji_joined) sanji.set_position(sx_p, sy_p);
+
+            bool near_drum_boat = (abs_fx(px - 232) < 68 && abs_fx(py - 198) < 60) ||
+                                  (abs_fx(px - DRUM_ISLAND_SPAWN_WX) < 56 && abs_fx(py - DRUM_ISLAND_SPAWN_WY) < 56);
+            if(near_drum_boat && dialog_cooldown == 0 && bn::keypad::a_pressed())
+            {
+                show_hud("BOARDING GOING MERRY...", "Sailing toward Alabasta!", false);
+                wait_frames(26);
+                set_sea_spawn_near_island(prog, 12, 165, 64);
+                fade_out();
+                return GameState::EAST_BLUE_SAILING;
+            }
+
+            if(dialog_cooldown == 0 && bn::keypad::a_pressed())
+            {
+                for(int i = 0; i < 5; ++i)
+                {
+                    if(abs_fx(px - landmarks[i].x) < 56 && abs_fx(py - landmarks[i].y) < 56)
+                    {
+                        set_portrait(portrait, (i == 4 && prog.active_char == 0) ? 0 : -1);
+                        show_hud(landmarks[i].title, landmarks[i].desc, i == 4 && prog.active_char == 0);
+                        dialog_open = true;
+                        dialog_cooldown = 14;
+                        break;
+                    }
+                }
+            }
+        }
     }
+
+}
 
 int main()
 {
