@@ -12346,7 +12346,647 @@ def build_iso_enies_lobby_1536(_legacy_pal=None):
     return rows
 
 
-def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, whisky_192, little_garden_192, drum_192, alabasta_192, jaya_192, skypiea_1536, water_7_1536, enies_lobby_1536, alvida_hold_64, alvida_galley_64, alvida_deck_64, shells_arena_64, marine_floor_64, morgan_chamber_64):
+
+# ==============================================================================
+# GRAND LINE ISLAND 9: THRILLER BARK (1536x1536 Dual-Layer 4bpp — Three-Flag Gothic Ghost Ship!)
+# ==============================================================================
+def _tb_snap8(rgb):
+    return (
+        min(248, (rgb[0] // 8) * 8),
+        min(248, (rgb[1] // 8) * 8),
+        min(248, (rgb[2] // 8) * 8),
+    )
+
+
+def generate_thriller_bark_sea_128():
+    """128x64 Panoramic Anime Thriller Bark from the Sea (Outer Ghost-Ship Ring, Mouth Gate, Castle & 3 Banners)."""
+    pal = [
+        TRANS_KEY,          # 0 transparent
+        (24, 18, 34),       # 1 deep ink / black banner
+        (48, 44, 72),       # 2 dark gothic stone / roof
+        (88, 82, 114),      # 3 mid gothic stone / wall
+        (146, 136, 174),    # 4 sunlit stone / bat wings
+        (232, 232, 224),    # 5 skull / white flanking sails / teeth
+        (96, 64, 40),       # 6 dark hull wood / mast
+        (144, 104, 64),     # 7 mid hull wood / yardarm
+        (192, 144, 88),     # 8 sunlit hull rim
+        (176, 40, 128),     # 9 magenta mouth-gate lip
+        (224, 88, 168),     # 10 sunlit magenta lip
+        (36, 44, 84),       # 11 dark Florian moat
+        (64, 80, 128),      # 12 moat ripple
+        (152, 176, 208),    # 13 eerie mist / surf
+        (248, 208, 88),     # 14 glowing gothic window
+        (16, 12, 24),       # 15 outline
+    ]
+    img = Image.new("RGB", (128, 64), TRANS_KEY)
+    d = ImageDraw.Draw(img)
+
+    # Outer timber ghost-ship ring
+    d.ellipse([6, 36, 122, 60], fill=pal[6], outline=pal[15])
+    d.ellipse([10, 34, 118, 56], fill=pal[7], outline=pal[15])
+    d.ellipse([16, 38, 112, 54], fill=pal[11], outline=pal[15])
+    d.line([(24, 46), (104, 46)], fill=pal[12])
+
+    # Central haunted island & gothic castle
+    d.ellipse([36, 40, 92, 52], fill=pal[2], outline=pal[15])
+    d.rectangle([46, 28, 82, 46], fill=pal[3], outline=pal[15])
+    d.rectangle([58, 22, 70, 46], fill=pal[4], outline=pal[15])
+    d.polygon([(45, 28), (52, 16), (58, 28)], fill=pal[2], outline=pal[15])
+    d.polygon([(70, 28), (76, 16), (83, 28)], fill=pal[2], outline=pal[15])
+    d.polygon([(56, 22), (64, 10), (72, 22)], fill=pal[2], outline=pal[15])
+    for wx in (50, 54, 74, 78):
+        d.point([(wx, 34), (wx, 38)], fill=pal[14])
+
+    # Flanking white flag poles & banners
+    for px_s in (24, 104):
+        d.rectangle([px_s - 1, 10, px_s + 1, 40], fill=pal[7], outline=pal[15])
+        d.line([(px_s - 12, 13), (px_s + 12, 13)], fill=pal[8], width=2)
+        d.polygon([(px_s - 10, 14), (px_s + 10, 14), (px_s + 8, 29), (px_s - 8, 29)], fill=pal[5], outline=pal[15])
+
+    # Colossal central mast + black bat-skull banner
+    d.rectangle([62, 2, 66, 24], fill=pal[7], outline=pal[15])
+    d.line([(40, 6), (88, 6)], fill=pal[8], width=2)
+    d.polygon([(42, 7), (86, 7), (82, 25), (46, 25)], fill=pal[1], outline=pal[4])
+    d.polygon([(50, 14), (58, 11), (58, 19)], fill=pal[4])
+    d.polygon([(78, 14), (70, 11), (70, 19)], fill=pal[4])
+    d.ellipse([59, 10, 69, 20], fill=pal[5], outline=pal[15])
+    d.point([(62, 14), (66, 14)], fill=pal[15])
+
+    # South magenta mouth gate + white teeth
+    d.polygon([(48, 52), (58, 48), (64, 50), (70, 48), (80, 52), (76, 60), (64, 62), (52, 60)], fill=pal[9], outline=pal[15])
+    d.rectangle([54, 53, 74, 58], fill=pal[15])
+    for tx in range(55, 73, 4):
+        d.rectangle([tx, 54, tx + 2, 57], fill=pal[5])
+
+    d.line([(6, 61), (122, 61)], fill=pal[13], width=1)
+    _save_sea_pano_pair("thriller_bark_sea", img, pal)
+    print("[OK]   Generated 128x64 Panoramic Thriller Bark Sea View (thriller_bark_sea_l + thriller_bark_sea_r)")
+
+
+def build_iso_thriller_bark_1536(_legacy_pal=None):
+    """Thriller Bark 2.5D (1536x1536, ox=768, oy=88):
+    - No-green haunted gothic island with cobblestone cross-avenues, dead trees, graves & lamps.
+    - Tall outer ghost-ship hull ring (hull_drop=72), dark Florian Triangle moat, south stone
+      bridge, and south magenta mouth gate.
+    - 2.5D Gothic castle in the center with thick central pole, 4 outer-wall iron chains,
+      widened canonical black pirate banner (Gecko Moria's bat-winged skull), and 2 flanking
+      white flags on thick upper-left and upper-right outer-wall poles.
+    """
+    W, H = 1536, 1536
+    ox, oy = 768, 88
+    SPAWN_WX = 0
+    SPAWN_WY = 280
+
+    pal = make_mana_island_palette("shells")
+
+    # Bank 1 (17..24): Florian Triangle dark sea/moat shimmer (17..22) + foam/mist (23..24)
+    pal[17] = _tb_snap8((20, 24, 52))
+    pal[18] = _tb_snap8((28, 36, 72))
+    pal[19] = _tb_snap8((40, 52, 96))
+    pal[20] = _tb_snap8((56, 72, 124))
+    pal[21] = _tb_snap8((76, 96, 148))
+    pal[22] = _tb_snap8((96, 116, 168))
+    pal[23] = _tb_snap8((152, 176, 208))
+    pal[24] = _tb_snap8((224, 232, 240))
+
+    # Bank 2: dark haunted gothic earth/slate (no green patches)
+    pal[33] = _tb_snap8((24, 20, 36))
+    pal[34] = _tb_snap8((36, 32, 52))
+    pal[35] = _tb_snap8((48, 44, 68))
+    pal[36] = _tb_snap8((64, 58, 84))
+    pal[37] = _tb_snap8((80, 76, 104))
+    pal[38] = _tb_snap8((96, 92, 120))
+    pal[39] = _tb_snap8((116, 112, 136))
+    pal[40] = _tb_snap8((136, 132, 156))
+
+    # Bank 5 (91..94): animated warm lantern / gothic window glow
+    pal[91] = _tb_snap8((152, 88, 24))
+    pal[92] = _tb_snap8((208, 136, 40))
+    pal[93] = _tb_snap8((248, 208, 88))
+    pal[94] = _tb_snap8((248, 240, 168))
+
+    # Bank 8 (129..139): Thriller Bark 2.5D castle, mouth gate, poles, chains & 3 canonical banners
+    pal[129] = _tb_snap8((18, 14, 28))     # WINDOW_DARK / ink outline / black banner fabric
+    pal[130] = _tb_snap8((46, 44, 68))     # STONE_DARK (shaded side walls, roofs, spires & banner fold)
+    pal[131] = _tb_snap8((86, 82, 114))    # STONE_MID (front wing walls, belfry & chain mid)
+    pal[132] = _tb_snap8((176, 40, 128))   # magenta mouth-gate lip
+    pal[133] = _tb_snap8((224, 88, 168))   # sunlit magenta lip highlight
+    pal[134] = _tb_snap8((146, 136, 174))  # STONE_LIGHT (central tower, ledges, bat-wing emblem & white sail fold)
+    pal[135] = _tb_snap8((232, 232, 224))  # bone tooth / skull Jolly Roger / white side flags
+    pal[136] = _tb_snap8((64, 60, 88))     # STONE_SHADE (mid-dark 2.5D bevel & roof face)
+    pal[137] = _tb_snap8((96, 64, 40))     # POLE_DARK (thick mast wood shade)
+    pal[138] = _tb_snap8((144, 104, 64))   # POLE_MID (thick mast wood mid)
+    pal[139] = _tb_snap8((192, 144, 88))   # POLE_LIT (thick mast wood highlight)
+
+    img = fill_mana_ocean_bg(W, H, pal)
+    fg = Image.new("RGB", (W, H), TRANS_KEY)
+    lock_bg = Image.new("L", (W, H), 2)
+    lock_fg = Image.new("L", (W, H), 0)
+
+    d = ImageDraw.Draw(img)
+    dfg = ImageDraw.Draw(fg)
+    dl_bg = ImageDraw.Draw(lock_bg)
+    dl_fg = ImageDraw.Draw(lock_fg)
+    solid_px = Image.new("L", (W, H), 255)
+    cd = ImageDraw.Draw(solid_px)
+
+    main_isl = set()
+    for u in range(28, 51):
+        for v in range(28, 51):
+            du = (u - 39.0) / 11.2
+            dv = (v - 39.0) / 11.2
+            if du * du + dv * dv <= 1.04:
+                main_isl.add((u, v))
+
+    outer_ring = set()
+    moat_tiles = set()
+    for u in range(14, 65):
+        for v in range(14, 65):
+            if (u, v) in main_isl:
+                continue
+            r_n = math.hypot((u - 39.0) / 21.5, (v - 39.0) / 21.5)
+            if 0.84 <= r_n <= 1.03:
+                outer_ring.add((u, v))
+            elif 0.50 <= r_n < 0.84:
+                moat_tiles.add((u, v))
+
+    south_bridge = set()
+    for k in range(49, 62):
+        for off in (-1, 0, 1):
+            south_bridge.add((k + off, k - off))
+
+    # 1. Dark Florian Triangle moat (Bank 1)
+    for (u, v) in sorted(moat_tiles, key=lambda p: (p[0] + p[1], p[0])):
+        cx, cy = iso_to_px(u, v, ox, oy)
+        r_n = math.hypot((u - 39.0) / 21.5, (v - 39.0) / 21.5)
+        w_col = pal[17] if r_n < 0.68 else pal[18]
+        draw_iso_diamond(d, cx, cy, w_col, edge=None)
+        dl_bg.polygon([(cx, cy - 8), (cx + 16, cy), (cx, cy + 8), (cx - 16, cy)], fill=2)
+
+    # 2. Outer Ghost-Ship Hull Ring (hull_drop = 72) & Central Haunted Island Cliff Skirt
+    hull_drop = 72
+    ring_sorted = sorted(outer_ring, key=lambda p: (p[0] + p[1], p[0]))
+    isl_sorted = sorted(main_isl, key=lambda p: (p[0] + p[1], p[0]))
+    draw_sculpted_mana_cliff_edge(d, outer_ring, ring_sorted, pal, ox, oy, drop_h=hull_drop)
+    draw_sculpted_mana_cliff_edge(d, main_isl, isl_sorted, pal, ox, oy, drop_h=16)
+
+    cell_kinds = {}
+    for (u, v) in sorted(main_isl | outer_ring | south_bridge, key=lambda p: (p[0] + p[1], p[0])):
+        cx, cy = iso_to_px(u, v, ox, oy)
+        is_edge_main = (u, v) in main_isl and any(
+            (u + du, v + dv) not in main_isl for du, dv in ((1, 0), (-1, 0), (0, 1), (0, -1))
+        )
+        is_edge_ring = (u, v) in outer_ring and any(
+            (u + du, v + dv) not in outer_ring for du, dv in ((1, 0), (-1, 0), (0, 1), (0, -1))
+        )
+
+        if (u, v) in south_bridge:
+            cell_kinds[(u, v)] = "cobble"
+        elif (u, v) in outer_ring:
+            cell_kinds[(u, v)] = "plank"
+        else:
+            cell_kinds[(u, v)] = "cobble"
+
+        if (u, v) in main_isl and not is_edge_main:
+            draw_iso_diamond(cd, cx, cy, 0, edge=None)
+        elif (u, v) in south_bridge:
+            draw_iso_diamond(cd, cx, cy, 0, edge=None)
+        elif (u, v) in outer_ring and not is_edge_ring:
+            draw_iso_diamond(cd, cx, cy, 0, edge=None)
+
+    paint_mana_terrain_layer(img, lock_bg, cell_kinds, pal, ox, oy, "shells")
+
+    for (u, v) in isl_sorted:
+        is_road = (abs(u - v) <= 1 and 32 <= u <= 50) or (abs((u + v) - 80) <= 1 and 31 <= u <= 47)
+        if not is_road:
+            cx, cy = iso_to_px(u, v, ox, oy)
+            g_col = pal[35] if ((u + v) % 2 == 0) else pal[34]
+            draw_iso_diamond(d, cx, cy, g_col, edge=pal[33])
+            dl_bg.polygon([(cx, cy - 8), (cx + 16, cy), (cx, cy + 8), (cx - 16, cy)], fill=3)
+
+    for (u, v) in ring_sorted:
+        cx, cy = iso_to_px(u, v, ox, oy)
+        if (u + 1, v) not in outer_ring or (u, v + 1) not in outer_ring:
+            d.rectangle([cx - 16, cy + 4, cx + 16, cy + hull_drop], fill=pal[50], outline=pal[49])
+            for sy_off in range(10, hull_drop, 12):
+                d.line([(cx - 12, cy + sy_off), (cx + 12, cy + sy_off)], fill=pal[52 if sy_off == 10 else 51], width=1)
+            dl_bg.rectangle([cx - 16, cy, cx + 16, cy + hull_drop + 2], fill=4)
+        dfg.polygon([(cx, cy - 20), (cx + 16, cy - 12), (cx, cy - 4), (cx - 16, cy - 12)],
+                    outline=pal[54])
+        dfg.line([(cx - 14, cy - 12), (cx - 14, cy + 4)], fill=pal[52], width=2)
+        dl_fg.rectangle([cx - 16, cy - 21, cx + 16, cy + 5], fill=4)
+
+    # 3. South Stone Bridge
+    b_tl = iso_to_px(48.0, 50.0, ox, oy)
+    b_tr = iso_to_px(50.0, 48.0, ox, oy)
+    b_bl = iso_to_px(59.5, 61.5, ox, oy)
+    b_br = iso_to_px(61.5, 59.5, ox, oy)
+    d.polygon([b_tl, b_bl, (b_bl[0], b_bl[1] + 16), (b_tl[0], b_tl[1] + 16)], fill=pal[67], outline=pal[65])
+    d.polygon([b_tr, b_br, (b_br[0], b_br[1] + 16), (b_tr[0], b_tr[1] + 16)], fill=pal[66], outline=pal[65])
+    d.polygon([b_tl, b_tr, b_br, b_bl], fill=pal[37], outline=pal[34])
+    dl_bg.polygon([b_tl, b_tr, (b_br[0], b_br[1] + 16), (b_bl[0], b_bl[1] + 16)], fill=5)
+    dfg.line([(b_tl[0] + 2, b_tl[1] - 4), (b_bl[0] + 2, b_bl[1] - 4)], fill=pal[130], width=2)
+    dfg.line([(b_tr[0] - 2, b_tr[1] - 4), (b_br[0] - 2, b_br[1] - 4)], fill=pal[130], width=2)
+    dl_fg.rectangle([
+        min(b_tl[0], b_bl[0]) - 4, min(b_tl[1], b_tr[1]) - 8,
+        max(b_tr[0], b_br[0]) + 4, max(b_bl[1], b_br[1]) + 4,
+    ], fill=9)
+
+    objs = []
+
+    def draw_pygame_style_gothic_castle_25d():
+        cx, cy = iso_to_px(37, 37, ox, oy)
+        base_y = cy + 10
+        half_w = 110
+        wing_h = 84
+        ddx, ddy = 26, -16
+
+        wing_x0, wing_x1 = cx - half_w, cx + half_w
+        wing_top = base_y - wing_h
+
+        d.polygon([
+            (wing_x0 + 8, base_y + 4),
+            (wing_x1 + ddx + 14, base_y + ddy + 6),
+            (wing_x1 + ddx + 22, base_y + ddy + 16),
+            (wing_x0 + 18, base_y + 14),
+        ], fill=pal[33])
+
+        d.polygon([
+            (wing_x1, base_y), (wing_x1 + ddx, base_y + ddy),
+            (wing_x1 + ddx, base_y + ddy - 8), (wing_x1, base_y - 8),
+        ], fill=pal[130], outline=pal[129])
+        d.rectangle([wing_x0 - 4, base_y - 8, wing_x1 + 2, base_y + 2], fill=pal[136], outline=pal[129])
+
+        d.polygon([
+            (wing_x1, wing_top), (wing_x1 + ddx, wing_top + ddy),
+            (wing_x1 + ddx, base_y + ddy), (wing_x1, base_y),
+        ], fill=pal[130], outline=pal[129])
+        for s_row in (0.25, 0.60):
+            wy_s = int(wing_top + wing_h * s_row)
+            d.polygon([
+                (wing_x1 + 7, wy_s - 4), (wing_x1 + 17, wy_s - 10),
+                (wing_x1 + 17, wy_s + 2), (wing_x1 + 7, wy_s + 8),
+            ], fill=pal[129])
+
+        d.rectangle([wing_x0, wing_top, wing_x1, base_y - 6], fill=pal[131], outline=pal[129])
+        d.line([(wing_x0, wing_top + 4), (wing_x1, wing_top + 4)], fill=pal[134], width=2)
+        d.line([(wing_x0, wing_top + 38), (wing_x1, wing_top + 38)], fill=pal[136], width=2)
+        d.line([(wing_x0, wing_top + 40), (wing_x1, wing_top + 40)], fill=pal[134], width=1)
+
+        for row_y in (wing_top + 14, wing_top + 46):
+            for col_x in range(wing_x0 + 12, cx - 34, 15):
+                d.rectangle([col_x, row_y, col_x + 9, row_y + 14], fill=pal[129])
+                d.line([(col_x - 1, row_y + 15), (col_x + 10, row_y + 15)], fill=pal[134], width=1)
+            for col_x in range(cx + 30, wing_x1 - 14, 15):
+                d.rectangle([col_x, row_y, col_x + 9, row_y + 14], fill=pal[129])
+                d.line([(col_x - 1, row_y + 15), (col_x + 10, row_y + 15)], fill=pal[134], width=1)
+
+        tow_x0, tow_x1 = cx - 28, cx + 28
+        tow_base = base_y + 4
+        d.polygon([
+            (tow_x1, wing_top), (tow_x1 + 10, wing_top - 6),
+            (tow_x1 + 10, base_y - 2), (tow_x1, tow_base),
+        ], fill=pal[136], outline=pal[129])
+        d.rectangle([tow_x0, wing_top, tow_x1, tow_base], fill=pal[134], outline=pal[129])
+        d.rectangle([tow_x0 + 2, wing_top + 2, tow_x0 + 6, tow_base - 2], fill=pal[131])
+        d.rectangle([tow_x1 - 6, wing_top + 2, tow_x1 - 2, tow_base - 2], fill=pal[131])
+
+        d.ellipse([cx - 16, wing_top + 12, cx + 16, wing_top + 44], fill=pal[129], outline=pal[136])
+        d.ellipse([cx - 14, wing_top + 14, cx + 14, wing_top + 42], outline=pal[134])
+        d.rectangle([cx - 11, tow_base - 32, cx + 11, tow_base], fill=pal[136], outline=pal[129])
+        d.rectangle([cx - 8, tow_base - 28, cx + 8, tow_base], fill=pal[129])
+        d.ellipse([cx - 8, tow_base - 36, cx + 8, tow_base - 20], fill=pal[129])
+
+        dl_bg.rectangle([wing_x0 - 6, wing_top - 10, wing_x1 + ddx + 16, tow_base + 14], fill=9)
+
+        ridge_y = wing_top - 28
+        dfg.polygon([
+            (wing_x0 - 3, wing_top), (wing_x0 + 22, ridge_y),
+            (wing_x1 - 12, ridge_y), (wing_x1 + 2, wing_top),
+        ], fill=pal[136], outline=pal[129])
+        dfg.polygon([
+            (wing_x1 + 2, wing_top), (wing_x1 - 12, ridge_y),
+            (wing_x1 + ddx - 12, ridge_y + ddy), (wing_x1 + ddx + 2, wing_top + ddy),
+        ], fill=pal[130], outline=pal[129])
+        dfg.line([(wing_x0 + 22, ridge_y), (wing_x1 - 12, ridge_y)], fill=pal[134], width=2)
+
+        lx0, lx1 = wing_x0 + 2, wing_x0 + 24
+        l_top = wing_top - 38
+        dfg.rectangle([lx0, l_top, lx1, wing_top], fill=pal[131], outline=pal[129])
+        dfg.polygon([
+            (lx1, l_top), (lx1 + 10, l_top - 6), (lx1 + 10, wing_top - 6), (lx1, wing_top),
+        ], fill=pal[130], outline=pal[129])
+        l_tip = (lx0 + 13, l_top - 42)
+        dfg.polygon([(lx0 - 3, l_top), l_tip, (lx1 + 2, l_top)], fill=pal[136], outline=pal[129])
+        dfg.polygon([(lx1 + 2, l_top), l_tip, (lx1 + 12, l_top - 6)], fill=pal[130], outline=pal[129])
+
+        rx0, rx1 = wing_x1 - 24, wing_x1 - 2
+        r_top = wing_top - 44
+        dfg.rectangle([rx0, r_top, rx1, wing_top], fill=pal[131], outline=pal[129])
+        dfg.polygon([
+            (rx1, r_top), (rx1 + 12, r_top - 7), (rx1 + 12, wing_top - 7), (rx1, wing_top),
+        ], fill=pal[130], outline=pal[129])
+        r_tip = (rx0 + 14, r_top - 46)
+        dfg.polygon([(rx0 - 3, r_top), r_tip, (rx1 + 2, r_top)], fill=pal[136], outline=pal[129])
+        dfg.polygon([(rx1 + 2, r_top), r_tip, (rx1 + 14, r_top - 7)], fill=pal[130], outline=pal[129])
+
+        t_mid = wing_top - 40
+        dfg.rectangle([tow_x0, t_mid, tow_x1, wing_top], fill=pal[134], outline=pal[129])
+        dfg.polygon([
+            (tow_x1, t_mid), (tow_x1 + 12, t_mid - 7), (tow_x1 + 12, wing_top - 7), (tow_x1, wing_top),
+        ], fill=pal[136], outline=pal[129])
+        dfg.rectangle([tow_x0 - 3, t_mid - 5, tow_x1 + 3, t_mid + 1], fill=pal[134], outline=pal[129])
+
+        bx0, bx1 = cx - 20, cx + 20
+        b_top = t_mid - 42
+        dfg.rectangle([bx0, b_top, bx1, t_mid - 5], fill=pal[131], outline=pal[129])
+        dfg.polygon([
+            (bx1, b_top), (bx1 + 10, b_top - 6), (bx1 + 10, t_mid - 11), (bx1, t_mid - 5),
+        ], fill=pal[130], outline=pal[129])
+        dfg.rectangle([cx - 12, b_top + 8, cx - 3, t_mid - 12], fill=pal[129])
+        dfg.rectangle([cx + 3, b_top + 8, cx + 12, t_mid - 12], fill=pal[129])
+
+        c_tip = (cx + 2, b_top - 52)
+        dfg.polygon([(bx0 - 4, b_top), c_tip, (bx1 + 2, b_top)], fill=pal[136], outline=pal[129])
+        dfg.polygon([(bx1 + 2, b_top), c_tip, (bx1 + 12, b_top - 6)], fill=pal[130], outline=pal[129])
+        dfg.line([(bx0 - 3, b_top), c_tip], fill=pal[134], width=1)
+
+        dl_fg.rectangle([wing_x0 - 8, b_top - 56, wing_x1 + ddx + 10, wing_top + 4], fill=9)
+        cd.rectangle([wing_x0 + 8, base_y - 22, wing_x1 - 8, tow_base + 4], fill=255)
+
+    def draw_side_white_flag_pole(u_wall, v_wall, side_sign):
+        px_b, py_b = iso_to_px(u_wall, v_wall, ox, oy)
+        pole_hw = 11
+        pole_top_y = 148
+        pole_bot_y = py_b - 8
+
+        dfg.rectangle([px_b - pole_hw, pole_top_y, px_b + pole_hw, pole_bot_y],
+                      fill=pal[138], outline=pal[129])
+        dfg.rectangle([px_b - pole_hw + 2, pole_top_y + 1, px_b - 2, pole_bot_y - 1],
+                      fill=pal[139])
+        dfg.rectangle([px_b + 3, pole_top_y + 1, px_b + pole_hw - 2, pole_bot_y - 1],
+                      fill=pal[137])
+
+        for band_y in range(pole_top_y + 26, pole_bot_y - 14, 48):
+            dfg.rectangle([px_b - pole_hw - 2, band_y, px_b + pole_hw + 2, band_y + 7],
+                          fill=pal[131], outline=pal[129])
+            dfg.line([(px_b - pole_hw, band_y + 2), (px_b + pole_hw, band_y + 2)], fill=pal[134], width=1)
+
+        dfg.polygon([
+            (px_b - pole_hw - 3, pole_top_y),
+            (px_b, pole_top_y - 20),
+            (px_b + pole_hw + 3, pole_top_y),
+        ], fill=pal[131], outline=pal[129])
+
+        yard_y = pole_top_y + 34
+        yard_hw = 116
+        dfg.rectangle([px_b - yard_hw, yard_y - 6, px_b + yard_hw, yard_y + 6],
+                      fill=pal[138], outline=pal[129])
+        dfg.line([(px_b - yard_hw + 2, yard_y - 4), (px_b + yard_hw - 2, yard_y - 4)],
+                 fill=pal[139], width=2)
+
+        fl_top = yard_y + 5
+        fl_bot = yard_y + 136
+        fl_hw_top = 104
+        fl_hw_bot = 90
+        white_flag_poly = [
+            (px_b - fl_hw_top, fl_top),
+            (px_b + fl_hw_top, fl_top),
+            (px_b + fl_hw_bot, fl_bot),
+            (px_b + 54, fl_bot - 12),
+            (px_b + 18, fl_bot + 4),
+            (px_b - 18, fl_bot - 10),
+            (px_b - 54, fl_bot + 4),
+            (px_b - fl_hw_bot, fl_bot),
+        ]
+        dfg.polygon(white_flag_poly, fill=pal[135], outline=pal[129])
+        for fx_off in (-64, -24, 24, 64):
+            dfg.line([(px_b + fx_off, fl_top + 4), (px_b + int(fx_off * 0.90), fl_bot - 12)],
+                     fill=pal[134], width=3)
+        dfg.line([(px_b - fl_hw_top + 6, fl_top + 46), (px_b + fl_hw_top - 6, fl_top + 46)],
+                 fill=pal[134], width=2)
+        dfg.line([(px_b - fl_hw_top + 10, fl_top + 92), (px_b + fl_hw_top - 10, fl_top + 92)],
+                 fill=pal[134], width=2)
+
+        dl_fg.rectangle([
+            px_b - yard_hw - 4, pole_top_y - 22,
+            px_b + yard_hw + 4, pole_bot_y + 4,
+        ], fill=9)
+
+    def draw_colossal_pole_4_chains_and_pirate_banner():
+        cx, cy = iso_to_px(37, 37, ox, oy)
+        pole_x = cx + 2
+        pole_base_y = cy - 192
+        pole_top_y = 72
+        pole_hw = 14
+        chain_anchor_y = pole_top_y + 115
+
+        hull_anchors = [
+            iso_to_px(21, 39, ox, oy),
+            iso_to_px(39, 21, ox, oy),
+            iso_to_px(30, 56, ox, oy),
+            iso_to_px(56, 30, ox, oy),
+        ]
+        for (hx, hy) in hull_anchors:
+            p0 = (pole_x, chain_anchor_y)
+            p1 = (hx, hy - 8)
+            steps = 26
+            prev_pt = p0
+            for s in range(1, steps + 1):
+                t = s / float(steps)
+                sag = math.sin(t * math.pi) * 28.0
+                px_c = int(p0[0] + (p1[0] - p0[0]) * t)
+                py_c = int(p0[1] + (p1[1] - p0[1]) * t + sag)
+                dfg.line([prev_pt, (px_c, py_c)], fill=pal[129], width=7)
+                dfg.line([prev_pt, (px_c, py_c)], fill=pal[131], width=4)
+                if s % 2 == 0:
+                    dfg.ellipse([px_c - 4, py_c - 3, px_c + 4, py_c + 3], fill=pal[134], outline=pal[129])
+                dl_fg.line([prev_pt, (px_c, py_c)], fill=9, width=10)
+                prev_pt = (px_c, py_c)
+            dfg.ellipse([p1[0] - 7, p1[1] - 6, p1[0] + 7, p1[1] + 6], fill=pal[131], outline=pal[129])
+            dfg.ellipse([p1[0] - 3, p1[1] - 3, p1[0] + 3, p1[1] + 3], fill=pal[134])
+            dl_fg.rectangle([p1[0] - 9, p1[1] - 8, p1[0] + 9, p1[1] + 8], fill=9)
+
+        dfg.rectangle([pole_x - pole_hw, pole_top_y, pole_x + pole_hw, pole_base_y],
+                      fill=pal[138], outline=pal[129])
+        dfg.rectangle([pole_x - pole_hw + 2, pole_top_y + 1, pole_x - 3, pole_base_y - 1],
+                      fill=pal[139])
+        dfg.rectangle([pole_x + 4, pole_top_y + 1, pole_x + pole_hw - 2, pole_base_y - 1],
+                      fill=pal[137])
+
+        for band_y in range(pole_top_y + 24, pole_base_y - 10, 44):
+            dfg.rectangle([pole_x - pole_hw - 2, band_y, pole_x + pole_hw + 2, band_y + 8],
+                          fill=pal[131], outline=pal[129])
+            dfg.line([(pole_x - pole_hw, band_y + 2), (pole_x + pole_hw, band_y + 2)], fill=pal[134], width=2)
+
+        dfg.rectangle([pole_x - pole_hw - 6, chain_anchor_y - 10, pole_x + pole_hw + 6, chain_anchor_y + 10],
+                      fill=pal[130], outline=pal[129])
+        dfg.rectangle([pole_x - pole_hw - 4, chain_anchor_y - 6, pole_x + pole_hw + 4, chain_anchor_y + 6],
+                      fill=pal[134], outline=pal[129])
+
+        dfg.polygon([
+            (pole_x - pole_hw - 4, pole_top_y),
+            (pole_x, pole_top_y - 26),
+            (pole_x + pole_hw + 4, pole_top_y),
+        ], fill=pal[131], outline=pal[129])
+        dfg.line([(pole_x - pole_hw - 2, pole_top_y), (pole_x, pole_top_y - 24)], fill=pal[135], width=2)
+
+        yard_y = pole_top_y + 42
+        yard_hw = 224
+        dfg.rectangle([pole_x - yard_hw, yard_y - 7, pole_x + yard_hw, yard_y + 7],
+                      fill=pal[138], outline=pal[129])
+        dfg.line([(pole_x - yard_hw + 2, yard_y - 5), (pole_x + yard_hw - 2, yard_y - 5)],
+                 fill=pal[139], width=2)
+        dfg.line([(pole_x - yard_hw + 2, yard_y + 4), (pole_x + yard_hw - 2, yard_y + 4)],
+                 fill=pal[137], width=2)
+
+        bn_top = yard_y + 6
+        bn_bot = yard_y + 162
+        bn_hw_top = 204
+        bn_hw_bot = 182
+        banner_poly = [
+            (pole_x - bn_hw_top, bn_top),
+            (pole_x + bn_hw_top, bn_top),
+            (pole_x + bn_hw_bot, bn_bot),
+            (pole_x + 124, bn_bot - 14),
+            (pole_x + 64, bn_bot + 4),
+            (pole_x, bn_bot - 12),
+            (pole_x - 64, bn_bot + 4),
+            (pole_x - 124, bn_bot - 14),
+            (pole_x - bn_hw_bot, bn_bot),
+        ]
+        dfg.polygon(banner_poly, fill=pal[129], outline=pal[134])
+        for fx_off in (-136, -72, 72, 136):
+            dfg.line([(pole_x + fx_off, bn_top + 4), (pole_x + int(fx_off * 0.92), bn_bot - 14)],
+                     fill=pal[130], width=3)
+
+        ex, ey = pole_x, bn_top + 76
+        left_wing = [
+            (ex - 26, ey - 8), (ex - 88, ey - 44), (ex - 150, ey - 26),
+            (ex - 132, ey + 20), (ex - 102, ey + 5), (ex - 76, ey + 24),
+            (ex - 50, ey + 8), (ex - 28, ey + 15),
+        ]
+        right_wing = [
+            (ex + 26, ey - 8), (ex + 88, ey - 44), (ex + 150, ey - 26),
+            (ex + 132, ey + 20), (ex + 102, ey + 5), (ex + 76, ey + 24),
+            (ex + 50, ey + 8), (ex + 28, ey + 15),
+        ]
+        dfg.polygon(left_wing, fill=pal[134], outline=pal[135])
+        dfg.polygon(right_wing, fill=pal[134], outline=pal[135])
+        dfg.line([(ex - 30, ey - 6), (ex - 88, ey - 40)], fill=pal[131], width=2)
+        dfg.line([(ex - 30, ey + 2), (ex - 102, ey + 2)], fill=pal[131], width=2)
+        dfg.line([(ex + 30, ey - 6), (ex + 88, ey - 40)], fill=pal[131], width=2)
+        dfg.line([(ex + 30, ey + 2), (ex + 102, ey + 2)], fill=pal[131], width=2)
+
+        dfg.polygon([(ex - 24, ey - 24), (ex - 40, ey - 50), (ex - 10, ey - 34)],
+                    fill=pal[135], outline=pal[129])
+        dfg.polygon([(ex + 24, ey - 24), (ex + 40, ey - 50), (ex + 10, ey - 34)],
+                    fill=pal[135], outline=pal[129])
+
+        dfg.ellipse([ex - 34, ey - 34, ex + 34, ey + 18], fill=pal[135], outline=pal[129])
+        dfg.rectangle([ex - 20, ey + 12, ex + 20, ey + 34], fill=pal[135], outline=pal[129])
+        dfg.ellipse([ex - 22, ey - 16, ex - 6, ey - 1], fill=pal[129])
+        dfg.ellipse([ex + 6, ey - 16, ex + 22, ey - 1], fill=pal[129])
+        dfg.polygon([(ex, ey + 1), (ex - 5, ey + 10), (ex + 5, ey + 10)], fill=pal[129])
+        dfg.line([(ex - 18, ey + 22), (ex + 18, ey + 22)], fill=pal[129], width=2)
+        for tx_s in (-11, -4, 4, 11):
+            dfg.line([(ex + tx_s, ey + 14), (ex + tx_s, ey + 32)], fill=pal[129], width=2)
+
+        dl_fg.rectangle([
+            pole_x - yard_hw - 4, pole_top_y - 28,
+            pole_x + yard_hw + 4, pole_base_y + 4,
+        ], fill=9)
+
+    objs.append((74, draw_pygame_style_gothic_castle_25d))
+    objs.append((74, lambda: draw_side_white_flag_pole(19, 38, -1)))
+    objs.append((74, lambda: draw_side_white_flag_pole(38, 19, +1)))
+    objs.append((75, draw_colossal_pole_4_chains_and_pirate_banner))
+
+    def draw_mouth_gate():
+        gx, gy = iso_to_px(60, 60, ox, oy)
+        d.rectangle([gx - 34, gy - 26, gx - 14, gy + 6], fill=pal[132], outline=pal[129])
+        d.rectangle([gx + 14, gy - 26, gx + 34, gy + 6], fill=pal[132], outline=pal[129])
+        d.rectangle([gx - 14, gy - 22, gx + 14, gy + 6], fill=pal[129])
+        for tx in range(gx - 28, gx + 26, 12):
+            d.rectangle([tx, gy - 20, tx + 7, gy - 11], fill=pal[135], outline=pal[129])
+            d.rectangle([tx, gy - 6, tx + 7, gy + 3], fill=pal[135], outline=pal[129])
+        dl_bg.rectangle([gx - 36, gy - 28, gx + 36, gy + 8], fill=9)
+        dfg.polygon(
+            [
+                (gx - 38, gy - 22), (gx - 16, gy - 34), (gx, gy - 28),
+                (gx + 16, gy - 34), (gx + 38, gy - 22), (gx + 34, gy - 16),
+                (gx, gy - 22), (gx - 34, gy - 16),
+            ],
+            fill=pal[133], outline=pal[129],
+        )
+        dl_fg.rectangle([gx - 40, gy - 36, gx + 40, gy - 14], fill=9)
+
+    objs.append((121, draw_mouth_gate))
+
+    for gu, gv in [(35, 45), (37, 46), (45, 35), (46, 37), (33, 43), (43, 33)]:
+        if (gu, gv) in main_isl:
+            def _grave(tu=gu, tv=gv):
+                px_g, py_g = iso_to_px(tu, tv, ox, oy)
+                d.rectangle([px_g - 3, py_g - 8, px_g + 3, py_g + 2], fill=pal[68], outline=pal[65])
+                dl_bg.rectangle([px_g - 4, py_g - 9, px_g + 4, py_g + 3], fill=5)
+            objs.append((gu + gv, _grave))
+
+    for tu, tv in [(31, 41), (41, 31), (32, 46), (46, 32)]:
+        if (tu, tv) in main_isl:
+            def _dead_tree(tu=tu, tv=tv):
+                tx, ty = iso_to_px(tu, tv, ox, oy)
+                d.ellipse([tx - 8, ty - 2, tx + 8, ty + 5], fill=pal[33])
+                d.line([(tx, ty + 2), (tx, ty - 18)], fill=pal[129], width=5)
+                d.line([(tx, ty + 2), (tx, ty - 18)], fill=pal[130], width=3)
+                dl_bg.rectangle([tx - 10, ty - 20, tx + 10, ty + 6], fill=9)
+                dfg.line([(tx, ty - 12), (tx - 10, ty - 24)], fill=pal[131], width=2)
+                dfg.line([(tx, ty - 14), (tx + 11, ty - 26)], fill=pal[131], width=2)
+                dfg.line([(tx, ty - 18), (tx - 4, ty - 30)], fill=pal[130], width=2)
+                dl_fg.rectangle([tx - 12, ty - 32, tx + 12, ty - 10], fill=9)
+                cd.rectangle([tx - 5, ty - 4, tx + 5, ty + 4], fill=255)
+            objs.append((tu + tv, _dead_tree))
+
+    for lu, lv in [(37, 41), (41, 37), (47, 47)]:
+        objs.append((lu + lv + 1, lambda lu=lu, lv=lv: mana_lamp(
+            d, dfg, dl_bg, dl_fg, cd, lu, lv, pal, ox, oy
+        )))
+
+    objs.sort(key=lambda item: item[0])
+    for _, fn in objs:
+        fn()
+
+    for k in range(32, 61):
+        nx, ny = iso_to_px(k - 2, k - 2, ox, oy)
+        ex, ey = iso_to_px(k + 2, k - 2, ox, oy)
+        sx, sy = iso_to_px(k + 2, k + 2, ox, oy)
+        wx, wy = iso_to_px(k - 2, k + 2, ox, oy)
+        cd.polygon([(nx, ny), (ex, ey), (sx, sy), (wx, wy)], fill=0)
+
+    pnx, pny = iso_to_px(39, 39, ox, oy)
+    pex, pey = iso_to_px(46, 39, ox, oy)
+    psx, psy = iso_to_px(46, 46, ox, oy)
+    pwx, pwy = iso_to_px(39, 46, ox, oy)
+    cd.polygon([(pnx, pny), (pex, pey), (psx, psy), (pwx, pwy)], fill=0)
+
+    save_bg_4bpp_multibank(
+        "bg_thriller_bark", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=512
+    )
+    save_bg_4bpp_multibank(
+        "bg_thriller_bark_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=448
+    )
+
+    coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=10)
+    rows = pack_coll_192(coll_192)
+    verify_bfs_walkability("Thriller Bark 1536", rows, 192, SPAWN_WX, SPAWN_WY, [
+        ("South Bridge Approach", 0, 280),
+        ("Lower Main Avenue", 0, 152),
+        ("Castle Front Plaza", 0, 24),
+        ("North Mast Approach", 0, -136),
+    ])
+    return rows
+
+
+def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, whisky_192, little_garden_192, drum_192, alabasta_192, jaya_192, skypiea_1536, water_7_1536, enies_lobby_1536, thriller_bark_1536, alvida_hold_64, alvida_galley_64, alvida_deck_64, shells_arena_64, marine_floor_64, morgan_chamber_64):
     os.makedirs(SRC_DIR, exist_ok=True)
     path = os.path.join(SRC_DIR, "world_maps.h")
 
@@ -12399,6 +13039,7 @@ def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, ba
         "",
         fmt192("COLL_WATER_7_1536", water_7_1536),
         fmt192("COLL_ENIES_LOBBY_1536", enies_lobby_1536),
+        fmt192("COLL_THRILLER_BARK_1536", thriller_bark_1536),
         "",
         fmt64("COLL_ALVIDA_HOLD", alvida_hold_64),
         "",
@@ -12747,7 +13388,7 @@ def write_world_registry_header():
         ("SKYPIEA",         "SKY SEA",    "CH.6 UPPER YARD",    12750,  -520, 5, 16, 0),
         ("WATER 7",         "PARADISE",   "CH.7 FRANKY ARC",    13350,   -80, 0, 17, 0),
         ("ENIES LOBBY",     "PARADISE",   "CH.7 CP9 ROB LUCCI", 14100,   520, 0, 18, 0),
-        ("THRILLER BARK",   "FLORIAN",    "CH.8 BROOK & MORIA", 14750,  -360, 5,  0, 0),
+        ("THRILLER BARK",   "FLORIAN",    "CH.8 BROOK & MORIA", 14750,  -360, 5, 19, 0),
         ("SABAODY ARCH.",   "PARADISE",   "CH.9 DIVE TO NW",    15550,    40, 5, 11, 1),
         ("MARINEFORD HQ",   "PARADISE",   "CH.9 SUMMIT WAR",    15720,   640, 0,  0, 0),
         ("AMAZON LILY",     "CALM BELT",  "CH.9 BOA HANCOCK",   14900,  1280, 5,  0, 0),
@@ -13338,6 +13979,7 @@ def main():
     generate_jaya_sea_128()
     generate_water_7_sea_128()
     generate_enies_lobby_sea_128()
+    generate_thriller_bark_sea_128()
 
     iso_pal = make_iso_palette()
     foosha_coll = build_iso_foosha(iso_pal)
@@ -13355,6 +13997,7 @@ def main():
     skypiea_1536_coll = build_iso_skypiea_1536(iso_pal)
     water_7_1536_coll = build_iso_water_7_1536(iso_pal)
     enies_lobby_1536_coll = build_iso_enies_lobby_1536(iso_pal)
+    thriller_bark_1536_coll = build_iso_thriller_bark_1536(iso_pal)
     alvida_hold_coll = build_iso_alvida_hold(iso_pal)
     alvida_galley_coll = build_iso_alvida_galley(iso_pal)
     alvida_deck_coll = build_iso_alvida_deck(iso_pal)
@@ -13371,7 +14014,7 @@ def main():
     morgan_chamber_coll = build_iso_morgan_chamber(iso_pal)
     write_collision_header(
         foosha_coll, shells_town_coll,
-        orange_1536_coll, syrup_1536_coll, baratie_1536_coll, arlong_1536_coll, loguetown_1536_coll, whisky_1536_coll, little_garden_1536_coll, drum_1536_coll, alabasta_1536_coll, jaya_1536_coll, skypiea_1536_coll, water_7_1536_coll, enies_lobby_1536_coll,
+        orange_1536_coll, syrup_1536_coll, baratie_1536_coll, arlong_1536_coll, loguetown_1536_coll, whisky_1536_coll, little_garden_1536_coll, drum_1536_coll, alabasta_1536_coll, jaya_1536_coll, skypiea_1536_coll, water_7_1536_coll, enies_lobby_1536_coll, thriller_bark_1536_coll,
         alvida_hold_coll, alvida_galley_coll, alvida_deck_coll, shells_arena_coll,
         marine_floor_coll, morgan_chamber_coll
     )
