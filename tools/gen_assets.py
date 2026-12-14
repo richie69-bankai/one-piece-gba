@@ -8494,9 +8494,13 @@ def build_iso_drum_island_1536(_legacy_pal=None):
         cx, cy = iso_to_px(u, v, ox, oy)
         draw_iso_diamond(cd, cx, cy, 0, edge=None)
 
+    for (u, v) in bighorn_pier:
+        cx, cy = iso_to_px(u, v, ox, oy)
+        cd.ellipse([cx - 12, cy - 6, cx + 12, cy + 6], fill=0)
+
     save_bg_4bpp_multibank("bg_drum_island", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=576)
     save_bg_4bpp_multibank("bg_drum_island_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=512)
-    coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=24)
+    coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=16)
     rows = pack_coll_192(coll_192)
     verify_bfs_walkability("Drum Island 1536", rows, 192, 192, 176, [
         ("Bighorn Harbor Pier", 192, 176),
@@ -8928,9 +8932,13 @@ def build_iso_alabasta_1536(_legacy_pal=None):
             cx, cy = iso_to_px(u, v, ox, oy)
             draw_iso_diamond(cd, cx, cy, 0, edge=None)
 
+    for (u, v) in nanohana_pier:
+        cx, cy = iso_to_px(u, v, ox, oy)
+        cd.ellipse([cx - 12, cy - 6, cx + 12, cy + 6], fill=0)
+
     save_bg_4bpp_multibank("bg_alabasta", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=640)
     save_bg_4bpp_multibank("bg_alabasta_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=576)
-    coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=24)
+    coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=16)
     rows = pack_coll_192(coll_192)
     verify_bfs_walkability("Alabasta 1536", rows, 192, -80, 248, [
         ("Nanohana Harbor Pier", -80, 248),
