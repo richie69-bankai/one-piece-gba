@@ -12975,7 +12975,7 @@ namespace
     {
         bn::bg_palettes::set_transparent_color(bn::colors::black);
 
-        bn::fixed lx = -28, ly = 244;
+        bn::fixed lx = -48, ly = 280;
         bn::fixed zx = lx, zy = ly, nx_p = lx, ny_p = ly, ux_p = lx, uy_p = ly, sx_p = lx, sy_p = ly;
         place_crew_safe_1536(COLL_WATER_7_1536, lx, ly, zx, zy, 1);
         place_crew_safe_1536(COLL_WATER_7_1536, lx, ly, nx_p, ny_p, 2);
@@ -13011,8 +13011,8 @@ namespace
         sanji.set_visible(prog.sanji_joined); sanji_sh.set_visible(prog.sanji_joined);
 
         bn::sprite_ptr boat = (prog.ship_tier >= 1)
-            ? bn::sprite_items::going_merry.create_sprite(-116, 336, 3)
-            : bn::sprite_items::boat_battle.create_sprite(-116, 340, 0);
+            ? bn::sprite_items::going_merry.create_sprite(-204, 348, 3)
+            : bn::sprite_items::boat_battle.create_sprite(-204, 352, 0);
         bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
         dust.set_visible(false);
         bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_PARRY_SPARK);
@@ -13050,7 +13050,7 @@ namespace
             { -192,  268, "FRANKY HOUSE:",       "Franky Family scrap yard!"   },
             {  -32,   60, "VENETIAN PLAZA:",     "Fountain & canal bridges!"   },
             {  416,   60, "GALLEY-LA DOCK 1:",   "Master shipwright drydocks!" },
-            {  -32, -148, "GALLEY-LA HQ:",       "Iceburg & summit terrace!"   }
+            {  -32,  -96, "GALLEY-LA HQ:",       "Iceburg & summit terrace!"   }
         };
 
         fade_in();
@@ -13093,8 +13093,8 @@ namespace
                 continue;
             }
 
-            if(prog.ship_tier >= 1) { boat.set_item(bn::sprite_items::going_merry, 3); boat.set_y(336 + ((tick / 18) % 2)); set_tilt(boat, ((tick / 18) % 2 == 0) ? bn::fixed(2) : bn::fixed(-2)); }
-            else { boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4); boat.set_y(340 + ((tick / 18) % 2)); set_tilt(boat, ((tick / 16) % 2 == 0) ? bn::fixed(3) : bn::fixed(-3)); }
+            if(prog.ship_tier >= 1) { boat.set_item(bn::sprite_items::going_merry, 3); boat.set_y(348 + ((tick / 18) % 2)); set_tilt(boat, ((tick / 18) % 2 == 0) ? bn::fixed(2) : bn::fixed(-2)); }
+            else { boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4); boat.set_y(352 + ((tick / 18) % 2)); set_tilt(boat, ((tick / 16) % 2 == 0) ? bn::fixed(3) : bn::fixed(-3)); }
 
             if(dust_t > 0) { --dust_t; dust.set_item(bn::sprite_items::ui_fx, (dust_t > 4) ? UI_DUST_SM : UI_DUST_LG); if(dust_t == 0) dust.set_visible(false); }
 
@@ -13164,7 +13164,7 @@ namespace
             if(prog.usopp_joined) usopp.set_position(ux_p, uy_p);
             if(prog.sanji_joined) sanji.set_position(sx_p, sy_p);
 
-            if(((abs_fx(px + 28) <= 44 && py >= 224) || (px <= -52 && py >= 272)) && dialog_cooldown == 0 && bn::keypad::a_pressed())
+            if(((px <= -76 && py >= 288) || (abs_fx(px + 96) <= 56 && py >= 316)) && dialog_cooldown == 0 && bn::keypad::a_pressed())
             {
                 show_hud("BOARDING SHIP...", "Sailing into Grand Line!", false);
                 wait_frames(24);
