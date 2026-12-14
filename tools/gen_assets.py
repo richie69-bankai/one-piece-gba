@@ -11780,13 +11780,13 @@ def build_iso_water_7_1536(_legacy_pal=None):
     rows = pack_coll_192(coll_192)
     verify_bfs_walkability("Water 7 1536", rows, 192, WATER_7_SPAWN_WX, WATER_7_SPAWN_WY, [
         ("South Harbor Pier", -28, 244),
-        ("Lower Harbor Quay", 4, 132),
-        ("Franky Family House", 92, 116),
-        ("Venetian Market Plaza", 4, 12),
-        ("Blue Station & Alley", -268, -36),
-        ("Galley-La Dock 1 Slips", 260, -76),
-        ("Galley-La HQ Terrace", -28, -188),
-        ("Summit Fountain Plaza", 12, -204),
+        ("Lower Harbor Quay", 48, 260),
+        ("Franky Family House", -192, 268),
+        ("Venetian Market Plaza", -32, 60),
+        ("Blue Station & Alley", -352, -68),
+        ("Galley-La Dock 1 Slips", 416, 60),
+        ("Galley-La HQ Terrace", -32, -148),
+        ("Summit Fountain Plaza", -48, -52),
     ])
     return rows
 
