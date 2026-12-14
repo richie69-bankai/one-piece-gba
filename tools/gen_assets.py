@@ -12572,10 +12572,10 @@ def build_iso_thriller_bark_1536(_legacy_pal=None):
             for sy_off in range(10, hull_drop, 12):
                 d.line([(cx - 12, cy + sy_off), (cx + 12, cy + sy_off)], fill=pal[52 if sy_off == 10 else 51], width=1)
             dl_bg.rectangle([cx - 16, cy, cx + 16, cy + hull_drop + 2], fill=4)
-        dfg.polygon([(cx, cy - 20), (cx + 16, cy - 12), (cx, cy - 4), (cx - 16, cy - 12)],
-                    outline=pal[54])
-        dfg.line([(cx - 14, cy - 12), (cx - 14, cy + 4)], fill=pal[52], width=2)
-        dl_fg.rectangle([cx - 16, cy - 21, cx + 16, cy + 5], fill=4)
+        d.polygon([(cx, cy - 20), (cx + 16, cy - 12), (cx, cy - 4), (cx - 16, cy - 12)],
+                  outline=pal[54])
+        d.line([(cx - 14, cy - 12), (cx - 14, cy + 4)], fill=pal[52], width=2)
+        dl_bg.rectangle([cx - 16, cy - 21, cx + 16, cy + 5], fill=4)
 
     # 3. South Stone Bridge (seamless abutments into Main Island & Outer Ring!)
     b_tl = iso_to_px(46.5, 49.5, ox, oy)
@@ -12987,7 +12987,7 @@ def build_iso_thriller_bark_1536(_legacy_pal=None):
     for _, fn in objs:
         fn()
 
-    for k in range(32, 61):
+    for k in range(41, 61):
         nx, ny = iso_to_px(k - 2, k - 2, ox, oy)
         ex, ey = iso_to_px(k + 2, k - 2, ox, oy)
         sx, sy = iso_to_px(k + 2, k + 2, ox, oy)
@@ -13004,7 +13004,7 @@ def build_iso_thriller_bark_1536(_legacy_pal=None):
         "bg_thriller_bark", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=560
     )
     save_bg_4bpp_multibank(
-        "bg_thriller_bark_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=540
+        "bg_thriller_bark_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=600
     )
 
     coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=10)
@@ -13013,7 +13013,7 @@ def build_iso_thriller_bark_1536(_legacy_pal=None):
         ("South Bridge Approach", 0, 280),
         ("Lower Main Avenue", 0, 152),
         ("Castle Front Plaza", 0, 24),
-        ("North Mast Approach", 0, -136),
+        ("Castle East Flank", 144, -24),
     ])
     return rows
 
