@@ -1217,6 +1217,156 @@ namespace
     }
 
     // =========================================================================
+    // SKYPIEA ASCENT CUTSCENE: WHIRLPOOL / WATERSPOUT & KNOCK UP STREAM LAUNCH!
+    // =========================================================================
+    GameState run_skypiea_ascent_cutscene(bn::sprite_text_generator& text_gen, WorldProgress& prog)
+    {
+        bn::bg_palettes::set_transparent_color(bn::colors::black);
+
+        bn::regular_bg_ptr sky = bn::regular_bg_items::bg_sailing_sky.create_bg(0, 0);
+        sky.set_priority(3);
+        bn::bg_palette_ptr sky_pal = sky.palette();
+
+        bn::regular_bg_ptr sea = bn::regular_bg_items::bg_sailing_sea.create_bg(0, 0);
+        sea.set_priority(2);
+
+        bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_bars.create_bg(0, 0);
+        ui_bg.set_priority(0);
+
+        // Going Merry rising out of the swirling sea current
+        bn::sprite_ptr merry = bn::sprite_items::going_merry.create_sprite(0, 26, 0);
+        merry.set_bg_priority(1);
+        merry.set_z_order(-40);
+
+        // Swirling vortex / waterspout rings & spray bursts around the ship
+        bn::sprite_ptr vortex_outer = bn::sprite_items::ui_fx.create_sprite(0, 34, UI_SHOCK_RING);
+        vortex_outer.set_bg_priority(1);
+        vortex_outer.set_z_order(-25);
+
+        bn::sprite_ptr vortex_inner = bn::sprite_items::ui_fx.create_sprite(0, 34, UI_PARRY_RING);
+        vortex_inner.set_bg_priority(1);
+        vortex_inner.set_z_order(-26);
+
+        bn::vector<bn::sprite_ptr, 4> spray;
+        for(int i = 0; i < 4; ++i)
+        {
+            bn::sprite_ptr sp = bn::sprite_items::ui_fx.create_sprite(-36 + i * 24, 32, UI_WAVE_CREST);
+            sp.set_bg_priority(1);
+            sp.set_z_order(-30);
+            spray.push_back(sp);
+        }
+
+        bn::vector<bn::sprite_ptr, 4> clouds;
+        for(int i = 0; i < 4; ++i)
+        {
+            bn::sprite_ptr cl = bn::sprite_items::ui_fx.create_sprite(-68 + i * 45, -76, UI_DUST_LG);
+            cl.set_bg_priority(1);
+            cl.set_z_order(-110);
+            cl.set_scale(bn::fixed(2.0), bn::fixed(1.7));
+            cl.set_visible(false);
+            clouds.push_back(cl);
+        }
+
+        bn::vector<bn::sprite_ptr, 64> hud;
+        auto set_cutscene_hud = [&](const char* top, const char* bot) {
+            hud.clear();
+            text_gen.set_center_alignment();
+            text_gen.generate(0, -68, top, hud);
+            text_gen.generate(0, 68, bot, hud);
+        };
+
+        set_cutscene_hud("WHIRLPOOL & KNOCK UP STREAM!", "HOLD ON!! TO SKYPIEA!");
+        fade_in(8);
+
+        // Phase 1: Swirling whirlpool / waterspout pull (72 frames)
+        for(int t = 0; t < 72; ++t)
+        {
+            bn::core::update();
+            if(debug_skip_pressed()) break;
+
+            if((t % 5) == 0) animate_sea_ocean_palette(sky_pal, t / 5);
+            sea.set_position(((t & 1) ? 2 : -2), bn::fixed(t) * bn::fixed(0.35));
+            sky.set_x(-bn::fixed(t) * bn::fixed(1.4));
+
+            // Spin the whirlpool rings around Going Merry
+            bn::fixed r_outer = bn::fixed(0.9) + bn::fixed((t % 18)) * bn::fixed(0.06);
+            bn::fixed r_inner = bn::fixed(1.45) - bn::fixed((t % 18)) * bn::fixed(0.04);
+            vortex_outer.set_scale(r_outer, bn::fixed(0.55));
+            set_tilt(vortex_outer, t * 14);
+            vortex_inner.set_scale(r_inner, bn::fixed(0.45));
+            set_tilt(vortex_inner, -t * 18);
+
+            // Merry tilts and rises into the waterspout
+            merry.set_position(bn::fixed(t) * bn::fixed(0.18), bn::fixed(26) - bn::fixed(t) * bn::fixed(0.45));
+            set_tilt(merry, bn::fixed(6) * bn::fixed(lut_sin((t * 8) & 255)) / 128);
+
+            for(int i = 0; i < 4; ++i)
+            {
+                int ang = (t * 7 + i * 64) & 255;
+                bn::fixed sx = bn::fixed(lut_sin(ang)) * bn::fixed(0.16);
+                bn::fixed sy = bn::fixed(30) - bn::fixed(t) * bn::fixed(0.35) + bn::fixed(lut_cos(ang)) * bn::fixed(0.04);
+                spray[i].set_position(sx, sy);
+            }
+        }
+
+        // Phase 2: High-speed Knock Up Stream rocket ascent through clouds (84 frames)
+        set_cutscene_hud("BLASTING UP TO THE SKY SEA!", "BREAKING THROUGH THE CLOUDS!");
+        vortex_outer.set_visible(false);
+        vortex_inner.set_visible(false);
+
+        for(int t = 0; t < 84; ++t)
+        {
+            bn::core::update();
+            if(debug_skip_pressed()) break;
+
+            int shx = (t & 1) ? 3 : -3;
+            sea.set_position(shx, bn::fixed(24) + bn::fixed(t) * bn::fixed(4.2));
+            sky.set_position(shx, -bn::fixed(t) * bn::fixed(1.2));
+
+            // Merry rockets upward & forward into the sky
+            bn::fixed my = bn::fixed(-2) - bn::fixed(t) * bn::fixed(0.95);
+            if(my < bn::fixed(-56)) my = bn::fixed(-56);
+            merry.set_position(bn::fixed(t) * bn::fixed(0.35), my);
+            set_tilt(merry, bn::fixed(-10));
+            bn::fixed msc = bn::fixed(1.0) + bn::fixed(t) * bn::fixed(0.004);
+            merry.set_scale(msc, msc);
+
+            for(int i = 0; i < 4; ++i)
+            {
+                spray[i].set_position(merry.x() + bn::fixed(-18 + i * 12), merry.y() + bn::fixed(18 + ((t + i * 5) % 14)));
+            }
+
+            if(t >= 18)
+            {
+                for(int i = 0; i < 4; ++i)
+                {
+                    clouds[i].set_visible(true);
+                    int cy_off = -84 + (((t - 18) * 4 + i * 38) % 176);
+                    clouds[i].set_position(bn::fixed(-66 + i * 44) + ((t & 2) ? 3 : -3), cy_off);
+                }
+            }
+        }
+
+        // Phase 3: Bright White-White Sea flash transition into Skypiea
+        bn::bg_palettes::set_fade_color(bn::colors::white);
+        bn::sprite_palettes::set_fade_color(bn::colors::white);
+        for(int i = 1; i <= 8; ++i)
+        {
+            bn::fixed alpha = bn::fixed(i) / 8;
+            bn::bg_palettes::set_fade_intensity(alpha);
+            bn::sprite_palettes::set_fade_intensity(alpha);
+            bn::core::update();
+        }
+        bn::bg_palettes::set_fade_intensity(0);
+        bn::sprite_palettes::set_fade_intensity(0);
+        bn::bg_palettes::set_fade_color(bn::colors::black);
+        bn::sprite_palettes::set_fade_color(bn::colors::black);
+
+        prog.log_pose_idx = 15;
+        return GameState::SKYPIEA_EXPLORE;
+    }
+
+    // =========================================================================
     // ACT 3A: MASSIVE 16384x8192 CANON ONE PIECE 360-DEG TPS OCEAN EXPLORATION!
     // - BG3: 360-deg Sky Panorama | BG2: SEAMLESS CONTINUOUS RED LINE CLIFF WALL
     // - BG1: Ocean Horizon Plane (clips Red Line cleanly at water!) | BG0: HUD
@@ -10575,7 +10725,7 @@ namespace
     //         -> Downhill Chute & 5 Straw Hat Dreams Montage
     //         -> "ENTERING THE GRAND LINE / TO BE CONTINUED" Card -> Twin Cape!
     // =========================================================================
-    GameState run_reverse_mountain_arc(bn::sprite_text_generator& text_gen, WorldProgress& prog)
+    GameState run_reverse_mountain_arc(bn::sprite_text_generator& text_gen, [[maybe_unused]] WorldProgress& prog)
     {
         // ---------------------------------------------------------------------
         // PART 1: THE STORM, GUIDING LIGHT & BARREL LAUNCHING CEREMONY!
@@ -12553,157 +12703,6 @@ namespace
                 }
             }
         }
-    }
-
-    // =========================================================================
-    // SKYPIEA ASCENT CUTSCENE: WHIRLPOOL / WATERSPOUT & KNOCK UP STREAM LAUNCH!
-    // =========================================================================
-    GameState run_skypiea_ascent_cutscene(bn::sprite_text_generator& text_gen, WorldProgress& prog)
-    {
-        bn::bg_palettes::set_transparent_color(bn::colors::black);
-
-        bn::regular_bg_ptr sky = bn::regular_bg_items::bg_sailing_sky.create_bg(0, 0);
-        sky.set_priority(3);
-        bn::bg_palette_ptr sky_pal = sky.palette();
-
-        bn::regular_bg_ptr sea = bn::regular_bg_items::bg_sailing_sea.create_bg(0, 0);
-        sea.set_priority(2);
-
-        bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_bars.create_bg(0, 0);
-        ui_bg.set_priority(0);
-
-        // Going Merry rising out of the swirling sea current
-        bn::sprite_ptr merry = bn::sprite_items::going_merry.create_sprite(0, 26, 0);
-        merry.set_bg_priority(1);
-        merry.set_z_order(-40);
-
-        // Swirling vortex / waterspout rings & spray bursts around the ship
-        bn::sprite_ptr vortex_outer = bn::sprite_items::ui_fx.create_sprite(0, 34, UI_SHOCK_RING);
-        vortex_outer.set_bg_priority(1);
-        vortex_outer.set_z_order(-25);
-
-        bn::sprite_ptr vortex_inner = bn::sprite_items::ui_fx.create_sprite(0, 34, UI_PARRY_RING);
-        vfx_ring_local_init:
-        vortex_inner.set_bg_priority(1);
-        vortex_inner.set_z_order(-26);
-
-        bn::vector<bn::sprite_ptr, 4> spray;
-        for(int i = 0; i < 4; ++i)
-        {
-            bn::sprite_ptr sp = bn::sprite_items::ui_fx.create_sprite(-36 + i * 24, 32, UI_WAVE_CREST);
-            sp.set_bg_priority(1);
-            sp.set_z_order(-30);
-            spray.push_back(sp);
-        }
-
-        bn::vector<bn::sprite_ptr, 4> clouds;
-        for(int i = 0; i < 4; ++i)
-        {
-            bn::sprite_ptr cl = bn::sprite_items::ui_fx.create_sprite(-68 + i * 45, -76, UI_DUST_LG);
-            cl.set_bg_priority(1);
-            cl.set_z_order(-110);
-            cl.set_scale(bn::fixed(2.0), bn::fixed(1.7));
-            cl.set_visible(false);
-            clouds.push_back(cl);
-        }
-
-        bn::vector<bn::sprite_ptr, 64> hud;
-        auto set_cutscene_hud = [&](const char* top, const char* bot) {
-            hud.clear();
-            text_gen.set_center_alignment();
-            text_gen.generate(0, -68, top, hud);
-            text_gen.generate(0, 68, bot, hud);
-        };
-
-        set_cutscene_hud("WHIRLPOOL & KNOCK UP STREAM!", "HOLD ON!! TO SKYPIEA!");
-        fade_in(8);
-
-        // Phase 1: Swirling whirlpool / waterspout pull (72 frames)
-        for(int t = 0; t < 72; ++t)
-        {
-            bn::core::update();
-            if(debug_skip_pressed()) break;
-
-            if((t % 5) == 0) animate_sea_ocean_palette(sky_pal, t / 5);
-            sea.set_position(((t & 1) ? 2 : -2), bn::fixed(t) * bn::fixed(0.35));
-            sky.set_x(-bn::fixed(t) * bn::fixed(1.4));
-
-            // Spin the whirlpool rings around Going Merry
-            bn::fixed r_outer = bn::fixed(0.9) + bn::fixed((t % 18)) * bn::fixed(0.06);
-            bn::fixed r_inner = bn::fixed(1.45) - bn::fixed((t % 18)) * bn::fixed(0.04);
-            vortex_outer.set_scale(r_outer, bn::fixed(0.55));
-            set_tilt(vortex_outer, t * 14);
-            vortex_inner.set_scale(r_inner, bn::fixed(0.45));
-            set_tilt(vortex_inner, -t * 18);
-
-            // Merry tilts and rises into the waterspout
-            merry.set_position(bn::fixed(t) * bn::fixed(0.18), bn::fixed(26) - bn::fixed(t) * bn::fixed(0.45));
-            set_tilt(merry, bn::fixed(6) * bn::fixed(lut_sin((t * 8) & 255)) / 128);
-
-            for(int i = 0; i < 4; ++i)
-            {
-                int ang = (t * 7 + i * 64) & 255;
-                bn::fixed sx = bn::fixed(lut_sin(ang)) * bn::fixed(0.16);
-                bn::fixed sy = bn::fixed(30) - bn::fixed(t) * bn::fixed(0.35) + bn::fixed(lut_cos(ang)) * bn::fixed(0.04);
-                spray[i].set_position(sx, sy);
-            }
-        }
-
-        // Phase 2: High-speed Knock Up Stream rocket ascent through clouds (84 frames)
-        set_cutscene_hud("BLASTING UP TO THE SKY SEA!", "BREAKING THROUGH THE CLOUDS!");
-        vortex_outer.set_visible(false);
-        vortex_inner.set_visible(false);
-
-        for(int t = 0; t < 84; ++t)
-        {
-            bn::core::update();
-            if(debug_skip_pressed()) break;
-
-            int shx = (t & 1) ? 3 : -3;
-            sea.set_position(shx, bn::fixed(24) + bn::fixed(t) * bn::fixed(4.2));
-            sky.set_position(shx, -bn::fixed(t) * bn::fixed(1.2));
-
-            // Merry rockets upward & forward into the sky
-            bn::fixed my = bn::fixed(-2) - bn::fixed(t) * bn::fixed(0.95);
-            if(my < bn::fixed(-56)) my = bn::fixed(-56);
-            merry.set_position(bn::fixed(t) * bn::fixed(0.35), my);
-            set_tilt(merry, bn::fixed(-10));
-            bn::fixed msc = bn::fixed(1.0) + bn::fixed(t) * bn::fixed(0.004);
-            merry.set_scale(msc, msc);
-
-            for(int i = 0; i < 4; ++i)
-            {
-                spray[i].set_position(merry.x() + bn::fixed(-18 + i * 12), merry.y() + bn::fixed(18 + ((t + i * 5) % 14)));
-            }
-
-            if(t >= 18)
-            {
-                for(int i = 0; i < 4; ++i)
-                {
-                    clouds[i].set_visible(true);
-                    int cy_off = -84 + (((t - 18) * 4 + i * 38) % 176);
-                    clouds[i].set_position(bn::fixed(-66 + i * 44) + ((t & 2) ? 3 : -3), cy_off);
-                }
-            }
-        }
-
-        // Phase 3: Bright White-White Sea flash transition into Skypiea
-        bn::bg_palettes::set_fade_color(bn::colors::white);
-        bn::sprite_palettes::set_fade_color(bn::colors::white);
-        for(int i = 1; i <= 8; ++i)
-        {
-            bn::fixed alpha = bn::fixed(i) / 8;
-            bn::bg_palettes::set_fade_intensity(alpha);
-            bn::sprite_palettes::set_fade_intensity(alpha);
-            bn::core::update();
-        }
-        bn::bg_palettes::set_fade_intensity(0);
-        bn::sprite_palettes::set_fade_intensity(0);
-        bn::bg_palettes::set_fade_color(bn::colors::black);
-        bn::sprite_palettes::set_fade_color(bn::colors::black);
-
-        prog.log_pose_idx = 15;
-        return GameState::SKYPIEA_EXPLORE;
     }
 
     // =========================================================================
