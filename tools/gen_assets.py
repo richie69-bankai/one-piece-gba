@@ -12012,7 +12012,7 @@ def build_iso_enies_lobby_1536(_legacy_pal=None):
             dl_bg.rectangle([cx - 6, cy, cx + 6, cy + 22], fill=2)
 
     draw_sculpted_mana_cliff_edge(
-        d, island_only, sorted(island_only, key=lambda p: (p[0] + p[1], p[0])), pal, ox, oy, drop_h=16
+        d, land, sorted(island_only, key=lambda p: (p[0] + p[1], p[0])), pal, ox, oy, drop_h=16
     )
 
     def is_road_tile(u, v):
@@ -12100,8 +12100,8 @@ def build_iso_enies_lobby_1536(_legacy_pal=None):
             max(tr[0], br[0]) + 6, max(bl[1], br[1]) + 4,
         ], fill=9)
 
-    draw_stone_viaduct_bridge(18.0, 27.5)
-    draw_stone_viaduct_bridge(51.0, 60.5)
+    draw_stone_viaduct_bridge(16.8, 28.8)
+    draw_stone_viaduct_bridge(49.8, 61.8)
 
     objs = []
 
@@ -12527,8 +12527,9 @@ def build_iso_thriller_bark_1536(_legacy_pal=None):
     hull_drop = 72
     ring_sorted = sorted(outer_ring, key=lambda p: (p[0] + p[1], p[0]))
     isl_sorted = sorted(main_isl, key=lambda p: (p[0] + p[1], p[0]))
-    draw_sculpted_mana_cliff_edge(d, outer_ring, ring_sorted, pal, ox, oy, drop_h=hull_drop)
-    draw_sculpted_mana_cliff_edge(d, main_isl, isl_sorted, pal, ox, oy, drop_h=16)
+    all_tb_land = main_isl | outer_ring | south_bridge
+    draw_sculpted_mana_cliff_edge(d, all_tb_land, ring_sorted, pal, ox, oy, drop_h=hull_drop)
+    draw_sculpted_mana_cliff_edge(d, all_tb_land, isl_sorted, pal, ox, oy, drop_h=16)
 
     cell_kinds = {}
     for (u, v) in sorted(main_isl | outer_ring | south_bridge, key=lambda p: (p[0] + p[1], p[0])):
@@ -12576,20 +12577,40 @@ def build_iso_thriller_bark_1536(_legacy_pal=None):
         dfg.line([(cx - 14, cy - 12), (cx - 14, cy + 4)], fill=pal[52], width=2)
         dl_fg.rectangle([cx - 16, cy - 21, cx + 16, cy + 5], fill=4)
 
-    # 3. South Stone Bridge
-    b_tl = iso_to_px(48.0, 50.0, ox, oy)
-    b_tr = iso_to_px(50.0, 48.0, ox, oy)
-    b_bl = iso_to_px(59.5, 61.5, ox, oy)
-    b_br = iso_to_px(61.5, 59.5, ox, oy)
-    d.polygon([b_tl, b_bl, (b_bl[0], b_bl[1] + 16), (b_tl[0], b_tl[1] + 16)], fill=pal[67], outline=pal[65])
-    d.polygon([b_tr, b_br, (b_br[0], b_br[1] + 16), (b_tr[0], b_tr[1] + 16)], fill=pal[66], outline=pal[65])
-    d.polygon([b_tl, b_tr, b_br, b_bl], fill=pal[37], outline=pal[34])
-    dl_bg.polygon([b_tl, b_tr, (b_br[0], b_br[1] + 16), (b_bl[0], b_bl[1] + 16)], fill=5)
-    dfg.line([(b_tl[0] + 2, b_tl[1] - 4), (b_bl[0] + 2, b_bl[1] - 4)], fill=pal[130], width=2)
-    dfg.line([(b_tr[0] - 2, b_tr[1] - 4), (b_br[0] - 2, b_br[1] - 4)], fill=pal[130], width=2)
+    # 3. South Stone Bridge (seamless abutments into Main Island & Outer Ring!)
+    b_tl = iso_to_px(46.5, 49.5, ox, oy)
+    b_tr = iso_to_px(49.5, 46.5, ox, oy)
+    b_bl = iso_to_px(60.5, 63.5, ox, oy)
+    b_br = iso_to_px(63.5, 60.5, ox, oy)
+    d.polygon([b_tl, b_bl, (b_bl[0], b_bl[1] + 18), (b_tl[0], b_tl[1] + 18)], fill=pal[67], outline=pal[65])
+    d.polygon([b_tr, b_br, (b_br[0], b_br[1] + 18), (b_tr[0], b_tr[1] + 18)], fill=pal[66], outline=pal[65])
+    d.polygon([b_tl, b_tr, b_br, b_bl], fill=pal[36], outline=pal[34])
+    # Stone flagstone cross-planks & weathered gothic parapet curbs
+    for s_i in range(1, 14):
+        t = s_i / 14.0
+        lx_b = int(b_tl[0] + (b_bl[0] - b_tl[0]) * t)
+        ly_b = int(b_tl[1] + (b_bl[1] - b_tl[1]) * t)
+        rx_b = int(b_tr[0] + (b_br[0] - b_tr[0]) * t)
+        ry_b = int(b_tr[1] + (b_br[1] - b_tr[1]) * t)
+        d.line([(lx_b + 3, ly_b), (rx_b - 3, ry_b)], fill=pal[34], width=1)
+        if s_i % 2 == 0:
+            d.line([(lx_b + 6, ly_b + 1), (rx_b - 6, ry_b + 1)], fill=pal[38], width=1)
+    dl_bg.polygon([
+        (b_tl[0] - 4, b_tl[1] - 4), (b_tr[0] + 4, b_tr[1] - 4),
+        (b_br[0] + 4, b_br[1] + 20), (b_bl[0] - 4, b_bl[1] + 20),
+    ], fill=3)
+    dfg.line([(b_tl[0] + 2, b_tl[1] - 5), (b_bl[0] + 2, b_bl[1] - 5)], fill=pal[130], width=3)
+    dfg.line([(b_tr[0] - 2, b_tr[1] - 5), (b_br[0] - 2, b_br[1] - 5)], fill=pal[130], width=3)
+    for p_t in (0.05, 0.35, 0.65, 0.95):
+        for px_b, py_b in (
+            (int(b_tl[0] + 2 + (b_bl[0] - b_tl[0]) * p_t), int(b_tl[1] + (b_bl[1] - b_tl[1]) * p_t)),
+            (int(b_tr[0] - 2 + (b_br[0] - b_tr[0]) * p_t), int(b_tr[1] + (b_br[1] - b_tr[1]) * p_t)),
+        ):
+            dfg.rectangle([px_b - 3, py_b - 10, px_b + 3, py_b], fill=pal[134], outline=pal[129])
+            dfg.point([(px_b, py_b - 11)], fill=pal[137])
     dl_fg.rectangle([
-        min(b_tl[0], b_bl[0]) - 4, min(b_tl[1], b_tr[1]) - 8,
-        max(b_tr[0], b_br[0]) + 4, max(b_bl[1], b_br[1]) + 4,
+        min(b_tl[0], b_bl[0]) - 6, min(b_tl[1], b_tr[1]) - 14,
+        max(b_tr[0], b_br[0]) + 6, max(b_bl[1], b_br[1]) + 4,
     ], fill=9)
 
     objs = []
@@ -12711,8 +12732,19 @@ def build_iso_thriller_bark_1536(_legacy_pal=None):
         dfg.polygon([(bx1 + 2, b_top), c_tip, (bx1 + 12, b_top - 6)], fill=pal[130], outline=pal[129])
         dfg.line([(bx0 - 3, b_top), c_tip], fill=pal[134], width=1)
 
+        # Gothic stone ashlar courses & battlements on the castle wings
+        for cy_s in range(wing_top + 12, base_y - 8, 12):
+            d.line([(wing_x0 + 2, cy_s), (tow_x0 - 2, cy_s)], fill=pal[130], width=1)
+            d.line([(tow_x1 + 2, cy_s), (wing_x1 - 2, cy_s)], fill=pal[130], width=1)
+        for bx_m in range(wing_x0 + 6, wing_x1 - 6, 12):
+            if not (tow_x0 - 4 <= bx_m <= tow_x1 + 4):
+                d.rectangle([bx_m, wing_top - 4, bx_m + 6, wing_top], fill=pal[134], outline=pal[129])
+        # Arch mullions & rose-window crossbars
+        d.line([(cx - 14, wing_top + 28), (cx + 14, wing_top + 28)], fill=pal[134], width=1)
+        d.line([(cx, wing_top + 14), (cx, wing_top + 42)], fill=pal[134], width=1)
         dl_fg.rectangle([wing_x0 - 8, b_top - 56, wing_x1 + ddx + 10, wing_top + 4], fill=9)
-        cd.rectangle([wing_x0 + 8, base_y - 22, wing_x1 - 8, tow_base + 4], fill=255)
+        # Full castle solid collision footprint (prevents walking on castle walls/windows!)
+        cd.rectangle([wing_x0 - 4, wing_top - 6, wing_x1 + ddx + 4, tow_base + 4], fill=255)
 
     def draw_side_white_flag_pole(u_wall, v_wall, side_sign):
         px_b, py_b = iso_to_px(u_wall, v_wall, ox, oy)
@@ -12969,10 +13001,10 @@ def build_iso_thriller_bark_1536(_legacy_pal=None):
     cd.polygon([(pnx, pny), (pex, pey), (psx, psy), (pwx, pwy)], fill=0)
 
     save_bg_4bpp_multibank(
-        "bg_thriller_bark", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=512
+        "bg_thriller_bark", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=560
     )
     save_bg_4bpp_multibank(
-        "bg_thriller_bark_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=448
+        "bg_thriller_bark_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=540
     )
 
     coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=10)
@@ -13486,6 +13518,13 @@ def write_world_registry_header():
         "    if(wx >= 14350 && wx <= 15200 && z >= -650 && z <= -50) return 3;",
         "    return (wx < 8192) ? 4 : 2;",
         "}",
+        "",
+        "constexpr int THRILLER_BARK_SPAWN_WX = 0;",
+        "constexpr int THRILLER_BARK_SPAWN_WY = 280;",
+        "constexpr int THRILLER_BARK_CAM_MIN_X = -640;",
+        "constexpr int THRILLER_BARK_CAM_MAX_X = 640;",
+        "constexpr int THRILLER_BARK_CAM_MIN_Y = -640;",
+        "constexpr int THRILLER_BARK_CAM_MAX_Y = 640;",
         "",
         "#endif",
         "",
