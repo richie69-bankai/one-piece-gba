@@ -11357,8 +11357,8 @@ def generate_water_7_sea_128():
     print("[OK]   Generated 128x64 Panoramic Water 7 Sea View (water_7_sea_l + water_7_sea_r)")
 
 def build_iso_water_7_1536(_legacy_pal=None):
-    WATER_7_SPAWN_WX = -32
-    WATER_7_SPAWN_WY = 208
+    WATER_7_SPAWN_WX = -28
+    WATER_7_SPAWN_WY = 244
     pal = make_mana_island_palette("shells")
     W, H = 1536, 1536
     ox, oy = 768, 120
@@ -11482,7 +11482,7 @@ def build_iso_water_7_1536(_legacy_pal=None):
                       fill=pal[52] if chk else pal[51], outline=pal[49])
             d.line([(cx - 8, cy - 2), (cx + 8, cy + 2)], fill=pal[53], width=1)
             dl_bg.polygon([(cx, cy - 8), (cx + 16, cy), (cx, cy + 8), (cx - 16, cy)], fill=3)
-            draw_iso_diamond(cd, cx, cy, 0, edge=None)
+            cd.polygon([(cx, cy - 8), (cx + 16, cy), (cx, cy + 8), (cx - 16, cy)], fill=0)
         elif is_stream(u, v):
             d.polygon([(cx, cy - 8), (cx + 16, cy), (cx, cy + 8), (cx - 16, cy)],
                       fill=pal[21] if chk else pal[20], outline=pal[19])
@@ -11496,7 +11496,7 @@ def build_iso_water_7_1536(_legacy_pal=None):
                 d.line([(cx - 10, cy + si - 3), (cx + 10, cy + si + 3)], fill=pal[65], width=1)
                 d.line([(cx - 10, cy + si - 4), (cx + 10, cy + si + 2)], fill=pal[69], width=1)
             dl_bg.polygon([(cx, cy - 8), (cx + 16, cy), (cx, cy + 8), (cx - 16, cy)], fill=4)
-            draw_iso_diamond(cd, cx, cy, 0, edge=None)
+            cd.polygon([(cx, cy - 8), (cx + 16, cy), (cx, cy + 8), (cx - 16, cy)], fill=0)
         else:
             t_colors = {
                 1: (pal[35], pal[36], pal[34], 2),
@@ -11510,7 +11510,7 @@ def build_iso_water_7_1536(_legacy_pal=None):
             dl_bg.polygon([(cx, cy - 8), (cx + 16, cy), (cx, cy + 8), (cx - 16, cy)], fill=bnk)
             is_edge = any((u + du, v + dv) not in land for du, dv in ((1, 0), (-1, 0), (0, 1), (0, -1)))
             if not is_edge:
-                draw_iso_diamond(cd, cx, cy, 0, edge=None)
+                cd.polygon([(cx, cy - 8), (cx + 16, cy), (cx, cy + 8), (cx - 16, cy)], fill=0)
 
     # 3. Summit Fountain at Center of Tier 4 (u=44, v=44) + Houses, Landmarks & Details
     z_top = tier_z(4)
@@ -11586,22 +11586,26 @@ def build_iso_water_7_1536(_legacy_pal=None):
             stamp_mana_foliage(img, fg, lock_bg, lock_fg, cd, tu, tv, pal, ox, oy - tier_z(tier_lv(tu, tv)),
                                kind=knd, bank_idx=b_idx, flip_x=flp, snap_x=16, snap_y=8)
 
-    # Keep South Harbor Pier & climbable stair paths open for movement/BFS
-    mark_iso_prism_solid_px(cd, 56, 57, 4, 7, 0, ox, oy - tier_z(1), roof_pitch=0, top_margin=0)
+    # Carve walkable South Harbor Pier & radial stair/stream footbridges so movement & BFS connect all tiers
+    for (u, v) in sorted_land:
+        if (u, v) in south_pier or is_stair(u, v) or (abs(u - uc) <= 1 and abs(v - vc) <= 22) or (abs(v - vc) <= 1 and abs(u - uc) <= 22) or (abs((u - uc) - (v - vc)) <= 1 and rad_r(u, v) <= 22) or (abs((u - uc) + (v - vc)) <= 1 and rad_r(u, v) <= 22):
+            if (u, v) != (uc, vc):
+                scx, scy = iso_w7(u, v, tier_z(1 if (u, v) in south_pier else tier_lv(u, v)))
+                cd.polygon([(scx, scy - 8), (scx + 16, scy), (scx, scy + 8), (scx - 16, scy)], fill=0)
 
     save_bg_4bpp_multibank("bg_water_7", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=512)
     save_bg_4bpp_multibank("bg_water_7_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=448)
     coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=10)
     rows = pack_coll_192(coll_192)
     verify_bfs_walkability("Water 7 1536", rows, 192, WATER_7_SPAWN_WX, WATER_7_SPAWN_WY, [
-        ("South Harbor Pier", -32, 208),
-        ("Lower Harbor Quay", 0, 128),
-        ("Franky Family House", 80, 104),
-        ("Venetian Market Plaza", 0, -16),
-        ("Blue Station & Alley", -272, -40),
-        ("Galley-La Dock 1 Slips", 256, -80),
-        ("Galley-La HQ Terrace", -32, -192),
-        ("Summit Fountain Plaza", 0, -256),
+        ("South Harbor Pier", -28, 244),
+        ("Lower Harbor Quay", 4, 132),
+        ("Franky Family House", 92, 116),
+        ("Venetian Market Plaza", 4, 12),
+        ("Blue Station & Alley", -268, -36),
+        ("Galley-La Dock 1 Slips", 260, -76),
+        ("Galley-La HQ Terrace", -28, -188),
+        ("Summit Fountain Plaza", 12, -204),
     ])
     return rows
 
