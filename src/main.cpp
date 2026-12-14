@@ -11846,7 +11846,7 @@ namespace
         sanji.set_visible(prog.sanji_joined);
         sanji_sh.set_visible(prog.sanji_joined);
 
-        bn::sprite_ptr boat = bn::sprite_items::going_merry.create_sprite(232, 198, 3);
+        bn::sprite_ptr boat = bn::sprite_items::going_merry.create_sprite(276, 224, 3);
         bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
         dust.set_visible(false);
         bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_PARRY_SPARK);
@@ -12106,7 +12106,7 @@ namespace
         sanji.set_visible(prog.sanji_joined);
         sanji_sh.set_visible(prog.sanji_joined);
 
-        bn::sprite_ptr boat = bn::sprite_items::going_merry.create_sprite(-112, 276, 3);
+        bn::sprite_ptr boat = bn::sprite_items::going_merry.create_sprite(-136, 304, 3);
         bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
         dust.set_visible(false);
         bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_PARRY_SPARK);
