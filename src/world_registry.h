@@ -31,8 +31,8 @@ constexpr IslandNode WORLD_ISLANDS[ISLAND_COUNT] = {
     {"TWIN CAPE", "PARADISE", "CH.4 LABOON GATE", 8720, 0, 3, 10, true},
     {"WHISKY PEAK", "PARADISE", "CH.4 BAROQUE WKS", 9450, -260, 5, 9, false},
     {"LITTLE GARDEN", "PARADISE", "CH.4 GIANTS ISLE", 10200, 320, 5, 12, false},
-    {"DRUM ISLAND", "PARADISE", "CH.4 CHOPPER ARC", 10950, -380, 5, 0, false},
-    {"ALABASTA", "PARADISE", "CH.5 CROCODILE", 11750, 180, 5, 0, false},
+    {"DRUM ISLAND", "PARADISE", "CH.4 CHOPPER ARC", 10950, -380, 5, 13, false},
+    {"ALABASTA", "PARADISE", "CH.5 CROCODILE", 11750, 180, 5, 14, false},
     {"JAYA / SKYPIEA", "PARADISE", "CH.6 ENEL SKY ARC", 12550, -220, 5, 0, false},
     {"WATER 7", "PARADISE", "CH.7 FRANKY ARC", 13350, -80, 0, 0, false},
     {"ENIES LOBBY", "PARADISE", "CH.7 CP9 ROB LUCCI", 14100, 520, 0, 0, false},
@@ -125,12 +125,23 @@ constexpr int WHISKY_PEAK_CAM_MIN_X = -640;
 constexpr int WHISKY_PEAK_CAM_MAX_X = 640;
 constexpr int WHISKY_PEAK_CAM_MIN_Y = -640;
 constexpr int WHISKY_PEAK_CAM_MAX_Y = 640;
-
-constexpr int LITTLE_GARDEN_SPAWN_WX = 80;
-constexpr int LITTLE_GARDEN_SPAWN_WY = 160;
-constexpr int LITTLE_GARDEN_CAM_MIN_X = -648;
-constexpr int LITTLE_GARDEN_CAM_MAX_X = 648;
-constexpr int LITTLE_GARDEN_CAM_MIN_Y = -688;
-constexpr int LITTLE_GARDEN_CAM_MAX_Y = 688;
+constexpr int LITTLE_GARDEN_SPAWN_WX = -48;
+constexpr int LITTLE_GARDEN_SPAWN_WY = 184;
+constexpr int LITTLE_GARDEN_CAM_MIN_X = -640;
+constexpr int LITTLE_GARDEN_CAM_MAX_X = 640;
+constexpr int LITTLE_GARDEN_CAM_MIN_Y = -640;
+constexpr int LITTLE_GARDEN_CAM_MAX_Y = 640;
+constexpr int DRUM_ISLAND_SPAWN_WX = 192;
+constexpr int DRUM_ISLAND_SPAWN_WY = 176;
+constexpr int DRUM_ISLAND_CAM_MIN_X = -640;
+constexpr int DRUM_ISLAND_CAM_MAX_X = 640;
+constexpr int DRUM_ISLAND_CAM_MIN_Y = -640;
+constexpr int DRUM_ISLAND_CAM_MAX_Y = 640;
+constexpr int ALABASTA_SPAWN_WX = -80;
+constexpr int ALABASTA_SPAWN_WY = 248;
+constexpr int ALABASTA_CAM_MIN_X = -640;
+constexpr int ALABASTA_CAM_MAX_X = 640;
+constexpr int ALABASTA_CAM_MIN_Y = -640;
+constexpr int ALABASTA_CAM_MAX_Y = 640;
 
 #endif

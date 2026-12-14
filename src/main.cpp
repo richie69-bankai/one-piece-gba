@@ -185,6 +185,7 @@ namespace
         DRUM_ISLAND_EXPLORE,
         ALABASTA_EXPLORE,
         JAYA_EXPLORE,
+        SKYPIEA_ASCENT_CUTSCENE,
         SKYPIEA_EXPLORE,
         VICTORY_SCREEN
     };
@@ -1515,6 +1516,16 @@ namespace
         log_marker.set_bg_priority(1);
         log_marker.set_z_order(-120);
 
+        bn::sprite_ptr sea_whirl_outer = bn::sprite_items::ui_fx.create_sprite(0, 12, UI_SHOCK_RING);
+        sea_whirl_outer.set_bg_priority(1);
+        sea_whirl_outer.set_z_order(15);
+        sea_whirl_outer.set_visible(false);
+
+        bn::sprite_ptr sea_whirl_inner = bn::sprite_items::ui_fx.create_sprite(0, 12, UI_PARRY_RING);
+        sea_whirl_inner.set_bg_priority(1);
+        sea_whirl_inner.set_z_order(14);
+        sea_whirl_inner.set_visible(false);
+
         bn::vector<bn::sprite_ptr, 64> hud;
         auto set_sea_hud = [&](const char* top, const char* bot) {
             hud.clear();
@@ -1854,6 +1865,8 @@ namespace
             pano0_r.set_visible(false);
             pano1_l.set_visible(false);
             pano1_r.set_visible(false);
+            sea_whirl_outer.set_visible(false);
+            sea_whirl_inner.set_visible(false);
             for(int slot = 0; slot < 2; ++slot)
             {
                 if(near_idx[slot] >= 0)
@@ -1866,6 +1879,21 @@ namespace
                     // Anchor waterline (sprite center + 29px) FLUSH on water horizon (+2) -> foreground (+20)!
                     bn::fixed y_base = bn::fixed(2) + t2 * 18;
                     bn::fixed sy = y_base - bn::fixed(29) * sc;
+
+                    if(WORLD_ISLANDS[idx].town_id == 16)
+                    {
+                        vis_islands[slot].set_visible(false);
+                        sea_whirl_outer.set_visible(true);
+                        sea_whirl_outer.set_position(near_sx[slot], y_base + 2);
+                        sea_whirl_outer.set_scale(sc * bn::fixed(1.6), sc * bn::fixed(0.65));
+                        set_tilt(sea_whirl_outer, tick * 12);
+
+                        sea_whirl_inner.set_visible(true);
+                        sea_whirl_inner.set_position(near_sx[slot], y_base + 2);
+                        sea_whirl_inner.set_scale(sc * bn::fixed(1.05), sc * bn::fixed(0.45));
+                        set_tilt(sea_whirl_inner, -tick * 16);
+                        continue;
+                    }
 
                     bool is_east_blue_pano = (idx == 0) || (idx >= 2 && idx <= 7) || (idx >= 10 && idx <= 14);
                     if(is_east_blue_pano)
@@ -2037,7 +2065,7 @@ namespace
                     set_sea_hud("WHIRLPOOL & KNOCK UP STREAM!", "Ascending toward Skypiea...");
                     wait_frames(18);
                     fade_out(8);
-                    return run_skypiea_ascent_cutscene(text_gen, prog);
+                    return GameState::SKYPIEA_ASCENT_CUTSCENE;
                 }
                 else if(isl.town_id == 10) // Reverse Mountain (East Blue <-> Paradise Twin Cape!)
                 {
@@ -12258,7 +12286,7 @@ namespace
         sanji.set_visible(prog.sanji_joined);
         sanji_sh.set_visible(prog.sanji_joined);
 
-        bn::sprite_ptr boat = bn::sprite_items::going_merry.create_sprite(-176, 304, 3);
+        bn::sprite_ptr boat = bn::sprite_items::going_merry.create_sprite(-176, 360, 3);
         bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
         dust.set_visible(false);
         bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_PARRY_SPARK);
@@ -12349,7 +12377,7 @@ namespace
                 continue;
             }
 
-            boat.set_y(304 + ((tick / 18) % 2));
+            boat.set_y(360 + ((tick / 18) % 2));
             set_tilt(boat, ((tick / 18) % 2 == 0) ? bn::fixed(2) : bn::fixed(-2));
 
             if(dust_t > 0)
@@ -12443,7 +12471,7 @@ namespace
             if(prog.usopp_joined) usopp.set_position(ux_p, uy_p);
             if(prog.sanji_joined) sanji.set_position(sx_p, sy_p);
 
-            bool near_ala_boat = (abs_fx(px - (-136)) < 76 && abs_fx(py - 280) < 68) ||
+            bool near_ala_boat = (abs_fx(px - (-176)) < 76 && abs_fx(py - 310) < 68) ||
                                  (abs_fx(px - ALABASTA_SPAWN_WX) < 56 && abs_fx(py - ALABASTA_SPAWN_WY) < 56);
             if(near_ala_boat && dialog_cooldown == 0 && bn::keypad::a_pressed())
             {
@@ -13015,6 +13043,9 @@ int main()
                 break;
             case GameState::JAYA_EXPLORE:
                 state = run_jaya_explore(text_gen, prog);
+                break;
+            case GameState::SKYPIEA_ASCENT_CUTSCENE:
+                state = run_skypiea_ascent_cutscene(text_gen, prog);
                 break;
             case GameState::SKYPIEA_EXPLORE:
                 state = run_skypiea_explore(text_gen, prog);
