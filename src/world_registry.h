@@ -37,7 +37,7 @@ constexpr IslandNode WORLD_ISLANDS[ISLAND_COUNT] = {
     {"SKYPIEA", "SKY SEA", "CH.6 UPPER YARD", 12750, -520, 5, 16, false},
     {"WATER 7", "PARADISE", "CH.7 FRANKY ARC", 13350, -80, 0, 17, false},
     {"ENIES LOBBY", "PARADISE", "CH.7 CP9 ROB LUCCI", 14100, 520, 0, 18, false},
-    {"THRILLER BARK", "FLORIAN", "CH.8 BROOK & MORIA", 14750, -360, 5, 0, false},
+    {"THRILLER BARK", "FLORIAN", "CH.8 BROOK & MORIA", 14750, -360, 5, 19, false},
     {"SABAODY ARCH.", "PARADISE", "CH.9 DIVE TO NW", 15550, 40, 5, 11, true},
     {"MARINEFORD HQ", "PARADISE", "CH.9 SUMMIT WAR", 15720, 640, 0, 0, false},
     {"AMAZON LILY", "CALM BELT", "CH.9 BOA HANCOCK", 14900, 1280, 5, 0, false},
@@ -163,5 +163,13 @@ constexpr int ENIES_LOBBY_CAM_MIN_X = -640;
 constexpr int ENIES_LOBBY_CAM_MAX_X = 640;
 constexpr int ENIES_LOBBY_CAM_MIN_Y = -640;
 constexpr int ENIES_LOBBY_CAM_MAX_Y = 640;
+
+
+constexpr int THRILLER_BARK_SPAWN_WX = 0;
+constexpr int THRILLER_BARK_SPAWN_WY = 280;
+constexpr int THRILLER_BARK_CAM_MIN_X = -640;
+constexpr int THRILLER_BARK_CAM_MAX_X = 640;
+constexpr int THRILLER_BARK_CAM_MIN_Y = -640;
+constexpr int THRILLER_BARK_CAM_MAX_Y = 640;
 
 #endif

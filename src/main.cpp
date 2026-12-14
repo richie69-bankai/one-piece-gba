@@ -67,6 +67,8 @@
 #include "bn_sprite_items_water_7_sea_r.h"
 #include "bn_sprite_items_enies_lobby_sea_l.h"
 #include "bn_sprite_items_enies_lobby_sea_r.h"
+#include "bn_sprite_items_thriller_bark_sea_l.h"
+#include "bn_sprite_items_thriller_bark_sea_r.h"
 #include "bn_sprite_items_alvida_ship.h"
 #include "bn_sprite_items_npc_coby.h"
 #include "bn_sprite_items_alvida_boss.h"
@@ -134,6 +136,8 @@
 #include "bn_regular_bg_items_bg_water_7_fg.h"
 #include "bn_regular_bg_items_bg_enies_lobby.h"
 #include "bn_regular_bg_items_bg_enies_lobby_fg.h"
+#include "bn_regular_bg_items_bg_thriller_bark.h"
+#include "bn_regular_bg_items_bg_thriller_bark_fg.h"
 #include "bn_regular_bg_items_bg_alvida_hold.h"
 #include "bn_regular_bg_items_bg_alvida_galley.h"
 #include "bn_regular_bg_items_bg_alvida_deck.h"
@@ -197,6 +201,7 @@ namespace
         SKYPIEA_EXPLORE,
         WATER_7_EXPLORE,
         ENIES_LOBBY_EXPLORE,
+        THRILLER_BARK_EXPLORE,
         VICTORY_SCREEN
     };
 
@@ -1520,6 +1525,7 @@ namespace
             else if(idx == 14) { sl.set_item(bn::sprite_items::jaya_sea_l, 0);     sr.set_item(bn::sprite_items::jaya_sea_r, 0); }
             else if(idx == 16) { sl.set_item(bn::sprite_items::water_7_sea_l, 0);  sr.set_item(bn::sprite_items::water_7_sea_r, 0); }
             else if(idx == 17) { sl.set_item(bn::sprite_items::enies_lobby_sea_l, 0); sr.set_item(bn::sprite_items::enies_lobby_sea_r, 0); }
+            else if(idx == 18) { sl.set_item(bn::sprite_items::thriller_bark_sea_l, 0); sr.set_item(bn::sprite_items::thriller_bark_sea_r, 0); }
             else               { sl.set_item(bn::sprite_items::alabasta_sea_l, 0); sr.set_item(bn::sprite_items::alabasta_sea_r, 0); }
         };
 
@@ -1907,7 +1913,7 @@ namespace
                         continue;
                     }
 
-                    bool is_east_blue_pano = (idx == 0) || (idx >= 2 && idx <= 7) || (idx >= 10 && idx <= 17);
+                    bool is_east_blue_pano = (idx == 0) || (idx >= 2 && idx <= 7) || (idx >= 10 && idx <= 18);
                     if(is_east_blue_pano)
                     {
                         vis_islands[slot].set_visible(false);
@@ -2093,6 +2099,13 @@ namespace
                     fade_out();
                     return GameState::ENIES_LOBBY_EXPLORE;
                 }
+                else if(isl.town_id == 19)
+                {
+                    set_sea_hud("DOCKING AT THRILLER BARK!", "Florian Triangle Ghost Ship...");
+                    wait_frames(22);
+                    fade_out();
+                    return GameState::THRILLER_BARK_EXPLORE;
+                }
                 else if(isl.town_id == 10) // Reverse Mountain (East Blue <-> Paradise Twin Cape!)
                 {
                     bool to_paradise = (prog.sea_z < -800);
@@ -2213,7 +2226,7 @@ namespace
         {
             const IslandNode& isl = WORLD_ISLANDS[i];
             int frame = UI_PIN_CYAN;
-            if((isl.town_id >= 1 && isl.town_id <= 9) || (isl.town_id >= 12 && isl.town_id <= 18) || isl.is_passage) frame = UI_PIN_GOLD;
+            if((isl.town_id >= 1 && isl.town_id <= 9) || (isl.town_id >= 12 && isl.town_id <= 19) || isl.is_passage) frame = UI_PIN_GOLD;
             else if(i == 27 || i == 19) frame = UI_PIN_RED; // Wano Country & Marineford!
             bn::sprite_ptr p = bn::sprite_items::ui_fx.create_sprite(to_map_x(isl.x), to_map_y(isl.z), frame);
             p.set_bg_priority(2);
@@ -2252,7 +2265,7 @@ namespace
 
             char bot_l[48];
             int bp = append_str(bot_l, 0, "A:Pose R:Sail ");
-            append_str(bot_l, bp, ((isl.town_id >= 1 && isl.town_id <= 9) || (isl.town_id >= 12 && isl.town_id <= 18)) ? "[LIVE TOWN]" : isl.arc);
+            append_str(bot_l, bp, ((isl.town_id >= 1 && isl.town_id <= 9) || (isl.town_id >= 12 && isl.town_id <= 19)) ? "[LIVE TOWN]" : isl.arc);
 
             hud.clear();
             text_gen.set_center_alignment();
@@ -13522,6 +13535,9 @@ int main()
                 break;
             case GameState::ENIES_LOBBY_EXPLORE:
                 state = run_enies_lobby_explore(text_gen, prog);
+                break;
+            case GameState::THRILLER_BARK_EXPLORE:
+                state = run_thriller_bark_explore(text_gen, prog);
                 break;
             case GameState::VICTORY_SCREEN:
                 state = run_victory_screen(text_gen, stats, prog);
