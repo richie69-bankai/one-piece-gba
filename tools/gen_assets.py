@@ -11357,6 +11357,8 @@ def generate_water_7_sea_128():
     print("[OK]   Generated 128x64 Panoramic Water 7 Sea View (water_7_sea_l + water_7_sea_r)")
 
 def build_iso_water_7_1536(_legacy_pal=None):
+    WATER_7_SPAWN_WX = -32
+    WATER_7_SPAWN_WY = 208
     pal = make_mana_island_palette("shells")
     W, H = 1536, 1536
     ox, oy = 768, 120
