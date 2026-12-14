@@ -8944,6 +8944,761 @@ def build_iso_alabasta_1536(_legacy_pal=None):
     return rows
 
 
+
+
+# ==============================================================================
+# GRAND LINE ISLAND 5: JAYA ISLAND (1536x1536 Dual-Layer 4bpp — CANON SKULL JAW!)
+# ==============================================================================
+def generate_jaya_sea_128():
+    """128x64 Panoramic Anime Jaya Island from the Sea (Crescent Skull Jaw + Mock Town + Cricket's Bluff)."""
+    pal = [
+        TRANS_KEY,
+        (248, 240, 224), (208, 176, 128), (152, 104, 64),  (104, 64, 40),
+        (176, 64, 48),   (120, 32, 40),   (104, 176, 72),  (56, 128, 56),
+        (32, 80, 48),    (232, 192, 120), (248, 208, 72),  (168, 228, 248),
+        (88, 112, 136),  (128, 88, 64),   (40, 32, 48),
+    ]
+    img = Image.new("RGB", (128, 64), TRANS_KEY)
+    d = ImageDraw.Draw(img)
+    d.polygon([(6, 56), (18, 26), (44, 16), (68, 22), (78, 36), (110, 38), (122, 56)], fill=pal[8], outline=pal[15])
+    d.polygon([(44, 16), (68, 22), (78, 36), (64, 55), (32, 55)], fill=pal[9])
+    d.polygon([(14, 54), (24, 30), (46, 22), (62, 28), (52, 54)], fill=pal[7])
+    for hx, hy, hw, hh, rc in [(16, 44, 10, 11, 5), (28, 40, 12, 15, 3), (42, 42, 11, 13, 5), (54, 45, 10, 10, 3)]:
+        d.rectangle([hx, hy, hx + hw, hy + hh], fill=pal[2], outline=pal[15])
+        d.polygon([(hx - 1, hy + 1), (hx + hw // 2, hy - 4), (hx + hw + 1, hy + 1)], fill=pal[rc], outline=pal[15])
+        d.point([(hx + 3, hy + 4), (hx + hw - 4, hy + 4)], fill=pal[11])
+    d.rectangle([96, 32, 108, 44], fill=pal[1], outline=pal[15])
+    d.polygon([(95, 33), (102, 25), (109, 33)], fill=pal[5], outline=pal[15])
+    d.line([(108, 28), (108, 44)], fill=pal[3], width=2)
+    d.rectangle([6, 55, 122, 58], fill=pal[10], outline=pal[15])
+    d.rectangle([32, 54, 48, 59], fill=pal[3], outline=pal[15])
+    d.rectangle([2, 59, 125, 62], fill=pal[12])
+    d.line([(6, 59), (120, 59)], fill=pal[1])
+    _save_sea_pano_pair("jaya_sea", img, pal)
+    print("[OK]   Generated 128x64 Panoramic Jaya Sea View (jaya_sea_l + jaya_sea_r)")
+
+
+def build_iso_jaya_1536(_legacy_pal=None):
+    """Canon Jaya Island (1536x1536 Dual-Layer 4bpp):
+    - Open jagged 'U' Skull-Jaw silhouette with Mouth Bay open to the North
+    - NW Eye Pond, Mock Town pirate port (west arm), dense South Grave forest (31 trees + shrubs/boulders),
+      and Mont Blanc Cricket's half-cut house + plywood castle facade + Saruyama Diving Pier (east arm)
+    """
+    pal = make_mana_island_palette("orange")
+    W, H = 1536, 1536
+    ox, oy = 768, 48
+    img = fill_mana_ocean_bg(W, H, pal)
+    fg = Image.new("RGB", (W, H), TRANS_KEY)
+    lock_bg = Image.new("L", (W, H), 2)
+    lock_fg = Image.new("L", (W, H), 0)
+    d = ImageDraw.Draw(img); dfg = ImageDraw.Draw(fg)
+    dl_bg = ImageDraw.Draw(lock_bg); dl_fg = ImageDraw.Draw(lock_fg)
+    solid_px = Image.new("L", (W, H), 255)
+    cd = ImageDraw.Draw(solid_px)
+
+    land = set()
+    for u in range(8, 78):
+        for v in range(8, 78):
+            gx = u - v
+            gy = u + v
+            if gy < 38 or gy > 128:
+                continue
+            nx = gx / 34.0
+            ny = (gy - 84.0) / 46.0
+            outer_wobble = 0.06 * math.sin(gy * 0.25) + 0.05 * math.cos(gx * 0.3)
+            if (nx * nx + ny * ny) > (1.0 + outer_wobble):
+                continue
+            if gy < 106:
+                teeth = 3.2 * math.sin((gy - 42) * 0.42)
+                bay_half_w = 10.5 + teeth + (4.0 if gy < 52 else 0.0)
+                if abs(gx) < bay_half_w:
+                    continue
+            if gy < 46 and abs(gx) > 22:
+                continue
+            land.add((u, v))
+
+    w_pts = sorted([u for (u, v) in land if v == 50])
+    e_pts = sorted([u for (u, v) in land if v == 20])
+    sg_pts = sorted([(u, v) for (u, v) in land if 16 <= u - v <= 24 and 85 <= u + v <= 95])
+
+    mock_pier = {(u, v) for u in range(w_pts[0] - 3, w_pts[0] + 2) for v in range(48, 52)}
+    diving_pier = {(u, v) for u in range(e_pts[-1] - 1, e_pts[-1] + 5) for v in range(18, 21)}
+    land |= mock_pier | diving_pier
+    sorted_land = sorted(land, key=lambda p: (p[0] + p[1], p[0]))
+
+    draw_sculpted_mana_cliff_edge(d, land, sorted_land, pal, ox, oy, drop_h=16)
+
+    def is_eye_pond(u, v):
+        du = (u - 19.5) / 1.8; dv = (v - 33.5) / 1.8
+        return (du * du + dv * dv) <= 1.0
+
+    def is_mock_town(u, v):
+        return (20 <= u <= 31) and (43 <= v <= 56)
+
+    def is_cricket_bluff(u, v):
+        return (e_pts[0] + 1 <= u <= e_pts[-1]) and (17 <= v <= 26)
+
+    def is_trail(u, v):
+        gx, gy = u - v, u + v
+        if (21 <= u <= 25) and (35 <= v <= 44): return True
+        if (108 <= gy <= 113) and (-25 <= gx <= 24): return True
+        if (18 <= gx <= 22) and (60 <= gy <= 111): return True
+        return False
+
+    def is_beach(u, v):
+        return any((u + du, v + dv) not in land for du, dv in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+
+    cell_kinds = {}
+    for (u, v) in sorted_land:
+        cx, cy = iso_to_px(u, v, ox, oy)
+        is_edge = is_beach(u, v)
+        if (u, v) in mock_pier or (u, v) in diving_pier:
+            cell_kinds[(u, v)] = "plank"
+        elif is_eye_pond(u, v):
+            cell_kinds[(u, v)] = "pool"
+            continue
+        elif is_mock_town(u, v):
+            cell_kinds[(u, v)] = "cobble"
+        elif is_cricket_bluff(u, v) or is_trail(u, v):
+            cell_kinds[(u, v)] = "dirt"
+        elif is_edge:
+            cell_kinds[(u, v)] = "sand"
+        else:
+            cell_kinds[(u, v)] = "grass"
+        if not is_edge or (u, v) in mock_pier or (u, v) in diving_pier:
+            draw_iso_diamond(cd, cx, cy, 0, edge=None)
+
+    paint_mana_terrain_layer(img, lock_bg, cell_kinds, pal, ox, oy, "orange")
+    scatter_mana_wildflowers(d, cell_kinds, pal, ox, oy, mod_step=13)
+
+    def draw_jaya_crates(u, v):
+        raw_cx, raw_cy = iso_to_px(u, v, ox, oy)
+        cx = (raw_cx // 16) * 16 + 8; cy = (raw_cy // 8) * 8 + 4
+        d.ellipse([cx - 6, cy - 1, cx + 12, cy + 5], fill=pal[123])
+        d.rectangle([cx - 8, cy - 9, cx, cy + 2], fill=pal[120], outline=pal[113])
+        d.line([(cx - 8, cy - 9), (cx, cy + 2)], fill=pal[119])
+        d.ellipse([cx, cy - 7, cx + 8, cy + 3], fill=pal[119], outline=pal[113])
+        d.line([(cx + 1, cy - 2), (cx + 7, cy - 2)], fill=pal[121])
+        cd.rectangle([cx - 8, cy - 6, cx + 8, cy + 4], fill=255)
+
+    def draw_jaya_boulder(u, v):
+        raw_cx, raw_cy = iso_to_px(u, v, ox, oy)
+        cx = (raw_cx // 16) * 16 + 8; cy = (raw_cy // 8) * 8 + 4
+        d.ellipse([cx - 8, cy - 1, cx + 14, cy + 6], fill=pal[46])
+        d.ellipse([cx - 12, cy - 10, cx + 12, cy + 5], fill=pal[35], outline=pal[33])
+        d.ellipse([cx - 9, cy - 9, cx + 5, cy - 1], fill=pal[36])
+        d.ellipse([cx - 6, cy - 8, cx + 1, cy - 4], fill=pal[38])
+        cd.ellipse([cx - 10, cy - 6, cx + 10, cy + 5], fill=255)
+
+    def draw_jaya_campfire(u, v):
+        raw_cx, raw_cy = iso_to_px(u, v, ox, oy)
+        cx = (raw_cx // 16) * 16 + 8; cy = (raw_cy // 8) * 8 + 4
+        d.ellipse([cx - 9, cy - 4, cx + 9, cy + 5], fill=pal[83], outline=pal[81])
+        d.line([(cx - 6, cy - 2), (cx + 6, cy + 2)], fill=pal[87], width=2)
+        d.line([(cx - 6, cy + 2), (cx + 6, cy - 2)], fill=pal[88], width=2)
+        d.polygon([(cx - 5, cy), (cx, cy - 12), (cx + 5, cy)], fill=pal[91], outline=pal[81])
+        d.polygon([(cx - 3, cy), (cx, cy - 8), (cx + 3, cy)], fill=pal[93])
+        d.point([(cx, cy - 4)], fill=pal[94])
+        dl_bg.rectangle([cx - 10, cy - 13, cx + 10, cy + 6], fill=6)
+        cd.ellipse([cx - 7, cy - 4, cx + 7, cy + 4], fill=255)
+
+    def draw_pirate_flag(u, v):
+        raw_cx, raw_cy = iso_to_px(u, v, ox, oy)
+        cx = (raw_cx // 16) * 16 + 8; cy = (raw_cy // 8) * 8 + 4
+        d.rectangle([cx - 1, cy - 10, cx + 1, cy + 1], fill=pal[113])
+        dfg.rectangle([cx - 1, cy - 30, cx + 1, cy - 10], fill=pal[113])
+        dfg.rectangle([cx + 1, cy - 30, cx + 17, cy - 19], fill=pal[113], outline=pal[113])
+        dfg.ellipse([cx + 6, cy - 28, cx + 12, cy - 22], fill=pal[118])
+        dfg.line([(cx + 4, cy - 21), (cx + 14, cy - 28)], fill=pal[118], width=1)
+        dfg.line([(cx + 4, cy - 28), (cx + 14, cy - 21)], fill=pal[118], width=1)
+        dl_fg.rectangle([cx - 2, cy - 32, cx + 18, cy - 9], fill=8)
+        cd.rectangle([cx - 4, cy - 3, cx + 4, cy + 3], fill=255)
+
+    def draw_cricket_plywood_castle(u0, v0):
+        du, dv, h_px, pitch = 3, 2, 36, 16
+        nx, ny = iso_to_px(u0, v0, ox, oy); ex, ey = iso_to_px(u0 + du, v0, ox, oy)
+        sx, sy = iso_to_px(u0 + du, v0 + dv, ox, oy); wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
+        d.polygon([(ex, ey), (ex + 18, ey + 9), (sx + 18, sy + 9), (sx, sy)], fill=pal[46])
+        _mana_draw_wall_surface(d, wx, wy, sx, sy, ex, ey, h_px, pal, wall_style="plaster")
+        _mana_draw_doorway(d, wx, wy, sx, sy, pal, arched=True)
+        d.polygon([(sx, sy), (ex, ey), (ex, ey - h_px), (sx, sy - h_px)], fill=pal[51], outline=pal[49])
+        for dy in (10, 22, 30):
+            d.line([(sx + 2, sy - dy), (ex - 2, ey - dy)], fill=pal[53], width=2)
+        _mana_draw_scalloped_roof_fg(dfg, dl_fg, nx, ny, ex, ey, sx, sy, wx, wy, h_px, pitch, pal, roof_bank=4, ridge_dir="nw_se")
+
+        fx0, fy0 = sx + 2, sy - 6
+        fx1, fy1 = ex + 4, ey - 6
+        fh = 56
+        dfg.polygon([(fx0, fy0), (fx1, fy1), (fx1, fy1 - fh), (fx0, fy0 - fh)], fill=pal[69], outline=pal[65])
+        for k in range(4):
+            t0 = k / 4.0; t1 = (k + 0.6) / 4.0
+            mx0 = int(fx0 + (fx1 - fx0) * t0); my0 = int(fy0 + (fy1 - fy0) * t0) - fh
+            mx1 = int(fx0 + (fx1 - fx0) * t1); my1 = int(fy0 + (fy1 - fy0) * t1) - fh
+            dfg.polygon([(mx0, my0), (mx1, my1), (mx1, my1 - 7), (mx0, my0 - 7)], fill=pal[69], outline=pal[65])
+        for tx, ty in [(fx0 + 4, fy0 - fh - 4), (fx1 - 4, fy1 - fh - 4)]:
+            dfg.polygon([(tx - 6, ty), (tx, ty - 16), (tx + 6, ty)], fill=pal[57], outline=pal[49])
+        for k in (0.28, 0.72):
+            wx_c = int(fx0 + (fx1 - fx0) * k); wy_c = int(fy0 + (fy1 - fy0) * k) - 34
+            dfg.rectangle([wx_c - 3, wy_c - 5, wx_c + 3, wy_c + 3], fill=pal[56], outline=pal[49])
+        dl_fg.rectangle([fx0 - 8, min(fy0, fy1) - fh - 22, fx1 + 8, max(fy0, fy1) + 4], fill=5)
+        mark_iso_prism_solid_px(cd, u0, v0, du, dv, 10, ox, oy, roof_pitch=0, top_margin=0)
+
+    objs = []
+    mock_buildings = [
+        (21, 44, "townhouse", 4, "plaster", "nw_se", ("chimney", "flowerbox")),
+        (26, 44, "shop",      4, "plaster", "nw_se", ("sign", "barrels")),
+        (21, 51, "warehouse", 3, "wood",    "nw_se", ("barrels", "firewood")),
+        (28, 49, "townhouse", 3, "stone",   "ne_sw", ("chimney", "smoke")),
+        (26, 54, "shop",      3, "plaster", "ne_sw", ("sign", "barrels")),
+        (22, 55, "cottage",   4, "wood",    "nw_se", ("chimney", "barrels")),
+    ]
+    for hu, hv, kind, rb, ws, rdir, exs in mock_buildings:
+        if kind == "townhouse":
+            objs.append((hu + hv + 5, lambda hu=hu, hv=hv, rb=rb, ws=ws, rdir=rdir, exs=exs:
+                         mana_townhouse(d, dfg, dl_bg, dl_fg, cd, hu, hv, pal, ox, oy, rb, ws, rdir, exs)))
+        elif kind == "cottage":
+            objs.append((hu + hv + 4, lambda hu=hu, hv=hv, rb=rb, ws=ws, rdir=rdir, exs=exs:
+                         mana_cottage(d, dfg, dl_bg, dl_fg, cd, hu, hv, pal, ox, oy, rb, ws, True, rdir, "shingle", exs)))
+        elif kind == "shop":
+            objs.append((hu + hv + 5, lambda hu=hu, hv=hv, rb=rb, rdir=rdir, exs=exs:
+                         mana_shop(d, dfg, dl_bg, dl_fg, cd, hu, hv, pal, ox, oy, rb, rdir, "red", exs)))
+        elif kind == "warehouse":
+            objs.append((hu + hv + 5, lambda hu=hu, hv=hv, rb=rb, exs=exs:
+                         mana_warehouse(d, dfg, dl_bg, dl_fg, cd, hu, hv, pal, ox, oy, rb, exs)))
+
+    objs.append((25 + 50, lambda: draw_mana_market_stall(d, dfg, dl_bg, dl_fg, cd, 25, 50, pal, ox, oy, "red")))
+    objs.append((24 + 48, lambda: draw_pirate_flag(24, 48)))
+    for cru, crv in [(20, 48), (29, 53), (45, 22), (47, 19)]:
+        if (cru, crv) in land:
+            objs.append((cru + crv, lambda cru=cru, crv=crv: draw_jaya_crates(cru, crv)))
+
+    cu_c = e_pts[-1] - 5
+    objs.append((cu_c + 19 + 5, lambda: draw_cricket_plywood_castle(cu_c, 19)))
+    objs.append((cu_c + 24, lambda: draw_jaya_campfire(cu_c - 2, 23)))
+    objs.append((cu_c + 17, lambda: draw_pirate_flag(cu_c - 3, 18)))
+
+    for lu, lv in [(23, 50), (27, 48), (25, 53), (cu_c + 1, 23), (cu_c + 4, 20), (35, 76), (55, 55)]:
+        if (lu, lv) in land:
+            objs.append((lu + lv + 1, lambda lu=lu, lv=lv: mana_lamp(d, dfg, dl_bg, dl_fg, cd, lu, lv, pal, ox, oy)))
+
+    placed_trees = []
+    def can_place_tree(tu, tv):
+        if (tu, tv) not in land: return False
+        if cell_kinds.get((tu, tv)) != "grass": return False
+        if is_beach(tu, tv) or is_eye_pond(tu, tv) or is_mock_town(tu, tv) or is_cricket_bluff(tu, tv): return False
+        for du in (-1, 0, 1):
+            for dv in (-1, 0, 1):
+                if is_trail(tu + du, tv + dv) or is_beach(tu + du, tv + dv):
+                    return False
+        for pu, pv in placed_trees:
+            if (tu - pu) ** 2 + (tv - pv) ** 2 < 11:
+                return False
+        return True
+
+    cand_cells = []
+    for u in range(12, 74):
+        for v in range(12, 74):
+            h = (u * 73856093 ^ v * 19349663) & 0xFFFF
+            cand_cells.append((h, u, v))
+    cand_cells.sort()
+
+    for h, u, v in cand_cells:
+        gx, gy = u - v, u + v
+        in_south_grave = (gx >= 8 and gy >= 64) or (gy >= 106)
+        in_west_woods = (gx <= -10 and (gy <= 68 or gy >= 92))
+        if not (in_south_grave or in_west_woods):
+            continue
+        if not can_place_tree(u, v):
+            continue
+        if in_west_woods and (h % 3 != 0):
+            continue
+        placed_trees.append((u, v))
+        knd = "hero_oak" if ((h % 3) != 0) else "oak"
+        b_idx = 8 if ((h % 5) == 0) else 6
+        flp = ((h >> 3) & 1) == 1
+        objs.append((u + v, lambda tu=u, tv=v, knd=knd, b_idx=b_idx, flp=flp:
+                     stamp_mana_foliage(img, fg, lock_bg, lock_fg, cd, tu, tv, pal, ox, oy,
+                                        kind=knd, bank_idx=b_idx, flip_x=flp, snap_x=16, snap_y=8)))
+
+    boulder_cnt = 0; bush_cnt = 0
+    for h, u, v in cand_cells:
+        if (u, v) not in land or cell_kinds.get((u, v)) != "grass" or is_beach(u, v) or is_trail(u, v):
+            continue
+        if any(abs(u - pu) + abs(v - pv) < 3 for pu, pv in placed_trees):
+            continue
+        if (h % 29 == 0) and boulder_cnt < 9:
+            boulder_cnt += 1
+            objs.append((u + v, lambda u=u, v=v: draw_jaya_boulder(u, v)))
+        elif (h % 19 == 0) and bush_cnt < 14:
+            bush_cnt += 1
+            objs.append((u + v, lambda u=u, v=v, h=h: mana_bush(img, lock_bg, cd, u, v, pal, ox, oy, bank_idx=6, flip_x=((h & 1)==1))))
+
+    for idx_p, (pu, pv) in enumerate([(20, 56), (cu_c + 4, 24), (cu_c + 3, 16), (26, 37)]):
+        if (pu, pv) in land:
+            objs.append((pu + pv, lambda pu=pu, pv=pv, idx_p=idx_p:
+                         stamp_mana_foliage(img, fg, lock_bg, lock_fg, cd, pu, pv, pal, ox, oy,
+                                            kind="palm", bank_idx=6, flip_x=(idx_p % 2 == 1), snap_x=16, snap_y=8)))
+
+    objs.sort(key=lambda item: item[0])
+    for _, fn in objs:
+        fn()
+    for (u, v) in (mock_pier | diving_pier):
+        cx, cy = iso_to_px(u, v, ox, oy)
+        draw_iso_diamond(cd, cx, cy, 0, edge=None)
+
+    save_bg_4bpp_multibank("bg_jaya", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=640)
+    save_bg_4bpp_multibank("bg_jaya_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=576)
+    coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=24)
+    rows = pack_coll_192(coll_192)
+
+    def uv_w(u, v): return ((u - v) * 16, (u + v) * 8 - 720)
+    sp_u, sp_v = w_pts[0] - 1, 50
+    sp_wx, sp_wy = uv_w(sp_u, sp_v)
+    sg_u, sg_v = sg_pts[len(sg_pts)//2]
+    verify_bfs_walkability("Jaya Canon 1536", rows, 192, sp_wx, sp_wy, [
+        ("Mock Town Pier", *uv_w(sp_u, sp_v)),
+        ("Mock Town Brawl Plaza", *uv_w(25, 48)),
+        ("NW Eye Pond", *uv_w(22, 36)),
+        ("South Grave Forest", *uv_w(sg_u, sg_v)),
+        ("Cricket's Plywood Castle", *uv_w(cu_c + 1, 23)),
+        ("Saruyama Diving Pier", *uv_w(e_pts[-1] + 2, 19)),
+    ])
+    return rows
+
+
+# ==============================================================================
+# GRAND LINE SKY ISLAND 6: SKYPIEA (1536x1536 Dual-Layer 4bpp — CANONICAL!)
+# ==============================================================================
+def make_skypiea_palette():
+    """9-Bank (144-color) 15-bit GBA-snapped Skypiea 2.5D Palette."""
+    bank0 = [
+        TRANS_KEY,
+        (24, 32, 48),    (24, 64, 48),    (40, 104, 52),   (64, 148, 60),
+        (104, 184, 68),  (164, 224, 96),  (40, 80, 76),    (184, 212, 236),
+        (144, 176, 212), (248, 248, 232), (248, 200, 64),  (224, 96, 112),
+        (120, 192, 240), (112, 72, 40),   (168, 112, 64),
+    ]
+    bank1 = [
+        TRANS_KEY,
+        (96, 152, 212),  (128, 180, 224), (164, 208, 236), (200, 228, 248),
+        (228, 240, 248), (248, 248, 248), (192, 220, 244), (248, 248, 248),
+        (40, 48, 88),    (232, 244, 248), (184, 212, 236), (136, 168, 208),
+        (88, 120, 168),  (128, 88, 56),   (248, 248, 248),
+    ]
+    bank2 = [
+        TRANS_KEY,
+        (40, 48, 88),    (128, 152, 188), (176, 204, 232), (216, 236, 248),
+        (236, 246, 248), (248, 248, 248), (64, 148, 60),   (104, 184, 68),
+        (40, 104, 52),   (120, 96, 64),   (164, 136, 96),  (208, 176, 128),
+        (244, 220, 172), (112, 136, 176), (96, 188, 224),
+    ]
+    bank3 = [
+        TRANS_KEY,
+        (40, 32, 56),    (72, 48, 40),    (112, 72, 48),   (152, 104, 64),
+        (192, 144, 88),  (228, 184, 120), (32, 104, 152),  (56, 152, 196),
+        (104, 196, 232), (192, 236, 248), (216, 236, 248), (164, 136, 96),
+        (164, 208, 236), (248, 248, 248), (248, 200, 64),
+    ]
+    bank4 = [
+        TRANS_KEY,
+        (40, 32, 56),    (136, 156, 188), (192, 212, 232), (228, 240, 248),
+        (248, 248, 248), (104, 64, 40),   (152, 96, 56),   (208, 168, 112),
+        (152, 64, 104),  (208, 96, 132),  (240, 144, 168), (248, 196, 212),
+        (216, 236, 248), (164, 136, 96),  (248, 208, 72),
+    ]
+    bank5 = [
+        TRANS_KEY,
+        (40, 32, 56),    (96, 112, 152),  (152, 168, 196), (192, 212, 232),
+        (228, 240, 248), (248, 248, 248), (96, 56, 40),    (144, 96, 56),
+        (216, 236, 248), (64, 148, 60),   (232, 144, 32),  (248, 188, 56),
+        (248, 224, 104), (248, 248, 184), (192, 56, 64),
+    ]
+    bank6 = [
+        TRANS_KEY,
+        (32, 24, 48),    (104, 68, 20),   (160, 112, 28),  (216, 168, 40),
+        (248, 220, 80),  (248, 248, 176), (104, 88, 64),   (152, 128, 92),
+        (196, 168, 124), (232, 208, 164), (40, 80, 56),    (64, 112, 64),
+        (64, 148, 60),   (40, 132, 68),   (192, 48, 56),
+    ]
+    bank7 = [
+        TRANS_KEY,
+        (24, 40, 36),    (28, 84, 48),    (48, 132, 56),   (92, 180, 64),
+        (152, 216, 88),  (248, 248, 248), (104, 64, 40),   (156, 104, 56),
+        (224, 176, 48),  (248, 224, 120), (40, 80, 56),    (64, 148, 60),
+        (56, 156, 204),  (216, 92, 124),  (216, 236, 248),
+    ]
+    bank8 = [
+        TRANS_KEY,
+        (16, 40, 48),    (24, 76, 56),    (36, 124, 56),   (72, 172, 64),
+        (132, 208, 80),  (196, 236, 104), (48, 24, 32),    (80, 40, 44),
+        (144, 88, 64),   (208, 152, 104), (28, 64, 56),    (48, 104, 64),
+        (64, 148, 60),   (216, 236, 248), (248, 192, 64),
+    ]
+    return bank0 + bank1 + bank2 + bank3 + bank4 + bank5 + bank6 + bank7 + bank8
+
+
+def build_iso_skypiea_1536(_legacy_pal=None):
+    """Canonical Skypiea Map (1536x1536 Dual-Layer 4bpp):
+    - Upper Yard crescent/horseshoe lush jungle island with southern crescent bay & 74 trees
+    - Northern cloud patch crowned by the 3-tier Shandorian stepped pyramid + central staircase
+      + open golden belfry & flared Shandorian Golden Bell
+    - Branching Milky stream/river, west spire, east ruin tower, Giant Jack vine, crags,
+      and SE Angel Island cloud dome house (Conis's house)
+    """
+    pal = make_skypiea_palette()
+    W, H = 1536, 1536
+    ox, oy = 768, 44
+    img = fill_mana_ocean_bg(W, H, pal)
+    fg = Image.new("RGB", (W, H), TRANS_KEY)
+    lock_bg = Image.new("L", (W, H), 2)
+    lock_fg = Image.new("L", (W, H), 0)
+    d = ImageDraw.Draw(img); dfg = ImageDraw.Draw(fg)
+    dl_bg = ImageDraw.Draw(lock_bg); dl_fg = ImageDraw.Draw(lock_fg)
+    solid_px = Image.new("L", (W, H), 255)
+    cd = ImageDraw.Draw(solid_px)
+
+    upper_yard, angel_island, north_cloud_ring = set(), set(), set()
+
+    for u in range(8, 76):
+        for v in range(8, 76):
+            gx, gy = u - v, u + v
+            nx_u = (gx + 2.0) / 36.5
+            ny_u = (gy - 72.0) / 30.0
+            wob = 0.06 * math.sin(gx * 0.25) + 0.05 * math.cos(gy * 0.30)
+            if (nx_u * nx_u + ny_u * ny_u) <= (1.0 + wob):
+                dx_b = gx / 12.2
+                dy_b = (gy - 98.0) / 12.2
+                if (dx_b * dx_b + dy_b * dy_b) < 1.0:
+                    continue
+                if gy < 40:
+                    continue
+                upper_yard.add((u, v))
+
+                du_c = (u - 36.0) / 5.6
+                dv_c = (v - 20.0) / 4.5
+                if (du_c * du_c + dv_c * dv_c) <= 1.0:
+                    north_cloud_ring.add((u, v))
+
+            du_a = (u - 57.0) / 4.5
+            dv_a = (v - 51.5) / 3.7
+            if (du_a * du_a + dv_a * dv_a) <= 1.0:
+                angel_island.add((u, v))
+
+    land = upper_yard | angel_island
+    sorted_land = sorted(land, key=lambda p: (p[0] + p[1], p[0]))
+
+    draw_sculpted_mana_cliff_edge(d, land, sorted_land, pal, ox, oy, drop_h=18)
+
+    def is_trail_or_river(u, v):
+        if (39 <= u <= 55) and (22 <= v <= 49):
+            if abs((u - 39) * 1.55 - (v - 22)) <= 1.9:
+                return True
+        if (29 <= u <= 43) and (28 <= v <= 40):
+            if abs((v - 28) * 1.0 - (42 - u) * 0.85) <= 1.7:
+                return True
+        return False
+
+    cell_kinds = {}
+    for (u, v) in sorted_land:
+        cx, cy = iso_to_px(u, v, ox, oy)
+        is_edge = any((u + du, v + dv) not in land for du, dv in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        if (u, v) in angel_island or (u, v) in north_cloud_ring:
+            cell_kinds[(u, v)] = "cloud_land"
+        elif is_trail_or_river(u, v):
+            cell_kinds[(u, v)] = "milky"
+        else:
+            cell_kinds[(u, v)] = "jungle"
+        if not is_edge:
+            draw_iso_diamond(cd, cx, cy, 0, edge=None)
+
+    def make_sky_swatch(kind):
+        sw = Image.new("RGB", (16, 8), pal[4])
+        p = sw.load()
+        if kind == "jungle":
+            for y in range(8):
+                for x in range(16):
+                    p[x, y] = pal[5] if ((x >> 2) + (y >> 1)) % 3 == 0 else pal[4]
+            for bx, by in [(2, 2), (10, 6), (6, 4), (14, 2)]:
+                p[bx, by] = pal[2]
+                p[(bx - 1) & 15, by] = pal[3]
+                p[(bx + 1) & 15, by] = pal[3]
+                p[bx, (by - 1) & 7] = pal[6]
+                p[(bx + 1) & 15, (by - 1) & 7] = pal[5]
+            p[0, 1] = pal[6]; p[8, 5] = pal[6]; p[4, 6] = pal[2]; p[12, 1] = pal[6]; p[15, 5] = pal[3]
+            return sw, 1
+        elif kind == "cloud_land":
+            for y in range(8):
+                for x in range(16):
+                    p[x, y] = pal[36]
+            for x in range(1, 7):
+                p[x, 1] = pal[38]; p[x, 2] = pal[37]
+            p[0, 3] = pal[35]; p[7, 3] = pal[35]; p[1, 3] = pal[35]
+            for x in range(9, 15):
+                p[x, 5] = pal[38]; p[x, 6] = pal[37]
+            p[8, 7] = pal[35]; p[15, 7] = pal[35]; p[10, 7] = pal[35]
+            for x in range(2, 6):
+                p[x, 4] = pal[35]
+            for x in range(10, 14):
+                p[x, 0] = pal[35]
+            return sw, 3
+        else:
+            for y in range(8):
+                for x in range(16):
+                    p[x, y] = pal[47]
+            for x in range(16):
+                p[x, 0] = pal[37]
+                p[x, 4] = pal[38]
+            for x in range(2, 7):
+                p[x, 2] = pal[38]
+            for x in range(9, 14):
+                p[x, 6] = pal[38]
+            p[4, 1] = pal[36]; p[5, 1] = pal[36]; p[11, 5] = pal[36]; p[12, 5] = pal[36]
+            return sw, 3
+
+    swatches, lock_ids = {}, {}
+    for k in set(cell_kinds.values()):
+        sw, lk = make_sky_swatch(k)
+        sp = sw.load()
+        swatches[k] = [[sp[x, y] for x in range(16)] for y in range(8)]
+        lock_ids[k] = lk
+    kind_list = list(swatches.keys()); k2id = {k: i + 1 for i, k in enumerate(kind_list)}
+    mask = Image.new("L", (W, H), 0); md = ImageDraw.Draw(mask)
+    for (u, v), k in sorted(cell_kinds.items(), key=lambda item: (item[0][0] + item[0][1], item[0][0])):
+        cx, cy = iso_to_px(u, v, ox, oy)
+        md.polygon([(cx, cy - 8), (cx + 16, cy), (cx, cy + 8), (cx - 16, cy)], fill=k2id[k])
+    mpx = mask.load(); img_px = img.load(); lb_px = lock_bg.load()
+    tables = [None] + [swatches[k] for k in kind_list]; lks = [0] + [lock_ids[k] for k in kind_list]
+    for y in range(H):
+        ym = y & 7
+        for x in range(W):
+            kid = mpx[x, y]
+            if kid:
+                img_px[x, y] = tables[kid][ym][x & 15]; lb_px[x, y] = lks[kid]
+
+    def draw_shandora_pyramid_bell_25d(u, v):
+        cx, cy = iso_to_px(u, v, ox, oy)
+        d.ellipse([cx - 38, cy - 8, cx + 44, cy + 18], fill=pal[46])
+
+        t1_bot = cy + 12
+        t1_top = cy - 4
+        d.polygon([(cx - 34, t1_bot), (cx - 26, t1_top), (cx, t1_top - 4), (cx, t1_bot + 4)],
+                  fill=pal[105], outline=pal[97])
+        d.polygon([(cx, t1_bot + 4), (cx, t1_top - 4), (cx + 26, t1_top), (cx + 34, t1_bot)],
+                  fill=pal[103], outline=pal[97])
+        d.line([(cx - 30, t1_bot - 7), (cx, t1_bot - 3)], fill=pal[106], width=1)
+        d.line([(cx, t1_bot - 3), (cx + 30, t1_bot - 7)], fill=pal[100], width=1)
+        dl_bg.ellipse([cx - 40, cy - 12, cx + 46, cy + 20], fill=7)
+
+        t2_bot = t1_top
+        t2_top = cy - 18
+        dfg.polygon([(cx - 26, t2_bot), (cx - 19, t2_top), (cx, t2_top - 3), (cx, t2_bot + 3)],
+                    fill=pal[105], outline=pal[97])
+        dfg.polygon([(cx, t2_bot + 3), (cx, t2_top - 3), (cx + 19, t2_top), (cx + 26, t2_bot)],
+                    fill=pal[104], outline=pal[97])
+        dfg.line([(cx - 22, t2_bot - 6), (cx, t2_bot - 3), (cx + 22, t2_bot - 6)], fill=pal[100], width=2)
+
+        t3_bot = t2_top
+        t3_top = cy - 30
+        dfg.polygon([(cx - 19, t3_bot), (cx - 14, t3_top), (cx + 14, t3_top), (cx + 19, t3_bot)],
+                    fill=pal[105], outline=pal[97])
+        dfg.polygon([(cx, t3_bot + 2), (cx, t3_top), (cx + 14, t3_top), (cx + 19, t3_bot)],
+                    fill=pal[103])
+        dfg.polygon([(cx - 15, t3_top), (cx, t3_top - 4), (cx + 15, t3_top), (cx, t3_top + 4)],
+                    fill=pal[106], outline=pal[97])
+
+        dfg.polygon([(cx - 6, t1_bot + 2), (cx - 4, t3_top + 2), (cx + 4, t3_top + 2), (cx + 6, t1_bot + 2)],
+                    fill=pal[106], outline=pal[97])
+        for sy in range(t3_top + 5, t1_bot + 1, 4):
+            dfg.line([(cx - 4, sy), (cx + 4, sy)], fill=pal[100], width=1)
+
+        plat_y = t3_top - 1
+        left_px = cx - 13
+        right_px = cx + 13
+        top_beam_y = plat_y - 34
+
+        dfg.rectangle([left_px - 2, top_beam_y, left_px + 2, plat_y], fill=pal[100], outline=pal[97])
+        dfg.rectangle([right_px - 2, top_beam_y, right_px + 2, plat_y], fill=pal[99], outline=pal[97])
+        dfg.rectangle([left_px - 3, top_beam_y - 2, right_px + 3, top_beam_y + 2], fill=pal[100], outline=pal[97])
+        dfg.line([(left_px - 2, top_beam_y - 1), (right_px + 2, top_beam_y - 1)], fill=pal[101], width=1)
+
+        dfg.ellipse([cx - 3, top_beam_y + 1, cx + 3, top_beam_y + 5], fill=pal[101], outline=pal[97])
+        dfg.line([(cx, top_beam_y + 5), (cx, top_beam_y + 8)], fill=pal[97], width=2)
+
+        bell_poly = [
+            (cx - 5, top_beam_y + 8),
+            (cx + 5, top_beam_y + 8),
+            (cx + 8, top_beam_y + 16),
+            (cx + 12, top_beam_y + 25),
+            (cx + 13, top_beam_y + 27),
+            (cx - 13, top_beam_y + 27),
+            (cx - 12, top_beam_y + 25),
+            (cx - 8, top_beam_y + 16),
+        ]
+        dfg.polygon(bell_poly, fill=pal[100], outline=pal[97])
+        dfg.polygon([
+            (cx + 2, top_beam_y + 8),
+            (cx + 5, top_beam_y + 8),
+            (cx + 8, top_beam_y + 16),
+            (cx + 12, top_beam_y + 25),
+            (cx + 13, top_beam_y + 27),
+            (cx + 3, top_beam_y + 27),
+        ], fill=pal[99])
+        dfg.line([(cx - 4, top_beam_y + 10), (cx - 9, top_beam_y + 25)], fill=pal[101], width=2)
+        dfg.line([(cx - 3, top_beam_y + 11), (cx - 7, top_beam_y + 24)], fill=pal[102], width=1)
+        dfg.line([(cx - 9, top_beam_y + 20), (cx + 9, top_beam_y + 20)], fill=pal[102], width=1)
+        dfg.line([(cx - 12, top_beam_y + 26), (cx + 12, top_beam_y + 26)], fill=pal[98], width=1)
+        dfg.ellipse([cx - 2, top_beam_y + 27, cx + 2, top_beam_y + 31], fill=pal[101], outline=pal[97])
+
+        dl_fg.rectangle([cx - 30, top_beam_y - 4, cx + 30, t1_top + 2], fill=7)
+        cd.ellipse([cx - 22, cy - 6, cx + 22, cy + 12], fill=255)
+
+    def draw_east_ruin_tower(u, v):
+        cx, cy = iso_to_px(u, v, ox, oy)
+        d.ellipse([cx - 18, cy - 6, cx + 22, cy + 11], fill=pal[107])
+        d.polygon([(cx - 15, cy + 5), (cx - 12, cy - 12), (cx + 12, cy - 12), (cx + 15, cy + 5)],
+                  fill=pal[104], outline=pal[97])
+        dl_bg.rectangle([cx - 18, cy - 15, cx + 24, cy + 13], fill=7)
+        dfg.polygon([(cx - 12, cy - 12), (cx - 9, cy - 28), (cx + 9, cy - 28), (cx + 12, cy - 12)],
+                    fill=pal[105], outline=pal[97])
+        dfg.polygon([(cx - 9, cy - 28), (cx - 6, cy - 42), (cx + 6, cy - 42), (cx + 9, cy - 28)],
+                    fill=pal[106], outline=pal[97])
+        dfg.line([(cx - 10, cy - 20), (cx + 10, cy - 20)], fill=pal[100], width=2)
+        dfg.line([(cx - 7, cy - 34), (cx + 7, cy - 34)], fill=pal[101], width=2)
+        dl_fg.rectangle([cx - 14, cy - 44, cx + 14, cy - 10], fill=7)
+        cd.ellipse([cx - 13, cy - 5, cx + 13, cy + 7], fill=255)
+
+    def draw_west_rock_spire(u, v):
+        cx, cy = iso_to_px(u, v, ox, oy)
+        d.ellipse([cx - 16, cy - 5, cx + 20, cy + 10], fill=pal[107])
+        d.polygon([(cx - 13, cy + 4), (cx - 9, cy - 10), (cx + 9, cy - 10), (cx + 13, cy + 4)],
+                  fill=pal[103], outline=pal[97])
+        dl_bg.rectangle([cx - 16, cy - 13, cx + 22, cy + 11], fill=7)
+        dfg.polygon([(cx - 9, cy - 10), (cx - 4, cy - 38), (cx + 4, cy - 38), (cx + 9, cy - 10)],
+                    fill=pal[105], outline=pal[97])
+        dfg.line([(cx - 5, cy - 36), (cx - 2, cy - 12)], fill=pal[106], width=2)
+        dfg.polygon([(cx - 5, cy - 38), (cx, cy - 50), (cx + 5, cy - 38)], fill=pal[100], outline=pal[97])
+        dl_fg.rectangle([cx - 11, cy - 52, cx + 11, cy - 8], fill=7)
+        cd.ellipse([cx - 11, cy - 4, cx + 11, cy + 6], fill=255)
+
+    def draw_giant_jack_sky(u, v):
+        cx, cy = iso_to_px(u, v, ox, oy)
+        d.ellipse([cx - 16, cy - 5, cx + 20, cy + 9], fill=pal[123])
+        d.polygon([(cx - 11, cy + 4), (cx - 8, cy - 12), (cx + 8, cy - 12), (cx + 11, cy + 4)],
+                  fill=pal[115], outline=pal[113])
+        dl_bg.rectangle([cx - 18, cy - 14, cx + 22, cy + 11], fill=8)
+        for i in range(11):
+            y0 = cy - 10 - i * 6; y1 = y0 - 8
+            s0 = int(7 * math.sin(i * 0.65)); s1 = int(7 * math.sin((i + 1) * 0.65))
+            dfg.polygon([(cx + s0 - 7, y0), (cx + s0 + 7, y0), (cx + s1 + 7, y1), (cx + s1 - 7, y1)],
+                        fill=pal[115], outline=pal[113])
+            dfg.line([(cx + s0 - 4, y0), (cx + s1 - 4, y1)], fill=pal[117], width=2)
+            if i % 3 == 1:
+                side = -1 if (i // 3) % 2 == 0 else 1
+                dfg.polygon([(cx + s0 + side * 6, y0 - 2), (cx + s0 + side * 16, y0 - 8), (cx + s0 + side * 12, y0 + 2)],
+                            fill=pal[116], outline=pal[113])
+        dl_fg.rectangle([cx - 22, cy - 96, cx + 22, cy - 8], fill=8)
+        cd.ellipse([cx - 10, cy - 4, cx + 10, cy + 6], fill=255)
+
+    def draw_rock_crag(u, v):
+        cx, cy = iso_to_px(u, v, ox, oy)
+        d.ellipse([cx - 12, cy - 4, cx + 15, cy + 7], fill=pal[107])
+        d.polygon([(cx - 11, cy + 3), (cx - 7, cy - 10), (cx + 2, cy - 14), (cx + 10, cy - 6), (cx + 11, cy + 3)],
+                  fill=pal[104], outline=pal[97])
+        d.polygon([(cx - 10, cy + 2), (cx - 6, cy - 9), (cx + 2, cy - 13), (cx - 1, cy + 2)],
+                  fill=pal[105])
+        d.point([(cx - 4, cy - 10), (cx - 1, cy - 11)], fill=pal[106])
+        dl_bg.rectangle([cx - 13, cy - 16, cx + 17, cy + 9], fill=7)
+        cd.ellipse([cx - 9, cy - 3, cx + 9, cy + 5], fill=255)
+
+    def draw_angel_house_bp(u0, v0):
+        du, dv, h_px = 2, 2, 32
+        nx, ny = iso_to_px(u0, v0, ox, oy); ex, ey = iso_to_px(u0 + du, v0, ox, oy)
+        sx, sy = iso_to_px(u0 + du, v0 + dv, ox, oy); wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
+        d.polygon([(ex, ey), (ex + 14, ey + 7), (sx + 14, sy + 7), (sx, sy)], fill=pal[46])
+        d.polygon([(wx, wy), (sx, sy), (sx, sy - h_px), (wx, wy - h_px)], fill=pal[68], outline=pal[65])
+        d.polygon([(sx, sy), (ex, ey), (ex, ey - h_px), (sx, sy - h_px)], fill=pal[67], outline=pal[65])
+        _mana_draw_doorway(d, wx, wy, sx, sy, pal, arched=True)
+        _mana_draw_window_bg(d, dl_bg, sx, sy, ex, ey, 2, pal, y_off=9, glowing=True)
+        rcx, rcy = (nx + sx) // 2, (ny + sy) // 2 - h_px
+        dfg.ellipse([rcx - 20, rcy - 22, rcx + 20, rcy + 6], fill=pal[74], outline=pal[65])
+        dfg.ellipse([rcx - 15, rcy - 19, rcx + 8, rcy - 2], fill=pal[75])
+        dfg.ellipse([rcx - 8, rcy - 16, rcx + 2, rcy - 7], fill=pal[76])
+        dfg.line([(rcx, rcy - 22), (rcx, rcy - 30)], fill=pal[79], width=2)
+        dl_fg.rectangle([rcx - 22, rcy - 32, rcx + 22, rcy + 8], fill=5)
+        gcx, gcy = (nx + sx) // 2, (ny + sy) // 2
+        cd.polygon([
+            (int(nx + (gcx - nx) * 0.25), int(ny + (gcy - ny) * 0.25)),
+            (int(ex + (gcx - ex) * 0.25), int(ey + (gcy - ey) * 0.25)),
+            (int(sx + (gcx - sx) * 0.25), int(sy + (gcy - sy) * 0.25)),
+            (int(wx + (gcx - wx) * 0.25), int(wy + (gcy - wy) * 0.25)),
+        ], fill=255)
+
+    objs = [
+        (55, lambda: draw_shandora_pyramid_bell_25d(35, 20)),
+        (67, lambda: draw_east_ruin_tower(45, 22)),
+        (50, lambda: draw_west_rock_spire(26, 24)),
+        (60, lambda: draw_giant_jack_sky(31, 29)),
+        (106, lambda: draw_angel_house_bp(55, 51)),
+    ]
+
+    for ru, rv in [(22, 32), (29, 44), (48, 32), (50, 40)]:
+        if (ru, rv) in upper_yard:
+            objs.append((ru + rv, lambda ru=ru, rv=rv: draw_rock_crag(ru, rv)))
+
+    for lu, lv in [(54, 52), (58, 52), (45, 34)]:
+        if (lu, lv) in land:
+            objs.append((lu + lv + 1, lambda lu=lu, lv=lv: mana_lamp(d, dfg, dl_bg, dl_fg, cd, lu, lv, pal, ox, oy)))
+
+    placed = []
+    cand = []
+    for u in range(10, 72):
+        for v in range(10, 72):
+            h = (u * 73856093 ^ v * 19349663) & 0xFFFF
+            cand.append((h, u, v))
+    cand.sort()
+
+    for h, u, v in cand:
+        if (u, v) not in upper_yard or cell_kinds.get((u, v)) != "jungle":
+            continue
+        if any((u + du, v + dv) not in upper_yard for du, dv in ((1,0),(-1,0),(0,1),(0,-1))):
+            continue
+        if is_trail_or_river(u, v) or is_trail_or_river(u + 1, v) or is_trail_or_river(u, v + 1):
+            continue
+        if any((u - pu)**2 + (v - pv)**2 < 12 for pu, pv in placed):
+            continue
+        placed.append((u, v))
+        knd = "hero_oak" if (h % 2 == 0) else "oak"
+        flp = ((h >> 2) & 1) == 1
+        objs.append((u + v, lambda tu=u, tv=v, knd=knd, flp=flp:
+                     stamp_mana_foliage(img, fg, lock_bg, lock_fg, cd, tu, tv, pal, ox, oy,
+                                        kind=knd, bank_idx=8, flip_x=flp, snap_x=16, snap_y=8)))
+
+    objs.sort(key=lambda item: item[0])
+    for _, fn in objs:
+        fn()
+
+    for step in range(30):
+        su = int(round(56.0 - step * 0.65))
+        sv = int(round(51.5 - step * 1.10))
+        for du in (-1, 0, 1):
+            for dv in (-1, 0, 1):
+                cx, cy = iso_to_px(su + du, sv + dv, ox, oy)
+                draw_iso_diamond(cd, cx, cy, 0, edge=None)
+
+    save_bg_4bpp_multibank("bg_skypiea", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=640)
+    save_bg_4bpp_multibank("bg_skypiea_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=576)
+    coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=24)
+    rows = pack_coll_192(coll_192)
+
+    def uv_w(u, v): return ((u - v) * 16, (u + v) * 8 - 720)
+    sp_wx, sp_wy = uv_w(56, 52)
+    verify_bfs_walkability("Skypiea Canon 1536", rows, 192, sp_wx, sp_wy, [
+        ("Angel Island House", *uv_w(56, 52)),
+        ("Shandora Pyramid Bell", *uv_w(35, 22)),
+    ])
+    return rows
+
+
 def _paint_ortho_planks(img, lock_bg, x0, y0, x1, y1, pal, dark_mode=False):
     """Fill an orthogonal rectangle with crisp horizontal Sword of Mana oak/teak ship planks (Bank 3)."""
     px = img.load()
@@ -10485,7 +11240,7 @@ def build_tps_sailing_bgs(pal=None):
     save_bg_4bpp_multibank("bg_sailing_sea", sea, spal, bank_lock_img=lock_sea, allow_transparent=True, max_tiles=160)
 
 
-def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, whisky_192, little_garden_192, drum_192, alabasta_192, alvida_hold_64, alvida_galley_64, alvida_deck_64, shells_arena_64, marine_floor_64, morgan_chamber_64):
+def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, whisky_192, little_garden_192, drum_192, alabasta_192, jaya_192, skypiea_192, alvida_hold_64, alvida_galley_64, alvida_deck_64, shells_arena_64, marine_floor_64, morgan_chamber_64):
     os.makedirs(SRC_DIR, exist_ok=True)
     path = os.path.join(SRC_DIR, "world_maps.h")
 
@@ -10533,6 +11288,8 @@ def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, ba
         fmt192("COLL_LITTLE_GARDEN_1536", little_garden_192),
         fmt192("COLL_DRUM_ISLAND_1536", drum_192),
         fmt192("COLL_ALABASTA_1536", alabasta_192),
+        fmt192("COLL_JAYA_1536", jaya_192),
+        fmt192("COLL_SKYPIEA_1536", skypiea_192),
         "",
         fmt64("COLL_ALVIDA_HOLD", alvida_hold_64),
         "",
@@ -10877,7 +11634,8 @@ def write_world_registry_header():
         ("LITTLE GARDEN",   "PARADISE",   "CH.4 GIANTS ISLE",   10200,   320, 5, 12, 0),
         ("DRUM ISLAND",     "PARADISE",   "CH.4 CHOPPER ARC",   10950,  -380, 5, 13, 0),
         ("ALABASTA",        "PARADISE",   "CH.5 CROCODILE",     11750,   180, 5, 14, 0),
-        ("JAYA / SKYPIEA",  "PARADISE",   "CH.6 ENEL SKY ARC",  12550,  -220, 5,  0, 0),
+        ("JAYA",            "PARADISE",   "CH.6 MOCK TOWN",     12550,  -220, 5, 15, 0),
+        ("SKYPIEA",         "SKY SEA",    "CH.6 UPPER YARD",    12750,  -520, 5, 16, 0),
         ("WATER 7",         "PARADISE",   "CH.7 FRANKY ARC",    13350,   -80, 0,  0, 0),
         ("ENIES LOBBY",     "PARADISE",   "CH.7 CP9 ROB LUCCI", 14100,   520, 0,  0, 0),
         ("THRILLER BARK",   "FLORIAN",    "CH.8 BROOK & MORIA", 14750,  -360, 5,  0, 0),
@@ -11011,7 +11769,19 @@ def write_world_registry_header():
             "constexpr int ALABASTA_CAM_MIN_X = -640;\n"
             "constexpr int ALABASTA_CAM_MAX_X = 640;\n"
             "constexpr int ALABASTA_CAM_MIN_Y = -640;\n"
-            "constexpr int ALABASTA_CAM_MAX_Y = 640;\n\n"
+            "constexpr int ALABASTA_CAM_MAX_Y = 640;\n"
+            "constexpr int JAYA_SPAWN_WX = -496;\n"
+            "constexpr int JAYA_SPAWN_WY = -168;\n"
+            "constexpr int JAYA_CAM_MIN_X = -640;\n"
+            "constexpr int JAYA_CAM_MAX_X = 640;\n"
+            "constexpr int JAYA_CAM_MIN_Y = -640;\n"
+            "constexpr int JAYA_CAM_MAX_Y = 640;\n"
+            "constexpr int SKYPIEA_SPAWN_WX = 64;\n"
+            "constexpr int SKYPIEA_SPAWN_WY = 144;\n"
+            "constexpr int SKYPIEA_CAM_MIN_X = -640;\n"
+            "constexpr int SKYPIEA_CAM_MAX_X = 640;\n"
+            "constexpr int SKYPIEA_CAM_MIN_Y = -640;\n"
+            "constexpr int SKYPIEA_CAM_MAX_Y = 640;\n\n"
         )
         reg_txt = reg_txt.replace("#endif", whisky_consts + "#endif", 1)
         with open(path, "w", encoding="utf-8", newline="\n") as wf:
@@ -11456,6 +12226,7 @@ def main():
     generate_little_garden_sea_128()
     generate_drum_sea_128()
     generate_alabasta_sea_128()
+    generate_jaya_sea_128()
 
     iso_pal = make_iso_palette()
     foosha_coll = build_iso_foosha(iso_pal)
@@ -11469,6 +12240,8 @@ def main():
     little_garden_1536_coll = build_iso_little_garden_1536(iso_pal)
     drum_1536_coll = build_iso_drum_island_1536(iso_pal)
     alabasta_1536_coll = build_iso_alabasta_1536(iso_pal)
+    jaya_1536_coll = build_iso_jaya_1536(iso_pal)
+    skypiea_1536_coll = build_iso_skypiea_1536(iso_pal)
     alvida_hold_coll = build_iso_alvida_hold(iso_pal)
     alvida_galley_coll = build_iso_alvida_galley(iso_pal)
     alvida_deck_coll = build_iso_alvida_deck(iso_pal)
@@ -11485,7 +12258,7 @@ def main():
     morgan_chamber_coll = build_iso_morgan_chamber(iso_pal)
     write_collision_header(
         foosha_coll, shells_town_coll,
-        orange_1536_coll, syrup_1536_coll, baratie_1536_coll, arlong_1536_coll, loguetown_1536_coll, whisky_1536_coll, little_garden_1536_coll, drum_1536_coll, alabasta_1536_coll,
+        orange_1536_coll, syrup_1536_coll, baratie_1536_coll, arlong_1536_coll, loguetown_1536_coll, whisky_1536_coll, little_garden_1536_coll, drum_1536_coll, alabasta_1536_coll, jaya_1536_coll, skypiea_1536_coll,
         alvida_hold_coll, alvida_galley_coll, alvida_deck_coll, shells_arena_coll,
         marine_floor_coll, morgan_chamber_coll
     )
