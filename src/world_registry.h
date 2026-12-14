@@ -34,7 +34,7 @@ constexpr IslandNode WORLD_ISLANDS[ISLAND_COUNT] = {
     {"DRUM ISLAND", "PARADISE", "CH.4 CHOPPER ARC", 10950, -380, 5, 13, false},
     {"ALABASTA", "PARADISE", "CH.5 CROCODILE", 11750, 180, 5, 14, false},
     {"JAYA / SKYPIEA", "PARADISE", "CH.6 ENEL SKY ARC", 12550, -220, 5, 0, false},
-    {"WATER 7", "PARADISE", "CH.7 FRANKY ARC", 13350, -80, 0, 0, false},
+    {"WATER 7", "PARADISE", "CH.7 FRANKY ARC", 13350, -80, 0, 17, false},
     {"ENIES LOBBY", "PARADISE", "CH.7 CP9 ROB LUCCI", 14100, 520, 0, 0, false},
     {"THRILLER BARK", "FLORIAN", "CH.8 BROOK & MORIA", 14750, -360, 5, 0, false},
     {"SABAODY ARCH.", "PARADISE", "CH.9 DIVE TO NW", 15550, 40, 5, 11, true},
