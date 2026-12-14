@@ -13046,11 +13046,11 @@ namespace
 
         struct LandmarkInfo { int x; int y; const char* title; const char* desc; };
         const LandmarkInfo landmarks[5] = {
-            {    4,  132, "LOWER HARBOR QUAY:",  "Canal stairs & city docks!"  },
-            {   92,  116, "FRANKY HOUSE:",       "Franky Family scrap yard!"   },
-            {    4,   12, "VENETIAN PLAZA:",     "Fountain & canal bridges!"   },
-            {  260,  -76, "GALLEY-LA DOCK 1:",   "Master shipwright drydocks!" },
-            {  -28, -188, "GALLEY-LA HQ:",       "Iceburg & summit terrace!"   }
+            {   48,  260, "LOWER HARBOR QUAY:",  "Canal stairs & city docks!"  },
+            { -192,  268, "FRANKY HOUSE:",       "Franky Family scrap yard!"   },
+            {  -32,   60, "VENETIAN PLAZA:",     "Fountain & canal bridges!"   },
+            {  416,   60, "GALLEY-LA DOCK 1:",   "Master shipwright drydocks!" },
+            {  -32, -148, "GALLEY-LA HQ:",       "Iceburg & summit terrace!"   }
         };
 
         fade_in();
