@@ -8496,7 +8496,8 @@ def build_iso_drum_island_1536(_legacy_pal=None):
 
     for (u, v) in bighorn_pier:
         cx, cy = iso_to_px(u, v, ox, oy)
-        cd.ellipse([cx - 12, cy - 6, cx + 12, cy + 6], fill=0)
+        draw_iso_diamond(cd, cx, cy, 0, edge=None)
+        cd.ellipse([cx - 14, cy - 7, cx + 14, cy + 7], fill=0)
 
     save_bg_4bpp_multibank("bg_drum_island", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=576)
     save_bg_4bpp_multibank("bg_drum_island_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=512)
@@ -8934,7 +8935,8 @@ def build_iso_alabasta_1536(_legacy_pal=None):
 
     for (u, v) in nanohana_pier:
         cx, cy = iso_to_px(u, v, ox, oy)
-        cd.ellipse([cx - 12, cy - 6, cx + 12, cy + 6], fill=0)
+        draw_iso_diamond(cd, cx, cy, 0, edge=None)
+        cd.ellipse([cx - 14, cy - 7, cx + 14, cy + 7], fill=0)
 
     save_bg_4bpp_multibank("bg_alabasta", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=640)
     save_bg_4bpp_multibank("bg_alabasta_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=576)
