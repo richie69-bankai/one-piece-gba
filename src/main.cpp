@@ -13200,7 +13200,8 @@ namespace
                 }
             }
         }
-    
+    }
+
     // =========================================================================
     // PARADISE: ENIES LOBBY — THE JUDICIAL ISLAND (1536x1536 DUAL-LAYER 4BPP!)
     //   - 3 Connected Islands over the Waterfall Abyss via Stone Viaduct Bridges
@@ -13416,7 +13417,6 @@ namespace
         }
     }
 
-}
 
 
 int main()
