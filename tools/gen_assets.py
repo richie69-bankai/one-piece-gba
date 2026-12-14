@@ -3347,7 +3347,7 @@ def build_iso_foosha(_legacy_iso_pal=None):
     # --------------------------------------------------------------------------
     # 5. HERO LANDMARK 1: FOOSHA WINDMILL TOWER (Base Prio 3, Roof & Giant Vanes Prio 1!)
     # --------------------------------------------------------------------------
-    u0, v0, du, dv, h_wall, pitch = 3, 3, 3, 2, 30, 16
+    u0, v0, du, dv, h_wall, pitch = 3, 3, 3, 2, 42, 18
     nx, ny = iso_to_px(u0, v0, ox, oy)
     ex, ey = iso_to_px(u0 + du, v0, ox, oy)
     sx, sy = iso_to_px(u0 + du, v0 + dv, ox, oy)
@@ -3404,7 +3404,7 @@ def build_iso_foosha(_legacy_iso_pal=None):
     # --------------------------------------------------------------------------
     # 6. HERO LANDMARK 2: PARTYS BAR (Makino's Tavern — Base Prio 3, Moss Roof + Awning Prio 1!)
     # --------------------------------------------------------------------------
-    pu0, pv0, pdu, pdv, ph_w, p_pitch = 8, 2, 3, 2, 24, 16
+    pu0, pv0, pdu, pdv, ph_w, p_pitch = 8, 2, 3, 2, 36, 18
     pnx, pny = iso_to_px(pu0, pv0, ox, oy)
     pex, pey = iso_to_px(pu0 + pdu, pv0, ox, oy)
     psx, psy = iso_to_px(pu0 + pdu, pv0 + pdv, ox, oy)
@@ -3459,7 +3459,7 @@ def build_iso_foosha(_legacy_iso_pal=None):
     # --------------------------------------------------------------------------
     # 7. COZY EAST VILLAGE FISHERMAN'S COTTAGE (u=12..14, v=6..8 — Walk-Behind Roof!)
     # --------------------------------------------------------------------------
-    cu0, cv0, cdu, cdv, ch_w, c_pitch = 12, 6, 2, 2, 20, 14
+    cu0, cv0, cdu, cdv, ch_w, c_pitch = 12, 6, 2, 2, 34, 16
     cnx, cny = iso_to_px(cu0, cv0, ox, oy)
     cex, cey = iso_to_px(cu0 + cdu, cv0, ox, oy)
     csx, csy = iso_to_px(cu0 + cdu, cv0 + cdv, ox, oy)
@@ -5049,7 +5049,7 @@ def mana_cottage(d, dfg, dl_bg, dl_fg, cd, u0, v0, pal, ox, oy, roof_bank=4, wal
     elif chimney and "chimney" not in extras:
         extras = tuple(extras) + ("chimney",)
 
-    du, dv, h_px, pitch = 2, 2, 22, 14
+    du, dv, h_px, pitch = 2, 2, 34, 16
     nx, ny = iso_to_px(u0, v0, ox, oy); ex, ey = iso_to_px(u0 + du, v0, ox, oy)
     sx, sy = iso_to_px(u0 + du, v0 + dv, ox, oy); wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
     d.polygon([(ex, ey), (ex + 16, ey + 8), (sx + 16, sy + 8), (sx, sy)], fill=pal[46])
@@ -5068,7 +5068,7 @@ def mana_cottage(d, dfg, dl_bg, dl_fg, cd, u0, v0, pal, ox, oy, roof_bank=4, wal
 def mana_shop(d, dfg, dl_bg, dl_fg, cd, u0, v0, pal, ox, oy, roof_bank=4,
               ridge_dir="nw_se", awning_color="red", extras=("sign", "barrels")):
     """Dual-Layer Sword of Mana Tavern/Shop (3x2, striped awning, hanging signboard, glowing storefront)."""
-    du, dv, h_px, pitch = 3, 2, 24, 15
+    du, dv, h_px, pitch = 3, 2, 36, 18
     nx, ny = iso_to_px(u0, v0, ox, oy); ex, ey = iso_to_px(u0 + du, v0, ox, oy)
     sx, sy = iso_to_px(u0 + du, v0 + dv, ox, oy); wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
     d.polygon([(ex, ey), (ex + 18, ey + 9), (sx + 18, sy + 9), (sx, sy)], fill=pal[46])
@@ -5100,7 +5100,7 @@ def mana_shop(d, dfg, dl_bg, dl_fg, cd, u0, v0, pal, ox, oy, roof_bank=4,
 def mana_townhouse(d, dfg, dl_bg, dl_fg, cd, u0, v0, pal, ox, oy, roof_bank=4,
                    wall_style="plaster", ridge_dir="nw_se", extras=("chimney", "flowerbox")):
     """Dual-Layer 2-Story Townhouse with upper timber balcony, dormer/chimney & cross-gable variety."""
-    du, dv, h_px, pitch = 2, 2, 38, 15
+    du, dv, h_px, pitch = 2, 2, 46, 16
     nx, ny = iso_to_px(u0, v0, ox, oy); ex, ey = iso_to_px(u0 + du, v0, ox, oy)
     sx, sy = iso_to_px(u0 + du, v0 + dv, ox, oy); wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
     d.polygon([(ex, ey), (ex + 20, ey + 10), (sx + 20, sy + 10), (sx, sy)], fill=pal[46])
@@ -5127,7 +5127,7 @@ def mana_townhouse(d, dfg, dl_bg, dl_fg, cd, u0, v0, pal, ox, oy, roof_bank=4,
 
 def mana_warehouse(d, dfg, dl_bg, dl_fg, cd, u0, v0, pal, ox, oy, roof_bank=4, extras=("barrels",)):
     """Dual-Layer Weathered Timber Dock Warehouse / Barn (walls Prio 3, batten roof Prio 1!)."""
-    du, dv, h_px = 2, 2, 22
+    du, dv, h_px = 2, 2, 34
     nx, ny = iso_to_px(u0, v0, ox, oy); ex, ey = iso_to_px(u0 + du, v0, ox, oy)
     sx, sy = iso_to_px(u0 + du, v0 + dv, ox, oy); wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
     d.polygon([(ex, ey), (ex + 16, ey + 8), (sx + 16, sy + 8), (sx, sy)], fill=pal[46])
@@ -7383,6 +7383,7 @@ def build_iso_whisky_peak_1536(_legacy_pal=None):
         cd.ellipse([cx - rx + 8, cy - 10, cx + rx - 8, cy + 12], fill=255)
 
     def draw_desert_adobe(u0, v0, du=2, dv=2, h_px=20, style="flat", awning=None):
+        h_px = max(34, h_px + 12)
         nx, ny = iso_to_px(u0, v0, ox, oy); ex, ey = iso_to_px(u0 + du, v0, ox, oy)
         sx, sy = iso_to_px(u0 + du, v0 + dv, ox, oy); wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
 
@@ -8300,6 +8301,7 @@ def build_iso_drum_island_1536(_legacy_pal=None):
 
     # TALLER ALPINE COTTAGES (h_px=28..34 + pitch=18 -> ~54px tall, >2x character height so player feels small!)
     def draw_snow_cottage(u0, v0, du=3, dv=2, h_px=30, roof_bank=4, ridge_dir="nw_se"):
+        h_px = max(36, h_px + 8)
         nx, ny = iso_to_px(u0, v0, ox, oy); ex, ey = iso_to_px(u0 + du, v0, ox, oy)
         sx, sy = iso_to_px(u0 + du, v0 + dv, ox, oy); wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
         d.polygon([(ex, ey), (ex + 16, ey + 8), (sx + 16, sy + 8), (sx, sy)], fill=pal[46])
@@ -8727,6 +8729,7 @@ def build_iso_alabasta_1536(_legacy_pal=None):
         ], fill=255)
 
     def draw_alabasta_house(u0, v0, du=3, dv=2, h_px=30, dome_bank=4, awning=None):
+        h_px = max(36, h_px + 8)
         nx, ny = iso_to_px(u0, v0, ox, oy); ex, ey = iso_to_px(u0 + du, v0, ox, oy)
         sx, sy = iso_to_px(u0 + du, v0 + dv, ox, oy); wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
         d.polygon([(ex, ey), (ex + 16, ey + 8), (sx + 16, sy + 8), (sx, sy)], fill=pal[46])
@@ -11117,6 +11120,8 @@ def build_iso_themed_boss_arena(theme, bg_name, fg_name):
 
 
 def main():
+    if os.path.isfile(OUT_DIR) or os.path.islink(OUT_DIR):
+        os.remove(OUT_DIR)
     os.makedirs(OUT_DIR, exist_ok=True)
     for f in os.listdir(OUT_DIR):
         if f.lower().endswith((".bmp", ".json")):
