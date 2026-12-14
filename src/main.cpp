@@ -2067,6 +2067,11 @@ namespace
                     fade_out(8);
                     return GameState::SKYPIEA_ASCENT_CUTSCENE;
                 }
+                else if(isl.town_id == 17)
+                {
+                    set_sea_hud("WATER 7 HARBOR AHEAD!", "City of Water map coming soon!");
+                    msg_timer = 95;
+                }
                 else if(isl.town_id == 10) // Reverse Mountain (East Blue <-> Paradise Twin Cape!)
                 {
                     bool to_paradise = (prog.sea_z < -800);
