@@ -12975,7 +12975,7 @@ namespace
     {
         bn::bg_palettes::set_transparent_color(bn::colors::black);
 
-        bn::fixed lx = -32, ly = 208;
+        bn::fixed lx = -28, ly = 244;
         bn::fixed zx = lx, zy = ly, nx_p = lx, ny_p = ly, ux_p = lx, uy_p = ly, sx_p = lx, sy_p = ly;
         place_crew_safe_1536(COLL_WATER_7_1536, lx, ly, zx, zy, 1);
         place_crew_safe_1536(COLL_WATER_7_1536, lx, ly, nx_p, ny_p, 2);
@@ -13046,11 +13046,11 @@ namespace
 
         struct LandmarkInfo { int x; int y; const char* title; const char* desc; };
         const LandmarkInfo landmarks[5] = {
-            {    0,  128, "LOWER HARBOR QUAY:",  "Canal stairs & city docks!"  },
-            {   80,  104, "FRANKY HOUSE:",       "Franky Family scrap yard!"   },
-            {    0,  -16, "VENETIAN PLAZA:",     "Fountain & canal bridges!"   },
-            {  256,  -80, "GALLEY-LA DOCK 1:",   "Master shipwright drydocks!" },
-            {  -32, -192, "GALLEY-LA HQ:",       "Iceburg & summit terrace!"   }
+            {    4,  132, "LOWER HARBOR QUAY:",  "Canal stairs & city docks!"  },
+            {   92,  116, "FRANKY HOUSE:",       "Franky Family scrap yard!"   },
+            {    4,   12, "VENETIAN PLAZA:",     "Fountain & canal bridges!"   },
+            {  260,  -76, "GALLEY-LA DOCK 1:",   "Master shipwright drydocks!" },
+            {  -28, -188, "GALLEY-LA HQ:",       "Iceburg & summit terrace!"   }
         };
 
         fade_in();
