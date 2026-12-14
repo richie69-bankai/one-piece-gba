@@ -9284,6 +9284,14 @@ def build_iso_jaya_1536(_legacy_pal=None):
     coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=24)
     rows = pack_coll_192(coll_192)
 
+    # Ensure piers & harbor landing approach stay walkable while shore/cliffs stay solid
+    for (u, v) in (mock_pier | diving_pier):
+        cx, cy = iso_to_px(u, v, ox, oy)
+        cd.ellipse([cx - 12, cy - 5, cx + 12, cy + 5], fill=0)
+
+    coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=16)
+    rows = pack_coll_192(coll_192)
+
     def uv_w(u, v): return ((u - v) * 16, (u + v) * 8 - 720)
     sp_u, sp_v = w_pts[0] - 1, 50
     sp_wx, sp_wy = uv_w(sp_u, sp_v)
@@ -9720,7 +9728,7 @@ def build_iso_skypiea_1536(_legacy_pal=None):
 
     save_bg_4bpp_multibank("bg_skypiea", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=640)
     save_bg_4bpp_multibank("bg_skypiea_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=576)
-    coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=24)
+    coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=16)
     rows = pack_coll_192(coll_192)
 
     def uv_w(u, v): return ((u - v) * 16, (u + v) * 8 - 720)
