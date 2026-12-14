@@ -1874,6 +1874,7 @@ namespace
                 }
                 else if(isl.town_id == 15)
                 {
+                    set_sea_spawn_near_island(prog, 14, 155, 160);
                     set_sea_hud("DOCKING AT JAYA!", "Mock Town & South Grave...");
                     wait_frames(22);
                     fade_out();
@@ -2111,6 +2112,7 @@ namespace
                 prog.log_pose_idx = sel;
                 // Avoid dropping player into the Calm Belt when fast-sailing to Reverse Mountain or Amazon Lily
                 if(sel == 8) set_sea_spawn_near_island(prog, sel, -220, 128);
+                else if(sel == 14 || sel == 15) set_sea_spawn_near_island(prog, sel, 165, 160);
                 else if(sel == 20) set_sea_spawn_near_island(prog, sel, 140, 0);
                 else set_sea_spawn_near_island(prog, sel, 220, 0);
                 fade_out(6);
@@ -12529,10 +12531,10 @@ namespace
                 return GameState::SKYPIEA_EXPLORE;
             }
 
-            // Return to East Blue Sea near Mock Town Pier on [A] when at west harbor
-            if(px <= -460 && abs_fx(py + 168) <= 36 && dialog_cooldown == 0 && bn::keypad::a_pressed())
+            // Return to East Blue Sea near Mock Town Pier on [A] when at west harbor (sea-side landing!)
+            if(px <= -456 && abs_fx(py + 168) <= 44 && dialog_cooldown == 0 && bn::keypad::a_pressed())
             {
-                show_hud("BOARDING GOING MERRY...", "Sailing into East Blue...", false);
+                show_hud("BOARDING GOING MERRY...", "Landing on East Blue Sea...", false);
                 wait_frames(26);
                 set_sea_spawn_near_island(prog, 14, 165, 160);
                 fade_out();
