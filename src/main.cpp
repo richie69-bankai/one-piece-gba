@@ -13436,7 +13436,7 @@ namespace
     {
         bn::bg_palettes::set_transparent_color(bn::colors::black);
 
-        bn::fixed lx = THRILLER_BARK_SPAWN_WX, ly = THRILLER_BARK_SPAWN_WY;
+        bn::fixed lx = 0, ly = 280;
         bn::fixed zx = lx, zy = ly, nx_p = lx, ny_p = ly, ux_p = lx, uy_p = ly, sx_p = lx, sy_p = ly;
         place_crew_safe_1536(COLL_THRILLER_BARK_1536, lx, ly, zx, zy, 1);
         place_crew_safe_1536(COLL_THRILLER_BARK_1536, lx, ly, nx_p, ny_p, 2);
