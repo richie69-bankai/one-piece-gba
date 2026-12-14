@@ -12007,7 +12007,7 @@ def write_world_registry_header():
         ("ALABASTA",        "PARADISE",   "CH.5 CROCODILE",     11750,   180, 5, 14, 0),
         ("JAYA",            "PARADISE",   "CH.6 MOCK TOWN",     12550,  -220, 5, 15, 0),
         ("SKYPIEA",         "SKY SEA",    "CH.6 UPPER YARD",    12750,  -520, 5, 16, 0),
-        ("WATER 7",         "PARADISE",   "CH.7 FRANKY ARC",    13350,   -80, 0,  0, 0),
+        ("WATER 7",         "PARADISE",   "CH.7 FRANKY ARC",    13350,   -80, 0, 17, 0),
         ("ENIES LOBBY",     "PARADISE",   "CH.7 CP9 ROB LUCCI", 14100,   520, 0,  0, 0),
         ("THRILLER BARK",   "FLORIAN",    "CH.8 BROOK & MORIA", 14750,  -360, 5,  0, 0),
         ("SABAODY ARCH.",   "PARADISE",   "CH.9 DIVE TO NW",    15550,    40, 5, 11, 1),
