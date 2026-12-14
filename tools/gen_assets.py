@@ -8301,7 +8301,7 @@ def build_iso_drum_island_1536(_legacy_pal=None):
 
     # TALLER ALPINE COTTAGES (h_px=28..34 + pitch=18 -> ~54px tall, >2x character height so player feels small!)
     def draw_snow_cottage(u0, v0, du=3, dv=2, h_px=30, roof_bank=4, ridge_dir="nw_se"):
-        h_px = max(36, h_px + 8)
+        h_px = 38
         nx, ny = iso_to_px(u0, v0, ox, oy); ex, ey = iso_to_px(u0 + du, v0, ox, oy)
         sx, sy = iso_to_px(u0 + du, v0 + dv, ox, oy); wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
         d.polygon([(ex, ey), (ex + 16, ey + 8), (sx + 16, sy + 8), (sx, sy)], fill=pal[46])
@@ -8328,20 +8328,117 @@ def build_iso_drum_island_1536(_legacy_pal=None):
             (int(wx + (gcx - wx) * 0.24), int(wy + (gcy - wy) * 0.24)),
         ], fill=255)
 
+    # Pre-sculpted 32x56 Dynamic Sword-of-Mana Snow-Laden Evergreen Pine (8x8 tile-aligned, H-flip reused!)
+    def _build_dynamic_snow_pine_stamp():
+        sw, fg_h, bg_h = 32, 40, 24
+        fg_m = [[0] * sw for _ in range(fg_h)]
+        bg_m = [[0] * sw for _ in range(bg_h)]
+        # Cool blue-indigo cast snow shadow + snow-banked gnarled bark trunk on BG
+        for y in range(12, 23):
+            for x in range(4, 30):
+                dx = (x - 17.0) / 11.5; dy = (y - 17.5) / 4.8
+                if dx * dx + dy * dy <= 1.0:
+                    bg_m[y][x] = 11 if (dx * dx + dy * dy) <= 0.55 else 12
+        for y in range(0, 19):
+            t = y / 18.0
+            xc = 15.5 + math.sin(t * 2.2) * 0.9
+            hw = 2.6 + (t * t) * 1.8
+            x0, x1 = int(xc - hw), int(xc + hw)
+            for x in range(max(1, x0), min(sw - 1, x1 + 1)):
+                if x == x0 or x == x1: bg_m[y][x] = 7
+                elif x < xc - 0.3: bg_m[y][x] = 10 if (y % 3 != 0) else 9
+                elif x < xc + 0.8: bg_m[y][x] = 9
+                else: bg_m[y][x] = 8
+        # Snow-banked mound hugging the roots
+        for y in range(15, 20):
+            for x in range(11, 21):
+                dx = (x - 15.5) / 4.8; dy = (y - 17.8) / 2.2
+                if dx * dx + dy * dy <= 1.0:
+                    bg_m[y][x] = 6 if dy < -0.1 else 5
+
+        # 4 organic, wind-swept drooping evergreen bough tiers with thick sculpted snow pillows!
+        boughs = [
+            # (cy, rx, ry, lean_x, lobes)
+            (33.0, 14.5, 6.2,  0.8, 7),
+            (24.5, 12.2, 5.8, -0.6, 6),
+            (16.5,  9.5, 5.2,  0.5, 5),
+            ( 9.0,  6.2, 5.2, -0.3, 4),
+        ]
+        for bcy, brx, bry, lean, lobes in boughs:
+            bcx = 15.5 + lean
+            for y in range(max(1, int(bcy - bry - 2)), min(fg_h - 1, int(bcy + bry + 3))):
+                for x in range(max(1, int(bcx - brx - 2)), min(sw - 1, int(bcx + brx + 2))):
+                    dx = (x - bcx) / brx
+                    dy = (y - bcy) / bry
+                    # Taper upper half into a natural alpine cone, flare lower boughs into drooping scalloped tufts
+                    taper = (1.0 - 0.48 * max(0.0, -dy))
+                    if taper <= 0.15: continue
+                    nx = dx / taper
+                    ang = math.atan2(dy, nx)
+                    scallop = 1.0 + 0.16 * math.cos(lobes * ang + 0.6) + (0.20 * max(0.0, dy) * math.cos((lobes + 2) * ang))
+                    r2 = (nx * nx + dy * dy) / (scallop * scallop)
+                    if r2 > 1.0: continue
+                    # Thick scalloped snow blanket draped over upper-left sunlit branches!
+                    snow_line = -0.05 + 0.22 * math.sin(nx * 4.2 + lean) + 0.14 * nx
+                    if dy < snow_line:
+                        if dy < snow_line - 0.28:
+                            fg_m[y][x] = 6  # Crisp bright white snow crown
+                        else:
+                            fg_m[y][x] = 5  # Pale icy-blue snow pillow underside
+                    else:
+                        # Rich layered spruce needles (deep pine-teal -> sunlit evergreen)
+                        lit = -0.55 * nx - 0.35 * dy
+                        if dy > 0.55: fg_m[y][x] = 2
+                        elif lit > 0.15: fg_m[y][x] = 4
+                        elif lit > -0.25: fg_m[y][x] = 3
+                        else: fg_m[y][x] = 2
+        # Crisp colored-ink selout around outer silhouette
+        edges = []
+        for y in range(fg_h):
+            for x in range(sw):
+                if fg_m[y][x] > 0:
+                    if any(0 > x+dx or x+dx >= sw or 0 > y+dy or y+dy >= fg_h or fg_m[y+dy][x+dx] == 0
+                           for dx, dy in ((-1,0),(1,0),(0,-1),(0,1))):
+                        edges.append((x, y, 1 if fg_m[y][x] in (2, 3, 4) else 5))
+        for x, y, nv in edges:
+            fg_m[y][x] = nv
+        return fg_m, bg_m
+
+    _pine_fg_m, _pine_bg_m = _build_dynamic_snow_pine_stamp()
+
     def draw_alpine_pine(u, v, tall=True):
         raw_cx, raw_cy = iso_to_px(u, v, ox, oy)
-        cx = (raw_cx // 16) * 16 + 8; cy = (raw_cy // 8) * 8 + 4
-        d.ellipse([cx - 14, cy - 4, cx + 16, cy + 8], fill=pal[140])
-        d.rectangle([cx - 4, cy - 14, cx + 4, cy + 3], fill=pal[137], outline=pal[135])
-        dl_bg.rectangle([cx - 16, cy - 16, cx + 18, cy + 9], fill=9)
-        tiers = [(24, -12, 16), (20, -26, 16), (15, -40, 15), (10, -53, 14)] if tall else [(20, -12, 15), (15, -25, 14), (10, -37, 13)]
-        for tw, ty_off, th in tiers:
-            by = cy + ty_off
-            dfg.polygon([(cx - tw, by), (cx, by - th), (cx + tw, by)], fill=pal[131], outline=pal[129])
-            dfg.polygon([(cx - tw + 4, by - th // 2 + 1), (cx, by - th), (cx + tw - 4, by - th // 2 + 1)],
-                        fill=pal[134], outline=pal[133])
-        dl_fg.rectangle([cx - 26, cy - (69 if tall else 52), cx + 26, cy - 10], fill=9)
-        cd.ellipse([cx - 5, cy - 3, cx + 5, cy + 4], fill=255)
+        x0 = int(round((raw_cx - 16) / 16.0)) * 16
+        y0 = int(round((raw_cy - 50) / 8.0)) * 8
+        bg_px = img.load(); fg_px = fg.load()
+        lb_px = lock_bg.load(); lf_px = lock_fg.load()
+        base_c = 128  # Bank 8
+        do_flip = not tall
+        # Blit BG trunk & snow shadow (unflipped for 100% 16x8 snow-phase tile reuse!)
+        for ry in range(24):
+            yy = y0 + 32 + ry
+            if 0 <= yy < H:
+                row = _pine_bg_m[ry]
+                for rx in range(32):
+                    val = row[rx]
+                    if val:
+                        xx = x0 + rx
+                        if 0 <= xx < W:
+                            bg_px[xx, yy] = pal[base_c + val]
+                            lb_px[xx, yy] = 9
+        # Blit FG dynamic snow-laden boughs (H-flipped on alternating trees for natural forest variety!)
+        for ry in range(40):
+            yy = y0 + ry
+            if 0 <= yy < H:
+                row = _pine_fg_m[ry]
+                for rx in range(32):
+                    val = row[31 - rx] if do_flip else row[rx]
+                    if val:
+                        xx = x0 + rx
+                        if 0 <= xx < W:
+                            fg_px[xx, yy] = pal[base_c + val]
+                            lf_px[xx, yy] = 9
+        cd.ellipse([x0 + 11, y0 + 46, x0 + 21, y0 + 54], fill=255)
 
     def draw_snowman(u, v):
         raw_cx, raw_cy = iso_to_px(u, v, ox, oy)
@@ -8397,8 +8494,8 @@ def build_iso_drum_island_1536(_legacy_pal=None):
         cx, cy = iso_to_px(u, v, ox, oy)
         draw_iso_diamond(cd, cx, cy, 0, edge=None)
 
-    save_bg_4bpp_multibank("bg_drum_island", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=512)
-    save_bg_4bpp_multibank("bg_drum_island_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=448)
+    save_bg_4bpp_multibank("bg_drum_island", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=576)
+    save_bg_4bpp_multibank("bg_drum_island_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=512)
     coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=24)
     rows = pack_coll_192(coll_192)
     verify_bfs_walkability("Drum Island 1536", rows, 192, 192, 176, [
@@ -8729,7 +8826,7 @@ def build_iso_alabasta_1536(_legacy_pal=None):
         ], fill=255)
 
     def draw_alabasta_house(u0, v0, du=3, dv=2, h_px=30, dome_bank=4, awning=None):
-        h_px = max(36, h_px + 8)
+        h_px = 38
         nx, ny = iso_to_px(u0, v0, ox, oy); ex, ey = iso_to_px(u0 + du, v0, ox, oy)
         sx, sy = iso_to_px(u0 + du, v0 + dv, ox, oy); wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
         d.polygon([(ex, ey), (ex + 16, ey + 8), (sx + 16, sy + 8), (sx, sy)], fill=pal[46])
@@ -8831,8 +8928,8 @@ def build_iso_alabasta_1536(_legacy_pal=None):
             cx, cy = iso_to_px(u, v, ox, oy)
             draw_iso_diamond(cd, cx, cy, 0, edge=None)
 
-    save_bg_4bpp_multibank("bg_alabasta", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=512)
-    save_bg_4bpp_multibank("bg_alabasta_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=448)
+    save_bg_4bpp_multibank("bg_alabasta", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=640)
+    save_bg_4bpp_multibank("bg_alabasta_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=576)
     coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=24)
     rows = pack_coll_192(coll_192)
     verify_bfs_walkability("Alabasta 1536", rows, 192, -80, 248, [
