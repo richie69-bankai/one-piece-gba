@@ -1221,6 +1221,7 @@ namespace
     // =========================================================================
     GameState run_skypiea_ascent_cutscene(bn::sprite_text_generator& text_gen, WorldProgress& prog)
     {
+        {
         bn::bg_palettes::set_transparent_color(bn::colors::black);
 
         bn::regular_bg_ptr sky = bn::regular_bg_items::bg_sailing_sky.create_bg(0, 0);
@@ -1362,9 +1363,7 @@ namespace
         bn::bg_palettes::set_fade_color(bn::colors::black);
         bn::sprite_palettes::set_fade_color(bn::colors::black);
 
-        sky.reset();
-        sea.reset();
-        ui_bg.reset();
+        }
         prog.log_pose_idx = 15;
         return GameState::SKYPIEA_EXPLORE;
     }
