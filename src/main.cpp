@@ -11846,7 +11846,7 @@ namespace
         sanji.set_visible(prog.sanji_joined);
         sanji_sh.set_visible(prog.sanji_joined);
 
-        bn::sprite_ptr boat = bn::sprite_items::going_merry.create_sprite(276, 224, 3);
+        bn::sprite_ptr boat = bn::sprite_items::going_merry.create_sprite(312, 236, 3);
         bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
         dust.set_visible(false);
         bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_PARRY_SPARK);
@@ -11936,7 +11936,7 @@ namespace
                 continue;
             }
 
-            boat.set_y(196 + ((tick / 18) % 2));
+            boat.set_y(236 + ((tick / 18) % 2));
             set_tilt(boat, ((tick / 18) % 2 == 0) ? bn::fixed(2) : bn::fixed(-2));
 
             if(dust_t > 0)
@@ -12030,7 +12030,7 @@ namespace
             if(prog.usopp_joined) usopp.set_position(ux_p, uy_p);
             if(prog.sanji_joined) sanji.set_position(sx_p, sy_p);
 
-            bool near_drum_boat = (abs_fx(px - 232) < 68 && abs_fx(py - 198) < 60) ||
+            bool near_drum_boat = (abs_fx(px - 256) < 68 && abs_fx(py - 208) < 60) ||
                                   (abs_fx(px - DRUM_ISLAND_SPAWN_WX) < 56 && abs_fx(py - DRUM_ISLAND_SPAWN_WY) < 56);
             if(near_drum_boat && dialog_cooldown == 0 && bn::keypad::a_pressed())
             {
@@ -12106,7 +12106,7 @@ namespace
         sanji.set_visible(prog.sanji_joined);
         sanji_sh.set_visible(prog.sanji_joined);
 
-        bn::sprite_ptr boat = bn::sprite_items::going_merry.create_sprite(-136, 304, 3);
+        bn::sprite_ptr boat = bn::sprite_items::going_merry.create_sprite(-148, 326, 3);
         bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
         dust.set_visible(false);
         bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_PARRY_SPARK);
@@ -12197,7 +12197,7 @@ namespace
                 continue;
             }
 
-            boat.set_y(274 + ((tick / 18) % 2));
+            boat.set_y(326 + ((tick / 18) % 2));
             set_tilt(boat, ((tick / 18) % 2 == 0) ? bn::fixed(2) : bn::fixed(-2));
 
             if(dust_t > 0)
@@ -12291,7 +12291,7 @@ namespace
             if(prog.usopp_joined) usopp.set_position(ux_p, uy_p);
             if(prog.sanji_joined) sanji.set_position(sx_p, sy_p);
 
-            bool near_ala_boat = (abs_fx(px - (-112)) < 68 && abs_fx(py - 276) < 60) ||
+            bool near_ala_boat = (abs_fx(px - (-128)) < 68 && abs_fx(py - 280) < 60) ||
                                  (abs_fx(px - ALABASTA_SPAWN_WX) < 56 && abs_fx(py - ALABASTA_SPAWN_WY) < 56);
             if(near_ala_boat && dialog_cooldown == 0 && bn::keypad::a_pressed())
             {
