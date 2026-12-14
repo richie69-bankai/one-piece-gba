@@ -1513,7 +1513,7 @@ namespace
             else if(idx == 11) { sl.set_item(bn::sprite_items::little_garden_sea_l, 0); sr.set_item(bn::sprite_items::little_garden_sea_r, 0); }
             else if(idx == 12) { sl.set_item(bn::sprite_items::drum_sea_l, 0); sr.set_item(bn::sprite_items::drum_sea_r, 0); }
             else if(idx == 14) { sl.set_item(bn::sprite_items::jaya_sea_l, 0);     sr.set_item(bn::sprite_items::jaya_sea_r, 0); }
-            else if(idx == 15) { sl.set_item(bn::sprite_items::water_7_sea_l, 0);  sr.set_item(bn::sprite_items::water_7_sea_r, 0); }
+            else if(idx == 16) { sl.set_item(bn::sprite_items::water_7_sea_l, 0);  sr.set_item(bn::sprite_items::water_7_sea_r, 0); }
             else               { sl.set_item(bn::sprite_items::alabasta_sea_l, 0); sr.set_item(bn::sprite_items::alabasta_sea_r, 0); }
         };
 
@@ -1901,7 +1901,7 @@ namespace
                         continue;
                     }
 
-                    bool is_east_blue_pano = (idx == 0) || (idx >= 2 && idx <= 7) || (idx >= 10 && idx <= 15);
+                    bool is_east_blue_pano = (idx == 0) || (idx >= 2 && idx <= 7) || (idx >= 10 && idx <= 16);
                     if(is_east_blue_pano)
                     {
                         vis_islands[slot].set_visible(false);
@@ -2200,7 +2200,7 @@ namespace
         {
             const IslandNode& isl = WORLD_ISLANDS[i];
             int frame = UI_PIN_CYAN;
-            if((isl.town_id >= 1 && isl.town_id <= 9) || (isl.town_id >= 12 && isl.town_id <= 16) || isl.is_passage) frame = UI_PIN_GOLD;
+            if((isl.town_id >= 1 && isl.town_id <= 9) || (isl.town_id >= 12 && isl.town_id <= 17) || isl.is_passage) frame = UI_PIN_GOLD;
             else if(i == 27 || i == 19) frame = UI_PIN_RED; // Wano Country & Marineford!
             bn::sprite_ptr p = bn::sprite_items::ui_fx.create_sprite(to_map_x(isl.x), to_map_y(isl.z), frame);
             p.set_bg_priority(2);
@@ -2239,7 +2239,7 @@ namespace
 
             char bot_l[48];
             int bp = append_str(bot_l, 0, "A:Pose R:Sail ");
-            append_str(bot_l, bp, ((isl.town_id >= 1 && isl.town_id <= 9) || (isl.town_id >= 12 && isl.town_id <= 16)) ? "[LIVE TOWN]" : isl.arc);
+            append_str(bot_l, bp, ((isl.town_id >= 1 && isl.town_id <= 9) || (isl.town_id >= 12 && isl.town_id <= 17)) ? "[LIVE TOWN]" : isl.arc);
 
             hud.clear();
             text_gen.set_center_alignment();
@@ -13011,8 +13011,8 @@ namespace
         sanji.set_visible(prog.sanji_joined); sanji_sh.set_visible(prog.sanji_joined);
 
         bn::sprite_ptr boat = (prog.ship_tier >= 1)
-            ? bn::sprite_items::going_merry.create_sprite(-20, 248, 3)
-            : bn::sprite_items::boat_battle.create_sprite(-20, 252, 0);
+            ? bn::sprite_items::going_merry.create_sprite(-116, 336, 3)
+            : bn::sprite_items::boat_battle.create_sprite(-116, 340, 0);
         bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
         dust.set_visible(false);
         bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_PARRY_SPARK);
@@ -13093,8 +13093,8 @@ namespace
                 continue;
             }
 
-            if(prog.ship_tier >= 1) { boat.set_item(bn::sprite_items::going_merry, 3); boat.set_y(248 + ((tick / 18) % 2)); set_tilt(boat, ((tick / 18) % 2 == 0) ? bn::fixed(2) : bn::fixed(-2)); }
-            else { boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4); boat.set_y(252 + ((tick / 18) % 2)); set_tilt(boat, ((tick / 16) % 2 == 0) ? bn::fixed(3) : bn::fixed(-3)); }
+            if(prog.ship_tier >= 1) { boat.set_item(bn::sprite_items::going_merry, 3); boat.set_y(336 + ((tick / 18) % 2)); set_tilt(boat, ((tick / 18) % 2 == 0) ? bn::fixed(2) : bn::fixed(-2)); }
+            else { boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4); boat.set_y(340 + ((tick / 18) % 2)); set_tilt(boat, ((tick / 16) % 2 == 0) ? bn::fixed(3) : bn::fixed(-3)); }
 
             if(dust_t > 0) { --dust_t; dust.set_item(bn::sprite_items::ui_fx, (dust_t > 4) ? UI_DUST_SM : UI_DUST_LG); if(dust_t == 0) dust.set_visible(false); }
 
@@ -13164,11 +13164,11 @@ namespace
             if(prog.usopp_joined) usopp.set_position(ux_p, uy_p);
             if(prog.sanji_joined) sanji.set_position(sx_p, sy_p);
 
-            if(abs_fx(px + 32) <= 36 && py >= 196 && dialog_cooldown == 0 && bn::keypad::a_pressed())
+            if(((abs_fx(px + 28) <= 44 && py >= 224) || (px <= -52 && py >= 272)) && dialog_cooldown == 0 && bn::keypad::a_pressed())
             {
                 show_hud("BOARDING SHIP...", "Sailing into Grand Line!", false);
                 wait_frames(24);
-                set_sea_spawn_near_island(prog, 15, 165, 160);
+                set_sea_spawn_near_island(prog, 16, 165, 160);
                 fade_out();
                 return GameState::EAST_BLUE_SAILING;
             }
