@@ -63,8 +63,6 @@
 #include "bn_sprite_items_alabasta_sea_r.h"
 #include "bn_sprite_items_jaya_sea_l.h"
 #include "bn_sprite_items_jaya_sea_r.h"
-#include "bn_sprite_items_water_7_sea_l.h"
-#include "bn_sprite_items_water_7_sea_r.h"
 #include "bn_sprite_items_alvida_ship.h"
 #include "bn_sprite_items_npc_coby.h"
 #include "bn_sprite_items_alvida_boss.h"
@@ -1900,7 +1898,7 @@ namespace
                         continue;
                     }
 
-                    bool is_east_blue_pano = (idx == 0) || (idx >= 2 && idx <= 7) || (idx >= 10 && idx <= 15);
+                    bool is_east_blue_pano = (idx == 0) || (idx >= 2 && idx <= 7) || (idx >= 10 && idx <= 14);
                     if(is_east_blue_pano)
                     {
                         vis_islands[slot].set_visible(false);
