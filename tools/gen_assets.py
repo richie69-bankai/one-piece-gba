@@ -11899,10 +11899,10 @@ def generate_enies_lobby_sea_128():
 
 
 def build_iso_enies_lobby_1536(_legacy_pal=None):
-    """2.5D Isometric Enies Lobby (1536x1536, ox=768, oy=56) with continuous
-    stone-and-emerald viaduct bridges connecting all 3 islands:
-    - Upper Marine HQ island <-> Main judicial island (Bridge of Hesitation)
-    - Main judicial island <-> Lower-bottom giant gate island
+    """2.5D Isometric Enies Lobby (1536x1536, ox=768, oy=56) with:
+    - Towering 3-tier Tower of Law Castle (130+ px tall) + Twin Watchtowers in dedicated Bank 8
+    - Continuous stone-and-emerald viaduct bridges connecting all 3 islands
+    - Justice Compass Mosaic in the Main Judicial Plaza + Giant Emerald Front Gate
     """
     os.makedirs("graphics", exist_ok=True)
     W, H = 1536, 1536
@@ -11911,12 +11911,25 @@ def build_iso_enies_lobby_1536(_legacy_pal=None):
     SPAWN_WY = -8
 
     pal = make_mana_island_palette("shells")
-    pal[129] = (20, 32, 48)     # ink outline
-    pal[130] = (28, 96, 68)     # dark emerald trim/parapet
-    pal[131] = (52, 148, 96)    # mid emerald trim/parapet
-    pal[132] = (88, 192, 128)   # sunlit emerald highlight
-    pal[133] = (176, 112, 96)   # warm town wall shade
-    pal[134] = (216, 168, 144)  # sunlit town wall highlight
+    # Dedicated Bank 8 (128..143) for Enies Lobby Judicial Fortress, Spire, Gate & Plaza Crest!
+    pal[128:144] = [
+        TRANS_KEY,       # 128 transparent
+        (24, 32, 48),    # 129 crisp ink outline
+        (24, 80, 56),    # 130 deep emerald roof shadow
+        (48, 136, 88),   # 131 mid emerald roof / parapet
+        (88, 184, 120),  # 132 sunlit emerald roof
+        (128, 224, 152), # 133 bright emerald ridge highlight
+        (120, 128, 144), # 134 deep stone shadow / mortar
+        (168, 176, 192), # 135 shaded limestone wall (right)
+        (216, 224, 224), # 136 sunlit white marble wall (left)
+        (248, 248, 240), # 137 bright sunlit marble trim
+        (48, 64, 96),    # 138 deep arched doorway / window frame
+        (248, 216, 88),  # 139 warm gold finial / lit window / emblem
+        (200, 144, 48),  # 140 shaded antique gold trim
+        (96, 168, 72),   # 141 exact grass seam match
+        (184, 176, 160), # 142 exact cobble seam match
+        (72, 80, 104),   # 143 cool cast shadow
+    ]
 
     img = fill_mana_ocean_bg(W, H, pal)
     fg = Image.new("RGB", (W, H), TRANS_KEY)
@@ -11946,10 +11959,10 @@ def build_iso_enies_lobby_1536(_legacy_pal=None):
                 main_isl.add((u, v))
 
     upper_isl = set()
-    for u in range(13, 23):
-        for v in range(13, 23):
-            du = (u - 17.5) / 4.2
-            dv = (v - 17.5) / 4.2
+    for u in range(11, 23):
+        for v in range(11, 23):
+            du = (u - 16.5) / 5.2
+            dv = (v - 16.5) / 5.2
             if du * du + dv * dv <= 1.06:
                 upper_isl.add((u, v))
 
@@ -12006,7 +12019,7 @@ def build_iso_enies_lobby_1536(_legacy_pal=None):
         is_lane = (abs(u - v) <= 2 and 16 <= u <= 61)
         is_plaza = (
             (36 <= u <= 42 and 36 <= v <= 42)
-            or (16 <= u <= 19 and 16 <= v <= 19)
+            or (15 <= u <= 19 and 15 <= v <= 19)
             or (58 <= u <= 61 and 58 <= v <= 61)
         )
         return is_lane or is_plaza
@@ -12024,23 +12037,33 @@ def build_iso_enies_lobby_1536(_legacy_pal=None):
 
     paint_mana_terrain_layer(img, lock_bg, cell_kinds, pal, ox, oy, "shells")
 
+    # Grand Enies Lobby Central Plaza Mosaic (Justice Compass Star in Bank 8!)
+    pcx, pcy = iso_to_px(39, 39, ox, oy)
+    d.polygon([(pcx, pcy - 22), (pcx + 44, pcy), (pcx, pcy + 22), (pcx - 44, pcy)], fill=pal[136], outline=pal[129])
+    d.polygon([(pcx, pcy - 18), (pcx + 36, pcy), (pcx, pcy + 18), (pcx - 36, pcy)], fill=pal[131], outline=pal[129])
+    d.polygon([(pcx, pcy - 12), (pcx + 24, pcy), (pcx, pcy + 12), (pcx - 24, pcy)], fill=pal[137], outline=pal[129])
+    d.polygon([(pcx, pcy - 7), (pcx + 14, pcy), (pcx, pcy + 7), (pcx - 14, pcy)], fill=pal[139], outline=pal[129])
+    d.line([(pcx - 32, pcy), (pcx + 32, pcy)], fill=pal[140], width=1)
+    d.line([(pcx, pcy - 16), (pcx, pcy + 16)], fill=pal[140], width=1)
+    dl_bg.polygon([(pcx, pcy - 22), (pcx + 44, pcy), (pcx, pcy + 22), (pcx - 44, pcy)], fill=9)
+
     def draw_stone_viaduct_bridge(k_start, k_end):
         tl = iso_to_px(k_start - 1.5, k_start + 1.5, ox, oy)
         tr = iso_to_px(k_start + 1.5, k_start - 1.5, ox, oy)
         bl = iso_to_px(k_end - 1.5, k_end + 1.5, ox, oy)
         br = iso_to_px(k_end + 1.5, k_end - 1.5, ox, oy)
 
-        d.polygon([tl, bl, (bl[0], bl[1] + 22), (tl[0], tl[1] + 22)], fill=pal[67], outline=pal[65])
-        d.polygon([tr, br, (br[0], br[1] + 22), (tr[0], tr[1] + 22)], fill=pal[66], outline=pal[65])
+        d.polygon([tl, bl, (bl[0], bl[1] + 22), (tl[0], tl[1] + 22)], fill=pal[135], outline=pal[129])
+        d.polygon([tr, br, (br[0], br[1] + 22), (tr[0], tr[1] + 22)], fill=pal[134], outline=pal[129])
         d.line([(tl[0], tl[1] + 5), (bl[0], bl[1] + 5)], fill=pal[131], width=3)
         d.line([(tr[0], tr[1] + 5), (br[0], br[1] + 5)], fill=pal[130], width=3)
 
-        d.polygon([tl, tr, br, bl], fill=pal[69], outline=pal[65])
+        d.polygon([tl, tr, br, bl], fill=pal[136], outline=pal[129])
         itl = iso_to_px(k_start - 1.0, k_start + 1.0, ox, oy)
         itr = iso_to_px(k_start + 1.0, k_start - 1.0, ox, oy)
         ibl = iso_to_px(k_end - 1.0, k_end + 1.0, ox, oy)
         ibr = iso_to_px(k_end + 1.0, k_end - 1.0, ox, oy)
-        d.polygon([itl, itr, ibr, ibl], fill=pal[37], outline=pal[34])
+        d.polygon([itl, itr, ibr, ibl], fill=pal[137], outline=pal[134])
 
         steps = int(round((k_end - k_start) * 2))
         for s_i in range(1, steps):
@@ -12049,12 +12072,14 @@ def build_iso_enies_lobby_1536(_legacy_pal=None):
             ly = int(itl[1] + (ibl[1] - itl[1]) * t)
             rx = int(itr[0] + (ibr[0] - itr[0]) * t)
             ry = int(itr[1] + (ibr[1] - itr[1]) * t)
-            d.line([(lx, ly), (rx, ry)], fill=pal[35], width=1)
+            d.line([(lx, ly), (rx, ry)], fill=pal[135], width=1)
+        d.line([((itl[0] + itr[0]) // 2, (itl[1] + itr[1]) // 2),
+                ((ibl[0] + ibr[0]) // 2, (ibl[1] + ibr[1]) // 2)], fill=pal[131], width=2)
 
         dl_bg.polygon([
             (tl[0] - 4, tl[1] - 4), (tr[0] + 4, tr[1] - 4),
             (br[0] + 4, br[1] + 24), (bl[0] - 4, bl[1] + 24),
-        ], fill=5)
+        ], fill=9)
 
         dfg.line([(tl[0] + 2, tl[1] - 5), (bl[0] + 2, bl[1] - 5)], fill=pal[131], width=3)
         dfg.line([(tl[0] + 2, tl[1] - 7), (bl[0] + 2, bl[1] - 7)], fill=pal[132], width=1)
@@ -12067,8 +12092,8 @@ def build_iso_enies_lobby_1536(_legacy_pal=None):
                 (int(tl[0] + 2 + (bl[0] - tl[0]) * t), int(tl[1] + (bl[1] - tl[1]) * t)),
                 (int(tr[0] - 2 + (br[0] - tr[0]) * t), int(tr[1] + (br[1] - tr[1]) * t)),
             ):
-                dfg.rectangle([bx_e - 2, by_e - 10, bx_e + 2, by_e], fill=pal[69], outline=pal[129])
-                dfg.point([(bx_e, by_e - 11)], fill=pal[63])
+                dfg.rectangle([bx_e - 2, by_e - 10, bx_e + 2, by_e], fill=pal[137], outline=pal[129])
+                dfg.point([(bx_e, by_e - 11)], fill=pal[139])
 
         dl_fg.rectangle([
             min(tl[0], bl[0]) - 6, min(tl[1], tr[1]) - 14,
@@ -12080,93 +12105,151 @@ def build_iso_enies_lobby_1536(_legacy_pal=None):
 
     objs = []
 
-    def draw_marine_hq_castle():
+    def draw_tower_of_law_castle():
+        ex_sh, ey_sh = iso_to_px(18, 14, ox, oy)
+        sx_sh, sy_sh = iso_to_px(18, 18, ox, oy)
+        sh_poly = [(ex_sh, ey_sh), (ex_sh + 24, ey_sh + 12), (sx_sh + 24, sy_sh + 12), (sx_sh, sy_sh)]
+        d.polygon(sh_poly, fill=pal[143])
+        dl_bg.polygon(sh_poly, fill=9)
+
         knx, kny, kex, key, ksx, ksy, kwx, kwy = draw_iso_prism(
-            d, 15, 15, 3, 3, 28, pal[69], pal[68], pal[67], pal[65], ox, oy
+            d, 14, 14, 4, 4, 42, pal[137], pal[136], pal[135], pal[129], ox, oy
         )
-        d.line([(kwx + 1, kwy - 14), (ksx - 1, ksy - 14)], fill=pal[131], width=2)
-        d.line([(ksx + 1, ksy - 14), (kex - 1, key - 14)], fill=pal[130], width=2)
+        # Lock ONLY the exact castle prism polygons on dl_bg (zero spill onto blue ocean behind!)
+        dl_bg.polygon([(knx, kny - 42), (kex, key - 42), (kex, key), (ksx, ksy), (kwx, kwy), (kwx, kwy - 42)], fill=9)
+
+        d.polygon([(kwx, kwy), (ksx, ksy), (ksx, ksy - 6), (kwx, kwy - 6)], fill=pal[134], outline=pal[129])
+        d.polygon([(ksx, ksy), (kex, key), (kex, key - 6), (ksx, ksy - 6)], fill=pal[134], outline=pal[129])
+        for my_off in (12, 20, 28, 36):
+            d.line([(kwx + 1, kwy - my_off), (ksx - 1, ksy - my_off)], fill=pal[135], width=1)
+            d.line([(ksx + 1, ksy - my_off), (kex - 1, key - my_off)], fill=pal[134], width=1)
+        d.line([(kwx + 1, kwy - 40), (ksx - 1, ksy - 40)], fill=pal[132], width=3)
+        d.line([(ksx + 1, ksy - 40), (kex - 1, key - 40)], fill=pal[131], width=3)
+
         gmx, gmy = (kwx + ksx) // 2, (kwy + ksy) // 2
-        d.polygon([
-            (gmx - 6, gmy - 2), (gmx + 5, gmy + 3), (gmx + 5, gmy - 12), (gmx - 6, gmy - 17),
-        ], fill=pal[130], outline=pal[129])
-        for wx_i in (1, 2):
-            t0 = (wx_i + 0.15) / 3.2
-            t1 = (wx_i + 0.65) / 3.2
-            x0 = int(ksx + (kex - ksx) * t0)
-            y0 = int(ksy + (key - ksy) * t0)
-            x1 = int(ksx + (kex - ksx) * t1)
-            y1 = int(ksy + (key - ksy) * t1)
-            d.polygon([(x0, y0 - 16), (x1, y1 - 16), (x1, y1 - 24), (x0, y0 - 24)], fill=pal[93], outline=pal[81])
-            dl_bg.polygon([(x0, y0 - 16), (x1, y1 - 16), (x1, y1 - 24), (x0, y0 - 24)], fill=6)
+        d.polygon([(gmx - 10, gmy - 5), (gmx + 10, gmy + 5), (gmx + 10, gmy - 15), (gmx - 10, gmy - 25)],
+                  fill=pal[138], outline=pal[129])
+        d.line([(gmx, gmy), (gmx, gmy - 20)], fill=pal[140], width=2)
+        d.line([(gmx - 10, gmy - 25), (gmx + 10, gmy - 15)], fill=pal[139], width=2)
+        d.ellipse([gmx - 4, gmy - 32, gmx + 4, gmy - 24], fill=pal[139], outline=pal[129])
 
-        for tu, tv, th_w in ((14, 17, 22), (17, 14, 24)):
-            draw_iso_prism(d, tu, tv, 1, 1, th_w, pal[69], pal[68], pal[67], pal[65], ox, oy)
+        for wi in range(3):
+            t0 = (wi + 0.18) / 3.0; t1 = (wi + 0.68) / 3.0
+            x0 = int(ksx + (kex - ksx) * t0); y0 = int(ksy + (key - ksy) * t0)
+            x1 = int(ksx + (kex - ksx) * t1); y1 = int(ksy + (key - ksy) * t1)
+            for y_off in (10, 24):
+                d.polygon([(x0, y0 - y_off), (x1, y1 - y_off), (x1, y1 - y_off - 9), (x0, y0 - y_off - 9)],
+                          fill=pal[139], outline=pal[129])
+                d.line([(x0 + 1, y0 - y_off - 8), (x1 - 1, y1 - y_off - 8)], fill=pal[137], width=1)
 
-        unx, uny, uex, uey, usx, usy, uwx, uwy = draw_iso_prism(
-            dfg, 15, 15, 3, 3, 14, pal[57], pal[56], pal[55], pal[49],
-            ox, oy - 28, roof_pitch=14, c_roof_hi=pal[58], c_roof_sh=pal[55]
-        )
-        tcx, tcy = (unx + usx) // 2, (uny + usy) // 2 - 22
-        dfg.rectangle([tcx - 9, tcy - 18, tcx + 9, tcy + 4], fill=pal[69], outline=pal[65])
-        dfg.polygon([(tcx - 12, tcy - 18), (tcx, tcy - 34), (tcx + 12, tcy - 18)], fill=pal[131], outline=pal[129])
-        dfg.line([(tcx - 11, tcy - 18), (tcx, tcy - 33)], fill=pal[132], width=2)
-        for tu, tv, th_w in ((14, 17, 22), (17, 14, 24)):
-            tnx, tny, tex, tey, tsx, tsy, twx, twy = draw_iso_prism(
-                dfg, tu, tv, 1, 1, 10, pal[131], pal[130], pal[129], pal[129],
-                ox, oy - th_w, roof_pitch=8, c_roof_hi=pal[132], c_roof_sh=pal[130]
+        for tu, tv, th_w in ((13, 17, 36), (17, 13, 36)):
+            tx_n, ty_n, tx_e, ty_e, tx_s, ty_s, tx_w, ty_w = draw_iso_prism(
+                d, tu, tv, 1, 1, th_w, pal[137], pal[136], pal[135], pal[129], ox, oy
             )
-            dl_fg.rectangle([tnx - 12, tny - th_w - 20, tex + 12, tsy + 4], fill=9)
+            dl_bg.polygon([(tx_n, ty_n - th_w), (tx_e, ty_e - th_w), (tx_e, ty_e), (tx_s, ty_s), (tx_w, ty_w), (tx_w, ty_w - th_w)], fill=9)
+            for my_off in (12, 24):
+                d.line([(tx_w + 1, ty_w - my_off), (tx_s - 1, ty_s - my_off)], fill=pal[135], width=1)
+                d.line([(tx_s + 1, ty_s - my_off), (tx_e - 1, ty_e - my_off)], fill=pal[134], width=1)
+            d.rectangle([(tx_w + tx_s) // 2 - 2, (ty_w + ty_s) // 2 - 22,
+                         (tx_w + tx_s) // 2 + 2, (ty_w + ty_s) // 2 - 14], fill=pal[139], outline=pal[129])
 
-        dl_fg.rectangle([unx - 24, tcy - 36, uex + 24, usy + 6], fill=9)
-        mark_iso_prism_solid_px(cd, 15, 15, 3, 2, 14, ox, oy, roof_pitch=0, top_margin=0)
-        mark_iso_prism_solid_px(cd, 14, 17, 1, 1, 12, ox, oy, roof_pitch=0, top_margin=0)
-        mark_iso_prism_solid_px(cd, 17, 14, 1, 1, 12, ox, oy, roof_pitch=0, top_margin=0)
+        # Tier 2 Upper Citadel on FG
+        u2n, u2ny, u2e, u2ey, u2s, u2sy, u2w, u2wy = draw_iso_prism(
+            dfg, 14.5, 14.5, 3, 3, 34, pal[132], pal[136], pal[135], pal[129],
+            ox, oy - 42, roof_pitch=14, c_roof_hi=pal[133], c_roof_sh=pal[130]
+        )
+        for my_off in (10, 20, 30):
+            dfg.line([(u2w + 1, u2wy - my_off), (u2s - 1, u2sy - my_off)], fill=pal[135], width=1)
+            dfg.line([(u2s + 1, u2sy - my_off), (u2e - 1, u2ey - my_off)], fill=pal[134], width=1)
+        dfg.line([(u2w + 1, u2wy - 3), (u2s - 1, u2sy - 3)], fill=pal[131], width=2)
+        dfg.line([(u2s + 1, u2sy - 3), (u2e - 1, u2ey - 3)], fill=pal[130], width=2)
+        for wi in range(2):
+            t0 = (wi + 0.22) / 2.0; t1 = (wi + 0.72) / 2.0
+            for (ax, ay, bx, by) in ((u2w, u2wy, u2s, u2sy), (u2s, u2sy, u2e, u2ey)):
+                x0 = int(ax + (bx - ax) * t0); y0 = int(ay + (by - ay) * t0)
+                x1 = int(ax + (bx - ax) * t1); y1 = int(ay + (by - ay) * t1)
+                dfg.polygon([(x0, y0 - 9), (x1, y1 - 9), (x1, y1 - 21), (x0, y0 - 21)],
+                            fill=pal[139], outline=pal[129])
+
+        # Tier 3 Towering Central Spire ("TOWER OF LAW")
+        tcx = (u2n + u2s) // 2
+        tcy = (u2ny + u2sy) // 2 - 38
+        dfg.rectangle([tcx - 13, tcy - 36, tcx + 13, tcy + 2], fill=pal[136], outline=pal[129])
+        dfg.rectangle([tcx + 2, tcy - 35, tcx + 12, tcy + 1], fill=pal[135])
+        for sy_m in (tcy - 26, tcy - 16, tcy - 6):
+            dfg.line([(tcx - 12, sy_m), (tcx + 12, sy_m)], fill=pal[134], width=1)
+        dfg.rectangle([tcx - 15, tcy - 38, tcx + 15, tcy - 34], fill=pal[131], outline=pal[129])
+        dfg.line([(tcx - 14, tcy - 37), (tcx + 14, tcy - 37)], fill=pal[133], width=1)
+        dfg.ellipse([tcx - 5, tcy - 24, tcx + 5, tcy - 14], fill=pal[139], outline=pal[129])
+        dfg.ellipse([tcx - 2, tcy - 21, tcx + 2, tcy - 17], fill=pal[137])
+
+        dfg.polygon([(tcx - 16, tcy - 38), (tcx, tcy - 66), (tcx + 16, tcy - 38)], fill=pal[131], outline=pal[129])
+        dfg.polygon([(tcx - 15, tcy - 38), (tcx, tcy - 65), (tcx - 2, tcy - 38)], fill=pal[132])
+        dfg.polygon([(tcx + 2, tcy - 38), (tcx, tcy - 65), (tcx + 15, tcy - 38)], fill=pal[130])
+        dfg.line([(tcx - 14, tcy - 38), (tcx, tcy - 64)], fill=pal[133], width=1)
+        dfg.line([(tcx, tcy - 66), (tcx, tcy - 80)], fill=pal[129], width=2)
+        dfg.line([(tcx, tcy - 66), (tcx, tcy - 78)], fill=pal[139], width=1)
+        dfg.polygon([(tcx + 1, tcy - 79), (tcx + 13, tcy - 75), (tcx + 1, tcy - 71)], fill=pal[137], outline=pal[129])
+        dfg.point([(tcx + 5, tcy - 75)], fill=pal[131])
+
+        # Flanking Twin Watchtower Spires on FG
+        for tu, tv, th_w in ((13, 17, 36), (17, 13, 36)):
+            tx, ty = iso_to_px(tu + 0.5, tv + 0.5, ox, oy - th_w)
+            dfg.rectangle([tx - 8, ty - 22, tx + 8, ty + 2], fill=pal[136], outline=pal[129])
+            dfg.rectangle([tx + 1, ty - 21, tx + 7, ty + 1], fill=pal[135])
+            dfg.rectangle([tx - 2, ty - 15, tx + 2, ty - 9], fill=pal[139], outline=pal[129])
+            dfg.polygon([(tx - 11, ty - 22), (tx, ty - 40), (tx + 11, ty - 22)], fill=pal[131], outline=pal[129])
+            dfg.polygon([(tx - 9, ty - 22), (tx, ty - 39), (tx - 1, ty - 22)], fill=pal[132])
+            dfg.line([(tx, ty - 40), (tx, ty - 46)], fill=pal[139], width=2)
+
+        dl_fg.rectangle([kwx - 24, tcy - 84, kex + 24, ksy - 20], fill=9)
+
+        mark_iso_prism_solid_px(cd, 14, 14, 4, 3, 14, ox, oy, roof_pitch=0, top_margin=0)
+        mark_iso_prism_solid_px(cd, 13, 17, 1, 1, 12, ox, oy, roof_pitch=0, top_margin=0)
+        mark_iso_prism_solid_px(cd, 17, 13, 1, 1, 12, ox, oy, roof_pitch=0, top_margin=0)
 
     def draw_giant_bottom_gate():
         p_left = iso_to_px(57, 61, ox, oy)
         p_right = iso_to_px(61, 57, ox, oy)
 
         for gx, gy in (p_left, p_right):
-            d.ellipse([gx - 10, gy - 2, gx + 14, gy + 8], fill=pal[46])
-            d.rectangle([gx - 11, gy - 34, gx + 11, gy + 2], fill=pal[68], outline=pal[65])
-            d.rectangle([gx + 2, gy - 34, gx + 11, gy + 2], fill=pal[67], outline=pal[65])
-            d.rectangle([gx - 13, gy - 38, gx + 13, gy - 33], fill=pal[69], outline=pal[65])
-            d.rectangle([gx - 4, gy - 24, gx + 4, gy - 14], fill=pal[93], outline=pal[81])
-            dl_bg.rectangle([gx - 14, gy - 39, gx + 14, gy + 9], fill=6)
+            d.ellipse([gx - 10, gy - 2, gx + 14, gy + 8], fill=pal[143])
+            d.rectangle([gx - 11, gy - 38, gx + 11, gy + 2], fill=pal[136], outline=pal[129])
+            d.rectangle([gx + 2, gy - 38, gx + 11, gy + 2], fill=pal[135], outline=pal[129])
+            for my_g in (gy - 28, gy - 18, gy - 8):
+                d.line([(gx - 10, my_g), (gx + 10, my_g)], fill=pal[134], width=1)
+            d.rectangle([gx - 13, gy - 42, gx + 13, gy - 37], fill=pal[137], outline=pal[129])
+            d.rectangle([gx - 4, gy - 26, gx + 4, gy - 16], fill=pal[139], outline=pal[129])
+            dl_bg.rectangle([gx - 14, gy - 43, gx + 14, gy + 9], fill=9)
             cd.rectangle([gx - 11, gy - 10, gx + 11, gy + 6], fill=255)
 
-        ax0, ay0 = p_left[0], p_left[1] - 36
-        ax1, ay1 = p_right[0], p_right[1] - 36
+        ax0, ay0 = p_left[0], p_left[1] - 40
+        ax1, ay1 = p_right[0], p_right[1] - 40
         amx, amy = (ax0 + ax1) // 2, (ay0 + ay1) // 2 - 14
 
         dfg.polygon([
             (ax0 - 12, ay0 + 6), (ax0 - 12, ay0 - 8), (amx, amy - 14),
             (ax1 + 12, ay1 - 8), (ax1 + 12, ay1 + 6), (amx, amy),
         ], fill=pal[131], outline=pal[129])
-        dfg.line([(ax0 - 10, ay0 - 7), (amx, amy - 13), (ax1 + 10, ay1 - 7)], fill=pal[132], width=2)
-        dfg.ellipse([amx - 8, amy - 11, amx + 8, amy + 5], fill=pal[63], outline=pal[129])
+        dfg.line([(ax0 - 10, ay0 - 7), (amx, amy - 13), (ax1 + 10, ay1 - 7)], fill=pal[133], width=2)
+        dfg.ellipse([amx - 8, amy - 11, amx + 8, amy + 5], fill=pal[139], outline=pal[129])
         dfg.ellipse([amx - 4, amy - 7, amx + 4, amy + 1], fill=pal[130], outline=pal[129])
         dl_fg.rectangle([min(ax0, ax1) - 16, amy - 18, max(ax0, ax1) + 16, max(ay0, ay1) + 10], fill=9)
 
-    objs.append((34, draw_marine_hq_castle))
+    objs.append((34, draw_tower_of_law_castle))
     objs.append((118, draw_giant_bottom_gate))
 
     candidates = [
         ("townhouse", 4, "plaster", "nw_se", ("chimney", "flowerbox")),
-        ("cottage",   3, "plaster", "ne_sw", ("awning_blue", "flowerbox")),
-        ("cottage",   4, "brick",   "nw_se", ("chimney", "ivy")),
+        ("cottage",   3, "stone",   "ne_sw", ("awning_blue", "flowerbox")),
         ("shop",      4, "plaster", "nw_se", ("sign", "barrels")),
-        ("cottage",   3, "stone",   "ne_sw", ("flowerbox",)),
-        ("townhouse", 4, "stone",   "ne_sw", ("chimney", "flowerbox")),
-        ("cottage",   4, "plaster", "nw_se", ("awning_red", "flowerbox")),
-        ("warehouse", 3, "wood",    "nw_se", ("barrels", "firewood")),
+        ("cottage",   4, "plaster", "nw_se", ("chimney", "ivy")),
     ]
 
     placed_footprints = []
     idx_c = 0
-    for u in range(25, 53, 3):
-        for v in range(25, 53, 3):
+    for u in range(26, 52, 4):
+        for v in range(26, 52, 4):
             foot = [(u + du, v + dv) for du in range(3) for dv in range(3)]
             if not all(pt in main_isl for pt in foot):
                 continue
@@ -12174,7 +12257,7 @@ def build_iso_enies_lobby_1536(_legacy_pal=None):
                 continue
             if any(abs(pt[0] - pt[1]) <= 2 for pt in foot):
                 continue
-            if any(abs(u - pu) < 3 and abs(v - pv) < 3 for pu, pv in placed_footprints):
+            if any(abs(u - pu) < 4 and abs(v - pv) < 4 for pu, pv in placed_footprints):
                 continue
 
             placed_footprints.append((u, v))
@@ -12190,11 +12273,8 @@ def build_iso_enies_lobby_1536(_legacy_pal=None):
             elif kind == "shop":
                 objs.append((u + v + 5, lambda hu=u, hv=v, rb=rb, rdir=rdir, exs=exs:
                              mana_shop(d, dfg, dl_bg, dl_fg, cd, hu, hv, pal, ox, oy, rb, rdir, "red", exs)))
-            elif kind == "warehouse":
-                objs.append((u + v + 5, lambda hu=u, hv=v, rb=rb, exs=exs:
-                             mana_warehouse(d, dfg, dl_bg, dl_fg, cd, hu, hv, pal, ox, oy, rb, exs)))
 
-    for lu, lv in [(37, 39), (41, 41)]:
+    for lu, lv in [(37, 39), (41, 41), (37, 37), (41, 39)]:
         if (lu, lv) in main_isl:
             objs.append((lu + lv + 1, lambda lu=lu, lv=lv:
                          mana_lamp(d, dfg, dl_bg, dl_fg, cd, lu, lv, pal, ox, oy)))
@@ -12203,7 +12283,6 @@ def build_iso_enies_lobby_1536(_legacy_pal=None):
     for _, fn in objs:
         fn()
 
-    # Clamp main avenue carve-out at k=19 so Marine HQ castle walls (15..17, 15..17) stay solid
     for k in range(19, 62):
         mark_ground_px(k - 2, k - 2, 5, 5, 0)
     for (bu, bv) in all_bridges:
