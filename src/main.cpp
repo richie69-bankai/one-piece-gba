@@ -1362,6 +1362,9 @@ namespace
         bn::bg_palettes::set_fade_color(bn::colors::black);
         bn::sprite_palettes::set_fade_color(bn::colors::black);
 
+        sky.reset();
+        sea.reset();
+        ui_bg.reset();
         prog.log_pose_idx = 15;
         return GameState::SKYPIEA_EXPLORE;
     }
