@@ -90,14 +90,6 @@ inline bool is_red_line(int x)
     if(wx > 7872 && wx < 8512) return true;
     return false;
 }
-inline int nearest_red_line_dx(int x)
-{
-    int d0 = wrap_dx(x, 0);
-    int d1 = wrap_dx(x, 8192);
-    int a0 = (d0 < 0) ? -d0 : d0;
-    int a1 = (d1 < 0) ? -d1 : d1;
-    return (a0 <= a1) ? d0 : d1;
-}
 inline bool is_calm_belt(int z)
 {
     return (z >= -1500 && z <= -1024) || (z >= 1024 && z <= 1500);
@@ -110,14 +102,6 @@ inline const char* get_sea_region_name(int x, int z)
     if(z > 1500) return (wx < 8192) ? "WEST BLUE" : "SOUTH BLUE";
     if(wx >= 14350 && wx <= 15200 && z >= -650 && z <= -50) return "FLORIAN TRI.";
     return (wx < 8192) ? "NEW WORLD" : "PARADISE";
-}
-inline int get_sea_region_id(int x, int z)
-{
-    int wx = wrap_world_x(x);
-    if(is_calm_belt(z)) return 1;
-    if(z < -1500 || z > 1500) return 0;
-    if(wx >= 14350 && wx <= 15200 && z >= -650 && z <= -50) return 3;
-    return (wx < 8192) ? 4 : 2;
 }
 
 constexpr int SABAODY_SPAWN_WX = 336;

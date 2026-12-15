@@ -4,13 +4,10 @@
 #include "bn_color.h"
 #include "bn_colors.h"
 #include "bn_bg_palettes.h"
-#include "bn_bg_palette_ptr.h"
 #include "bn_sprite_palettes.h"
-#include "bn_sprite_palette_ptr.h"
 #include "bn_camera_ptr.h"
 #include "bn_vector.h"
 #include "bn_sprite_ptr.h"
-#include "bn_regular_bg_ptr.h"
 #include "bn_sprite_text_generator.h"
 
 #include "common_variable_8x16_sprite_font.h"
@@ -18,20 +15,12 @@
 #include "world_registry.h"
 #include "save_data.h"
 
-#include "bn_regular_bg_items_bg_sailing_sky.h"
-#include "bn_regular_bg_items_bg_ui_bars.h"
-#include "bn_regular_bg_items_bg_ui_dialog.h"
-#include "bn_regular_bg_items_bg_world_map.h"
-#include "bn_regular_bg_items_bg_tps_ocean.h"
-#include "bn_regular_bg_items_bg_red_line.h"
-
 namespace
 {
     enum class GameState
     {
         EAST_BLUE_SAILING,
         WORLD_SEA_CHART,
-        THRILLER_BARK_EXPLORE,
         SABAODY_EXPLORE
     };
 
@@ -50,32 +39,6 @@ namespace
     void wait_frames(int n)
     {
         for(int i = 0; i < n; ++i) bn::core::update();
-    }
-
-    void fade_out(int steps = 8)
-    {
-        bn::bg_palettes::set_fade_color(bn::colors::black);
-        bn::sprite_palettes::set_fade_color(bn::colors::black);
-        for(int i = 1; i <= steps; ++i)
-        {
-            bn::fixed alpha = bn::fixed(i) / steps;
-            bn::bg_palettes::set_fade_intensity(alpha);
-            bn::sprite_palettes::set_fade_intensity(alpha);
-            bn::core::update();
-        }
-    }
-
-    void fade_in(int steps = 8)
-    {
-        bn::bg_palettes::set_fade_color(bn::colors::black);
-        bn::sprite_palettes::set_fade_color(bn::colors::black);
-        for(int i = steps - 1; i >= 0; --i)
-        {
-            bn::fixed alpha = bn::fixed(i) / steps;
-            bn::bg_palettes::set_fade_intensity(alpha);
-            bn::sprite_palettes::set_fade_intensity(alpha);
-            bn::core::update();
-        }
     }
 
     int append_str(char* dst, int pos, const char* src)
@@ -124,55 +87,27 @@ namespace
         cam.set_position(cx, cy);
     }
 
-    void animate_sea_ocean_palette(bn::bg_palette_ptr& pal, int wave_phase)
-    {
-        if(pal.colors_count() < 23) return;
-        static constexpr bn::color wave_roll[6][6] = {
-            { bn::color(2, 8, 17),  bn::color(3, 12, 21), bn::color(4, 16, 24), bn::color(7, 20, 27),  bn::color(15, 26, 29), bn::color(31, 31, 31) },
-            { bn::color(2, 8, 17),  bn::color(3, 12, 21), bn::color(4, 16, 24), bn::color(8, 21, 28),  bn::color(23, 29, 31), bn::color(26, 30, 31) },
-            { bn::color(2, 8, 17),  bn::color(3, 12, 21), bn::color(5, 17, 25), bn::color(13, 25, 29), bn::color(18, 27, 30), bn::color(28, 31, 31) },
-            { bn::color(2, 9, 18),  bn::color(4, 13, 22), bn::color(8, 21, 27), bn::color(10, 23, 28), bn::color(15, 26, 29), bn::color(29, 31, 31) },
-            { bn::color(3, 10, 19), bn::color(6, 17, 25), bn::color(6, 18, 26), bn::color(7, 20, 27),  bn::color(15, 26, 29), bn::color(27, 30, 31) },
-            { bn::color(4, 14, 22), bn::color(4, 13, 22), bn::color(4, 16, 24), bn::color(7, 20, 27),  bn::color(16, 26, 29), bn::color(30, 31, 31) }
-        };
-        int p = wave_phase % 6;
-        if(p < 0) p += 6;
-        for(int i = 0; i < 6; ++i) pal.set_color(17 + i, wave_roll[p][i]);
-    }
-
     GameState run_sabaody_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog)
     {
-        bn::bg_palettes::set_transparent_color(bn::colors::black);
+        bn::bg_palettes::set_transparent_color(bn::color(2, 12, 14));
         bn::fixed lx = bn::fixed(SABAODY_SPAWN_WX);
         bn::fixed ly = bn::fixed(SABAODY_SPAWN_WY);
         bn::fixed cx = clamp_fx(lx, bn::fixed(SABAODY_CAM_MIN_X), bn::fixed(SABAODY_CAM_MAX_X));
         bn::fixed cy = clamp_fx(ly, bn::fixed(SABAODY_CAM_MIN_Y), bn::fixed(SABAODY_CAM_MAX_Y));
         bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
 
-        bn::regular_bg_ptr sea_bg = bn::regular_bg_items::bg_tps_ocean.create_bg(0, 0);
-        sea_bg.set_camera(cam);
-        sea_bg.set_priority(2);
-
-        bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
-        ui_bg.set_priority(0);
-
         bn::vector<bn::sprite_ptr, 64> hud;
         auto draw_hud = [&](const char* top_l, const char* bot_l) {
             hud.clear();
             text_gen.set_center_alignment();
-            text_gen.generate(0, -68, top_l, hud);
-            text_gen.generate(0, 68, bot_l, hud);
+            text_gen.generate(0, -64, top_l, hud);
+            text_gen.generate(0, 64, bot_l, hud);
         };
 
-        int tick = 0;
         draw_hud("SABAODY GROVES (COLLISION ON)", "A:Sail to Sea  B/SEL:Return");
-        fade_in(6);
-
         while(true)
         {
             bn::core::update();
-            ++tick;
-            sea_bg.set_position(bn::fixed((tick >> 2) & 7), bn::fixed((tick >> 3) & 7));
 
             bn::fixed dx = 0, dy = 0;
             if(bn::keypad::left_held()) dx = bn::fixed(-1.8);
@@ -192,7 +127,6 @@ namespace
             if(bn::keypad::a_pressed() || bn::keypad::b_pressed() || bn::keypad::select_pressed())
             {
                 set_sea_spawn_near_island(prog, 19, 130, 192);
-                fade_out(6);
                 return GameState::EAST_BLUE_SAILING;
             }
         }
@@ -200,13 +134,7 @@ namespace
 
     GameState run_world_sea_chart(bn::sprite_text_generator& text_gen, WorldProgress& prog)
     {
-        bn::bg_palettes::set_transparent_color(bn::colors::black);
-        bn::regular_bg_ptr map_bg = bn::regular_bg_items::bg_world_map.create_bg(0, 0);
-        map_bg.set_priority(2);
-
-        bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_bars.create_bg(0, 0);
-        ui_bg.set_priority(0);
-
+        bn::bg_palettes::set_transparent_color(bn::color(2, 6, 16));
         int sel = prog.log_pose_idx;
         if(sel < 0 || sel >= ISLAND_COUNT) sel = 0;
 
@@ -219,21 +147,19 @@ namespace
             append_str(top_l, p, isl.region);
             hud.clear();
             text_gen.set_center_alignment();
-            text_gen.generate(0, -68, top_l, hud);
-            text_gen.generate(0, 68, "L/R:Select A:Pose R:Sail B:Back", hud);
+            text_gen.generate(0, -64, top_l, hud);
+            text_gen.generate(0, 64, "L/R:Select A:Pose R:Sail B:Back", hud);
         };
 
         update_chart_hud();
-        fade_in(6);
-
         while(true)
         {
             bn::core::update();
             if(bn::keypad::right_pressed()) { sel = (sel + 1) % ISLAND_COUNT; update_chart_hud(); }
             else if(bn::keypad::left_pressed()) { sel = (sel + ISLAND_COUNT - 1) % ISLAND_COUNT; update_chart_hud(); }
-            if(bn::keypad::a_pressed()) { prog.log_pose_idx = sel; fade_out(6); return GameState::EAST_BLUE_SAILING; }
-            if(bn::keypad::r_pressed()) { prog.log_pose_idx = sel; set_sea_spawn_near_island(prog, sel, 165, 160); fade_out(6); return GameState::EAST_BLUE_SAILING; }
-            if(bn::keypad::b_pressed() || bn::keypad::select_pressed()) { fade_out(6); return GameState::EAST_BLUE_SAILING; }
+            if(bn::keypad::a_pressed()) { prog.log_pose_idx = sel; return GameState::EAST_BLUE_SAILING; }
+            if(bn::keypad::r_pressed()) { prog.log_pose_idx = sel; set_sea_spawn_near_island(prog, sel, 165, 160); return GameState::EAST_BLUE_SAILING; }
+            if(bn::keypad::b_pressed() || bn::keypad::select_pressed()) { return GameState::EAST_BLUE_SAILING; }
         }
     }
 
@@ -241,41 +167,25 @@ namespace
     {
         if(!prog.sea_pos_init) set_sea_spawn_near_island(prog, 18, 165, 160);
 
-        bn::bg_palettes::set_transparent_color(bn::colors::black);
-        bn::regular_bg_ptr sky = bn::regular_bg_items::bg_sailing_sky.create_bg(0, 0);
-        sky.set_priority(3);
-        bn::bg_palette_ptr sky_pal = sky.palette();
-
-        bn::regular_bg_ptr red_line_bg = bn::regular_bg_items::bg_red_line.create_bg(0, 56);
-        red_line_bg.set_priority(2);
-        red_line_bg.set_visible(false);
-
-        bn::regular_bg_ptr ocean_bg = bn::regular_bg_items::bg_tps_ocean.create_bg(0, 0);
-        ocean_bg.set_priority(1);
-
-        bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_bars.create_bg(0, 0);
-        ui_bg.set_priority(0);
-
+        bn::bg_palettes::set_transparent_color(bn::color(3, 11, 22));
         bn::vector<bn::sprite_ptr, 64> hud;
         auto set_sea_hud = [&](const char* top, const char* bot) {
             hud.clear();
             text_gen.set_center_alignment();
-            text_gen.generate(0, -68, top, hud);
-            text_gen.generate(0, 68, bot, hud);
+            text_gen.generate(0, -64, top, hud);
+            text_gen.generate(0, 64, bot, hud);
         };
 
-        bn::fixed speed = 0, turn_vel = 0, yaw_fx = prog.sea_yaw, boat_sway = 0, wave_scroll = 0;
-        int last_wave_phase = -1, tick = 0, last_dock_idx = -2;
+        bn::fixed speed = 0, turn_vel = 0, yaw_fx = prog.sea_yaw;
+        int tick = 0, last_dock_idx = -2;
 
         set_sea_hud("SEA EXPLORATION  SEL:MAP", "UP:Sail L/R:Turn A:Dock");
-        fade_in(6);
-
         while(true)
         {
             bn::core::update();
             ++tick;
 
-            if(bn::keypad::select_pressed()) { fade_out(6); return GameState::WORLD_SEA_CHART; }
+            if(bn::keypad::select_pressed()) return GameState::WORLD_SEA_CHART;
 
             if(bn::keypad::left_held()) turn_vel = clamp_fx(turn_vel - bn::fixed(0.24), bn::fixed(-2.2), bn::fixed(2.2));
             else if(bn::keypad::right_held()) turn_vel = clamp_fx(turn_vel + bn::fixed(0.24), bn::fixed(-2.2), bn::fixed(2.2));
@@ -315,19 +225,6 @@ namespace
             int px_i = prog.sea_x.integer();
             int pz_i = prog.sea_z.integer();
 
-            wave_scroll += (speed > bn::fixed(0.2)) ? speed * bn::fixed(0.65) : bn::fixed(0.22);
-            int cur_wave_phase = (wave_scroll / 3).integer();
-            if(cur_wave_phase != last_wave_phase)
-            {
-                last_wave_phase = cur_wave_phase;
-                animate_sea_ocean_palette(sky_pal, cur_wave_phase);
-            }
-
-            bn::fixed sway_target = clamp_fx(turn_vel * bn::fixed(8.2), bn::fixed(-18), bn::fixed(18));
-            boat_sway += (sway_target - boat_sway) / 5;
-            sky.set_x(-yaw_fx);
-            ocean_bg.set_position(-(yaw_fx * 2) - (boat_sway / 2), bn::fixed((wave_scroll * bn::fixed(0.75)).integer() & 7));
-
             int dock_idx = -1, dock_dist = 9999;
             for(int i = 0; i < ISLAND_COUNT; ++i)
             {
@@ -352,7 +249,6 @@ namespace
                 {
                     set_sea_hud("DOCKING AT SABAODY!", "Entering Sabaody Groves...");
                     wait_frames(20);
-                    fade_out(6);
                     return GameState::SABAODY_EXPLORE;
                 }
             }
@@ -403,9 +299,6 @@ int main()
                 break;
             case GameState::WORLD_SEA_CHART:
                 state = run_world_sea_chart(text_gen, prog);
-                break;
-            case GameState::THRILLER_BARK_EXPLORE:
-                state = run_east_blue_sailing(text_gen, prog);
                 break;
             case GameState::SABAODY_EXPLORE:
                 state = run_sabaody_explore(text_gen, prog);
