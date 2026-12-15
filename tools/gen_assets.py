@@ -14898,67 +14898,171 @@ def build_amazon_lily_25d_gba():
         target_d.point([(hx + int(3 * s * facing), hy - 1)], fill=pal[136])
         target_l.rectangle([cx - r1x - 4, hy - hh - 4, cx + r1x + 4, cy + r1y + 4], fill=9)
 
-    def draw_imperial_roof(target_d, target_l, x0, y0, x1, y1, ridge_h, gold=False):
+    def draw_imperial_roof(target_d, target_l, x0, y0, x1, y1, ridge_h, gold=False, side_dx=14):
+        """True 2.5D 3/4-angle Chinese upturned hip-and-gable roof (front slope + shaded 2:1 right hip)."""
         c_mid = pal[138] if gold else pal[136]
         c_dk = pal[130] if gold else pal[137]
-        mx = (x0 + x1) // 2
-        rw = max(8, (x1 - x0) // 4)
-        roof_poly = [
-            (x0 - 6, y0 - 3), (x0 + 4, y0 + 4), (x1 - 4, y1 + 4), (x1 + 6, y1 - 3),
-            (mx + rw, y0 - ridge_h), (mx - rw, y0 - ridge_h),
-        ]
-        target_d.polygon(roof_poly, fill=c_mid, outline=pal[129])
-        target_d.polygon([(mx + rw, y0 - ridge_h + 1), (x1 + 5, y1 - 2), (x1 - 4, y1 + 3), (mx + rw // 2, y1 + 3)], fill=c_dk)
-        target_d.line([(mx - rw - 3, y0 - ridge_h - 1), (mx + rw + 3, y0 - ridge_h - 1)], fill=pal[138], width=2)
-        target_d.line([(x0 - 6, y0 - 2), (x0 + 4, y0 + 4), (x1 - 4, y1 + 4), (x1 + 6, y1 - 2)], fill=pal[138], width=2)
-        target_l.rectangle([x0 - 8, y0 - ridge_h - 4, x1 + 8, y1 + 6], fill=9)
+        c_rim = pal[135] if gold else pal[138]
+        side_dy = max(4, side_dx // 2)
+        w_f = max(16, x1 - x0)
+        mx = (x0 + x1) // 2 + side_dx // 4
+        rw = max(8, w_f // 4)
+        ry = y0 - ridge_h
+
+        # Front upturned eave corners (FL, FR) and recessed back-right eave corner (BR)
+        fl = (x0 - 7, y0 - 3)
+        fl_in = (x0 + 2, y0 + 5)
+        fr_in = (x1 - 2, y1 + 5)
+        fr = (x1 + 5, y1 - 2)
+        br = (x1 + side_dx + 4, y1 - side_dy - 4)
+        bl = (x0 + side_dx // 2, y0 - side_dy - 4)
+        rl = (mx - rw, ry)
+        rr = (mx + rw, ry)
+
+        # Dark under-eave shadow soffit along front and right overhang
+        target_d.polygon([fl_in, fr_in, (fr_in[0], fr_in[1] + 3), (fl_in[0], fl_in[1] + 3)], fill=pal[129])
+        target_d.polygon([fr_in, br, (br[0], br[1] + 3), (fr_in[0], fr_in[1] + 3)], fill=pal[129])
+
+        # Front crimson sloped roof face (clean 3/4 front-right hip silhouette)
+        target_d.polygon([fl, fl_in, fr_in, fr, rr, rl], fill=c_mid, outline=pal[129])
+
+        # Vertical Chinese ceramic roof tile ribs across the front slope
+        n_ribs = max(4, w_f // 12)
+        for ri in range(1, n_ribs):
+            tf = ri / float(n_ribs)
+            rx_t = int(rl[0] + (rr[0] - rl[0]) * tf)
+            rx_b = int(fl_in[0] + (fr_in[0] - fl_in[0]) * tf)
+            target_d.line([(rx_t, ry + 2), (rx_b, y0 + 3)], fill=c_dk, width=1)
+
+        # Angled 2.5D shaded right hip slope receding at 2:1 angle
+        target_d.polygon([fr_in, fr, br, rr], fill=c_dk, outline=pal[129])
+        for ri in (0.33, 0.66):
+            rx_b = int(fr[0] + (br[0] - fr[0]) * ri)
+            ry_b = int(fr[1] + (br[1] - fr[1]) * ri)
+            target_d.line([(rr[0], rr[1] + 2), (rx_b, ry_b)], fill=pal[129], width=1)
+
+        # Crisp golden hip ridges & upturned Chinese eave trim
+        target_d.line([rl, fl], fill=c_rim, width=2)
+        target_d.line([rr, fr_in], fill=c_rim, width=2)
+        target_d.line([rr, br], fill=c_rim, width=2)
+        target_d.line([fl, fl_in, fr_in, fr], fill=c_rim, width=2)
+        target_d.line([fr, br], fill=c_rim, width=2)
+
+        # Raised golden imperial ridge beam with upturned dragon-tail finials
+        target_d.line([(rl[0] - 4, ry - 1), (rr[0] + 4, ry - 1)], fill=pal[129], width=4)
+        target_d.line([(rl[0] - 3, ry - 1), (rr[0] + 3, ry - 1)], fill=pal[138], width=2)
+        target_d.rectangle([rl[0] - 5, ry - 5, rl[0] - 1, ry - 1], fill=pal[138], outline=pal[129])
+        target_d.rectangle([rr[0] + 1, ry - 5, rr[0] + 5, ry - 1], fill=pal[138], outline=pal[129])
+
+        target_l.rectangle([x0 - 10, ry - 7, x1 + side_dx + 8, y1 + 9], fill=9)
 
     def draw_kuja_building(nx, ny, w_n, h_n, wall_h_n, tiers=1, to_fg_roof=True, solid_box=True):
-        cx, cy = pt(nx, ny)
-        hw = sc(w_n * 0.5)
-        hh = sc(h_n * 0.5)
-        wh = sc(wall_h_n)
-        side_d = max(8, hw // 4)
+        """True 2.5D 3/4-perspective Chinese-style Kuja Palace & Village House (8px-snapped for crisp GBA tiles)."""
+        raw_cx, raw_cy = pt(nx, ny)
+        cx = (raw_cx // 8) * 8
+        cy = (raw_cy // 8) * 8
+        hw = max(16, (sc(w_n * 0.5) // 8) * 8)
+        hh = max(12, (sc(h_n * 0.5) // 4) * 4)
+        wh = max(16, (sc(wall_h_n) // 4) * 4)
+        side_dx = max(14, min(32, ((hw // 2) // 4) * 4))
+        side_dy = side_dx // 2
+        by = cy + hh
 
-        d.polygon([(cx - hw + 4, cy + hh + 6), (cx + hw + side_d + 6, cy + hh + 2),
-                   (cx + hw + side_d + 6, cy + hh - 6), (cx - hw + 4, cy + hh - 2)], fill=pal[130])
-        d.rectangle([cx - hw - 2, cy + hh - 5, cx + hw + 2, cy + hh + 5], fill=pal[130], outline=pal[129], width=2)
-        d.rectangle([cx - hw, cy + hh - wh - 5, cx + hw, cy + hh - 4], fill=pal[135], outline=pal[129], width=2)
-        d.polygon([(cx + hw, cy + hh - 4), (cx + hw + side_d, cy + hh - 10),
-                   (cx + hw + side_d, cy + hh - wh - 11), (cx + hw, cy + hh - wh - 5)],
-                  fill=pal[132], outline=pal[129])
-        for tp in (0.10, 0.32, 0.68, 0.90):
+        # 1. SE Cast Ground Shadow on courtyard
+        d.polygon([(cx - hw + 6, by + 6), (cx + hw + side_dx + 10, by - side_dy + 6),
+                   (cx + hw + side_dx + 10, by - side_dy - 4), (cx - hw + 6, by - 4)], fill=pal[130])
+
+        # 2. 2.5D Stepped Stone Foundation Plinth (front + angled 2:1 right side)
+        d.rectangle([cx - hw - 3, by - 6, cx + hw + 2, by + 5], fill=pal[131], outline=pal[129], width=2)
+        d.line([(cx - hw - 1, by - 5), (cx + hw, by - 5)], fill=pal[132], width=1)
+        d.polygon([(cx + hw + 2, by + 5), (cx + hw + side_dx + 3, by - side_dy + 5),
+                   (cx + hw + side_dx + 3, by - side_dy - 6), (cx + hw + 2, by - 6)],
+                  fill=pal[130], outline=pal[129])
+
+        # 3. 2.5D Front Wall + Shaded 2:1 Angled Right Side Wall
+        d.rectangle([cx - hw, by - wh - 6, cx + hw, by - 5], fill=pal[135], outline=pal[129], width=2)
+        # Under-eave dark AO shadow + crimson horizontal Chinese lintel beam
+        d.rectangle([cx - hw + 1, by - wh - 5, cx + hw - 1, by - wh - 1], fill=pal[137])
+        d.line([(cx - hw + 1, by - wh), (cx + hw - 1, by - wh)], fill=pal[138], width=1)
+        # Right 2.5D wall (shaded plaster)
+        d.polygon([(cx + hw, by - 5), (cx + hw + side_dx, by - side_dy - 5),
+                   (cx + hw + side_dx, by - side_dy - wh - 6), (cx + hw, by - wh - 6)],
+                  fill=pal[134], outline=pal[129])
+        d.polygon([(cx + hw + 1, by - wh - 5), (cx + hw + side_dx - 1, by - side_dy - wh - 5),
+                   (cx + hw + side_dx - 1, by - side_dy - wh - 1), (cx + hw + 1, by - wh - 1)],
+                  fill=pal[137])
+
+        # Vermilion lacquer structural columns on front AND side corner/midpoint
+        for tp in (0.04, 0.28, 0.72, 0.96):
             px_p = int((cx - hw) + (2 * hw) * tp)
-            d.rectangle([px_p - 2, cy + hh - wh - 4, px_p + 2, cy + hh - 5], fill=pal[136])
-        dw = max(6, hw // 4)
-        dh = max(10, int(wh * 0.60))
-        d.rectangle([cx - dw, cy + hh - 4 - dh, cx + dw, cy + hh - 4], fill=pal[129], outline=pal[137], width=2)
-        dl_bg.rectangle([cx - hw - 4, cy + hh - wh - 12, cx + hw + side_d + 8, cy + hh + 8], fill=9)
+            d.rectangle([px_p - 2, by - wh - 5, px_p + 2, by - 6], fill=pal[136], outline=pal[129])
+        # Side wall mid & back-right red pillars
+        smx = cx + hw + side_dx // 2
+        smy = by - side_dy // 2
+        d.rectangle([smx - 1, smy - wh - 5, smx + 2, smy - 6], fill=pal[137])
+        d.rectangle([cx + hw + side_dx - 2, by - side_dy - wh - 5, cx + hw + side_dx + 1, by - side_dy - 6], fill=pal[137])
+
+        # Recessed Chinese doorway with stone entrance steps + wooden lattice windows
+        dw = max(7, hw // 4)
+        dh = max(11, int(wh * 0.62))
+        d.rectangle([cx - dw - 2, by - 5 - dh - 2, cx + dw + 2, by - 5], fill=pal[136], outline=pal[129])
+        d.rectangle([cx - dw, by - 5 - dh, cx + dw, by - 5], fill=pal[129])
+        d.rectangle([cx - dw - 2, by - 5, cx + dw + 2, by + 2], fill=pal[132], outline=pal[129])
+        d.line([(cx - dw, by - 2), (cx + dw, by - 2)], fill=pal[129], width=1)
+        if hw >= 24:
+            for wx_f in (0.16, 0.84):
+                wx_c = int((cx - hw) + (2 * hw) * wx_f)
+                wy_c = by - wh // 2 - 5
+                d.rectangle([wx_c - 4, wy_c - 5, wx_c + 4, wy_c + 4], fill=pal[130], outline=pal[129])
+                d.line([(wx_c, wy_c - 4), (wx_c, wy_c + 3)], fill=pal[138], width=1)
+                d.line([(wx_c - 3, wy_c), (wx_c + 3, wy_c)], fill=pal[138], width=1)
+        # Side wall 2.5D window
+        if side_dx >= 14:
+            swx = cx + hw + side_dx // 2
+            swy = by - side_dy // 2 - wh // 2 - 5
+            d.polygon([(swx - 3, swy - 4), (swx + 3, swy - 7), (swx + 3, swy + 1), (swx - 3, swy + 4)],
+                      fill=pal[129], outline=pal[137])
+
+        dl_bg.rectangle([cx - hw - 6, by - wh - side_dy - 10, cx + hw + side_dx + 12, by + 8], fill=9)
 
         if solid_box:
-            cd.rectangle([cx - hw - 2, cy + hh - wh // 2, cx + hw + side_d, cy + hh + 4], fill=255)
+            cd.rectangle([cx - hw - 2, by - wh // 2, cx + hw + side_dx, by + 4], fill=255)
 
+        # 4. Walk-Behind 2.5D Multi-Tier Chinese Pagoda Roofs & Upper Stories (Priority 1 FG)
         rtgt = dfg if to_fg_roof else d
         rlock = dl_fg if to_fg_roof else dl_bg
-        cur_y = cy + hh - wh - 5
-        cur_hw = hw + 6
+        cur_y = by - wh - 6
+        cur_hw = hw + 5
+        cur_sdx = side_dx
         for ti in range(tiers):
-            rh = max(14, int(sc(15) * (0.85 ** ti)))
-            draw_imperial_roof(rtgt, rlock, cx - cur_hw, cur_y, cx + cur_hw + side_d // 2, cur_y, rh)
+            rh = max(14, int(sc(16) * (0.86 ** ti)))
+            draw_imperial_roof(rtgt, rlock, cx - cur_hw, cur_y, cx + cur_hw, cur_y, rh, gold=False, side_dx=cur_sdx)
             if ti < tiers - 1:
-                nhw = int(cur_hw * 0.68)
-                nwh = max(12, int(wh * 0.56))
-                ny_u = cur_y - rh
-                rtgt.rectangle([cx - nhw, ny_u - nwh, cx + nhw, ny_u + 2], fill=pal[135], outline=pal[129], width=2)
-                for tp in (0.18, 0.50, 0.82):
+                nhw = max(14, int(cur_hw * 0.70))
+                nwh = max(14, int(wh * 0.60))
+                nsdx = max(10, int(cur_sdx * 0.72))
+                nsdy = nsdx // 2
+                ny_u = cur_y - rh + 2
+                # Upper tier 2.5D front wall + angled right side wall + golden veranda railing
+                rtgt.rectangle([cx - nhw, ny_u - nwh, cx + nhw, ny_u + 1], fill=pal[135], outline=pal[129], width=2)
+                rtgt.polygon([(cx + nhw, ny_u + 1), (cx + nhw + nsdx, ny_u - nsdy + 1),
+                              (cx + nhw + nsdx, ny_u - nsdy - nwh), (cx + nhw, ny_u - nwh)],
+                             fill=pal[134], outline=pal[129])
+                # Golden Chinese veranda railing along bottom of upper story
+                rtgt.line([(cx - nhw - 2, ny_u - 2), (cx + nhw + 2, ny_u - 2)], fill=pal[138], width=2)
+                rtgt.line([(cx + nhw + 2, ny_u - 2), (cx + nhw + nsdx + 1, ny_u - nsdy - 2)], fill=pal[138], width=2)
+                for tp in (0.12, 0.38, 0.62, 0.88):
                     px_u = int((cx - nhw) + (2 * nhw) * tp)
-                    rtgt.rectangle([px_u - 2, ny_u - nwh + 1, px_u + 2, ny_u + 1], fill=pal[136])
-                rlock.rectangle([cx - nhw - 2, ny_u - nwh - 2, cx + nhw + 2, ny_u + 4], fill=9)
+                    rtgt.rectangle([px_u - 2, ny_u - nwh + 1, px_u + 2, ny_u], fill=pal[136])
+                rlock.rectangle([cx - nhw - 4, ny_u - nwh - nsdy - 4, cx + nhw + nsdx + 4, ny_u + 4], fill=9)
                 cur_y = ny_u - nwh
-                cur_hw = nhw + 6
+                cur_hw = nhw + 5
+                cur_sdx = nsdx
             else:
                 fy = cur_y - rh - 2
-                rtgt.ellipse([cx - 4, fy - 5, cx + 4, fy + 2], fill=pal[138], outline=pal[129])
+                f_cx = cx + cur_sdx // 4
+                rtgt.rectangle([f_cx - 2, fy - 10, f_cx + 2, fy + 1], fill=pal[138], outline=pal[129])
+                rtgt.ellipse([f_cx - 5, fy - 13, f_cx + 5, fy - 5], fill=pal[138], outline=pal[129])
 
     draw_crag([(176, 434), (196, 338), (222, 280), (254, 258), (282, 286), (304, 344), (322, 418)],
               [(254, 258), (264, 334), (252, 420)], moss_cap=True)
@@ -15013,9 +15117,11 @@ def build_amazon_lily_25d_gba():
     d.line(pts([(430, 336), (570, 336)]), fill=pal[136], width=6)
     gx0, gy0 = pt(484, 324)
     gx1, gy1 = pt(516, 356)
+    gx0 = (gx0 // 8) * 8; gx1 = (gx1 // 8) * 8
     d.rectangle([gx0, gy0, gx1, gy1], fill=pal[136], outline=pal[129], width=2)
+    d.polygon([(gx1, gy1), (gx1 + 12, gy1 - 6), (gx1 + 12, gy0 - 6), (gx1, gy0)], fill=pal[137], outline=pal[129])
     d.rectangle([gx0 + 14, gy0 + 16, gx1 - 14, gy1], fill=pal[129])
-    draw_imperial_roof(d, dl_bg, gx0 - 6, gy0 + 2, gx1 + 6, gy0 + 2, 16, gold=True)
+    draw_imperial_roof(dfg, dl_fg, gx0 - 6, gy0 + 2, gx1 + 4, gy0 + 2, 16, gold=False, side_dx=12)
     cd.rectangle([pt(442, 290)[0], pt(442, 290)[1], pt(558, 366)[0], pt(558, 366)[1]], fill=0)
 
     stair_waypoints = [(500, 356), (514, 390), (498, 412), (448, 434), (432, 464), (456, 496)]
@@ -15165,20 +15271,55 @@ def build_amazon_lily_25d_gba():
     draw_stone_serpent(d, dl_bg, 668, 814, facing=1, scale=0.72, tall=True)
     draw_stone_serpent(d, dl_bg, 766, 730, facing=-1, scale=0.68, tall=True)
 
-    def draw_tree(nx, ny, scale=1.0):
+    def draw_tree_25d(nx, ny, scale=1.0, flip_x=False):
+        """True 2.5D Sword of Mana sculpted oak/hero_oak tree (Bank 6: gnarled trunk/roots/AO on BG, 3D canopy on FG)."""
         tx, ty = pt(nx, ny)
-        s = scale * 1.536
-        d.rectangle([tx - int(5 * s), ty - int(20 * s), tx + int(5 * s), ty + int(4 * s)], fill=pal[51], outline=pal[49], width=2)
-        dl_bg.rectangle([tx - int(8 * s), ty - int(22 * s), tx + int(8 * s), ty + int(6 * s)], fill=4)
-        cd.ellipse([tx - int(8 * s), ty - int(4 * s), tx + int(8 * s), ty + int(6 * s)], fill=255)
-        draw_bush_cluster(dfg, dl_fg, tx, ty - int(26 * s), int(50 * s), int(28 * s))
+        kind = "hero_oak" if scale >= 1.0 else "oak"
+        st = _get_mana_foliage_stamps()[kind]
+        x0 = int(round((tx - st["trunk_cx"]) / 16.0)) * 16
+        y0 = int(round((ty - st["trunk_cy"]) / 8.0)) * 8
+        base_col = 6 * 16
+        lock_val = 7
+        bg_px = bg.load()
+        fg_px = fg.load()
+        lb_px = lock_bg.load()
+        lf_px = lock_fg.load()
 
-    for tx_n, ty_n, tsc in sorted([
+        def blit_mat(mat, dst_px, dst_lpx, off_y, do_flip):
+            mh = len(mat); mw = len(mat[0])
+            touched = set()
+            for ry in range(mh):
+                yy = y0 + off_y + ry
+                if yy < 0 or yy >= H:
+                    continue
+                row = mat[ry]
+                for rx in range(mw):
+                    val = row[mw - 1 - rx] if do_flip else row[rx]
+                    if val == 0:
+                        continue
+                    xx = x0 + rx
+                    if xx < 0 or xx >= W:
+                        continue
+                    dst_px[xx, yy] = pal[base_col + val]
+                    touched.add((xx >> 3, yy >> 3))
+            for ttx, tty in touched:
+                tx0, ty0 = ttx << 3, tty << 3
+                for ddy in range(8):
+                    for ddx in range(8):
+                        dst_lpx[tx0 + ddx, ty0 + ddy] = lock_val
+
+        blit_mat(st["bg"], bg_px, lb_px, st["bg_dy"], False)
+        blit_mat(st["fg"], fg_px, lf_px, st["fg_dy"], flip_x)
+        tcx = x0 + st["trunk_cx"]
+        tcy = y0 + st["trunk_cy"]
+        cd.ellipse([tcx - st["coll_rx"], tcy - st["coll_ry"], tcx + st["coll_rx"], tcy + st["coll_ry"]], fill=255)
+
+    for idx_t, (tx_n, ty_n, tsc) in enumerate(sorted([
         (280, 650, 1.05), (356, 652, 1.08), (506, 756, 1.00),
         (554, 752, 1.08), (604, 764, 0.92), (728, 668, 0.95),
         (788, 524, 0.92), (144, 512, 0.88),
-    ], key=lambda q: q[1]):
-        draw_tree(tx_n, ty_n, scale=tsc)
+    ], key=lambda q: q[1])):
+        draw_tree_25d(tx_n, ty_n, scale=tsc, flip_x=(idx_t % 2 == 1))
 
     for path_w in [
         main_trail,
@@ -15192,8 +15333,8 @@ def build_amazon_lily_25d_gba():
             cd.line([px_w[i], px_w[i + 1]], fill=0, width=38)
             cd.ellipse([px_w[i][0] - 19, px_w[i][1] - 19, px_w[i][0] + 19, px_w[i][1] + 19], fill=0)
 
-    save_bg_4bpp_multibank("bg_amazon_lily", bg, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=512)
-    save_bg_4bpp_multibank("bg_amazon_lily_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=448)
+    save_bg_4bpp_multibank("bg_amazon_lily", bg, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=640)
+    save_bg_4bpp_multibank("bg_amazon_lily_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=576)
 
     coll_192 = downsample_solid_mask(solid, 192, 192, threshold=10)
     return pack_coll_192(coll_192)
