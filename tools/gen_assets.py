@@ -13018,7 +13018,7 @@ def build_iso_thriller_bark_1536(_legacy_pal=None):
     return rows
 
 
-def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, whisky_192, little_garden_192, drum_192, alabasta_192, jaya_192, skypiea_1536, water_7_1536, enies_lobby_1536, thriller_bark_1536, alvida_hold_64, alvida_galley_64, alvida_deck_64, shells_arena_64, marine_floor_64, morgan_chamber_64, sabaody_1536_coll=None):
+def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, whisky_192, little_garden_192, drum_192, alabasta_192, jaya_192, skypiea_1536, water_7_1536, enies_lobby_1536, thriller_bark_1536, alvida_hold_64, alvida_galley_64, alvida_deck_64, shells_arena_64, marine_floor_64, morgan_chamber_64, sabaody_1536_coll=None, amazon_lily_1536_coll=None):
     os.makedirs(SRC_DIR, exist_ok=True)
     path = os.path.join(SRC_DIR, "world_maps.h")
 
@@ -13073,6 +13073,7 @@ def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, ba
         fmt192("COLL_ENIES_LOBBY_1536", enies_lobby_1536),
         fmt192("COLL_THRILLER_BARK_1536", thriller_bark_1536),
         (fmt192("COLL_SABAODY_1536", sabaody_1536_coll) if sabaody_1536_coll is not None else ""),
+        (fmt192("COLL_AMAZON_LILY_1536", amazon_lily_1536_coll) if amazon_lily_1536_coll is not None else ""),
         "",
         fmt64("COLL_ALVIDA_HOLD", alvida_hold_64),
         "",
@@ -14687,6 +14688,567 @@ def generate_sabaody_sea_128():
 
 
 
+
+
+def build_amazon_lily_25d_gba():
+    """Slight-2.5D GBA-legal (bpp_4_manual) Amazon Lily (1536x1536):
+    - Original Mana ocean (no flat cyan harbor patch)
+    - Original wooden plank port bridge with pilings & fascia at SE dock
+    - Lush Bank 0 jungle grass & sand trails, Bank 1 ocean/waterfalls/Sea Kings,
+      Bank 3 wood pier/trunks, Bank 6 jungle canopies/bamboo, Bank 8 Kuja cliffs/palace/Colosseum
+    """
+    W, H = 1536, 1536
+    pal = make_mana_island_palette("shells")
+
+    def _s8(rgb):
+        return (min(248, (rgb[0] // 8) * 8), min(248, (rgb[1] // 8) * 8), min(248, (rgb[2] // 8) * 8))
+
+    pal[129] = _s8((32, 24, 40))
+    pal[130] = _s8((112, 96, 80))
+    pal[131] = _s8((156, 138, 112))
+    pal[132] = _s8((200, 182, 144))
+    pal[133] = _s8((120, 128, 116))
+    pal[134] = _s8((168, 176, 162))
+    pal[135] = _s8((216, 224, 208))
+    pal[136] = _s8((192, 48, 40))
+    pal[137] = _s8((136, 32, 32))
+    pal[138] = _s8((248, 200, 64))
+    pal[139] = _s8((152, 80, 196))
+    pal[140] = _s8((216, 144, 240))
+    pal[141] = _s8((48, 104, 144))
+    pal[142] = _s8((96, 168, 72))
+    pal[143] = _s8((216, 184, 128))
+
+    bg = fill_mana_ocean_bg(W, H, pal)
+    fg = Image.new("RGB", (W, H), TRANS_KEY)
+    lock_bg = Image.new("L", (W, H), 2)
+    lock_fg = Image.new("L", (W, H), 0)
+    solid = Image.new("L", (W, H), 255)
+
+    d = ImageDraw.Draw(bg)
+    dfg = ImageDraw.Draw(fg)
+    dl_bg = ImageDraw.Draw(lock_bg)
+    dl_fg = ImageDraw.Draw(lock_fg)
+    cd = ImageDraw.Draw(solid)
+
+    def pt(nx, ny):
+        return (int(nx * 1.536), int(ny * 1.536))
+
+    def pts(pairs):
+        return [pt(x, y) for x, y in pairs]
+
+    def sc(v):
+        return max(1, int(round(v * 1.536)))
+
+    def draw_sea_king(nx, ny, flip=1):
+        cx, cy = pt(nx, ny)
+        body = [
+            (cx - 42 * flip, cy + 12), (cx - 18 * flip, cy - 12),
+            (cx - 4 * flip, cy - 22), (cx + 12 * flip, cy - 8),
+            (cx + 26 * flip, cy - 18), (cx + 40 * flip, cy + 12),
+        ]
+        d.polygon(body, fill=pal[17], outline=pal[18])
+        d.line([(cx - 46, cy + 12), (cx + 46, cy + 12)], fill=pal[23], width=2)
+
+    draw_sea_king(155, 255, flip=1)
+    draw_sea_king(848, 260, flip=-1)
+
+    island_coast = [
+        (88, 570), (118, 468), (174, 392), (248, 344), (348, 304),
+        (500, 268), (652, 304), (750, 348), (832, 424), (886, 536),
+        (872, 614), (904, 714), (880, 774), (804, 796), (756, 776),
+        (712, 798), (690, 868), (618, 916), (528, 932), (432, 916),
+        (366, 874), (274, 882), (186, 838), (154, 774), (176, 704),
+        (118, 646),
+    ]
+
+    def expand_poly(poly, sxy, center=(500, 590)):
+        return [(center[0] + (x - center[0]) * sxy, center[1] + (y - center[1]) * sxy) for x, y in poly]
+
+    d.polygon(pts(expand_poly(island_coast, 1.015)), fill=pal[23])
+    dl_bg.polygon(pts(expand_poly(island_coast, 1.02)), fill=2)
+
+    cliff_base = [(x, y + 20) for x, y in island_coast]
+    d.polygon(pts(cliff_base), fill=pal[130], outline=pal[129])
+    dl_bg.polygon(pts(cliff_base), fill=9)
+    for i in range(len(island_coast)):
+        x0, y0 = island_coast[i]
+        x1, y1 = island_coast[(i + 1) % len(island_coast)]
+        if y0 > 500 or y1 > 500:
+            p0, p1 = pt(x0, y0), pt(x1, y1)
+            p1b, p0b = pt(x1, y1 + 20), pt(x0, y0 + 20)
+            d.polygon([p0, p1, p1b, p0b], fill=pal[131] if x0 < 500 else pal[130], outline=pal[129])
+
+    # Lush Bank 0 jungle grass (lock=1)
+    d.polygon(pts(island_coast), fill=pal[4], outline=pal[1])
+    dl_bg.polygon(pts(island_coast), fill=1)
+    cd.polygon(pts(expand_poly(island_coast, 0.92, center=(500, 620))), fill=0)
+
+    for gx, gy, grx, gry, gcol in [
+        (285, 620, 130, 70, pal[5]),
+        (465, 690, 120, 72, pal[5]),
+        (555, 815, 100, 48, pal[5]),
+        (250, 745, 85, 48, pal[3]),
+        (780, 585, 80, 54, pal[3]),
+    ]:
+        cx, cy = pt(gx, gy)
+        rx, ry = sc(grx), sc(gry)
+        d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=gcol)
+
+    d.polygon(pts([(296, 862), (356, 846), (392, 868), (374, 892), (318, 888)]), fill=pal[53], outline=pal[51])
+    d.polygon(pts([(312, 866), (352, 854), (376, 870), (358, 884)]), fill=pal[54])
+    dl_bg.polygon(pts([(292, 858), (360, 842), (396, 868), (378, 896), (314, 892)]), fill=4)
+
+    harbor_beach = [(618, 818), (696, 748), (766, 736), (766, 766), (708, 788), (684, 854), (640, 854)]
+    d.polygon(pts(harbor_beach), fill=pal[53], outline=pal[51])
+    dl_bg.polygon(pts(harbor_beach), fill=4)
+
+    def draw_dirt_trail(waypoints, width_n=21):
+        w_px = sc(width_n)
+        px_pts = pts(waypoints)
+        for i in range(len(px_pts) - 1):
+            d.line([px_pts[i], px_pts[i + 1]], fill=pal[51], width=w_px + 4)
+            d.ellipse([px_pts[i][0] - w_px // 2 - 2, px_pts[i][1] - w_px // 2 - 2,
+                       px_pts[i][0] + w_px // 2 + 2, px_pts[i][1] + w_px // 2 + 2], fill=pal[51])
+            dl_bg.line([px_pts[i], px_pts[i + 1]], fill=4, width=w_px + 4)
+        for i in range(len(px_pts) - 1):
+            d.line([px_pts[i], px_pts[i + 1]], fill=pal[53], width=w_px)
+            d.ellipse([px_pts[i][0] - w_px // 2, px_pts[i][1] - w_px // 2,
+                       px_pts[i][0] + w_px // 2, px_pts[i][1] + w_px // 2], fill=pal[53])
+            cd.line([px_pts[i], px_pts[i + 1]], fill=0, width=w_px + 14)
+            cd.ellipse([px_pts[i][0] - w_px // 2 - 7, px_pts[i][1] - w_px // 2 - 7,
+                        px_pts[i][0] + w_px // 2 + 7, px_pts[i][1] + w_px // 2 + 7], fill=0)
+
+    main_trail = [
+        (686, 836), (674, 804), (648, 758), (620, 796), (558, 836), (474, 842),
+        (434, 796), (398, 756), (344, 774), (274, 754), (234, 714),
+        (232, 650), (196, 594), (222, 566),
+    ]
+    draw_dirt_trail(main_trail, width_n=21)
+    draw_dirt_trail([(398, 756), (434, 728), (476, 706), (534, 718), (628, 734), (648, 758)], width_n=19)
+    draw_dirt_trail([(354, 592), (414, 586), (456, 548), (456, 496)], width_n=22)
+    draw_dirt_trail([(414, 586), (464, 628), (512, 654)], width_n=20)
+
+    def draw_bush_cluster(target_d, target_l, cx, cy, w_px, h_px):
+        blobs = [
+            (-int(w_px * 0.34), int(h_px * 0.12), int(w_px * 0.34), int(h_px * 0.44)),
+            (int(w_px * 0.34), int(h_px * 0.12), int(w_px * 0.32), int(h_px * 0.42)),
+            (0, -int(h_px * 0.16), int(w_px * 0.38), int(h_px * 0.48)),
+        ]
+        for bx, by, rx, ry in blobs:
+            rx, ry = max(6, rx), max(5, ry)
+            target_d.ellipse([cx + bx - rx, cy + by - ry, cx + bx + rx, cy + by + ry], fill=pal[98], outline=pal[97])
+            target_d.ellipse([cx + bx - rx + 3, cy + by - ry + 2, cx + bx + rx - 4, cy + by + ry - 4], fill=pal[100])
+            target_d.ellipse([cx + bx - rx + 5, cy + by - ry + 3, cx + bx + 2, cy + by], fill=pal[101])
+        target_l.rectangle([cx - w_px, cy - h_px, cx + w_px, cy + h_px], fill=7)
+
+    def draw_crag(poly_n, ridge_n, moss_cap=True, solid_base=True):
+        poly = pts(poly_n)
+        ridge = pts(ridge_n)
+        xs = [x for x, _ in poly]
+        ys = [y for _, y in poly]
+        x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+
+        d.polygon(poly, fill=pal[131], outline=pal[129])
+        left_side = [q for q in poly if q[0] <= ridge[0][0] + 12]
+        lit_poly = left_side + list(reversed(ridge))
+        if len(lit_poly) >= 3:
+            d.polygon(lit_poly, fill=pal[132])
+        right_side = [q for q in poly if q[0] >= ridge[0][0]]
+        sh_poly = list(ridge) + list(reversed(right_side))
+        if len(sh_poly) >= 3:
+            d.polygon(sh_poly, fill=pal[130])
+        d.line(ridge, fill=pal[129], width=2)
+        d.line(poly + [poly[0]], fill=pal[129], width=2)
+        dl_bg.polygon(poly, fill=9)
+
+        if moss_cap:
+            ax, ay = ridge[0]
+            draw_bush_cluster(dfg, dl_fg, ax, ay + 6, max(34, int((x1 - x0) * 0.40)), max(16, int((y1 - y0) * 0.14)))
+        if solid_base:
+            base_poly = [(x, max(y, int(y0 + (y1 - y0) * 0.55))) for x, y in poly]
+            cd.polygon(base_poly, fill=255)
+
+    def draw_stone_serpent(target_d, target_l, nx, ny, facing=1, scale=1.0, tall=True):
+        cx, cy = pt(nx, ny)
+        s = scale * 1.536
+        r1x, r1y = int(18 * s), int(10 * s)
+        target_d.ellipse([cx - r1x, cy - r1y, cx + r1x, cy + r1y], fill=pal[133], outline=pal[129], width=2)
+        target_d.ellipse([cx - r1x + 3, cy - r1y - int(4 * s), cx + r1x - 3, cy + int(4 * s)],
+                         fill=pal[134], outline=pal[129], width=2)
+        neck_h = int((32 if tall else 20) * s)
+        neck_pts = [
+            (cx - int(6 * s * facing), cy - int(4 * s)),
+            (cx - int(10 * s * facing), cy - int(neck_h * 0.52)),
+            (cx - int(3 * s * facing), cy - neck_h),
+            (cx + int(7 * s * facing), cy - neck_h + int(3 * s)),
+            (cx + int(6 * s * facing), cy - int(3 * s)),
+        ]
+        target_d.polygon(neck_pts, fill=pal[134], outline=pal[129])
+        hx = cx + int(5 * s * facing)
+        hy = cy - neck_h - int(2 * s)
+        hw, hh = int(11 * s), int(6 * s)
+        target_d.ellipse([hx - hw, hy - hh, hx + hw, hy + hh], fill=pal[135], outline=pal[129], width=2)
+        target_d.point([(hx + int(3 * s * facing), hy - 1)], fill=pal[136])
+        target_l.rectangle([cx - r1x - 4, hy - hh - 4, cx + r1x + 4, cy + r1y + 4], fill=9)
+
+    def draw_imperial_roof(target_d, target_l, x0, y0, x1, y1, ridge_h, gold=False):
+        c_mid = pal[138] if gold else pal[136]
+        c_dk = pal[130] if gold else pal[137]
+        mx = (x0 + x1) // 2
+        rw = max(8, (x1 - x0) // 4)
+        roof_poly = [
+            (x0 - 6, y0 - 3), (x0 + 4, y0 + 4), (x1 - 4, y1 + 4), (x1 + 6, y1 - 3),
+            (mx + rw, y0 - ridge_h), (mx - rw, y0 - ridge_h),
+        ]
+        target_d.polygon(roof_poly, fill=c_mid, outline=pal[129])
+        target_d.polygon([(mx + rw, y0 - ridge_h + 1), (x1 + 5, y1 - 2), (x1 - 4, y1 + 3), (mx + rw // 2, y1 + 3)], fill=c_dk)
+        target_d.line([(mx - rw - 3, y0 - ridge_h - 1), (mx + rw + 3, y0 - ridge_h - 1)], fill=pal[138], width=2)
+        target_d.line([(x0 - 6, y0 - 2), (x0 + 4, y0 + 4), (x1 - 4, y1 + 4), (x1 + 6, y1 - 2)], fill=pal[138], width=2)
+        target_l.rectangle([x0 - 8, y0 - ridge_h - 4, x1 + 8, y1 + 6], fill=9)
+
+    def draw_kuja_building(nx, ny, w_n, h_n, wall_h_n, tiers=1, to_fg_roof=True, solid_box=True):
+        cx, cy = pt(nx, ny)
+        hw = sc(w_n * 0.5)
+        hh = sc(h_n * 0.5)
+        wh = sc(wall_h_n)
+        side_d = max(8, hw // 4)
+
+        d.polygon([(cx - hw + 4, cy + hh + 6), (cx + hw + side_d + 6, cy + hh + 2),
+                   (cx + hw + side_d + 6, cy + hh - 6), (cx - hw + 4, cy + hh - 2)], fill=pal[130])
+        d.rectangle([cx - hw - 2, cy + hh - 5, cx + hw + 2, cy + hh + 5], fill=pal[130], outline=pal[129], width=2)
+        d.rectangle([cx - hw, cy + hh - wh - 5, cx + hw, cy + hh - 4], fill=pal[135], outline=pal[129], width=2)
+        d.polygon([(cx + hw, cy + hh - 4), (cx + hw + side_d, cy + hh - 10),
+                   (cx + hw + side_d, cy + hh - wh - 11), (cx + hw, cy + hh - wh - 5)],
+                  fill=pal[132], outline=pal[129])
+        for tp in (0.10, 0.32, 0.68, 0.90):
+            px_p = int((cx - hw) + (2 * hw) * tp)
+            d.rectangle([px_p - 2, cy + hh - wh - 4, px_p + 2, cy + hh - 5], fill=pal[136])
+        dw = max(6, hw // 4)
+        dh = max(10, int(wh * 0.60))
+        d.rectangle([cx - dw, cy + hh - 4 - dh, cx + dw, cy + hh - 4], fill=pal[129], outline=pal[137], width=2)
+        dl_bg.rectangle([cx - hw - 4, cy + hh - wh - 12, cx + hw + side_d + 8, cy + hh + 8], fill=9)
+
+        if solid_box:
+            cd.rectangle([cx - hw - 2, cy + hh - wh // 2, cx + hw + side_d, cy + hh + 4], fill=255)
+
+        rtgt = dfg if to_fg_roof else d
+        rlock = dl_fg if to_fg_roof else dl_bg
+        cur_y = cy + hh - wh - 5
+        cur_hw = hw + 6
+        for ti in range(tiers):
+            rh = max(14, int(sc(15) * (0.85 ** ti)))
+            draw_imperial_roof(rtgt, rlock, cx - cur_hw, cur_y, cx + cur_hw + side_d // 2, cur_y, rh)
+            if ti < tiers - 1:
+                nhw = int(cur_hw * 0.68)
+                nwh = max(12, int(wh * 0.56))
+                ny_u = cur_y - rh
+                rtgt.rectangle([cx - nhw, ny_u - nwh, cx + nhw, ny_u + 2], fill=pal[135], outline=pal[129], width=2)
+                for tp in (0.18, 0.50, 0.82):
+                    px_u = int((cx - nhw) + (2 * nhw) * tp)
+                    rtgt.rectangle([px_u - 2, ny_u - nwh + 1, px_u + 2, ny_u + 1], fill=pal[136])
+                rlock.rectangle([cx - nhw - 2, ny_u - nwh - 2, cx + nhw + 2, ny_u + 4], fill=9)
+                cur_y = ny_u - nwh
+                cur_hw = nhw + 6
+            else:
+                fy = cur_y - rh - 2
+                rtgt.ellipse([cx - 4, fy - 5, cx + 4, fy + 2], fill=pal[138], outline=pal[129])
+
+    draw_crag([(176, 434), (196, 338), (222, 280), (254, 258), (282, 286), (304, 344), (322, 418)],
+              [(254, 258), (264, 334), (252, 420)], moss_cap=True)
+    draw_crag([(136, 476), (156, 384), (174, 338), (206, 338), (224, 388), (238, 452)],
+              [(186, 338), (196, 396), (188, 458)], moss_cap=True)
+    draw_crag([(672, 428), (696, 334), (722, 288), (754, 274), (784, 308), (808, 372), (826, 458)],
+              [(754, 274), (762, 354), (752, 444)], moss_cap=True)
+    draw_crag([(742, 502), (768, 408), (794, 362), (828, 354), (856, 402), (882, 518)],
+              [(820, 356), (826, 432), (818, 506)], moss_cap=True)
+    draw_crag([(312, 426), (336, 296), (362, 224), (394, 192), (422, 246), (438, 328), (446, 434)],
+              [(394, 192), (402, 294), (392, 426)], moss_cap=False)
+    draw_crag([(554, 434), (568, 304), (592, 244), (618, 210), (646, 254), (668, 334), (682, 426)],
+              [(618, 210), (626, 308), (616, 426)], moss_cap=False)
+    draw_crag([(384, 444), (414, 244), (444, 144), (478, 96), (524, 78), (558, 118), (586, 224), (614, 444)],
+              [(548, 108), (556, 226), (546, 438)], moss_cap=False)
+
+    kx, ky = pt(498, 154)
+    d.line([(kx - 34, ky - 12), (kx - 14, ky - 12), (kx - 14, ky + 10), (kx - 6, ky + 12)], fill=pal[129], width=4)
+    d.line([(kx - 24, ky - 22), (kx - 28, ky + 2), (kx - 38, ky + 16)], fill=pal[129], width=4)
+    d.rectangle([kx + 6, ky - 10, kx + 18, ky + 2], outline=pal[129], width=3)
+    d.line([(kx + 12, ky - 18), (kx + 12, ky + 14)], fill=pal[129], width=3)
+    d.line([(kx + 24, ky - 16), (kx + 42, ky - 16)], fill=pal[129], width=3)
+    d.line([(kx + 26, ky - 14), (kx + 26, ky + 12), (kx + 42, ky + 12)], fill=pal[129], width=3)
+
+    d.polygon(pts([(396, 344), (424, 344), (414, 444), (384, 444)]), fill=pal[20], outline=pal[18])
+    d.line(pts([(406, 348), (398, 440)]), fill=pal[24], width=4)
+    d.ellipse([pt(374, 434)[0], pt(374, 434)[1], pt(426, 456)[0], pt(426, 456)[1]], fill=pal[24], outline=pal[20])
+    dl_bg.polygon(pts([(380, 340), (428, 340), (428, 460), (370, 460)]), fill=2)
+
+    d.polygon(pts([(572, 342), (602, 342), (618, 462), (584, 462)]), fill=pal[20], outline=pal[18])
+    d.line(pts([(586, 346), (598, 458)]), fill=pal[24], width=5)
+    d.polygon(pts([(574, 456), (628, 456), (622, 514), (562, 524)]), fill=pal[20], outline=pal[18])
+    d.ellipse([pt(574, 448)[0], pt(574, 448)[1], pt(632, 472)[0], pt(632, 472)[1]], fill=pal[24], outline=pal[21])
+    dl_bg.polygon(pts([(560, 338), (634, 338), (634, 528), (560, 528)]), fill=2)
+
+    draw_stone_serpent(d, dl_bg, 432, 224, facing=-1, scale=1.20, tall=True)
+    draw_stone_serpent(d, dl_bg, 568, 212, facing=1, scale=1.20, tall=True)
+    draw_stone_serpent(d, dl_bg, 396, 316, facing=1, scale=1.12, tall=True)
+    draw_stone_serpent(d, dl_bg, 604, 316, facing=-1, scale=1.12, tall=True)
+
+    draw_crag([(404, 446), (416, 360), (584, 360), (596, 446)],
+              [(516, 362), (524, 404), (512, 446)], moss_cap=False, solid_base=False)
+    d.polygon(pts([(430, 272), (570, 272), (570, 356), (430, 356)]), fill=pal[135], outline=pal[129])
+    dl_bg.rectangle([pt(424, 266)[0], pt(424, 266)[1], pt(576, 362)[0], pt(576, 362)[1]], fill=9)
+    d.polygon(pts([(428, 270), (452, 270), (442, 344), (426, 344)]), fill=pal[136], outline=pal[129])
+    d.polygon(pts([(548, 270), (572, 270), (574, 344), (558, 344)]), fill=pal[137], outline=pal[129])
+    draw_kuja_building(440, 260, 24, 18, 18, tiers=1, to_fg_roof=False, solid_box=False)
+    draw_kuja_building(560, 260, 24, 18, 18, tiers=1, to_fg_roof=False, solid_box=False)
+    draw_kuja_building(500, 268, 90, 30, 26, tiers=3, to_fg_roof=True, solid_box=False)
+
+    d.rectangle([pt(430, 336)[0], pt(430, 336)[1], pt(570, 356)[0], pt(570, 356)[1]], fill=pal[135], outline=pal[129], width=2)
+    d.line(pts([(430, 336), (570, 336)]), fill=pal[136], width=6)
+    gx0, gy0 = pt(484, 324)
+    gx1, gy1 = pt(516, 356)
+    d.rectangle([gx0, gy0, gx1, gy1], fill=pal[136], outline=pal[129], width=2)
+    d.rectangle([gx0 + 14, gy0 + 16, gx1 - 14, gy1], fill=pal[129])
+    draw_imperial_roof(d, dl_bg, gx0 - 6, gy0 + 2, gx1 + 6, gy0 + 2, 16, gold=True)
+    cd.rectangle([pt(442, 290)[0], pt(442, 290)[1], pt(558, 366)[0], pt(558, 366)[1]], fill=0)
+
+    stair_waypoints = [(500, 356), (514, 390), (498, 412), (448, 434), (432, 464), (456, 496)]
+    sw_pts = pts(stair_waypoints)
+    seg_lens = [math.hypot(sw_pts[i + 1][0] - sw_pts[i][0], sw_pts[i + 1][1] - sw_pts[i][1]) for i in range(len(sw_pts) - 1)]
+    total_len = sum(seg_lens)
+    for k in range(28):
+        td = total_len * (k / 27.0)
+        acc = 0.0
+        for i, sl in enumerate(seg_lens):
+            if acc + sl >= td or i == len(seg_lens) - 1:
+                t = 0.0 if sl == 0 else min(1.0, max(0.0, (td - acc) / sl))
+                sx = int(sw_pts[i][0] + (sw_pts[i + 1][0] - sw_pts[i][0]) * t)
+                sy = int(sw_pts[i][1] + (sw_pts[i + 1][1] - sw_pts[i][1]) * t)
+                hw = 22
+                d.rectangle([sx - hw, sy + 2, sx + hw, sy + 10], fill=pal[130], outline=pal[129])
+                d.rectangle([sx - hw, sy - 4, sx + hw, sy + 4], fill=pal[132], outline=pal[129])
+                dl_bg.rectangle([sx - hw - 4, sy - 6, sx + hw + 4, sy + 12], fill=9)
+                cd.rectangle([sx - 24, sy - 16, sx + 24, sy + 16], fill=0)
+                break
+            acc += sl
+
+    ax, ay = pt(296, 514)
+    rx_o, ry_o, wall_drop = sc(112), sc(70), sc(30)
+    d.ellipse([ax - rx_o, ay - ry_o + wall_drop, ax + rx_o, ay + ry_o + wall_drop], fill=pal[130], outline=pal[129], width=2)
+    d.rectangle([ax - rx_o, ay, ax + rx_o, ay + wall_drop], fill=pal[131])
+    d.line([(ax - rx_o, ay), (ax - rx_o, ay + wall_drop)], fill=pal[129], width=2)
+    d.line([(ax + rx_o, ay), (ax + rx_o, ay + wall_drop)], fill=pal[129], width=2)
+    for deg in range(20, 165, 20):
+        rad = math.radians(deg)
+        px_c = ax + int(math.cos(rad) * (rx_o - 2))
+        py_c = ay + int(math.sin(rad) * (ry_o - 2))
+        d.rectangle([px_c - 4, py_c - 2, px_c + 4, py_c + wall_drop], fill=pal[132], outline=pal[129])
+    d.ellipse([ax - rx_o, ay - ry_o, ax + rx_o, ay + ry_o], fill=pal[132], outline=pal[129], width=2)
+    for fr_x, fr_y, t_col in [(0.88, 0.86, pal[130]), (0.76, 0.72, pal[132]), (0.64, 0.58, pal[130])]:
+        trx, try_ = int(rx_o * fr_x), int(ry_o * fr_y)
+        d.ellipse([ax - trx, ay - try_, ax + trx, ay + try_], fill=t_col, outline=pal[129], width=1)
+    pit_rx, pit_ry = int(rx_o * 0.52), int(ry_o * 0.45)
+    d.ellipse([ax - pit_rx, ay - pit_ry + 8, ax + pit_rx, ay + pit_ry + 8], fill=pal[143], outline=pal[129], width=2)
+    d.rectangle([ax - 16, ay - pit_ry - 6, ax + 16, ay - pit_ry + 10], fill=pal[129], outline=pal[132])
+    d.rectangle([ax - 20, ay - pit_ry - 14, ax + 20, ay - pit_ry - 6], fill=pal[136], outline=pal[129])
+    for bx_o, by_o in [(-sc(36), -sc(22)), (sc(36), -sc(22)), (-sc(34), sc(26)), (sc(34), sc(26))]:
+        fx, fy = ax + bx_o, ay + by_o
+        d.rectangle([fx - 5, fy - 4, fx + 5, fy + 6], fill=pal[130], outline=pal[129])
+        d.ellipse([fx - 6, fy - 16, fx + 6, fy - 2], fill=pal[136], outline=pal[129])
+        d.ellipse([fx - 3, fy - 12, fx + 3, fy - 4], fill=pal[138])
+    dl_bg.ellipse([ax - rx_o - 4, ay - ry_o - 4, ax + rx_o + 4, ay + ry_o + wall_drop + 4], fill=9)
+    cd.ellipse([ax - rx_o, ay - ry_o, ax + rx_o, ay + ry_o + wall_drop - 6], fill=255)
+    cd.ellipse([ax - pit_rx + 4, ay - pit_ry + 8, ax + pit_rx - 4, ay + pit_ry + 6], fill=0)
+    cd.line([(ax, ay + 10), pt(414, 586)], fill=0, width=44)
+    cd.line([(ax, ay + 10), pt(222, 566)], fill=0, width=44)
+
+    village_outer = [
+        (434, 624), (508, 554), (620, 502), (766, 540),
+        (782, 594), (694, 668), (626, 706), (502, 706), (432, 654),
+    ]
+    d.polygon(pts([(x, y + 20) for x, y in village_outer]), fill=pal[130], outline=pal[129])
+    d.polygon(pts(village_outer), fill=pal[132], outline=pal[129])
+    d.line(pts(village_outer + [village_outer[0]]), fill=pal[135], width=5)
+    d.line(pts(village_outer + [village_outer[0]]), fill=pal[129], width=2)
+    dl_bg.polygon(pts([(x, y + 20) for x, y in village_outer]), fill=9)
+    dl_bg.polygon(pts(village_outer), fill=9)
+    cd.polygon(pts(village_outer), fill=0)
+
+    upper_terrace = [(594, 514), (684, 464), (762, 516), (674, 566)]
+    d.polygon(pts([(x, y + 22) for x, y in upper_terrace]), fill=pal[130], outline=pal[129])
+    d.polygon(pts(upper_terrace), fill=pal[135], outline=pal[129])
+    dl_bg.polygon(pts(upper_terrace), fill=9)
+    for st_i in range(6):
+        stx, sty = pt(636 - st_i * 4, 536 + st_i * 5)
+        d.rectangle([stx - 20, sty - 4, stx + 20, sty + 4], fill=pal[132], outline=pal[129])
+
+    fx, fy = pt(532, 608)
+    d.ellipse([fx - 20, fy - 11, fx + 20, fy + 11], fill=pal[20], outline=pal[18], width=2)
+    d.ellipse([fx - 13, fy - 7, fx + 13, fy + 7], fill=pal[23])
+    dl_bg.ellipse([fx - 22, fy - 13, fx + 22, fy + 13], fill=2)
+    cd.ellipse([fx - 18, fy - 10, fx + 18, fy + 10], fill=255)
+
+    for mx_s, my_s, gold_aw in [(504, 578, True), (566, 616, False)]:
+        sx_m, sy_m = pt(mx_s, my_s)
+        d.rectangle([sx_m - 14, sy_m - 7, sx_m + 14, sy_m + 7], fill=pal[130], outline=pal[129], width=2)
+        dfg.polygon([(sx_m - 18, sy_m - 14), (sx_m + 18, sy_m - 14), (sx_m + 14, sy_m - 24), (sx_m - 14, sy_m - 24)],
+                    fill=pal[138] if gold_aw else pal[136], outline=pal[129])
+        dl_fg.rectangle([sx_m - 20, sy_m - 26, sx_m + 20, sy_m - 12], fill=9)
+        cd.rectangle([sx_m - 14, sy_m - 7, sx_m + 14, sy_m + 7], fill=255)
+
+    draw_kuja_building(696, 464, 68, 32, 24, tiers=2, to_fg_roof=True)
+    draw_kuja_building(538, 502, 52, 26, 22, tiers=2, to_fg_roof=True)
+    draw_kuja_building(742, 546, 50, 26, 22, tiers=2, to_fg_roof=True)
+    draw_kuja_building(478, 556, 36, 20, 16, tiers=1, to_fg_roof=True)
+    draw_kuja_building(698, 586, 38, 22, 18, tiers=1, to_fg_roof=True)
+    draw_kuja_building(468, 624, 36, 20, 16, tiers=1, to_fg_roof=True)
+    draw_kuja_building(540, 662, 36, 20, 16, tiers=1, to_fg_roof=True)
+    draw_kuja_building(582, 666, 34, 20, 16, tiers=1, to_fg_roof=True)
+
+    vgx, vgy = pt(632, 676)
+    d.rectangle([vgx - 26, vgy - 26, vgx - 16, vgy + 12], fill=pal[136], outline=pal[129], width=2)
+    d.rectangle([vgx + 16, vgy - 26, vgx + 26, vgy + 12], fill=pal[136], outline=pal[129], width=2)
+    draw_imperial_roof(dfg, dl_fg, vgx - 34, vgy - 26, vgx + 34, vgy - 26, 16)
+    cd.rectangle([vgx - 26, vgy - 26, vgx + 26, vgy + 64], fill=0)
+
+    arx, ary = pt(378, 728)
+    d.rectangle([arx - 24, ary - 34, arx - 14, ary + 12], fill=pal[131], outline=pal[129], width=2)
+    d.rectangle([arx + 14, ary - 34, arx + 24, ary + 12], fill=pal[130], outline=pal[129], width=2)
+    dl_bg.rectangle([arx - 28, ary - 38, arx + 28, ary + 16], fill=9)
+    dfg.polygon([(arx - 30, ary - 32), (arx - 22, ary - 48), (arx + 22, ary - 48), (arx + 30, ary - 32)],
+                fill=pal[132], outline=pal[129])
+    dl_fg.rectangle([arx - 32, ary - 50, arx + 32, ary - 30], fill=9)
+    cd.rectangle([arx - 20, ary - 24, arx + 20, ary + 32], fill=0)
+
+    for mx_n, my_n, mr_n in [(304, 706, 12), (324, 722, 9), (344, 694, 8), (332, 756, 10), (318, 766, 8)]:
+        mx, my = pt(mx_n, my_n)
+        mr = sc(mr_n)
+        d.rectangle([mx - max(3, mr // 3), my - 2, mx + max(3, mr // 3), my + mr // 2 + 2], fill=pal[135], outline=pal[129])
+        d.chord([mx - mr, my - mr, mx + mr, my + mr // 2], start=180, end=360, fill=pal[139], outline=pal[129], width=2)
+        d.ellipse([mx - mr // 2, my - mr // 2 - 2, mx - mr // 2 + 4, my - mr // 2 + 2], fill=pal[140])
+        dl_bg.rectangle([mx - mr - 2, my - mr - 2, mx + mr + 2, my + mr // 2 + 4], fill=9)
+
+    def draw_bamboo(nx, ny, stalks=7):
+        bx, by = pt(nx, ny)
+        for i in range(stalks):
+            ox_b = (i - stalks // 2) * 7
+            h_b = sc(40 + ((i * 11) % 16))
+            d.line([(bx + ox_b, by + 4), (bx + ox_b, by - h_b // 3)], fill=pal[98], width=4)
+            dfg.line([(bx + ox_b, by - h_b // 3), (bx + ox_b, by - h_b)], fill=pal[101], width=4)
+        dl_bg.rectangle([bx - stalks * 4, by - 26, bx + stalks * 4, by + 8], fill=7)
+        dl_fg.rectangle([bx - stalks * 4, by - sc(60), bx + stalks * 4, by - 14], fill=7)
+
+    draw_bamboo(212, 694, stalks=8)
+    draw_bamboo(456, 782, stalks=6)
+    draw_bamboo(798, 636, stalks=7)
+
+    # Original wooden port bridge with pilings & fascia at SE Harbor
+    px0, py0 = pt(676, 822)
+    px1, py1 = pt(774, 858)
+    d.rectangle([px0 - 24, py0 - 8, px0 + 12, py1 + 8], fill=pal[132], outline=pal[129], width=2)
+    dl_bg.rectangle([px0 - 28, py0 - 12, px0 + 16, py1 + 12], fill=9)
+    for pil_x in range(px0 + 14, px1 - 4, 24):
+        d.rectangle([pil_x - 3, py1, pil_x + 3, py1 + 18], fill=pal[50], outline=pal[49])
+    d.rectangle([px0 + 8, py1 - 2, px1, py1 + 8], fill=pal[51], outline=pal[49])
+    d.rectangle([px0 + 8, py0, px1, py1], fill=pal[53], outline=pal[49], width=2)
+    for pl_x in range(px0 + 16, px1, 10):
+        d.line([(pl_x, py0 + 2), (pl_x, py1 - 2)], fill=pal[51], width=2)
+    dl_bg.rectangle([px0 + 6, py0 - 2, px1 + 4, py1 + 20], fill=4)
+    cd.rectangle([px0 - 24, py0 - 8, px1 - 6, py1 + 4], fill=0)
+
+    draw_stone_serpent(d, dl_bg, 668, 814, facing=1, scale=0.72, tall=True)
+    draw_stone_serpent(d, dl_bg, 766, 730, facing=-1, scale=0.68, tall=True)
+
+    def draw_tree(nx, ny, scale=1.0):
+        tx, ty = pt(nx, ny)
+        s = scale * 1.536
+        d.rectangle([tx - int(5 * s), ty - int(20 * s), tx + int(5 * s), ty + int(4 * s)], fill=pal[51], outline=pal[49], width=2)
+        dl_bg.rectangle([tx - int(8 * s), ty - int(22 * s), tx + int(8 * s), ty + int(6 * s)], fill=4)
+        cd.ellipse([tx - int(8 * s), ty - int(4 * s), tx + int(8 * s), ty + int(6 * s)], fill=255)
+        draw_bush_cluster(dfg, dl_fg, tx, ty - int(26 * s), int(50 * s), int(28 * s))
+
+    for tx_n, ty_n, tsc in sorted([
+        (280, 650, 1.05), (356, 652, 1.08), (506, 756, 1.00),
+        (554, 752, 1.08), (604, 764, 0.92), (728, 668, 0.95),
+        (788, 524, 0.92), (144, 512, 0.88),
+    ], key=lambda q: q[1]):
+        draw_tree(tx_n, ty_n, scale=tsc)
+
+    for path_w in [
+        main_trail,
+        [(398, 756), (434, 728), (476, 706), (534, 718), (628, 734), (648, 758)],
+        [(354, 592), (414, 586), (456, 548), (456, 496)],
+        [(414, 586), (464, 628), (512, 654)],
+        stair_waypoints,
+    ]:
+        px_w = pts(path_w)
+        for i in range(len(px_w) - 1):
+            cd.line([px_w[i], px_w[i + 1]], fill=0, width=38)
+            cd.ellipse([px_w[i][0] - 19, px_w[i][1] - 19, px_w[i][0] + 19, px_w[i][1] + 19], fill=0)
+
+    save_bg_4bpp_multibank("bg_amazon_lily", bg, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=512)
+    save_bg_4bpp_multibank("bg_amazon_lily_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=448)
+
+    coll_192 = downsample_solid_mask(solid, 192, 192, threshold=10)
+    return pack_coll_192(coll_192)
+
+
+def generate_amazon_lily_sea_128():
+    """128x64 Panoramic Sea Silhouette for Amazon Lily (Kuja Mountain + Palace + Serpents + Jungle)."""
+    W, H = 128, 64
+    pal = [
+        TRANS_KEY,
+        (32, 24, 40),
+        (112, 96, 80),
+        (156, 138, 112),
+        (200, 182, 144),
+        (64, 128, 72),
+        (104, 176, 72),
+        (152, 208, 88),
+        (192, 48, 40),
+        (248, 200, 64),
+        (224, 224, 216),
+        (152, 160, 144),
+        (72, 176, 216),
+        (232, 248, 248),
+        (48, 112, 160),
+        (136, 88, 48),
+    ]
+    im = Image.new("RGB", (W, H), TRANS_KEY)
+    d = ImageDraw.Draw(im)
+
+    d.polygon([(14, 56), (24, 30), (36, 30), (46, 56)], fill=pal[3], outline=pal[1])
+    d.polygon([(82, 56), (92, 30), (104, 30), (114, 56)], fill=pal[2], outline=pal[1])
+    d.ellipse([20, 25, 40, 34], fill=pal[6], outline=pal[1])
+    d.ellipse([88, 25, 108, 34], fill=pal[6], outline=pal[1])
+
+    d.polygon([(38, 56), (50, 14), (64, 4), (78, 14), (90, 56)], fill=pal[4], outline=pal[1])
+    d.polygon([(64, 4), (78, 14), (90, 56), (66, 56)], fill=pal[3])
+
+    d.rectangle([48, 34, 53, 56], fill=pal[12])
+    d.line([(50, 35), (50, 55)], fill=pal[13], width=1)
+    d.rectangle([75, 34, 80, 56], fill=pal[12])
+    d.line([(77, 35), (77, 55)], fill=pal[13], width=1)
+
+    d.rectangle([54, 36, 74, 52], fill=pal[10], outline=pal[1])
+    d.polygon([(50, 36), (64, 30), (78, 36)], fill=pal[8], outline=pal[1])
+    d.line([(50, 36), (78, 36)], fill=pal[9], width=1)
+    d.rectangle([57, 26, 71, 32], fill=pal[10], outline=pal[1])
+    d.polygon([(54, 26), (64, 21), (74, 26)], fill=pal[8], outline=pal[1])
+    d.line([(54, 26), (74, 26)], fill=pal[9], width=1)
+    d.point([(64, 19)], fill=pal[9])
+
+    d.ellipse([44, 18, 52, 26], fill=pal[11], outline=pal[1])
+    d.ellipse([76, 18, 84, 26], fill=pal[11], outline=pal[1])
+
+    d.polygon([(8, 56), (22, 46), (106, 46), (120, 56)], fill=pal[6], outline=pal[1])
+    d.line([(6, 57), (122, 57)], fill=pal[13], width=2)
+    d.line([(10, 59), (118, 59)], fill=pal[14], width=2)
+
+    _save_sea_pano_pair("amazon_lily_sea", im, pal)
+    print("[OK]   Generated 128x64 Panoramic Amazon Lily Sea View (amazon_lily_sea_l + amazon_lily_sea_r)")
+
+
 def main():
     if os.path.isfile(OUT_DIR) or os.path.islink(OUT_DIR):
         os.remove(OUT_DIR)
@@ -14964,6 +15526,8 @@ def main():
     marine_floor_coll = build_iso_marine_floor(iso_pal)
     morgan_chamber_coll = build_iso_morgan_chamber(iso_pal)
     sabaody_1536_coll = build_sabaody_coating_area()
+    amazon_lily_1536_coll = build_amazon_lily_25d_gba()
+    generate_amazon_lily_sea_128()
     generate_sabaody_sea_128()
     generate_sabaody_bubble_sheet()
     write_collision_header(
