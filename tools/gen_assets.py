@@ -14761,3 +14761,73 @@ def build_sabaody_coating_area():
     print(f"Coating Area Sabaody: bg_tiles={bg_tiles}/512 | fg_tiles={fg_tiles}/448 | 11x9 states={len(vis)}")
     return rows
 
+
+
+def generate_sabaody_sea_128():
+    """128x64 Panoramic Anime Sabaody Archipelago Sea View (sabaody_sea_l + sabaody_sea_r):
+    - Towering Yarukiman Mangroves with lush emerald canopies & floating soap bubbles rising over the groves.
+    - Boardwalk bridges, coastal docks & resin/bubble highlights along the waterline.
+    """
+    pal = [
+        TRANS_KEY,       # 0 transparent
+        (248, 248, 248), # 1 bright soap bubble highlight & surf foam
+        (184, 240, 248), # 2 translucent bubble sheen
+        (112, 200, 232), # 3 bubble rim & shallow turquoise
+        (200, 232, 128), # 4 sunlit light-green canopy tip
+        (144, 200, 96),  # 5 mid sunlit Sabaody foliage
+        (88, 152, 80),   # 6 shaded green foliage
+        (56, 112, 64),   # 7 deep mangrove shadow
+        (104, 168, 88),  # 8 Yarukiman mangrove trunk light
+        (40, 80, 56),    # 9 Yarukiman mangrove trunk dark / ink
+        (192, 144, 88),  # 10 boardwalk & dock plank light
+        (120, 72, 48),   # 11 boardwalk & dock plank dark
+        (248, 208, 72),  # 12 golden resin / lantern accent
+        (168, 104, 200), # 13 Shabondy Auction House violet dome accent
+        (64, 136, 200),  # 14 Marine patrol / ocean mid
+        (32, 24, 48),    # 15 crisp ink outline
+    ]
+    img = Image.new("RGB", (128, 64), TRANS_KEY)
+    d = ImageDraw.Draw(img)
+
+    mangrove_specs = [
+        (14, 52, 26, 12, 7),
+        (30, 48, 34, 16, 8),
+        (48, 51, 28, 13, 7),
+        (66, 46, 36, 17, 9),
+        (86, 49, 32, 15, 8),
+        (104, 47, 35, 16, 9),
+        (118, 52, 24, 11, 7),
+    ]
+    for mx, base_y, th, crx, cry in mangrove_specs:
+        top_y = base_y - th
+        d.line([(mx, base_y - 2), (mx - 6, base_y + 3)], fill=pal[9], width=2)
+        d.line([(mx, base_y - 2), (mx + 6, base_y + 3)], fill=pal[9], width=2)
+        d.rectangle([mx - 3, top_y, mx + 3, base_y + 1], fill=pal[8], outline=pal[9])
+        d.line([(mx - 1, top_y + 1), (mx - 1, base_y)], fill=pal[4])
+        d.ellipse([mx - crx, top_y - cry, mx + crx, top_y + cry // 2], fill=pal[6], outline=pal[9])
+        d.ellipse([mx - crx + 2, top_y - cry + 1, mx + crx - 3, top_y + 1], fill=pal[5])
+        d.ellipse([mx - crx + 5, top_y - cry + 2, mx + 2, top_y - cry // 3], fill=pal[4])
+
+    d.rectangle([56, 46, 74, 54], fill=pal[13], outline=pal[15])
+    d.ellipse([58, 39, 72, 48], fill=pal[13], outline=pal[15])
+    d.line([(65, 37), (65, 40)], fill=pal[12], width=2)
+
+    d.rectangle([82, 49, 112, 53], fill=pal[10], outline=pal[11])
+    for px_b in range(84, 112, 6):
+        d.line([(px_b, 53), (px_b, 58)], fill=pal[11], width=2)
+
+    bubbles = [
+        (22, 14, 6), (38, 9, 4), (56, 17, 7), (74, 10, 5),
+        (92, 15, 6), (110, 11, 4), (44, 25, 5), (80, 23, 5),
+    ]
+    for bx, by, br in bubbles:
+        d.ellipse([bx - br, by - br, bx + br, by + br], fill=pal[2], outline=pal[3], width=1)
+        d.point([(bx - br // 2, by - br // 2), (bx - br // 2 + 1, by - br // 2)], fill=pal[1])
+
+    d.rectangle([2, 57, 125, 62], fill=pal[3])
+    d.line([(6, 57), (120, 57)], fill=pal[1], width=2)
+    d.line([(12, 60), (114, 60)], fill=pal[2], width=1)
+
+    _save_sea_pano_pair("sabaody_sea", img, pal)
+    print("[OK]   Generated 128x64 Panoramic Sabaody Sea View (sabaody_sea_l + sabaody_sea_r)")
+
