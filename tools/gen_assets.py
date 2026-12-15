@@ -13425,7 +13425,7 @@ def write_world_registry_header():
         ("THRILLER BARK",   "FLORIAN",    "CH.8 BROOK & MORIA", 14750,  -360, 5, 19, 0),
         ("SABAODY ARCH.",   "PARADISE",   "CH.9 SABAODY GROVES",15550,    40, 5, 20, 0),
         ("MARINEFORD HQ",   "PARADISE",   "CH.9 SUMMIT WAR",    15720,   640, 0,  0, 0),
-        ("AMAZON LILY",     "CALM BELT",  "CH.9 BOA HANCOCK",   14900,  1280, 5,  0, 0),
+        ("AMAZON LILY",     "CALM BELT",  "CH.9 BOA HANCOCK",   14900,  1280, 5, 21, 0),
         ("IMPEL DOWN",      "CALM BELT",  "CH.9 GREAT PRISON",  15550,  1320, 0,  0, 0),
         ("FISH-MAN PORT",   "NEW WORLD",  "GATE TO PARADISE",     650,     0, 5, 11, 1),
         ("PUNK HAZARD",     "NEW WORLD",  "POST-SKIP ICE/FIRE",  1550,  -280, 5,  0, 0),
@@ -13533,6 +13533,12 @@ def write_world_registry_header():
         "constexpr int SABAODY_CAM_MAX_X = 640;",
         "constexpr int SABAODY_CAM_MIN_Y = -640;",
         "constexpr int SABAODY_CAM_MAX_Y = 640;",
+        "constexpr int AMAZON_LILY_SPAWN_WX = 280;",
+        "constexpr int AMAZON_LILY_SPAWN_WY = 512;",
+        "constexpr int AMAZON_LILY_CAM_MIN_X = -640;",
+        "constexpr int AMAZON_LILY_CAM_MAX_X = 640;",
+        "constexpr int AMAZON_LILY_CAM_MIN_Y = -640;",
+        "constexpr int AMAZON_LILY_CAM_MAX_Y = 640;",
         "",
         "#endif",
         "",
@@ -15535,7 +15541,8 @@ foosha_coll, shells_town_coll,
         orange_1536_coll, syrup_1536_coll, baratie_1536_coll, arlong_1536_coll, loguetown_1536_coll, whisky_1536_coll, little_garden_1536_coll, drum_1536_coll, alabasta_1536_coll, jaya_1536_coll, skypiea_1536_coll, water_7_1536_coll, enies_lobby_1536_coll, thriller_bark_1536_coll,
         alvida_hold_coll, alvida_galley_coll, alvida_deck_coll, shells_arena_coll,
         marine_floor_coll, morgan_chamber_coll,
-        sabaody_1536_coll=sabaody_1536_coll
+        sabaody_1536_coll=sabaody_1536_coll,
+        amazon_lily_1536_coll=amazon_lily_1536_coll
     )
     build_tps_sailing_bgs(iso_pal)
     build_world_sea_chart_bg(iso_pal)
