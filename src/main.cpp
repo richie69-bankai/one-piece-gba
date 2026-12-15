@@ -71,6 +71,7 @@
 #include "bn_sprite_items_thriller_bark_sea_r.h"
 #include "bn_sprite_items_sabaody_sea_l.h"
 #include "bn_sprite_items_sabaody_sea_r.h"
+#include "bn_sprite_items_sabaody_bubble.h"
 #include "bn_sprite_items_alvida_ship.h"
 #include "bn_sprite_items_npc_coby.h"
 #include "bn_sprite_items_alvida_boss.h"
@@ -2564,8 +2565,225 @@ namespace
             {    0,  -80, "CENTRAL RESIN POOL:", "Bubbling Yarukiman resin pool!"  }
         };
 
+        // =====================================================================
+        // LIVE PHYSICS SOAP BUBBLES (Big, Medium, Small — 0 Affine Matrices!)
+        //   - Buoyancy, shifting sea breeze, harmonic flutter & liquid wobble
+        //   - Soft bubble-to-bubble elastic bounce & player slipstream push
+        //   - Walk-through / [B]-tap pop burst + automatic ground/resin respawn
+        // =====================================================================
+        constexpr int NUM_BUBBLES = 14;
+        struct SabaodyBubble
+        {
+            bn::fixed x;
+            bn::fixed y;
+            bn::fixed alt;
+            bn::fixed vx;
+            bn::fixed vy;
+            bn::fixed valt;
+            int size_tier;   // 0=tiny, 1=small, 2=medium, 3=large
+            int phase;
+            int age;
+            int max_alt;
+            int pop_timer;
+        };
+
+        SabaodyBubble bubbles[NUM_BUBBLES];
+        bn::vector<bn::sprite_ptr, NUM_BUBBLES> bubble_sprs;
+        unsigned int bub_rng = 0x5ABA0D1U;
+        auto bub_rand = [&]() -> int {
+            bub_rng = bub_rng * 1664525U + 1013904223U;
+            return static_cast<int>((bub_rng >> 16) & 0x7FFFU);
+        };
+
+        auto respawn_bubble = [&](int i, bool initial_scatter) {
+            static constexpr int TIERS[NUM_BUBBLES] = {3, 3, 3, 3, 2, 2, 2, 2, 2, 1, 1, 1, 0, 0};
+            SabaodyBubble& b = bubbles[i];
+            b.size_tier = TIERS[i];
+            b.phase = (i * 19 + (bub_rand() & 63)) & 255;
+            b.pop_timer = 0;
+            b.max_alt = 112 + (bub_rand() % 64);
+
+            // Bias spawns around the active camera & iconic Sabaody resin vents / groves
+            int ox_r = (bub_rand() % 276) - 138;
+            int oy_r = (bub_rand() % 184) - 72;
+            b.x = clamp_fx(cx + ox_r, bn::fixed(-720), bn::fixed(720));
+            b.y = clamp_fx(cy + oy_r, bn::fixed(-700), bn::fixed(700));
+            b.alt = initial_scatter ? bn::fixed(8 + (bub_rand() % 108)) : bn::fixed(0);
+            b.age = initial_scatter ? (24 + (bub_rand() % 60)) : 0;
+
+            // Smaller bubbles rise brisker; big Sabaody bubbles float lazily
+            bn::fixed base_lift = (b.size_tier == 0) ? bn::fixed(0.42) :
+                                  ((b.size_tier == 1) ? bn::fixed(0.34) :
+                                  ((b.size_tier == 2) ? bn::fixed(0.25) : bn::fixed(0.18)));
+            b.valt = base_lift;
+            b.vx = bn::fixed(((bub_rand() % 11) - 5)) / 24;
+            b.vy = bn::fixed(((bub_rand() % 9) - 4)) / 32;
+        };
+
+        for(int i = 0; i < NUM_BUBBLES; ++i)
+        {
+            respawn_bubble(i, true);
+            bn::sprite_ptr bs = bn::sprite_items::sabaody_bubble.create_sprite(bubbles[i].x, bubbles[i].y - bubbles[i].alt, 0);
+            bs.set_camera(cam);
+            bs.set_bg_priority(1);
+            bs.set_z_order(-140);
+            bubble_sprs.push_back(bs);
+        }
+
+        auto update_bubbles = [&](int cur_tick, bn::fixed act_x, bn::fixed act_y,
+                                  bn::fixed act_dx, bn::fixed act_dy, bool pop_action) {
+            // Shifting Sabaody coastal breeze + gentle periodic gust
+            bn::fixed wind_x = bn::fixed(lut_sin((cur_tick >> 2) & 255)) / 680
+                             + bn::fixed(lut_cos(((cur_tick >> 3) + 40) & 255)) / 1024;
+            bn::fixed wind_y = bn::fixed(lut_sin(((cur_tick >> 3) + 96) & 255)) / 1400;
+
+            for(int i = 0; i < NUM_BUBBLES; ++i)
+            {
+                SabaodyBubble& b = bubbles[i];
+                if(b.pop_timer > 0)
+                {
+                    --b.pop_timer;
+                    if(b.pop_timer == 0)
+                    {
+                        respawn_bubble(i, false);
+                    }
+                    continue;
+                }
+
+                ++b.age;
+                int freq = (b.size_tier == 0) ? 4 : ((b.size_tier == 1) ? 3 : 2);
+                int ang = (cur_tick * freq + b.phase) & 255;
+
+                // Harmonic flutter & size-dependent buoyancy target
+                bn::fixed flutter_x = bn::fixed(lut_sin(ang)) / ((b.size_tier == 3) ? 620 : 520);
+                bn::fixed flutter_v = bn::fixed(lut_cos((ang + 64) & 255)) / 1800;
+                bn::fixed target_valt = (b.size_tier == 0) ? bn::fixed(0.42) :
+                                        ((b.size_tier == 1) ? bn::fixed(0.34) :
+                                        ((b.size_tier == 2) ? bn::fixed(0.25) : bn::fixed(0.18)));
+
+                // Real drag + wind/buoyancy acceleration
+                b.vx = b.vx * bn::fixed(0.94) + (wind_x + flutter_x) * bn::fixed(0.14);
+                b.vy = b.vy * bn::fixed(0.94) + wind_y * bn::fixed(0.12);
+                b.valt = b.valt * bn::fixed(0.93) + (target_valt + flutter_v) * bn::fixed(0.08);
+
+                // Player slipstream wake push & direct contact / [B] pop!
+                bn::fixed scr_y = b.y - b.alt;
+                bn::fixed pdx = b.x - act_x;
+                bn::fixed pdy = scr_y - act_y;
+                bn::fixed apx = abs_fx(pdx);
+                bn::fixed apy = abs_fx(pdy);
+
+                if(b.alt < 48 && apx < 42 && apy < 38)
+                {
+                    if(act_dx != 0 || act_dy != 0)
+                    {
+                        // Gentle air current pushes nearby bubbles away as you run past
+                        b.vx += act_dx * bn::fixed(0.16) + ((pdx >= 0) ? bn::fixed(0.06) : bn::fixed(-0.06));
+                        b.vy += act_dy * bn::fixed(0.10);
+                        b.valt += bn::fixed(0.08);
+                    }
+                    int pop_r = (b.size_tier >= 2) ? 16 : 12;
+                    if(b.age > 18 && ((b.alt < 32 && apx < pop_r && apy < pop_r) || (pop_action && apx < 36 && apy < 34)))
+                    {
+                        b.pop_timer = 11;
+                        continue;
+                    }
+                }
+
+                b.x += b.vx;
+                b.y += b.vy;
+                b.alt += b.valt;
+
+                // Pop naturally at max altitude
+                if(b.alt >= b.max_alt)
+                {
+                    b.pop_timer = 11;
+                    continue;
+                }
+
+                // Recycle seamlessly if drifted far outside the active viewport
+                if(abs_fx(b.x - cx) > 176 || abs_fx((b.y - b.alt) - cy) > 136)
+                {
+                    respawn_bubble(i, false);
+                }
+            }
+
+            // Soft elastic bubble-to-bubble bounce so big & small bubbles deflect naturally
+            for(int i = 0; i < NUM_BUBBLES; ++i)
+            {
+                if(bubbles[i].pop_timer > 0) continue;
+                int ri = (bubbles[i].size_tier == 3) ? 13 : ((bubbles[i].size_tier == 2) ? 10 : 7);
+                bn::fixed yi = bubbles[i].y - bubbles[i].alt;
+                for(int j = i + 1; j < NUM_BUBBLES; ++j)
+                {
+                    if(bubbles[j].pop_timer > 0) continue;
+                    int rj = (bubbles[j].size_tier == 3) ? 13 : ((bubbles[j].size_tier == 2) ? 10 : 7);
+                    int min_d = ri + rj;
+                    bn::fixed bdx = bubbles[i].x - bubbles[j].x;
+                    bn::fixed bdy = yi - (bubbles[j].y - bubbles[j].alt);
+                    if(abs_fx(bdx) < min_d && abs_fx(bdy) < min_d)
+                    {
+                        bn::fixed push_x = (bdx >= 0) ? bn::fixed(0.14) : bn::fixed(-0.14);
+                        bn::fixed push_a = (bdy >= 0) ? bn::fixed(-0.08) : bn::fixed(0.08);
+                        bubbles[i].vx += push_x;
+                        bubbles[j].vx -= push_x;
+                        bubbles[i].valt += push_a;
+                        bubbles[j].valt -= push_a;
+                    }
+                }
+            }
+
+            // Commit sprite frame, surface-tension wobble & 2.5D depth priority (0 affine matrices!)
+            for(int i = 0; i < NUM_BUBBLES; ++i)
+            {
+                const SabaodyBubble& b = bubbles[i];
+                bn::sprite_ptr& sp = bubble_sprs[i];
+                if(b.pop_timer > 0)
+                {
+                    sp.set_visible(b.pop_timer > 2);
+                    sp.set_item(bn::sprite_items::sabaody_bubble, 7);
+                    sp.set_position(b.x, b.y - b.alt);
+                    sp.set_bg_priority(1);
+                    sp.set_z_order(-160);
+                    continue;
+                }
+
+                sp.set_visible(true);
+                int frame = 0;
+                // Smooth inflation right after spawning from the ground/resin
+                if(b.age < 10) frame = 0;
+                else if(b.age < 18 && b.size_tier >= 1) frame = 1;
+                else if(b.size_tier == 0) frame = 0;
+                else if(b.size_tier == 1) frame = 1;
+                else if(b.size_tier == 2)
+                {
+                    frame = (((cur_tick + b.phase) / 16) & 1) ? 3 : 2;
+                }
+                else
+                {
+                    static constexpr int BIG_WOBBLE[4] = {4, 5, 4, 6};
+                    frame = BIG_WOBBLE[((cur_tick + b.phase) / 14) & 3];
+                }
+
+                sp.set_item(bn::sprite_items::sabaody_bubble, frame);
+                sp.set_position(b.x, b.y - b.alt);
+                // Low bubbles drift among the Straw Hats (prio 2); high bubbles float over canopies (prio 1)!
+                if(b.alt < 26)
+                {
+                    sp.set_bg_priority(2);
+                    sp.set_z_order(-(b.y.integer() + 14));
+                }
+                else
+                {
+                    sp.set_bg_priority(1);
+                    sp.set_z_order(-140 - b.size_tier);
+                }
+            }
+        };
+
         Facing dir = Facing::LEFT;
         int walk_t = 0, walk_s = 0, tick = 0, dust_t = 0, dialog_cooldown = 0;
+        bn::fixed last_dx = 0, last_dy = 0;
         bool dialog_open = false;
 
         fade_in(6);
@@ -2648,6 +2866,7 @@ namespace
             bn::fixed look_x = (dir == Facing::RIGHT) ? 16 : (dir == Facing::LEFT ? -16 : 0);
             bn::fixed look_y = (dir == Facing::DOWN) ? 20 : (dir == Facing::UP ? -8 : 8);
             update_camera_1536(cam, cx, cy, px + look_x, py + look_y);
+            update_bubbles(tick, px, py, dialog_open ? bn::fixed(0) : last_dx, dialog_open ? bn::fixed(0) : last_dy, !dialog_open && bn::keypad::b_pressed());
 
             if(dialog_open)
             {
@@ -2670,6 +2889,8 @@ namespace
             else if(bn::keypad::right_held()) { dx = bn::fixed(1.8); dir = Facing::RIGHT; }
             if(bn::keypad::up_held()) { dy = bn::fixed(-1.8); dir = Facing::UP; }
             else if(bn::keypad::down_held()) { dy = bn::fixed(1.8); dir = Facing::DOWN; }
+            last_dx = dx;
+            last_dy = dy;
 
             if(dx != 0 || dy != 0)
             {
