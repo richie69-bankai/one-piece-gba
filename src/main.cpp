@@ -1468,6 +1468,7 @@ namespace
         usopp.set_horizontal_flip(flip);
     }
 
+    template <typename CollMap>
     void place_crew_safe_1536(const CollMap& coll, bn::fixed lx, bn::fixed ly,
                               bn::fixed& x, bn::fixed& y, int slot)
     {
@@ -1492,6 +1493,7 @@ namespace
         x = lx; y = ly;
     }
 
+    template <typename CollMap>
     void update_crew_ai_1536(const CollMap& coll, int slot, int active_char,
                              bn::sprite_ptr& spr, bn::sprite_ptr& sh,
                              bn::fixed& x, bn::fixed& y,
@@ -14039,6 +14041,9 @@ int main()
                 break;
             case GameState::THRILLER_BARK_EXPLORE:
                 state = run_thriller_bark_explore(text_gen, prog);
+                break;
+            case GameState::SABAODY_EXPLORE:
+                state = run_sabaody_explore(text_gen, prog);
                 break;
             case GameState::VICTORY_SCREEN:
                 state = run_victory_screen(text_gen, stats, prog);
