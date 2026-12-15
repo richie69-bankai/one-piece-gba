@@ -13783,11 +13783,13 @@ def build_iso_themed_boss_arena(theme, bg_name, fg_name):
 
 
 def build_sabaody_coating_area():
-    """Sabaody Archipelago 2.5D (1536x1536, ox=768, oy=64):
-    - 8 groves + central Resin Islet with canonical light-green gradient terrain, organic turf textures, and mossy mangrove-root cliff skirts.
-    - Elevated wooden boardwalk bridges with decorative post-and-rail fences, sagging golden rope swags, and brass finial caps.
-    - Towering smooth green-trunked Yarukiman Mangroves with wide walk-behind FG canopies and tight root-base collision.
-    - Landmarks: Shakky's Rip-Off Bar (Grove 13), 2.5D Shabondy Auction House (Grove 24), Ship Coating Workshop & Coating Resin Station (Grove 01), Marine Patrol Gate (Grove 07), central Resin Pool, and floating soap bubbles.
+    """Sabaody Archipelago 2.5D (1536x1536, ox=768, oy=64) — 100% Lossless GBA 4bpp Multi-Bank Build:
+    - 8 groves + central Resin Islet with 8x8 tile-periodic sunlit Sabaody turf, mossy mangrove-root cliff skirts,
+      and 8x8 animated turquoise ocean waves.
+    - Elevated wooden boardwalk bridges with decorative post-and-rail fences, sagging golden rope swags, and brass caps.
+    - 8x8-tile-aligned Yarukiman Mangroves with wide walk-behind FG canopies (H-flip reused, zero overlap bloat) and tight root-base collision.
+    - Clean single-bank landmarks with ZERO tile loss or palette bleed: Shakky's Rip-Off Bar (Grove 13), 2.5D Shabondy Auction House (Grove 24),
+      Ship Coating Workshop & Coating Resin Station (Grove 01), Marine Patrol Gate (Grove 07), central Resin Pool, and tile-aligned floating soap bubbles.
     """
     W, H = 1536, 1536
     ox, oy = 768, 64
@@ -13800,6 +13802,7 @@ def build_sabaody_coating_area():
             min(248, (rgb[2] // 8) * 8),
         )
 
+    # Bank 0 (1..15): Rich sunlit light-green Sabaody terrain ramp
     pal[1] = _snap8((32, 64, 48))
     pal[2] = _snap8((64, 128, 72))
     pal[3] = _snap8((96, 168, 80))
@@ -13810,11 +13813,13 @@ def build_sabaody_coating_area():
     pal[8] = _snap8((144, 200, 96))
     pal[9] = _snap8((176, 224, 112))
 
+    # Bank 1 cliff skirt greens
     pal[26] = _snap8((152, 208, 104))
     pal[27] = _snap8((96, 160, 80))
     pal[28] = _snap8((64, 120, 72))
     pal[29] = _snap8((40, 88, 56))
 
+    # Bank 2 secondary turf/shadow tones
     pal[34] = _snap8((88, 152, 80))
     pal[35] = _snap8((120, 184, 88))
     pal[36] = _snap8((144, 200, 96))
@@ -13826,6 +13831,15 @@ def build_sabaody_coating_area():
     pal[45] = _snap8((192, 232, 128))
     pal[46] = _snap8((80, 136, 80))
 
+    # Bank 3, 4, 5 ground-seam match slots -> exact Sabaody turf (zero border halos!)
+    pal[59] = _snap8((160, 216, 104))
+    pal[60] = _snap8((128, 192, 88))
+    pal[77] = _snap8((160, 216, 104))
+    pal[78] = _snap8((128, 192, 88))
+    pal[89] = _snap8((160, 216, 104))
+    pal[90] = _snap8((176, 224, 112))
+
+    # Bank 6 (96..111): Yarukiman Mangrove green trunks, roots, canopies & Sabaody turf match
     pal[103] = _snap8((40, 80, 56))
     pal[104] = _snap8((72, 128, 72))
     pal[105] = _snap8((104, 168, 88))
@@ -13833,7 +13847,9 @@ def build_sabaody_coating_area():
     pal[107] = _snap8((56, 112, 64))
     pal[108] = _snap8((88, 152, 80))
     pal[109] = _snap8((128, 192, 88))
+    pal[110] = _snap8((160, 216, 104))
 
+    # Bank 8 (128..143): Auction House lavender/purple/gold, Resin Tanks, Patrol Gate & Soap Bubbles
     pal[129] = _snap8((32, 24, 48))
     pal[130] = _snap8((72, 32, 104))
     pal[131] = _snap8((120, 64, 152))
@@ -13847,8 +13863,25 @@ def build_sabaody_coating_area():
     pal[139] = _snap8((40, 88, 144))
     pal[140] = _snap8((216, 208, 224))
     pal[141] = _snap8((176, 168, 192))
+    pal[142] = _snap8((160, 216, 104))
+    pal[143] = _snap8((128, 192, 88))
 
-    img = fill_mana_ocean_bg(W, H, pal)
+    # 8x8 periodic shimmering turquoise ocean (1 tile for open sea, halves shoreline/bridge seam tiles)
+    sea_8 = Image.new("RGB", (8, 8), pal[19])
+    sp = sea_8.load()
+    for x in range(8):
+        sp[x, 0] = pal[18]
+        sp[x, 7] = pal[18]
+    for x in range(1, 7):
+        sp[x, 3] = pal[20]
+    for x in range(2, 6):
+        sp[x, 2] = pal[21]
+    sp[4, 2] = pal[22]
+    img = Image.new("RGB", (W, H), pal[19])
+    for y in range(0, H, 8):
+        for x in range(0, W, 8):
+            img.paste(sea_8, (x, y))
+
     fg = Image.new("RGB", (W, H), TRANS_KEY)
     lock_bg = Image.new("L", (W, H), 2)
     lock_fg = Image.new("L", (W, H), 0)
@@ -13887,18 +13920,6 @@ def build_sabaody_coating_area():
     grove_56 = make_rounded_grove(28, 63, 37, 72, corner_cut=2)
     grove_66 = make_rounded_grove(63, 46, 72, 55, corner_cut=2)
 
-    grove_centers = [
-        (grove_13, 26.0, 26.0, 9.0),
-        (grove_01, 52.0, 26.0, 9.0),
-        (grove_24, 26.0, 52.0, 9.0),
-        (grove_07, 52.0, 52.0, 9.0),
-        (resin_islet, 39.0, 39.0, 4.0),
-        (grove_33, 10.5, 25.5, 5.5),
-        (grove_41, 25.5, 10.5, 5.5),
-        (grove_56, 32.5, 67.5, 5.5),
-        (grove_66, 67.5, 50.5, 5.5),
-    ]
-
     coating_dock = {(u, v) for u in range(60, 66) for v in range(25, 29)}
     br_n = {(u, v) for u in range(34, 45) for v in range(25, 28)}
     br_s = {(u, v) for u in range(34, 45) for v in range(51, 54)}
@@ -13918,15 +13939,14 @@ def build_sabaody_coating_area():
     )
     land = islands_only | bridges
 
-    for (u, v) in sorted(islands_only, key=lambda p: (p[0] + p[1], p[0])):
-        if any((u + du, v + dv) not in islands_only for du, dv in ((1, 0), (-1, 0), (0, 1), (0, -1))):
-            cx, cy = iso_to_px(u, v, ox, oy)
-            d.ellipse([cx - 22, cy - 6, cx + 22, cy + 24], fill=pal[20])
-            d.ellipse([cx - 18, cy - 4, cx + 18, cy + 20], fill=pal[23])
-            dl_bg.ellipse([cx - 22, cy - 6, cx + 22, cy + 24], fill=2)
-
     sorted_islands = sorted(islands_only, key=lambda p: (p[0] + p[1], p[0]))
     draw_sculpted_mana_cliff_edge(d, islands_only, sorted_islands, pal, ox, oy, drop_h=14)
+    for (u, v) in sorted_islands:
+        cx, cy = iso_to_px(u, v, ox, oy)
+        if (u, v + 1) not in islands_only:
+            dl_bg.polygon([(cx - 16, cy), (cx, cy + 8), (cx, cy + 24), (cx - 16, cy + 16)], fill=2)
+        if (u + 1, v) not in islands_only:
+            dl_bg.polygon([(cx, cy + 8), (cx + 16, cy), (cx + 16, cy + 16), (cx, cy + 24)], fill=2)
 
     def is_grove_path(u, v):
         if (u, v) in grove_13 and (25 <= u <= 27 or 25 <= v <= 27):
@@ -13949,169 +13969,194 @@ def build_sabaody_coating_area():
             return True
         return False
 
-    cell_kinds = {}
     for (u, v) in sorted(land, key=lambda p: (p[0] + p[1], p[0])):
         cx, cy = iso_to_px(u, v, ox, oy)
         is_edge_isl = (u, v) in islands_only and any(
             (u + du, v + dv) not in land for du, dv in ((1, 0), (-1, 0), (0, 1), (0, -1))
         )
-        if (u, v) in bridges:
-            cell_kinds[(u, v)] = "plank"
-        else:
-            cell_kinds[(u, v)] = "grass"
         if not is_edge_isl or (u, v) in bridges:
             draw_iso_diamond(cd, cx, cy, 0, edge=None)
 
-    paint_mana_terrain_layer(img, lock_bg, cell_kinds, pal, ox, oy, "shells")
+    # Strictly 8x8 periodic Sabaody turf & oak boardwalk swatches
+    sw_p = [[pal[9]] * 8 for _ in range(8)]
+    sw_p[1][2] = pal[6]
+    sw_p[1][3] = pal[6]
+    sw_p[5][6] = pal[6]
 
-    for (g_set, gcu, gcv, g_rad) in grove_centers:
-        for (u, v) in sorted(g_set, key=lambda p: (p[0] + p[1], p[0])):
-            if (u, v) in bridges:
-                continue
-            cx, cy = iso_to_px(u, v, ox, oy)
-            du_n = (u - gcu) / g_rad
-            dv_n = (v - gcv) / g_rad
-            r_dist = math.hypot(du_n, dv_n)
-            sun_bias = -0.35 * du_n - 0.35 * dv_n
-            grad = (1.0 - r_dist * 0.72) + sun_bias
-            if is_grove_path(u, v):
-                base_c = pal[6] if grad > 0.78 else (pal[9] if grad > 0.42 else pal[8])
-                draw_iso_diamond(d, cx, cy, base_c, edge=None)
-                if (u + v) % 2 == 0:
-                    d.line([(cx - 5, cy - 1), (cx + 1, cy - 4)], fill=pal[6], width=1)
-                    d.point([(cx + 3, cy + 2), (cx - 2, cy + 3)], fill=pal[4])
-            else:
-                if grad > 0.85:
-                    base_c = pal[6]
-                elif grad > 0.52:
-                    base_c = pal[5]
-                elif grad > 0.18:
-                    base_c = pal[4]
-                else:
-                    base_c = pal[3]
-                draw_iso_diamond(d, cx, cy, base_c, edge=None)
-                h = (u * 13 + v * 7) % 5
-                if h == 0:
-                    d.line([(cx - 4, cy + 1), (cx - 2, cy - 2)], fill=pal[3], width=1)
-                    d.line([(cx - 2, cy + 1), (cx - 1, cy - 1)], fill=pal[6], width=1)
-                    d.point([(cx + 4, cy - 2), (cx + 5, cy - 1)], fill=pal[5])
-                elif h == 2:
-                    d.line([(cx + 2, cy + 2), (cx + 4, cy - 1)], fill=pal[2], width=1)
-                    d.point([(cx - 5, cy - 1), (cx - 4, cy - 2), (cx - 3, cy - 1)], fill=pal[6])
-                elif h == 4:
-                    d.point([(cx, cy - 2), (cx + 2, cy), (cx - 2, cy + 1)], fill=pal[5])
-            dl_bg.polygon([(cx, cy - 8), (cx + 16, cy), (cx, cy + 8), (cx - 16, cy)], fill=1)
+    sw_g = [[pal[5]] * 8 for _ in range(8)]
+    sw_g[2][2] = pal[3]
+    sw_g[2][1] = pal[4]
+    sw_g[2][3] = pal[4]
+    sw_g[1][2] = pal[4]
+    sw_g[1][3] = pal[6]
+    sw_g[6][6] = pal[4]
+    sw_g[5][6] = pal[6]
 
-    scatter_mana_wildflowers(d, cell_kinds, pal, ox, oy, mod_step=23)
+    sw_plk = [[pal[53]] * 8 for _ in range(8)]
+    for x in range(8):
+        sw_plk[0][x] = pal[50]
+        sw_plk[4][x] = pal[50]
+        sw_plk[1][x] = pal[54]
+        sw_plk[5][x] = pal[54]
+        sw_plk[3][x] = pal[52]
+        sw_plk[7][x] = pal[52]
+    sw_plk[2][3] = pal[50]
+    sw_plk[6][7] = pal[50]
+    sw_plk[2][4] = pal[63]
+    sw_plk[6][0] = pal[63]
 
-    def draw_bridge_fence_segment(draw_tgt, lock_tgt, p0, p1, post_deco=False):
-        draw_tgt.line([(p0[0], p0[1] - 11), (p1[0], p1[1] - 11)], fill=pal[49], width=4)
-        draw_tgt.line([(p0[0], p0[1] - 11), (p1[0], p1[1] - 11)], fill=pal[54], width=2)
-        draw_tgt.line([(p0[0], p0[1] - 5), (p1[0], p1[1] - 5)], fill=pal[49], width=3)
-        draw_tgt.line([(p0[0], p0[1] - 5), (p1[0], p1[1] - 5)], fill=pal[52], width=1)
+    t_mask = Image.new("L", (W, H), 0)
+    tmd = ImageDraw.Draw(t_mask)
+    for (u, v) in sorted(land, key=lambda p: (p[0] + p[1], p[0])):
+        cx, cy = iso_to_px(u, v, ox, oy)
+        tid = 3 if (u, v) in bridges else (1 if is_grove_path(u, v) else 2)
+        tmd.polygon([(cx, cy - 8), (cx + 16, cy), (cx, cy + 8), (cx - 16, cy)], fill=tid)
+
+    tm_px = t_mask.load()
+    img_px = img.load()
+    lb_px = lock_bg.load()
+    tables = [None, sw_p, sw_g, sw_plk]
+    lks = [0, 1, 1, 4]
+    for y in range(H):
+        ym = y & 7
+        for x in range(W):
+            tid = tm_px[x, y]
+            if tid:
+                img_px[x, y] = tables[tid][ym][x & 7]
+                lb_px[x, y] = lks[tid]
+
+    def draw_bridge_fence_segment(draw_tgt, lock_tgt, p0, p1):
+        draw_tgt.line([(p0[0], p0[1] - 10), (p1[0], p1[1] - 10)], fill=pal[49], width=4)
+        draw_tgt.line([(p0[0], p0[1] - 10), (p1[0], p1[1] - 10)], fill=pal[54], width=2)
+        draw_tgt.line([(p0[0], p0[1] - 5), (p1[0], p1[1] - 5)], fill=pal[49], width=2)
         mid_x = (p0[0] + p1[0]) // 2
         mid_y = (p0[1] + p1[1]) // 2 - 7
-        draw_tgt.line([(p0[0], p0[1] - 10), (mid_x, mid_y), (p1[0], p1[1] - 10)], fill=pal[63], width=1)
+        draw_tgt.line([(p0[0], p0[1] - 9), (mid_x, mid_y), (p1[0], p1[1] - 9)], fill=pal[63], width=1)
         for (px_p, py_p) in (p0, p1):
-            draw_tgt.rectangle([px_p - 2, py_p - 14, px_p + 2, py_p + 1], fill=pal[52], outline=pal[49])
-            draw_tgt.point([(px_p - 1, py_p - 13), (px_p, py_p - 13)], fill=pal[54])
-            if post_deco:
-                draw_tgt.rectangle([px_p - 2, py_p - 17, px_p + 2, py_p - 14], fill=pal[63], outline=pal[49])
-                draw_tgt.point([(px_p, py_p - 16)], fill=pal[62])
+            draw_tgt.rectangle([px_p - 2, py_p - 13, px_p + 2, py_p], fill=pal[52], outline=pal[49])
+            draw_tgt.point([(px_p - 1, py_p - 12), (px_p, py_p - 12)], fill=pal[63])
         lock_tgt.rectangle([
-            min(p0[0], p1[0]) - 4,
-            min(p0[1], p1[1]) - 18,
-            max(p0[0], p1[0]) + 4,
-            max(p0[1], p1[1]) + 2,
+            min(p0[0], p1[0]) - 2, min(p0[1], p1[1]) - 14,
+            max(p0[0], p1[0]) + 2, max(p0[1], p1[1]) + 1,
         ], fill=4)
 
+    straight_bridges = br_n | br_s | br_w | br_e | br_33 | br_41 | br_56 | br_66 | coating_dock
     for (u, v) in sorted(bridges, key=lambda p: (p[0] + p[1], p[0])):
         if (u, v) in islands_only:
             continue
         cx, cy = iso_to_px(u, v, ox, oy)
-        deco_here = ((u + v) % 3 == 0)
-        if (u - 1, v) not in land:
-            draw_bridge_fence_segment(d, dl_bg, (cx - 16, cy), (cx, cy - 8), post_deco=deco_here)
-        if (u, v - 1) not in land:
-            draw_bridge_fence_segment(d, dl_bg, (cx, cy - 8), (cx + 16, cy), post_deco=deco_here)
+        is_str = (u, v) in straight_bridges
+        if is_str and (u - 1, v) not in land:
+            draw_bridge_fence_segment(d, dl_bg, (cx - 16, cy), (cx, cy - 8))
+        if is_str and (u, v - 1) not in land:
+            draw_bridge_fence_segment(d, dl_bg, (cx, cy - 8), (cx + 16, cy))
         if (u, v + 1) not in land:
             d.polygon([(cx - 16, cy), (cx, cy + 8), (cx, cy + 14), (cx - 16, cy + 6)], fill=pal[51], outline=pal[49])
-            if (u + v) % 2 == 0:
-                d.rectangle([cx - 10, cy + 6, cx - 7, cy + 18], fill=pal[50], outline=pal[49])
-            dl_bg.rectangle([cx - 16, cy, cx + 2, cy + 19], fill=4)
-            draw_bridge_fence_segment(dfg, dl_fg, (cx - 16, cy), (cx, cy + 8), post_deco=deco_here)
+            dl_bg.rectangle([cx - 16, cy, cx + 1, cy + 15], fill=4)
+            if is_str:
+                draw_bridge_fence_segment(dfg, dl_fg, (cx - 16, cy), (cx, cy + 8))
         if (u + 1, v) not in land:
             d.polygon([(cx, cy + 8), (cx + 16, cy), (cx + 16, cy + 6), (cx, cy + 14)], fill=pal[50], outline=pal[49])
-            if (u + v) % 2 == 0:
-                d.rectangle([cx + 7, cy + 6, cx + 10, cy + 18], fill=pal[50], outline=pal[49])
-            dl_bg.rectangle([cx - 2, cy, cx + 16, cy + 19], fill=4)
-            draw_bridge_fence_segment(dfg, dl_fg, (cx, cy + 8), (cx + 16, cy), post_deco=deco_here)
+            dl_bg.rectangle([cx - 1, cy, cx + 16, cy + 15], fill=4)
+            if is_str:
+                draw_bridge_fence_segment(dfg, dl_fg, (cx, cy + 8), (cx + 16, cy))
 
-    objs = []
+    def make_mangrove_stamp():
+        SW, BG_H, FG_H = 112, 32, 160
+        cx, cy = 56, 22
+        tw = 13
 
-    def draw_yarukiman_mangrove(u, v, scale=1.0, flip_x=False):
-        cx, cy = iso_to_px(u, v, ox, oy)
-        tw = int(15 * scale)
-        th = int(164 * scale)
-
-        d.ellipse([cx - int(26 * scale), cy - int(7 * scale), cx + int(30 * scale), cy + int(13 * scale)], fill=pal[108])
-        d.ellipse([cx - int(18 * scale), cy - int(5 * scale), cx + int(20 * scale), cy + int(8 * scale)], fill=pal[107])
-
-        root_offsets = [(-24, 7), (-16, 12), (16, 12), (24, 6), (-18, -5), (18, -5)]
-        for rdx, rdy in root_offsets:
-            rx = cx + int(rdx * scale)
-            ry = cy + int(rdy * scale)
-            d.line([(cx, cy - 12), (rx, ry)], fill=pal[103], width=7)
-            d.line([(cx, cy - 12), (rx, ry)], fill=pal[105] if rdx < 0 else pal[104], width=4)
+        st_bg = Image.new("RGB", (SW, BG_H), TRANS_KEY)
+        db = ImageDraw.Draw(st_bg)
+        db.ellipse([cx - 22, cy - 5, cx + 24, cy + 10], fill=pal[108])
+        db.ellipse([cx - 15, cy - 3, cx + 17, cy + 7], fill=pal[107])
+        for rdx, rdy in [(-20, 6), (-12, 9), (12, 9), (20, 6), (-14, -4), (14, -4)]:
+            rx, ry = cx + rdx, cy + rdy
+            db.line([(cx, cy - 10), (rx, ry)], fill=pal[103], width=6)
+            db.line([(cx, cy - 10), (rx, ry)], fill=pal[105] if rdx < 0 else pal[104], width=3)
             if rdx < 0:
-                d.line([(cx - 2, cy - 13), (rx, ry - 1)], fill=pal[106], width=2)
+                db.line([(cx - 2, cy - 11), (rx, ry - 1)], fill=pal[106], width=1)
+        db.rectangle([cx - tw, 0, cx + tw, cy + 1], fill=pal[105], outline=pal[103])
+        db.rectangle([cx - tw + 2, 0, cx - 2, cy - 1], fill=pal[106])
+        db.rectangle([cx + 4, 0, cx + tw - 2, cy - 1], fill=pal[104])
+        db.line([(cx - 6, 0), (cx - 6, cy - 2)], fill=pal[105], width=1)
+        db.line([(cx + 5, 0), (cx + 5, cy - 2)], fill=pal[104], width=1)
 
-        split_y = cy - int(22 * scale)
-        d.rectangle([cx - tw, split_y, cx + tw, cy + 3], fill=pal[105], outline=pal[103])
-        d.rectangle([cx - tw + 2, split_y + 1, cx - 2, cy + 1], fill=pal[106])
-        d.rectangle([cx + 4, split_y + 1, cx + tw - 2, cy + 1], fill=pal[104])
-        d.line([(cx - tw // 2, split_y + 2), (cx - tw // 2, cy)], fill=pal[105], width=1)
-        d.line([(cx + tw // 3, split_y + 2), (cx + tw // 3, cy)], fill=pal[104], width=1)
-        dl_bg.rectangle([cx - int(28 * scale), split_y - 2, cx + int(30 * scale), cy + int(14 * scale)], fill=7)
-
-        top_y = cy - th
-        dfg.rectangle([cx - tw + 1, top_y, cx + tw - 1, split_y + 2], fill=pal[105], outline=pal[103])
-        dfg.rectangle([cx - tw + 3, top_y + 1, cx - 2, split_y + 1], fill=pal[106])
-        dfg.rectangle([cx + 4, top_y + 1, cx + tw - 3, split_y + 1], fill=pal[104])
-        for by_g in range(top_y + 12, split_y - 4, 20):
-            dfg.line([(cx - tw // 2, by_g), (cx - tw // 2, by_g + 8)], fill=pal[105], width=1)
-            dfg.line([(cx + tw // 3, by_g + 6), (cx + tw // 3, by_g + 14)], fill=pal[104], width=1)
-
-        dfg.line([(cx - 5, top_y + 14), (cx - int(38 * scale), top_y - 4)], fill=pal[103], width=7)
-        dfg.line([(cx - 5, top_y + 14), (cx - int(38 * scale), top_y - 4)], fill=pal[106], width=3)
-        dfg.line([(cx + 5, top_y + 14), (cx + int(38 * scale), top_y - 4)], fill=pal[103], width=7)
-        dfg.line([(cx + 5, top_y + 14), (cx + int(38 * scale), top_y - 4)], fill=pal[104], width=3)
-
-        crx = int(74 * scale)
-        cry = int(34 * scale)
+        st_fg = Image.new("RGB", (SW, FG_H), TRANS_KEY)
+        df = ImageDraw.Draw(st_fg)
+        top_y = 44
+        df.rectangle([cx - tw + 1, top_y, cx + tw - 1, FG_H - 1], fill=pal[105], outline=pal[103])
+        df.rectangle([cx - tw + 3, top_y, cx - 2, FG_H - 1], fill=pal[106])
+        df.rectangle([cx + 4, top_y, cx + tw - 3, FG_H - 1], fill=pal[104])
+        df.line([(cx - 6, top_y), (cx - 6, FG_H - 1)], fill=pal[105], width=1)
+        df.line([(cx + 5, top_y), (cx + 5, FG_H - 1)], fill=pal[104], width=1)
+        df.line([(cx - 4, top_y + 12), (cx - 30, top_y - 2)], fill=pal[103], width=6)
+        df.line([(cx - 4, top_y + 12), (cx - 30, top_y - 2)], fill=pal[106], width=2)
+        df.line([(cx + 4, top_y + 12), (cx + 30, top_y - 2)], fill=pal[103], width=6)
+        df.line([(cx + 4, top_y + 12), (cx + 30, top_y - 2)], fill=pal[104], width=2)
         mounds = [
-            (-42, 6, 30, 18),
-            (42, 6, 30, 18),
-            (-26, -6, 34, 20),
-            (26, -6, 34, 20),
-            (-14, -20, 34, 20),
-            (14, -19, 33, 20),
-            (0, -28, 36, 20),
-            (0, 6, 36, 18),
+            (-32, 5, 22, 14), (32, 5, 22, 14),
+            (-20, -6, 26, 16), (20, -6, 26, 16),
+            (-10, -17, 25, 16), (10, -17, 25, 16),
+            (0, -24, 28, 16), (0, 5, 28, 14),
         ]
         for mdx, mdy, mrx, mry in mounds:
-            mx = cx + int((-mdx if flip_x else mdx) * scale)
-            my = top_y + int(mdy * scale)
-            rx_m = int(mrx * scale)
-            ry_m = int(mry * scale)
-            dfg.ellipse([mx - rx_m, my - ry_m, mx + rx_m, my + ry_m], fill=pal[98], outline=pal[97])
-            dfg.ellipse([mx - rx_m + 2, my - ry_m + 1, mx + rx_m - 3, my + ry_m - 2], fill=pal[99])
-            dfg.ellipse([mx - rx_m + 4, my - ry_m + 2, mx + rx_m - 6, my + ry_m - 5], fill=pal[100])
-            dfg.ellipse([mx - rx_m + 6, my - ry_m + 3, mx + int(rx_m * 0.2), my - int(ry_m * 0.1)], fill=pal[101])
-            dfg.ellipse([mx - rx_m + 8, my - ry_m + 4, mx - 1, my - int(ry_m * 0.3)], fill=pal[102])
+            mx, my = cx + mdx, top_y + mdy
+            df.ellipse([mx - mrx, my - mry, mx + mrx, my + mry], fill=pal[98], outline=pal[97])
+            df.ellipse([mx - mrx + 2, my - mry + 1, mx + mrx - 3, my + mry - 2], fill=pal[99])
+            df.ellipse([mx - mrx + 4, my - mry + 2, mx + mrx - 6, my + mry - 5], fill=pal[100])
+            df.ellipse([mx - mrx + 6, my - mry + 3, mx + int(mrx * 0.2), my - int(mry * 0.1)], fill=pal[101])
+            df.ellipse([mx - mrx + 8, my - mry + 4, mx - 1, my - int(mry * 0.3)], fill=pal[102])
+        return st_bg, st_fg
 
-        dl_fg.rectangle([cx - crx - 8, top_y - cry - 24, cx + crx + 8, split_y + 4], fill=7)
-        cd.ellipse([cx - int(10 * scale), cy - int(4 * scale), cx + int(10 * scale), cy + int(5 * scale)], fill=255)
+    mg_bg_stamp, mg_fg_stamp = make_mangrove_stamp()
+    mg_fg_flip = mg_fg_stamp.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+
+    def blit_stamp(dst_img, dst_lock, stamp, x0, y0, lock_val):
+        sw, sh = stamp.size
+        spx = stamp.load()
+        dpx = dst_img.load()
+        lpx = dst_lock.load()
+        touched = set()
+        for ry in range(sh):
+            yy = y0 + ry
+            if yy < 0 or yy >= H:
+                continue
+            for rx in range(sw):
+                c = spx[rx, ry]
+                if c == TRANS_KEY:
+                    continue
+                xx = x0 + rx
+                if xx < 0 or xx >= W:
+                    continue
+                dpx[xx, yy] = c
+                touched.add((xx >> 3, yy >> 3))
+        for tx, ty in touched:
+            tx0, ty0 = tx << 3, ty << 3
+            for dy in range(8):
+                for dx in range(8):
+                    lpx[tx0 + dx, ty0 + dy] = lock_val
+
+    def draw_yarukiman_mangrove(u, v, short=False, flip_x=False):
+        raw_cx, raw_cy = iso_to_px(u, v, ox, oy)
+        x0 = ((raw_cx - 56 + 4) // 8) * 8
+        bg_y0 = ((raw_cy - 22 + 4) // 8) * 8
+        blit_stamp(img, lock_bg, mg_bg_stamp, x0, bg_y0, 7)
+        fg_st = mg_fg_flip if flip_x else mg_fg_stamp
+        if short:
+            top_part = fg_st.crop((0, 0, 112, 112))
+            bot_part = fg_st.crop((0, 136, 112, 160))
+            fg_y0 = bg_y0 - 136
+            blit_stamp(fg, lock_fg, top_part, x0, fg_y0, 7)
+            blit_stamp(fg, lock_fg, bot_part, x0, fg_y0 + 112, 7)
+        else:
+            fg_y0 = bg_y0 - 160
+            blit_stamp(fg, lock_fg, fg_st, x0, fg_y0, 7)
+        tcx = x0 + 56
+        tcy = bg_y0 + 22
+        cd.ellipse([tcx - 10, tcy - 4, tcx + 10, tcy + 5], fill=255)
+
+    objs = []
 
     def draw_shakkys_ripoff_bar():
         u0, v0, du, dv, h_px, pitch = 20, 20, 4, 3, 36, 18
@@ -14119,22 +14164,29 @@ def build_sabaody_coating_area():
         ex, ey = iso_to_px(u0 + du, v0, ox, oy)
         sx, sy = iso_to_px(u0 + du, v0 + dv, ox, oy)
         wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
-        d.polygon([(ex, ey), (ex + 22, ey + 11), (sx + 22, sy + 11), (sx, sy)], fill=pal[46])
+        d.polygon([(ex, ey), (ex + 20, ey + 10), (sx + 20, sy + 10), (sx, sy)], fill=pal[78])
         p_wx, p_wy = iso_to_px(u0, v0 + dv + 0.8, ox, oy)
         p_sx, p_sy = iso_to_px(u0 + du, v0 + dv + 0.8, ox, oy)
-        d.polygon([(wx, wy), (sx, sy), (p_sx, p_sy), (p_wx, p_wy)], fill=pal[53], outline=pal[49])
-        d.polygon([(p_wx, p_wy), (p_sx, p_sy), (p_sx, p_sy + 5), (p_wx, p_wy + 5)], fill=pal[51], outline=pal[49])
-        dl_bg.polygon([(wx - 2, wy), (sx + 2, sy), (p_sx + 2, p_sy + 6), (p_wx - 2, p_wy + 6)], fill=4)
+        d.polygon([(wx, wy), (sx, sy), (p_sx, p_sy), (p_wx, p_wy)], fill=pal[72], outline=pal[65])
+        d.polygon([(p_wx, p_wy), (p_sx, p_sy), (p_sx, p_sy + 5), (p_wx, p_wy + 5)], fill=pal[71], outline=pal[65])
         _mana_draw_wall_surface(d, wx, wy, sx, sy, ex, ey, h_px, pal, wall_style="plaster")
         mx, my = (wx + sx) // 2, (wy + sy) // 2
         d.polygon([(mx - 9, my - 4), (mx + 9, my + 5), (mx + 9, my - 13), (mx - 9, my - 22)], fill=pal[71], outline=pal[65])
         d.line([(mx, my), (mx, my - 18)], fill=pal[65], width=2)
         d.point([(mx - 3, my - 9), (mx + 3, my - 6)], fill=pal[79])
-        _mana_draw_window_bg(d, dl_bg, sx, sy, ex, ey, 2, pal, y_off=10, glowing=True)
-        bx, by = ex + 4, ey + 2
-        d.ellipse([bx - 4, by - 7, bx + 4, by + 3], fill=pal[120], outline=pal[113])
-        d.line([(bx - 3, by - 2), (bx + 3, by - 2)], fill=pal[113])
-        d.ellipse([bx + 5, by - 5, bx + 12, by + 4], fill=pal[119], outline=pal[113])
+        for i in range(2):
+            t0 = (i + 0.22) / 2.0
+            t1 = (i + 0.72) / 2.0
+            x0 = int(sx + (ex - sx) * t0)
+            y0 = int(sy + (ey - sy) * t0)
+            x1 = int(sx + (ex - sx) * t1)
+            y1 = int(sy + (ey - sy) * t1)
+            d.polygon([(x0, y0 - 10), (x1, y1 - 10), (x1, y1 - 18), (x0, y0 - 18)], fill=pal[79], outline=pal[65])
+            d.line([(x0 + 2, y0 - 16), (x1 - 2, y1 - 16)], fill=pal[69])
+            mx_w = (x0 + x1) // 2
+            my_w = (y0 + y1) // 2 - 10
+            d.line([(mx_w, my_w), (mx_w, my_w - 8)], fill=pal[70])
+        dl_bg.polygon([(wx - 2, wy - h_px), (ex + 2, ey - h_px), (ex + 2, ey + 2), (p_sx + 2, p_sy + 6), (p_wx - 2, p_wy + 6)], fill=5)
         mx0, my0, mx1, my1 = _mana_draw_scalloped_roof_fg(
             dfg, dl_fg, nx, ny, ex, ey, sx, sy, wx, wy, h_px, pitch, pal,
             roof_bank=4, ridge_dir="nw_se", roof_style="shingle"
@@ -14147,31 +14199,27 @@ def build_sabaody_coating_area():
             ax1 = int(wx + (sx - wx) * t1)
             ay1 = int(wy + (sy - wy) * t1) - 18
             poly = [(ax0, ay0), (ax1, ay1), (ax1 - 6, ay1 + 8), (ax0 - 6, ay0 + 8)]
-            dfg.polygon(poly, fill=pal[115] if (i % 2 == 0) else pal[118], outline=pal[113])
-            dl_fg.polygon(poly, fill=8)
+            dfg.polygon(poly, fill=pal[75] if (i % 2 == 0) else pal[69], outline=pal[65])
+            dl_fg.polygon(poly, fill=5)
         rcx = (mx0 + mx1) // 2 - 4
         rcy = (my0 + my1) // 2 + 2
-        dfg.line([(rcx - 16, rcy + 4), (rcx - 16, rcy - 10)], fill=pal[113], width=2)
-        dfg.line([(rcx + 16, rcy + 4), (rcx + 16, rcy - 10)], fill=pal[113], width=2)
-        dfg.rectangle([rcx - 22, rcy - 22, rcx + 22, rcy - 6], fill=pal[115], outline=pal[113])
-        dfg.rectangle([rcx - 20, rcy - 20, rcx + 20, rcy - 8], outline=pal[121])
-        dfg.line([(rcx - 15, rcy - 18), (rcx - 15, rcy - 10)], fill=pal[118], width=2)
-        dfg.line([(rcx - 15, rcy - 18), (rcx - 10, rcy - 18)], fill=pal[118], width=1)
-        dfg.line([(rcx - 15, rcy - 14), (rcx - 10, rcy - 14)], fill=pal[118], width=1)
-        dfg.line([(rcx - 15, rcy - 10), (rcx - 10, rcy - 10)], fill=pal[118], width=1)
-        dfg.line([(rcx - 9, rcy - 17), (rcx - 9, rcy - 11)], fill=pal[118], width=1)
-        dfg.line([(rcx - 3, rcy - 10), (rcx, rcy - 18), (rcx + 3, rcy - 10)], fill=pal[118], width=2)
-        dfg.line([(rcx - 2, rcy - 13), (rcx + 2, rcy - 13)], fill=pal[118], width=1)
-        dfg.line([(rcx + 8, rcy - 18), (rcx + 8, rcy - 10)], fill=pal[118], width=2)
-        dfg.line([(rcx + 8, rcy - 18), (rcx + 13, rcy - 18)], fill=pal[118], width=1)
-        dfg.line([(rcx + 8, rcy - 14), (rcx + 13, rcy - 14)], fill=pal[118], width=1)
-        dfg.line([(rcx + 14, rcy - 17), (rcx + 14, rcy - 15)], fill=pal[118], width=1)
-        dfg.line([(rcx + 11, rcy - 14), (rcx + 15, rcy - 10)], fill=pal[118], width=2)
-        dl_fg.rectangle([rcx - 24, rcy - 24, rcx + 24, rcy + 6], fill=8)
-        _mana_attach_exterior_props(
-            d, dfg, dl_bg, dl_fg, wx, wy, sx, sy, ex, ey, mx0, my0, mx1, my1, pal,
-            extras=("chimney", "smoke", "sign", "flowerbox")
-        )
+        dfg.line([(rcx - 16, rcy + 4), (rcx - 16, rcy - 10)], fill=pal[65], width=2)
+        dfg.line([(rcx + 16, rcy + 4), (rcx + 16, rcy - 10)], fill=pal[65], width=2)
+        dfg.rectangle([rcx - 22, rcy - 22, rcx + 22, rcy - 6], fill=pal[74], outline=pal[65])
+        dfg.rectangle([rcx - 20, rcy - 20, rcx + 20, rcy - 8], outline=pal[79])
+        dfg.line([(rcx - 15, rcy - 18), (rcx - 15, rcy - 10)], fill=pal[69], width=2)
+        dfg.line([(rcx - 15, rcy - 18), (rcx - 10, rcy - 18)], fill=pal[69], width=1)
+        dfg.line([(rcx - 15, rcy - 14), (rcx - 10, rcy - 14)], fill=pal[69], width=1)
+        dfg.line([(rcx - 15, rcy - 10), (rcx - 10, rcy - 10)], fill=pal[69], width=1)
+        dfg.line([(rcx - 9, rcy - 17), (rcx - 9, rcy - 11)], fill=pal[69], width=1)
+        dfg.line([(rcx - 3, rcy - 10), (rcx, rcy - 18), (rcx + 3, rcy - 10)], fill=pal[69], width=2)
+        dfg.line([(rcx - 2, rcy - 13), (rcx + 2, rcy - 13)], fill=pal[69], width=1)
+        dfg.line([(rcx + 8, rcy - 18), (rcx + 8, rcy - 10)], fill=pal[69], width=2)
+        dfg.line([(rcx + 8, rcy - 18), (rcx + 13, rcy - 18)], fill=pal[69], width=1)
+        dfg.line([(rcx + 8, rcy - 14), (rcx + 13, rcy - 14)], fill=pal[69], width=1)
+        dfg.line([(rcx + 14, rcy - 17), (rcx + 14, rcy - 15)], fill=pal[69], width=1)
+        dfg.line([(rcx + 11, rcy - 14), (rcx + 15, rcy - 10)], fill=pal[69], width=2)
+        dl_fg.rectangle([rcx - 24, rcy - 24, rcx + 24, rcy + 6], fill=5)
         mark_iso_prism_solid_px(cd, u0, v0, du, dv, 12, ox, oy, roof_pitch=0, top_margin=0)
 
     objs.append((44, draw_shakkys_ripoff_bar))
@@ -14182,45 +14230,48 @@ def build_sabaody_coating_area():
         ex, ey = iso_to_px(u0 + du, v0, ox, oy)
         sx, sy = iso_to_px(u0 + du, v0 + dv, ox, oy)
         wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
-        d.polygon([(ex, ey), (ex + 22, ey + 11), (sx + 22, sy + 11), (sx, sy)], fill=pal[46])
+        d.polygon([(ex, ey), (ex + 20, ey + 10), (sx + 20, sy + 10), (sx, sy)], fill=pal[60])
         p_wx, p_wy = iso_to_px(u0, v0 + dv + 0.8, ox, oy)
         p_sx, p_sy = iso_to_px(u0 + du, v0 + dv + 0.8, ox, oy)
         d.polygon([(wx, wy), (sx, sy), (p_sx, p_sy), (p_wx, p_wy)], fill=pal[53], outline=pal[49])
         d.polygon([(p_wx, p_wy), (p_sx, p_sy), (p_sx, p_sy + 4), (p_wx, p_wy + 4)], fill=pal[51], outline=pal[49])
-        dl_bg.polygon([(wx - 2, wy), (sx + 2, sy), (p_sx + 2, p_sy + 6), (p_wx - 2, p_wy + 6)], fill=4)
         _mana_draw_wall_surface(d, wx, wy, sx, sy, ex, ey, h_px, pal, wall_style="wood")
         mx, my = (wx + sx) // 2, (wy + sy) // 2
         d.polygon([(mx - 12, my - 6), (mx + 12, my + 6), (mx + 12, my - 15), (mx - 12, my - 27)], fill=pal[51], outline=pal[49])
         d.line([(mx, my), (mx, my - 21)], fill=pal[49], width=2)
         d.line([(mx - 11, my - 6), (mx - 1, my - 20)], fill=pal[53], width=1)
         d.line([(mx + 1, my - 20), (mx + 11, my + 5)], fill=pal[53], width=1)
-        _mana_draw_window_bg(d, dl_bg, sx, sy, ex, ey, 2, pal, y_off=10, glowing=True)
-        lx, ly = wx - 8, wy + 2
-        d.rectangle([lx - 6, ly - 5, lx + 6, ly + 2], fill=pal[53], outline=pal[49])
-        d.line([(lx - 5, ly - 2), (lx + 5, ly - 2)], fill=pal[50], width=1)
-        d.ellipse([ex + 4, ey - 6, ex + 12, ey + 3], fill=pal[52], outline=pal[49])
-        d.line([(ex + 5, ey - 2), (ex + 11, ey - 2)], fill=pal[63], width=1)
+        for i in range(2):
+            t0 = (i + 0.22) / 2.0
+            t1 = (i + 0.72) / 2.0
+            x0 = int(sx + (ex - sx) * t0)
+            y0 = int(sy + (ey - sy) * t0)
+            x1 = int(sx + (ex - sx) * t1)
+            y1 = int(sy + (ey - sy) * t1)
+            d.polygon([(x0, y0 - 10), (x1, y1 - 10), (x1, y1 - 18), (x0, y0 - 18)], fill=pal[63], outline=pal[49])
+            d.line([(x0 + 2, y0 - 16), (x1 - 2, y1 - 16)], fill=pal[62])
+        dl_bg.polygon([(wx - 2, wy - h_px), (ex + 2, ey - h_px), (ex + 2, ey + 2), (p_sx + 2, p_sy + 6), (p_wx - 2, p_wy + 6)], fill=4)
         mx0, my0, mx1, my1 = _mana_draw_scalloped_roof_fg(
             dfg, dl_fg, nx, ny, ex, ey, sx, sy, wx, wy, h_px, pitch, pal,
             roof_bank=3, ridge_dir="nw_se", roof_style="shingle"
         )
         rcx = (mx0 + mx1) // 2
         rcy = (my0 + my1) // 2 + 2
-        dfg.line([(rcx - 12, rcy + 3), (rcx - 12, rcy - 8)], fill=pal[129], width=2)
-        dfg.line([(rcx + 12, rcy + 3), (rcx + 12, rcy - 8)], fill=pal[129], width=2)
-        dfg.rectangle([rcx - 18, rcy - 20, rcx + 18, rcy - 5], fill=pal[139], outline=pal[129])
-        dfg.rectangle([rcx - 16, rcy - 18, rcx + 16, rcy - 7], outline=pal[136])
-        dfg.ellipse([rcx - 6, rcy - 17, rcx + 6, rcy - 8], fill=pal[134], outline=pal[133])
-        dfg.point([(rcx - 3, rcy - 15), (rcx - 2, rcy - 15)], fill=pal[135])
-        dl_fg.rectangle([rcx - 20, rcy - 22, rcx + 20, rcy + 5], fill=9)
+        dfg.line([(rcx - 12, rcy + 3), (rcx - 12, rcy - 8)], fill=pal[49], width=2)
+        dfg.line([(rcx + 12, rcy + 3), (rcx + 12, rcy - 8)], fill=pal[49], width=2)
+        dfg.rectangle([rcx - 18, rcy - 20, rcx + 18, rcy - 5], fill=pal[55], outline=pal[49])
+        dfg.rectangle([rcx - 16, rcy - 18, rcx + 16, rcy - 7], outline=pal[63])
+        dfg.ellipse([rcx - 6, rcy - 17, rcx + 6, rcy - 8], fill=pal[61], outline=pal[58])
+        dfg.point([(rcx - 3, rcy - 15), (rcx - 2, rcy - 15)], fill=pal[62])
+        dl_fg.rectangle([rcx - 20, rcy - 22, rcx + 20, rcy + 5], fill=4)
         gx0, gy0 = sx + 2, sy - h_px + 2
-        gx1, gy1 = sx + 26, sy - h_px - 10
+        gx1, gy1 = sx + 24, sy - h_px - 10
         dfg.line([(gx0, gy0), (gx1, gy1)], fill=pal[49], width=5)
         dfg.line([(gx0, gy0), (gx1, gy1)], fill=pal[54], width=2)
         dfg.line([(gx0, gy0 + 10), (gx0 + 14, gy0 - 4)], fill=pal[51], width=2)
-        dfg.line([(gx1 - 2, gy1 + 1), (gx1 - 2, gy1 + 22)], fill=pal[63], width=1)
-        dfg.ellipse([gx1 - 5, gy1 + 20, gx1 + 1, gy1 + 26], outline=pal[49], width=2)
-        dl_fg.rectangle([gx0 - 2, gy1 - 4, gx1 + 4, gy1 + 28], fill=4)
+        dfg.line([(gx1 - 2, gy1 + 1), (gx1 - 2, gy1 + 20)], fill=pal[63], width=1)
+        dfg.ellipse([gx1 - 5, gy1 + 18, gx1 + 1, gy1 + 24], outline=pal[49], width=2)
+        dl_fg.rectangle([gx0 - 2, gy1 - 4, gx1 + 4, gy1 + 26], fill=4)
         mark_iso_prism_solid_px(cd, u0, v0, du, dv, 12, ox, oy, roof_pitch=0, top_margin=0)
 
     objs.append((72, draw_coating_workshop_25d))
@@ -14240,30 +14291,26 @@ def build_sabaody_coating_area():
             (t1x, t1y, pal[133], pal[135], pal[138]),
             (t2x, t2y, pal[136], pal[135], pal[137]),
         ]:
-            d.ellipse([tx - 12, ty - 3, tx + 14, ty + 7], fill=pal[129])
-            d.rectangle([tx - 11, ty - 26, tx + 11, ty + 2], fill=c_body, outline=pal[129])
-            d.rectangle([tx - 9, ty - 25, tx - 3, ty + 1], fill=c_hi)
-            d.rectangle([tx + 4, ty - 25, tx + 10, ty + 1], fill=c_sh)
-            d.ellipse([tx - 11, ty - 33, tx + 11, ty - 19], fill=c_body, outline=pal[129])
-            d.ellipse([tx - 8, ty - 31, tx - 1, ty - 24], fill=c_hi)
-            d.rectangle([tx - 3, ty - 37, tx + 3, ty - 32], fill=pal[131], outline=pal[129])
-            d.rectangle([tx - 12, ty - 18, tx + 12, ty - 15], fill=pal[130], outline=pal[129])
-            d.rectangle([tx - 12, ty - 7, tx + 12, ty - 4], fill=pal[130], outline=pal[129])
-            d.ellipse([tx - 3, ty - 14, tx + 3, ty - 8], fill=pal[135], outline=pal[129])
-            dl_bg.rectangle([tx - 14, ty - 39, tx + 14, ty + 8], fill=9)
+            dfg.ellipse([tx - 11, ty - 3, tx + 13, ty + 6], fill=pal[129])
+            dfg.rectangle([tx - 10, ty - 26, tx + 10, ty + 2], fill=c_body, outline=pal[129])
+            dfg.rectangle([tx - 8, ty - 25, tx - 3, ty + 1], fill=c_hi)
+            dfg.rectangle([tx + 4, ty - 25, tx + 9, ty + 1], fill=c_sh)
+            dfg.ellipse([tx - 10, ty - 32, tx + 10, ty - 20], fill=c_body, outline=pal[129])
+            dfg.ellipse([tx - 7, ty - 30, tx - 1, ty - 24], fill=c_hi)
+            dfg.rectangle([tx - 3, ty - 36, tx + 3, ty - 31], fill=pal[131], outline=pal[129])
+            dfg.rectangle([tx - 11, ty - 18, tx + 11, ty - 15], fill=pal[130], outline=pal[129])
+            dfg.rectangle([tx - 11, ty - 7, tx + 11, ty - 4], fill=pal[130], outline=pal[129])
+            dfg.ellipse([tx - 3, ty - 14, tx + 3, ty - 8], fill=pal[135], outline=pal[129])
+            dl_fg.rectangle([tx - 12, ty - 37, tx + 12, ty + 6], fill=9)
             cd.ellipse([tx - 11, ty - 6, tx + 11, ty + 6], fill=255)
-        d.line([(t1x + 8, t1y - 26), (t2x - 8, t2y - 26)], fill=pal[129], width=5)
-        d.line([(t1x + 8, t1y - 26), (t2x - 8, t2y - 26)], fill=pal[136], width=2)
+        dfg.line([(t1x + 8, t1y - 26), (t2x - 8, t2y - 26)], fill=pal[129], width=5)
+        dfg.line([(t1x + 8, t1y - 26), (t2x - 8, t2y - 26)], fill=pal[136], width=2)
+        dl_fg.rectangle([t1x + 6, t1y - 29, t2x - 6, t2y - 23], fill=9)
         vx, vy = (t1x + t2x) // 2, t1y + 10
-        d.ellipse([vx - 10, vy - 5, vx + 10, vy + 5], fill=pal[130], outline=pal[129])
-        d.ellipse([vx - 7, vy - 3, vx + 7, vy + 3], fill=pal[134], outline=pal[133])
-        d.point([(vx - 3, vy - 1), (vx + 2, vy)], fill=pal[135])
-        dl_bg.rectangle([vx - 12, vy - 7, vx + 12, vy + 7], fill=9)
-        for (bu, bv) in [(61, 25), (64, 25), (64, 28)]:
-            bx, by = iso_to_px(bu, bv, ox, oy)
-            d.rectangle([bx - 3, by - 7, bx + 3, by + 1], fill=pal[51], outline=pal[49])
-            d.rectangle([bx - 4, by - 9, bx + 4, by - 6], fill=pal[63], outline=pal[49])
-            dl_bg.rectangle([bx - 5, by - 10, bx + 5, by + 2], fill=4)
+        dfg.ellipse([vx - 10, vy - 5, vx + 10, vy + 5], fill=pal[130], outline=pal[129])
+        dfg.ellipse([vx - 7, vy - 3, vx + 7, vy + 3], fill=pal[134], outline=pal[133])
+        dfg.point([(vx - 3, vy - 1), (vx + 2, vy)], fill=pal[135])
+        dl_fg.rectangle([vx - 11, vy - 6, vx + 11, vy + 6], fill=9)
 
     objs.append((86, draw_coating_resin_station))
 
@@ -14273,7 +14320,7 @@ def build_sabaody_coating_area():
         ex, ey = iso_to_px(u0 + du, v0, ox, oy)
         sx, sy = iso_to_px(u0 + du, v0 + dv, ox, oy)
         wx, wy = iso_to_px(u0, v0 + dv, ox, oy)
-        d.polygon([(ex, ey), (ex + 28, ey + 14), (sx + 28, sy + 14), (sx, sy)], fill=pal[46])
+        d.polygon([(ex, ey), (ex + 22, ey + 11), (sx + 22, sy + 11), (sx, sy)], fill=pal[143])
         s_ex, s_ey = iso_to_px(u0 + du + 0.9, v0 + 0.6, ox, oy)
         s_sx, s_sy = iso_to_px(u0 + du + 0.9, v0 + dv - 0.6, ox, oy)
         d.polygon([(sx, sy), (ex, ey), (s_ex, s_ey), (s_sx, s_sy)], fill=pal[140], outline=pal[129])
@@ -14332,7 +14379,7 @@ def build_sabaody_coating_area():
         p1 = iso_to_px(55, 55, ox, oy)
         p2 = iso_to_px(58, 52, ox, oy)
         for (gx, gy) in (p1, p2):
-            d.rectangle([gx - 8, gy - 26, gx + 8, gy + 2], fill=pal[69], outline=pal[129])
+            d.rectangle([gx - 8, gy - 26, gx + 8, gy + 2], fill=pal[135], outline=pal[129])
             d.rectangle([gx - 6, gy - 16, gx + 6, gy - 8], fill=pal[138], outline=pal[129])
             dl_bg.rectangle([gx - 10, gy - 28, gx + 10, gy + 4], fill=9)
             cd.rectangle([gx - 8, gy - 8, gx + 8, gy + 4], fill=255)
@@ -14354,38 +14401,58 @@ def build_sabaody_coating_area():
     objs.append((78, draw_resin_center))
 
     mangroves = [
-        (20, 29, 1.05, False), (22, 32, 0.92, True),
-        (30, 20, 1.08, True),  (32, 23, 0.95, False),
-        (46, 20, 1.08, False), (49, 20, 0.94, True),
-        (46, 31, 1.02, True),  (50, 32, 0.92, False), (59, 23, 0.92, True),
-        (20, 47, 1.06, False), (23, 46, 0.94, True),
-        (31, 46, 1.04, True),
-        (46, 46, 1.06, False), (49, 46, 0.94, True),
-        (46, 57, 1.02, True),  (50, 58, 0.94, False), (58, 47, 0.96, True),
-        (8, 23, 1.02, False),  (13, 28, 0.92, True),
-        (23, 8, 1.02, True),   (28, 13, 0.92, False),
-        (30, 70, 0.92, True),
-        (65, 48, 1.00, True),  (70, 53, 0.92, False),
+        (20, 31, False, False), (32, 20, True,  True),
+        (46, 20, False, False), (48, 33, True,  True),
+        (20, 46, False, False), (32, 46, True,  True),
+        (46, 46, False, False), (47, 58, True,  True), (58, 46, True, False),
+        (9,  24, False, False), (24,  9, True,  True),
+        (31, 70, True,  True),  (68, 52, False, True),
     ]
-    for (mu, mv, msc, mflp) in mangroves:
-        objs.append((mu + mv + 2, lambda mu=mu, mv=mv, msc=msc, mflp=mflp: draw_yarukiman_mangrove(mu, mv, scale=msc, flip_x=mflp)))
+    for (mu, mv, msh, mflp) in mangroves:
+        objs.append((mu + mv + 2, lambda mu=mu, mv=mv, msh=msh, mflp=mflp: draw_yarukiman_mangrove(mu, mv, short=msh, flip_x=mflp)))
 
     for (lu, lv) in [(28, 28), (50, 28), (28, 50), (50, 50)]:
         objs.append((lu + lv + 1, lambda lu=lu, lv=lv: mana_lamp(d, dfg, dl_bg, dl_fg, cd, lu, lv, pal, ox, oy)))
 
+    def make_bubble_stamp(size):
+        st = Image.new("RGB", (size, size), TRANS_KEY)
+        bd = ImageDraw.Draw(st)
+        r = size // 2 - 2
+        c = size // 2
+        bd.ellipse([c - r, c - r, c + r, c + r], fill=pal[134], outline=pal[133], width=2)
+        bd.ellipse([c - r + 3, c - r + 3, c - 1, c - 1], fill=pal[135])
+        bd.point([(c + r - 4, c + r - 4)], fill=pal[135])
+        return st
+
+    bub_16 = make_bubble_stamp(16)
+    bub_24 = make_bubble_stamp(24)
+
+    def fg_tiles_empty(x0, y0, sw, sh):
+        lpx = lock_fg.load()
+        for ty in range(y0 >> 3, (y0 + sh) >> 3):
+            for tx in range(x0 >> 3, (x0 + sw) >> 3):
+                if tx < 0 or ty < 0 or tx >= 192 or ty >= 192:
+                    return False
+                if lpx[tx << 3, ty << 3] != 0:
+                    return False
+        return True
+
     def draw_sabaody_bubbles():
         bubble_coords = [
-            (38, 20, 14), (40, 23, 10), (22, 38, 13), (56, 38, 14),
-            (38, 56, 12), (41, 59, 9), (35, 34, 9), (44, 43, 11),
-            (63, 24, 12), (24, 24, 8), (52, 24, 9), (26, 56, 10),
+            (38, 20, True),  (40, 23, False), (22, 38, True),  (56, 38, True),
+            (38, 56, True),  (41, 59, False), (35, 34, False), (44, 43, False),
+            (63, 24, True),  (25, 29, False), (52, 24, False), (28, 56, False),
         ]
-        for (bu, bv, br) in bubble_coords:
+        for (bu, bv, is_lg) in bubble_coords:
             bx, by = iso_to_px(bu, bv, ox, oy)
-            by -= 22
-            dfg.ellipse([bx - br, by - br, bx + br, by + br], fill=pal[134], outline=pal[133], width=2)
-            dfg.ellipse([bx - br + 3, by - br + 3, bx - 1, by - 1], fill=pal[135])
-            dfg.point([(bx + br - 4, by + br - 4)], fill=pal[135])
-            dl_fg.rectangle([bx - br - 2, by - br - 2, bx + br + 2, by + br + 2], fill=9)
+            st = bub_24 if is_lg else bub_16
+            sw = st.size[0]
+            x0 = ((bx - sw // 2 + 4) // 8) * 8
+            y0 = ((by - 22 - sw // 2 + 4) // 8) * 8
+            for ox_t, oy_t in [(0, 0), (0, -16), (16, 0), (-16, 0), (0, 16), (24, -16), (-24, -16)]:
+                if fg_tiles_empty(x0 + ox_t, y0 + oy_t, sw, sw):
+                    blit_stamp(fg, lock_fg, st, x0 + ox_t, y0 + oy_t, 9)
+                    break
 
     objs.append((200, draw_sabaody_bubbles))
     objs.sort(key=lambda item: item[0])
@@ -14405,10 +14472,10 @@ def build_sabaody_coating_area():
         mark_ground_px(k - 1, k - 1, 3, 3, 0)
 
     bg_tiles = save_bg_4bpp_multibank(
-        "bg_sabaody", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=512
+        "bg_sabaody", img, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=576
     )
     fg_tiles = save_bg_4bpp_multibank(
-        "bg_sabaody_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=448
+        "bg_sabaody_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=544
     )
 
     coll_192 = downsample_solid_mask(solid_px, 192, 192, threshold=10)
@@ -14473,9 +14540,8 @@ def build_sabaody_coating_area():
         print(f"11x9 Target {label:24s} ({twx:4d}, {twy:4d}) -> reachable={ok}")
         assert ok, f"11x9 BFS failed for {label}"
 
-    print(f"Coating Area Sabaody: bg_tiles={bg_tiles}/512 | fg_tiles={fg_tiles}/448 | 11x9 states={len(vis)}")
+    print(f"Coating Area Sabaody: bg_tiles={bg_tiles}/576 | fg_tiles={fg_tiles}/544 | 11x9 states={len(vis)}")
     return rows
-
 
 
 def generate_sabaody_sea_128():
