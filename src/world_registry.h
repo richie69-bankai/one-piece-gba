@@ -4,7 +4,7 @@
 constexpr int WORLD_W = 16384;
 constexpr int WORLD_Z_MIN = -3950;
 constexpr int WORLD_Z_MAX = 3950;
-constexpr int ISLAND_COUNT = 33;
+constexpr int ISLAND_COUNT = 32;
 
 struct IslandNode
 {
@@ -33,12 +33,11 @@ constexpr IslandNode WORLD_ISLANDS[ISLAND_COUNT] = {
     {"LITTLE GARDEN", "PARADISE", "CH.4 GIANTS ISLE", 10200, 320, 5, 12, false},
     {"DRUM ISLAND", "PARADISE", "CH.4 CHOPPER ARC", 10950, -380, 5, 13, false},
     {"ALABASTA", "PARADISE", "CH.5 CROCODILE", 11750, 180, 5, 14, false},
-    {"JAYA", "PARADISE", "CH.6 MOCK TOWN", 12550, -220, 5, 15, false},
-    {"SKYPIEA", "SKY SEA", "CH.6 UPPER YARD", 12750, -520, 5, 16, false},
-    {"WATER 7", "PARADISE", "CH.7 FRANKY ARC", 13350, -80, 0, 17, false},
-    {"ENIES LOBBY", "PARADISE", "CH.7 CP9 ROB LUCCI", 14100, 520, 0, 18, false},
-    {"THRILLER BARK", "FLORIAN", "CH.8 BROOK & MORIA", 14750, -360, 5, 19, false},
-    {"SABAODY ARCH.", "PARADISE", "CH.9 SABAODY GROVES", 15550, 40, 5, 20, false},
+    {"JAYA / SKYPIEA", "PARADISE", "CH.6 ENEL SKY ARC", 12550, -220, 5, 0, false},
+    {"WATER 7", "PARADISE", "CH.7 FRANKY ARC", 13350, -80, 0, 0, false},
+    {"ENIES LOBBY", "PARADISE", "CH.7 CP9 ROB LUCCI", 14100, 520, 0, 0, false},
+    {"THRILLER BARK", "FLORIAN", "CH.8 BROOK & MORIA", 14750, -360, 5, 0, false},
+    {"SABAODY ARCH.", "PARADISE", "CH.9 DIVE TO NW", 15550, 40, 5, 11, true},
     {"MARINEFORD HQ", "PARADISE", "CH.9 SUMMIT WAR", 15720, 640, 0, 0, false},
     {"AMAZON LILY", "CALM BELT", "CH.9 BOA HANCOCK", 14900, 1280, 5, 0, false},
     {"IMPEL DOWN", "CALM BELT", "CH.9 GREAT PRISON", 15550, 1320, 0, 0, false},
@@ -144,51 +143,5 @@ constexpr int ALABASTA_CAM_MIN_X = -640;
 constexpr int ALABASTA_CAM_MAX_X = 640;
 constexpr int ALABASTA_CAM_MIN_Y = -640;
 constexpr int ALABASTA_CAM_MAX_Y = 640;
-constexpr int JAYA_SPAWN_WX = -496;
-constexpr int JAYA_SPAWN_WY = -168;
-constexpr int JAYA_CAM_MIN_X = -640;
-constexpr int JAYA_CAM_MAX_X = 640;
-constexpr int JAYA_CAM_MIN_Y = -640;
-constexpr int JAYA_CAM_MAX_Y = 640;
-constexpr int SKYPIEA_SPAWN_WX = 64;
-constexpr int SKYPIEA_SPAWN_WY = 144;
-constexpr int SKYPIEA_CAM_MIN_X = -640;
-constexpr int SKYPIEA_CAM_MAX_X = 640;
-constexpr int SKYPIEA_CAM_MIN_Y = -640;
-constexpr int SKYPIEA_CAM_MAX_Y = 640;
-
-constexpr int ENIES_LOBBY_SPAWN_WX = 0;
-constexpr int ENIES_LOBBY_SPAWN_WY = -8;
-constexpr int ENIES_LOBBY_CAM_MIN_X = -640;
-constexpr int ENIES_LOBBY_CAM_MAX_X = 640;
-constexpr int ENIES_LOBBY_CAM_MIN_Y = -640;
-constexpr int ENIES_LOBBY_CAM_MAX_Y = 640;
-
-
-constexpr int THRILLER_BARK_SPAWN_WX = 0;
-constexpr int THRILLER_BARK_SPAWN_WY = 280;
-constexpr int THRILLER_BARK_CAM_MIN_X = -640;
-constexpr int THRILLER_BARK_CAM_MAX_X = 640;
-constexpr int THRILLER_BARK_CAM_MIN_Y = -640;
-constexpr int THRILLER_BARK_CAM_MAX_Y = 640;
-
-constexpr unsigned long long COLL_SABAODY_EXPLORE[64] = {
-    0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL,
-    0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL,
-    0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL,
-    0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL,
-    0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL,
-    0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL,
-    0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL,
-    0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL
-};
-
-
-constexpr int SABAODY_SPAWN_WX = 424;
-constexpr int SABAODY_SPAWN_WY = -152;
-constexpr int SABAODY_CAM_MIN_X = -640;
-constexpr int SABAODY_CAM_MAX_X = 640;
-constexpr int SABAODY_CAM_MIN_Y = -640;
-constexpr int SABAODY_CAM_MAX_Y = 640;
 
 #endif
