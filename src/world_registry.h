@@ -14,7 +14,7 @@ struct IslandNode
     int x;
     int z;
     int landmark_frame;
-    int town_id;        // 1=Foosha, 2=Shells, 3=Orange, 4=Syrup, 5=Baratie, 6=Arlong, 10=RevMtn, 11=FishMan
+    int town_id;        // 1=Foosha, 2=Shells, 3=Orange, 4=Syrup, 5=Baratie, 6=Arlong, 10=RevMtn, 11=FishMan, 20=Sabaody
     bool is_passage;
 };
 
@@ -38,7 +38,7 @@ constexpr IslandNode WORLD_ISLANDS[ISLAND_COUNT] = {
     {"WATER 7", "PARADISE", "CH.7 FRANKY ARC", 13350, -80, 0, 17, false},
     {"ENIES LOBBY", "PARADISE", "CH.7 CP9 ROB LUCCI", 14100, 520, 0, 18, false},
     {"THRILLER BARK", "FLORIAN", "CH.8 BROOK & MORIA", 14750, -360, 5, 19, false},
-    {"SABAODY ARCH.", "PARADISE", "CH.9 DIVE TO NW", 15550, 40, 5, 11, true},
+    {"SABAODY ARCH.", "PARADISE", "CH.9 SABAODY GROVES", 15550, 40, 5, 20, false},
     {"MARINEFORD HQ", "PARADISE", "CH.9 SUMMIT WAR", 15720, 640, 0, 0, false},
     {"AMAZON LILY", "CALM BELT", "CH.9 BOA HANCOCK", 14900, 1280, 5, 0, false},
     {"IMPEL DOWN", "CALM BELT", "CH.9 GREAT PRISON", 15550, 1320, 0, 0, false},
@@ -120,56 +120,206 @@ inline int get_sea_region_id(int x, int z)
     return (wx < 8192) ? 4 : 2;
 }
 
-constexpr int WHISKY_PEAK_SPAWN_WX = -144;
-constexpr int WHISKY_PEAK_SPAWN_WY = 120;
-constexpr int WHISKY_PEAK_CAM_MIN_X = -640;
-constexpr int WHISKY_PEAK_CAM_MAX_X = 640;
-constexpr int WHISKY_PEAK_CAM_MIN_Y = -640;
-constexpr int WHISKY_PEAK_CAM_MAX_Y = 640;
-constexpr int LITTLE_GARDEN_SPAWN_WX = -48;
-constexpr int LITTLE_GARDEN_SPAWN_WY = 184;
-constexpr int LITTLE_GARDEN_CAM_MIN_X = -640;
-constexpr int LITTLE_GARDEN_CAM_MAX_X = 640;
-constexpr int LITTLE_GARDEN_CAM_MIN_Y = -640;
-constexpr int LITTLE_GARDEN_CAM_MAX_Y = 640;
-constexpr int DRUM_ISLAND_SPAWN_WX = 192;
-constexpr int DRUM_ISLAND_SPAWN_WY = 176;
-constexpr int DRUM_ISLAND_CAM_MIN_X = -640;
-constexpr int DRUM_ISLAND_CAM_MAX_X = 640;
-constexpr int DRUM_ISLAND_CAM_MIN_Y = -640;
-constexpr int DRUM_ISLAND_CAM_MAX_Y = 640;
-constexpr int ALABASTA_SPAWN_WX = -80;
-constexpr int ALABASTA_SPAWN_WY = 248;
-constexpr int ALABASTA_CAM_MIN_X = -640;
-constexpr int ALABASTA_CAM_MAX_X = 640;
-constexpr int ALABASTA_CAM_MIN_Y = -640;
-constexpr int ALABASTA_CAM_MAX_Y = 640;
-constexpr int JAYA_SPAWN_WX = -496;
-constexpr int JAYA_SPAWN_WY = -168;
-constexpr int JAYA_CAM_MIN_X = -640;
-constexpr int JAYA_CAM_MAX_X = 640;
-constexpr int JAYA_CAM_MIN_Y = -640;
-constexpr int JAYA_CAM_MAX_Y = 640;
-constexpr int SKYPIEA_SPAWN_WX = 64;
-constexpr int SKYPIEA_SPAWN_WY = 144;
-constexpr int SKYPIEA_CAM_MIN_X = -640;
-constexpr int SKYPIEA_CAM_MAX_X = 640;
-constexpr int SKYPIEA_CAM_MIN_Y = -640;
-constexpr int SKYPIEA_CAM_MAX_Y = 640;
+constexpr int SABAODY_SPAWN_WX = 336;
+constexpr int SABAODY_SPAWN_WY = -232;
+constexpr int SABAODY_CAM_MIN_X = -648;
+constexpr int SABAODY_CAM_MAX_X = 648;
+constexpr int SABAODY_CAM_MIN_Y = -688;
+constexpr int SABAODY_CAM_MAX_Y = 688;
 
-constexpr int ENIES_LOBBY_SPAWN_WX = 0;
-constexpr int ENIES_LOBBY_SPAWN_WY = -8;
-constexpr int ENIES_LOBBY_CAM_MIN_X = -640;
-constexpr int ENIES_LOBBY_CAM_MAX_X = 640;
-constexpr int ENIES_LOBBY_CAM_MIN_Y = -640;
-constexpr int ENIES_LOBBY_CAM_MAX_Y = 640;
-
-
-constexpr int THRILLER_BARK_SPAWN_WX = 0;
-constexpr int THRILLER_BARK_SPAWN_WY = 280;
-constexpr int THRILLER_BARK_CAM_MIN_X = -640;
-constexpr int THRILLER_BARK_CAM_MAX_X = 640;
-constexpr int THRILLER_BARK_CAM_MIN_Y = -640;
-constexpr int THRILLER_BARK_CAM_MAX_Y = 640;
+constexpr unsigned long long COLL_SABAODY_1536[192][3] = {
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0x3fffffffffffffffULL, 0x63ffffffffffffc6ULL, 0xfffffffffffffffcULL},
+    {0x0fffffffffffffffULL, 0x60ffffffffffff06ULL, 0xfffffffffffffff0ULL},
+    {0x03ffffffffffffffULL, 0x003ffffffffffc00ULL, 0xffffffffffffffc0ULL},
+    {0x00ffffffffffffffULL, 0x000ffffffffff000ULL, 0xffffffffffffff00ULL},
+    {0x003fffffffffffffULL, 0x0003ffffffffc000ULL, 0xfffffffffffffc00ULL},
+    {0x003fffffffffffffULL, 0x0003ffffffff8000ULL, 0xfffffffffffff800ULL},
+    {0x003fffffffffffffULL, 0x0003ffffffffc000ULL, 0xfffffffffffffc00ULL},
+    {0x003fffffffffffffULL, 0x0003ffffffff8000ULL, 0xfffffffffffff800ULL},
+    {0x00ffffffffffffffULL, 0x000fffffffffe000ULL, 0xfffffffffffffe00ULL},
+    {0x03ffffffffffffffULL, 0x000ffffffffff000ULL, 0xffffffffffffff80ULL},
+    {0x0fffffffffffffffULL, 0x6003ffc3c3ffc006ULL, 0xffffffffffffffe0ULL},
+    {0x3fffffffffffffffULL, 0x6000ff0ff0ff0006ULL, 0xfffffffffffffff8ULL},
+    {0xffffffffffffffffULL, 0xe8003c3ffc3c002eULL, 0xfffffffffffffffeULL},
+    {0xffffffffffffffffULL, 0xfe0000fffc0000ffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xff8000fff00003ffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffe0003fc0000fffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xfff8000f00001fffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xfff0000000000fffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffc00000000063ffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xff180000000060ffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xfe180000000000ffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xff000000000000ffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xfe000000000000ffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xff000000000018ffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xfe060000000018ffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xff860000000003ffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffe0000000000fffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xfff8000000003fffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xfffc000000003fffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xfff0000000000fffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffc00000000003ffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xff000800002000ffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xfc003e0000f8003fULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xf000ff8003fe000fULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xc003ffe007ff8003ULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0x000fffe00fffe000ULL, 0xffffffffffffffffULL},
+    {0x3ffc063fffffffffULL, 0x003ffff00ffff800ULL, 0xfffffffffc183ffcULL},
+    {0x0ff0060fffffffffULL, 0x00ffffe00ffffe00ULL, 0xfffffffff0000ff0ULL},
+    {0x03c60003ffffffffULL, 0x03fffff00fffff80ULL, 0xffffffffc60003c0ULL},
+    {0x00060000ffffffffULL, 0x0fffffe00fffffe0ULL, 0xffffffff06000000ULL},
+    {0x000000003fffffffULL, 0x3ffffff00ffffff8ULL, 0xfffffffc00000000ULL},
+    {0x000000000fffffffULL, 0xffffffe00ffffffeULL, 0xfffffff000000000ULL},
+    {0x8000000003ffffffULL, 0xfffffff00fffffffULL, 0xfffffffc00000001ULL},
+    {0x00000000f0ffffffULL, 0xffffffe00fffffffULL, 0xffffffff00000000ULL},
+    {0x00000003fc3fffffULL, 0x3ffffff00ffffffcULL, 0xffffffffc0000000ULL},
+    {0x0000000fff0fffffULL, 0x0fffffe007fffff0ULL, 0xffffffffc0000000ULL},
+    {0x0000003fffcfffffULL, 0x6fffffc003ffffe6ULL, 0xffffffff00000000ULL},
+    {0x000000ffffcfffffULL, 0x6fffff8003fffff6ULL, 0xfffff3fc00000000ULL},
+    {0x000000ffff0fffffULL, 0x0fffffc003ffffe0ULL, 0xffffe0f000000000ULL},
+    {0x0000003ffc0fffffULL, 0x0fffff8003fffff0ULL, 0xfffff00000000000ULL},
+    {0x0000000ff00fffffULL, 0x0fffffe007ffffe0ULL, 0xffffe00000000000ULL},
+    {0x00000003c03fffffULL, 0x3fffffe00ffffff8ULL, 0xfffff98000000018ULL},
+    {0x0000000000ffffffULL, 0xfffffff00ffffffeULL, 0xffffff8000000018ULL},
+    {0x8000000003ffffffULL, 0xffffffe00fffffffULL, 0xffffff8000000003ULL},
+    {0xc00000000fffffffULL, 0xfffffff00fffffffULL, 0xffffffc000000003ULL},
+    {0x000000003fffffffULL, 0xffffffe00fffffffULL, 0xffffff0000000000ULL},
+    {0x00000000ffffffffULL, 0x3ffffff00ffffffcULL, 0xfffffc0000000000ULL},
+    {0x00800003ffffffffULL, 0x0fffffe00ffffff0ULL, 0xfffff00000000200ULL},
+    {0x03e00003ffffffffULL, 0x03fffff00fffffc0ULL, 0xffffc00020000f80ULL},
+    {0x0ff80000ffffffffULL, 0x00ffffe00fffff00ULL, 0xffff0000f8003fe0ULL},
+    {0x3ffeee003fffffffULL, 0x003ffff00ffffc00ULL, 0xfffe0003feeefff8ULL},
+    {0xfffffe000fffffffULL, 0x000fffe007fff000ULL, 0xfffe000ffffffffeULL},
+    {0xffffff8007ffffffULL, 0x8003ffc003ffc003ULL, 0xffff803fffffffffULL},
+    {0xffffffe003ffffffULL, 0xe000ff0000ff000fULL, 0xffffe0ffffffffffULL},
+    {0xfffffff8003fffffULL, 0xf8003c60003c003fULL, 0xfffffbffffffffffULL},
+    {0xfffffffe000fffffULL, 0xfe000060000000ffULL, 0xffffffffffffffffULL},
+    {0xfffffffc0003ffffULL, 0xff800000000003ffULL, 0xffffffffffffffffULL},
+    {0xfffffff00000ffffULL, 0xffe0000000000fffULL, 0xffffffffffffffffULL},
+    {0xffffffc000003fffULL, 0xfff8000000001fffULL, 0xffffffffffffffffULL},
+    {0xffffff800001bfffULL, 0xfff0000000000fffULL, 0xffffffffffffffffULL},
+    {0xffffffc00001bfffULL, 0xffc00000000003ffULL, 0xffffffffffffffffULL},
+    {0xffffff8000003fffULL, 0xff000000000000ffULL, 0xffffffffffffffffULL},
+    {0xffffffe00000ffffULL, 0xfe000000000006ffULL, 0xffffffffffffffffULL},
+    {0xfffffff80003ffffULL, 0xff000000000006ffULL, 0xffffffffffffffffULL},
+    {0xfffffffe000fffffULL, 0xfe600000000000ffULL, 0xffffffffffffffffULL},
+    {0xffffffff803fffffULL, 0xff600000000000ffULL, 0xffffffffffffffffULL},
+    {0xffffffffeeffffffULL, 0xfe000000000000ffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xff800000000183ffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffe0000000018fffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xfff0000000003fffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffc000000000ffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xff0000000003ffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0x3c002000000fffffULL, 0xffffffffffffffc6ULL},
+    {0xffffffffffffffffULL, 0x0000f800003fffffULL, 0xffffffffffffff06ULL},
+    {0xffffffffffffffffULL, 0x0003fe0000ffffffULL, 0xfffffffffffffc00ULL},
+    {0xffffffffffffffffULL, 0x000fff8003ffffffULL, 0xfffffffffffff000ULL},
+    {0xffffffffffffffffULL, 0x001fffeeefffffffULL, 0xffffffffffffc000ULL},
+    {0xffffffffffffffffULL, 0x003fffffffffffffULL, 0xffffffffffff8000ULL},
+    {0xffffffffffffffffULL, 0x003fffffffffffffULL, 0xffffffffffffc000ULL},
+    {0xffffffffffffffffULL, 0x003fffffffffffffULL, 0xffffffffffff8000ULL},
+    {0xffffffffffffffffULL, 0x00ffffffffffffffULL, 0xffffffffffffe000ULL},
+    {0xffffffffffffffffULL, 0x03ffffffffffffffULL, 0xfffffffffffff800ULL},
+    {0xffffffffffffffffULL, 0x0fffffffffffffffULL, 0xfffffffffffffe06ULL},
+    {0xffffffffffffffffULL, 0x3fffffffffffffffULL, 0xffffffffffffff86ULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffeeULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffffffffffffffffULL, 0xffffffffffffffffULL},
+};
 
 #endif
