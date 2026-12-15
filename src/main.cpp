@@ -2468,16 +2468,23 @@ namespace
     {
         bn::bg_palettes::set_transparent_color(bn::colors::black);
 
-        bn::fixed lx = bn::fixed(SABAODY_SPAWN_WX);
-        bn::fixed ly = bn::fixed(SABAODY_SPAWN_WY);
+        constexpr int sabaody_spawn_wx = 424;
+        constexpr int sabaody_spawn_wy = -152;
+        constexpr int sabaody_cam_min_x = -640;
+        constexpr int sabaody_cam_max_x = 640;
+        constexpr int sabaody_cam_min_y = -640;
+        constexpr int sabaody_cam_max_y = 640;
+
+        bn::fixed lx = bn::fixed(sabaody_spawn_wx);
+        bn::fixed ly = bn::fixed(sabaody_spawn_wy);
         bn::fixed zx = lx, zy = ly, nx_p = lx, ny_p = ly, ux_p = lx, uy_p = ly, sx_p = lx, sy_p = ly;
         place_crew_safe_1536(COLL_SABAODY_1536, lx, ly, zx, zy, 1);
         place_crew_safe_1536(COLL_SABAODY_1536, lx, ly, nx_p, ny_p, 2);
         place_crew_safe_1536(COLL_SABAODY_1536, lx, ly, ux_p, uy_p, 3);
         place_crew_safe_1536(COLL_SABAODY_1536, lx, ly, sx_p, sy_p, 4);
 
-        bn::fixed cx = clamp_fx(lx, bn::fixed(SABAODY_CAM_MIN_X), bn::fixed(SABAODY_CAM_MAX_X));
-        bn::fixed cy = clamp_fx(ly, bn::fixed(SABAODY_CAM_MIN_Y), bn::fixed(SABAODY_CAM_MAX_Y));
+        bn::fixed cx = clamp_fx(lx, bn::fixed(sabaody_cam_min_x), bn::fixed(sabaody_cam_max_x));
+        bn::fixed cy = clamp_fx(ly, bn::fixed(sabaody_cam_min_y), bn::fixed(sabaody_cam_max_y));
         bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
 
         bn::regular_bg_ptr bg = bn::regular_bg_items::bg_sabaody.create_bg(0, 0);
@@ -2601,13 +2608,13 @@ namespace
             if(prog.ship_tier >= 1)
             {
                 boat.set_item(bn::sprite_items::going_merry, 3);
-                boat.set_position(SABAODY_SPAWN_WX + 24, SABAODY_SPAWN_WY + 16 + bob);
+                boat.set_position(sabaody_spawn_wx + 24, sabaody_spawn_wy + 16 + bob);
                 set_tilt(boat, (bob == 0) ? bn::fixed(2) : bn::fixed(-2));
             }
             else
             {
                 boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4);
-                boat.set_position(SABAODY_SPAWN_WX + 24, SABAODY_SPAWN_WY + 20 + bob);
+                boat.set_position(sabaody_spawn_wx + 24, sabaody_spawn_wy + 20 + bob);
                 set_tilt(boat, (bob == 0) ? bn::fixed(3) : bn::fixed(-3));
             }
 
@@ -2719,7 +2726,7 @@ namespace
                         break;
                     }
                 }
-                if(!inspected && abs_fx(px - SABAODY_SPAWN_WX) < 54 && abs_fx(py - SABAODY_SPAWN_WY) < 54)
+                if(!inspected && abs_fx(px - sabaody_spawn_wx) < 54 && abs_fx(py - sabaody_spawn_wy) < 54)
                 {
                     show_hud("BOARDING SHIP...", "Sailing from Sabaody!", false);
                     wait_frames(22);
@@ -2752,7 +2759,7 @@ namespace
         {
             const IslandNode& isl = WORLD_ISLANDS[i];
             int frame = UI_PIN_CYAN;
-            if((isl.town_id >= 1 && isl.town_id <= 9) || (isl.town_id >= 12 && isl.town_id <= 19) || isl.is_passage) frame = UI_PIN_GOLD;
+            if((isl.town_id >= 1 && isl.town_id <= 9) || (isl.town_id >= 12 && isl.town_id <= 20) || isl.is_passage) frame = UI_PIN_GOLD;
             else if(i == 27 || i == 19) frame = UI_PIN_RED; // Wano Country & Marineford!
             bn::sprite_ptr p = bn::sprite_items::ui_fx.create_sprite(to_map_x(isl.x), to_map_y(isl.z), frame);
             p.set_bg_priority(2);
@@ -2791,7 +2798,7 @@ namespace
 
             char bot_l[48];
             int bp = append_str(bot_l, 0, "A:Pose R:Sail ");
-            append_str(bot_l, bp, ((isl.town_id >= 1 && isl.town_id <= 9) || (isl.town_id >= 12 && isl.town_id <= 19)) ? "[LIVE TOWN]" : isl.arc);
+            append_str(bot_l, bp, ((isl.town_id >= 1 && isl.town_id <= 9) || (isl.town_id >= 12 && isl.town_id <= 20)) ? "[LIVE TOWN]" : isl.arc);
 
             hud.clear();
             text_gen.set_center_alignment();
