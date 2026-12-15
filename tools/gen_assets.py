@@ -14698,9 +14698,13 @@ def generate_sabaody_sea_128():
 
 def build_amazon_lily_25d_gba():
     """Slight-2.5D GBA-legal (bpp_4_manual) Amazon Lily (1536x1536):
-    - Clean walkable pier, dirt trails, stone stairs, Kuja Village, Kuja Arena & Kuja Palace
-    - No rigged/blocked areas: players walk cleanly around stone serpents, village gate,
-      jungle archway, arena entrance, grand mountain stairs, and palace terrace!
+    - Textured 16x8 tile-periodic Sword of Mana jungle meadow grass (Bank 0)
+    - Textured 16x8 tile-periodic packed-earth dirt trails with pebbles, ruts,
+      stepping stones & seamless grass-tuft borders in Bank 2 (ZERO color clashes!)
+    - Textured 16x8 golden sand beaches in Bank 2
+    - 8px-snapped Grand Mountain Stairs, Colosseum, Kuja Village, Kuja Palace,
+      Jungle Archway, Mushroom Clearing, Harbor Pier & Stone Serpents
+    - Minimized raw tile bloat so tile compression never produces rigged/glitched tiles!
     """
     W, H = 1536, 1536
     pal = make_mana_island_palette("shells")
@@ -14708,21 +14712,22 @@ def build_amazon_lily_25d_gba():
     def _s8(rgb):
         return (min(248, (rgb[0] // 8) * 8), min(248, (rgb[1] // 8) * 8), min(248, (rgb[2] // 8) * 8))
 
-    pal[129] = _s8((32, 24, 40))
-    pal[130] = _s8((112, 96, 80))
-    pal[131] = _s8((156, 138, 112))
-    pal[132] = _s8((200, 182, 144))
-    pal[133] = _s8((120, 128, 116))
-    pal[134] = _s8((168, 176, 162))
-    pal[135] = _s8((216, 224, 208))
-    pal[136] = _s8((192, 48, 40))
-    pal[137] = _s8((136, 32, 32))
-    pal[138] = _s8((248, 200, 64))
-    pal[139] = _s8((152, 80, 196))
-    pal[140] = _s8((216, 144, 240))
-    pal[141] = _s8((48, 104, 144))
-    pal[142] = _s8((96, 168, 72))
-    pal[143] = _s8((216, 184, 128))
+    # Bank 8 (128..143): Kuja Sandstone Cliffs, Carved Serpents, Imperial Crimson/Gold Palace & Purple Mushrooms
+    pal[129] = _s8((32, 24, 40))     # ink
+    pal[130] = _s8((112, 96, 80))    # dark sandstone / shadow
+    pal[131] = _s8((156, 138, 112))  # mid sandstone / cobble mortar
+    pal[132] = _s8((200, 182, 144))  # sunlit sandstone / warm terrace
+    pal[133] = _s8((120, 128, 116))  # serpent dark stone
+    pal[134] = _s8((168, 176, 162))  # serpent mid stone / shaded plaster
+    pal[135] = _s8((216, 224, 208))  # sunlit white plaster / limestone
+    pal[136] = _s8((192, 48, 40))    # imperial crimson roof / pillars
+    pal[137] = _s8((136, 32, 32))    # deep crimson roof shade
+    pal[138] = _s8((248, 200, 64))   # imperial gold trim / flame
+    pal[139] = _s8((152, 80, 196))   # glowing Kuja purple mushroom cap
+    pal[140] = _s8((216, 144, 240))  # mushroom spot / highlight
+    pal[141] = _s8((64, 128, 72))    # exact Bank 0 shaded grass blend!
+    pal[142] = _s8((96, 168, 72))    # exact Bank 0 mid grass blend!
+    pal[143] = _s8((216, 184, 128))  # arena battle sand / warm ochre
 
     bg = fill_mana_ocean_bg(W, H, pal)
     fg = Image.new("RGB", (W, H), TRANS_KEY)
@@ -14747,13 +14752,14 @@ def build_amazon_lily_25d_gba():
 
     def draw_sea_king(nx, ny, flip=1):
         cx, cy = pt(nx, ny)
+        cx = (cx // 8) * 8; cy = (cy // 8) * 8
         body = [
-            (cx - 42 * flip, cy + 12), (cx - 18 * flip, cy - 12),
+            (cx - 40 * flip, cy + 12), (cx - 18 * flip, cy - 12),
             (cx - 4 * flip, cy - 22), (cx + 12 * flip, cy - 8),
             (cx + 26 * flip, cy - 18), (cx + 40 * flip, cy + 12),
         ]
         d.polygon(body, fill=pal[17], outline=pal[18])
-        d.line([(cx - 46, cy + 12), (cx + 46, cy + 12)], fill=pal[23], width=2)
+        d.line([(cx - 44, cy + 12), (cx + 44, cy + 12)], fill=pal[23], width=2)
 
     draw_sea_king(155, 255, flip=1)
     draw_sea_king(848, 260, flip=-1)
@@ -14770,9 +14776,11 @@ def build_amazon_lily_25d_gba():
     def expand_poly(poly, sxy, center=(500, 590)):
         return [(center[0] + (x - center[0]) * sxy, center[1] + (y - center[1]) * sxy) for x, y in poly]
 
+    # Coastal surf foam ring (Bank 1)
     d.polygon(pts(expand_poly(island_coast, 1.015)), fill=pal[23])
     dl_bg.polygon(pts(expand_poly(island_coast, 1.02)), fill=2)
 
+    # Coastal sandstone cliffs (Bank 8)
     cliff_base = [(x, y + 20) for x, y in island_coast]
     d.polygon(pts(cliff_base), fill=pal[130], outline=pal[129])
     dl_bg.polygon(pts(cliff_base), fill=9)
@@ -14784,63 +14792,172 @@ def build_amazon_lily_25d_gba():
             p1b, p0b = pt(x1, y1 + 20), pt(x0, y0 + 20)
             d.polygon([p0, p1, p1b, p0b], fill=pal[131] if x0 < 500 else pal[130], outline=pal[129])
 
-    # Lush Bank 0 jungle grass (lock=1)
-    d.polygon(pts(island_coast), fill=pal[4], outline=pal[1])
-    dl_bg.polygon(pts(island_coast), fill=1)
+    # 1. Lush 16x8 Tile-Periodic Sword of Mana Jungle Grass (Bank 0, only 2 unique interior tiles!)
+    coast_px = pts(island_coast)
+    grass_mask = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(grass_mask).polygon(coast_px, fill=255)
+    gm_px = grass_mask.load()
+    bpx = bg.load()
+    lb_px = lock_bg.load()
+
+    # Build 16x8 Sword of Mana meadow grass swatch (Bank 0)
+    grass_sw, _ = _make_mana_terrain_16x8("grass", pal, "shells")
+    gsp = grass_sw.load()
+    grass_tbl = [[gsp[x, y] for x in range(16)] for y in range(8)]
+
+    c_xs = [p[0] for p in coast_px]; c_ys = [p[1] for p in coast_px]
+    for yy in range(max(0, min(c_ys)), min(H, max(c_ys) + 1)):
+        ym = yy & 7
+        row_t = grass_tbl[ym]
+        for xx in range(max(0, min(c_xs)), min(W, max(c_xs) + 1)):
+            if gm_px[xx, yy]:
+                bpx[xx, yy] = row_t[xx & 15]
+                lb_px[xx, yy] = 1
+    d.line(coast_px + [coast_px[0]], fill=pal[2], width=2)
     cd.polygon(pts(expand_poly(island_coast, 0.92, center=(500, 620))), fill=0)
 
-    for gx, gy, grx, gry, gcol in [
-        (285, 620, 130, 70, pal[5]),
-        (465, 690, 120, 72, pal[5]),
-        (555, 815, 100, 48, pal[5]),
-        (250, 745, 85, 48, pal[3]),
-        (780, 585, 80, 54, pal[3]),
+    # Scatter 16x8-aligned meadow wildflowers & clover tufts across open jungle grass (0 tile bloat!)
+    for wy_g in range(420, 910, 48):
+        for wx_g in range(140, 860, 56):
+            gx_p, gy_p = pt(wx_g, wy_g)
+            sx = (gx_p // 16) * 16
+            sy = (gy_p // 8) * 8
+            if 16 <= sx < W - 16 and 16 <= sy < H - 16 and gm_px[sx + 4, sy + 4]:
+                hsh = (wx_g * 7 + wy_g * 13) % 11
+                if hsh == 0:
+                    d.point([(sx + 2, sy + 2), (sx + 4, sy + 2), (sx + 3, sy + 1), (sx + 3, sy + 3)], fill=pal[10])
+                    d.point([(sx + 3, sy + 2)], fill=pal[11])
+                elif hsh == 4:
+                    d.rectangle([sx + 10, sy + 2, sx + 11, sy + 3], fill=pal[12])
+                    d.point([(sx + 10, sy + 2)], fill=pal[10])
+                elif hsh == 7:
+                    d.point([(sx + 6, sy + 4), (sx + 7, sy + 3), (sx + 8, sy + 4)], fill=pal[13])
+
+    # 2. Textured 16x8 Golden Sand Beaches (Bank 2 — exact grass seam match, ZERO color clash!)
+    sand_sw, _ = _make_mana_terrain_16x8("sand", pal, "shells")
+    ssp = sand_sw.load()
+    sand_tbl = [[ssp[x, y] for x in range(16)] for y in range(8)]
+
+    beach_mask = Image.new("L", (W, H), 0)
+    bmd = ImageDraw.Draw(beach_mask)
+    landing_beach_poly = pts([(296, 862), (356, 846), (392, 868), (374, 892), (318, 888)])
+    harbor_beach_poly = pts([(618, 818), (696, 748), (766, 736), (766, 766), (708, 788), (684, 854), (640, 854)])
+    bmd.polygon(landing_beach_poly, fill=255)
+    bmd.polygon(harbor_beach_poly, fill=255)
+    bm_px = beach_mask.load()
+    for poly_b in (landing_beach_poly, harbor_beach_poly):
+        bx0 = max(0, min(p[0] for p in poly_b)); bx1 = min(W - 1, max(p[0] for p in poly_b))
+        by0 = max(0, min(p[1] for p in poly_b)); by1 = min(H - 1, max(p[1] for p in poly_b))
+        for yy in range(by0, by1 + 1):
+            ym = yy & 7
+            row_s = sand_tbl[ym]
+            for xx in range(bx0, bx1 + 1):
+                if bm_px[xx, yy]:
+                    bpx[xx, yy] = row_s[xx & 15]
+                    lb_px[xx, yy] = 3  # Bank 2!
+        d.line(poly_b + [poly_b[0]], fill=pal[42], width=2)
+
+    # 3. RICH TEXTURED PACKED-EARTH & PEBBLE DIRT PATHS (Bank 2 — lock=3, exact grass seam match!)
+    #    - 16x8 tile-periodic sunlit dirt texture with warm earth ruts, cream pebbles & darker soil grain
+    #    - Organic shaded earth edge + scalloped grass-tuft overhang + scattered cobblestone stepping stones!
+    dirt_tbl = [[pal[43] for _ in range(16)] for _ in range(8)]
+    # Rich 16x8 hand-crafted packed-earth & pebble pattern (Bank 2: 42=shade, 43=mid, 44=lit, 45=pebble hi, 35=stone)
+    for y_d in range(8):
+        for x_d in range(16):
+            if (x_d + y_d * 2) % 7 == 0:
+                dirt_tbl[y_d][x_d] = pal[42]
+    # Warm sunlit earth streaks & wheel/foot ruts
+    for x_d, y_d in [
+        (2, 1), (3, 1), (4, 1), (5, 1), (10, 5), (11, 5), (12, 5), (13, 5),
+        (1, 5), (2, 5), (9, 1), (10, 1), (14, 2), (6, 6),
     ]:
-        cx, cy = pt(gx, gy)
-        rx, ry = sc(grx), sc(gry)
-        d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=gcol)
+        dirt_tbl[y_d][x_d] = pal[44]
+    # Shaded soil depressions directly below sunlit ruts
+    for x_d, y_d in [
+        (2, 2), (3, 2), (4, 2), (10, 6), (11, 6), (12, 6), (6, 7), (14, 3),
+    ]:
+        dirt_tbl[y_d][x_d] = pal[42]
+    # Crisp 2px sunlit pebbles with dark underside shadow (tactile 16-bit RPG trail detail!)
+    dirt_tbl[1][7] = pal[45]; dirt_tbl[1][8] = pal[44]; dirt_tbl[2][7] = pal[35]; dirt_tbl[2][8] = pal[42]
+    dirt_tbl[5][14] = pal[45]; dirt_tbl[5][15] = pal[44]; dirt_tbl[6][14] = pal[35]; dirt_tbl[6][15] = pal[42]
+    dirt_tbl[4][4] = pal[37]; dirt_tbl[4][5] = pal[36]; dirt_tbl[5][4] = pal[42]
 
-    d.polygon(pts([(296, 862), (356, 846), (392, 868), (374, 892), (318, 888)]), fill=pal[53], outline=pal[51])
-    d.polygon(pts([(312, 866), (352, 854), (376, 870), (358, 884)]), fill=pal[54])
-    dl_bg.polygon(pts([(292, 858), (360, 842), (396, 868), (378, 896), (314, 892)]), fill=4)
+    path_core_mask = Image.new("L", (W, H), 0)
+    path_edge_mask = Image.new("L", (W, H), 0)
+    pcm_d = ImageDraw.Draw(path_core_mask)
+    pem_d = ImageDraw.Draw(path_edge_mask)
 
-    harbor_beach = [(618, 818), (696, 748), (766, 736), (766, 766), (708, 788), (684, 854), (640, 854)]
-    d.polygon(pts(harbor_beach), fill=pal[53], outline=pal[51])
-    dl_bg.polygon(pts(harbor_beach), fill=4)
-
-    def draw_dirt_trail(waypoints, width_n=24):
-        w_px = sc(width_n)
-        px_pts = pts(waypoints)
-        for i in range(len(px_pts) - 1):
-            d.line([px_pts[i], px_pts[i + 1]], fill=pal[51], width=w_px + 4)
-            d.ellipse([px_pts[i][0] - w_px // 2 - 2, px_pts[i][1] - w_px // 2 - 2,
-                       px_pts[i][0] + w_px // 2 + 2, px_pts[i][1] + w_px // 2 + 2], fill=pal[51])
-            dl_bg.line([px_pts[i], px_pts[i + 1]], fill=4, width=w_px + 4)
-        for i in range(len(px_pts) - 1):
-            d.line([px_pts[i], px_pts[i + 1]], fill=pal[53], width=w_px)
-            d.ellipse([px_pts[i][0] - w_px // 2, px_pts[i][1] - w_px // 2,
-                       px_pts[i][0] + w_px // 2, px_pts[i][1] + w_px // 2], fill=pal[53])
-            cd.line([px_pts[i], px_pts[i + 1]], fill=0, width=w_px + 18)
-            cd.ellipse([px_pts[i][0] - w_px // 2 - 9, px_pts[i][1] - w_px // 2 - 9,
-                        px_pts[i][0] + w_px // 2 + 9, px_pts[i][1] + w_px // 2 + 9], fill=0)
-
-    # All main trails widened & cleanly aligned to spawn (682, 833 -> wx=280, wy=512), beach, arena, village & stairs
     main_trail = [
         (686, 836), (674, 804), (648, 758), (620, 796), (558, 836), (474, 842),
         (434, 796), (398, 756), (344, 774), (274, 754), (234, 714),
         (232, 650), (196, 594), (222, 566),
     ]
-    draw_dirt_trail(main_trail, width_n=24)
-    # Branch 1: Jungle Archway -> Kuja Village Gate (632, 676)
-    draw_dirt_trail([(398, 756), (434, 728), (476, 706), (534, 718), (632, 724), (632, 676)], width_n=22)
-    # Branch 2: Luffy's Landing Beach Spur (510, 838 -> 510, 868)
-    draw_dirt_trail([(510, 838), (510, 868)], width_n=22)
-    # Branch 3: Arena East Gate -> Grand Mountain Stairs Foot (456, 496)
-    draw_dirt_trail([(354, 592), (414, 586), (456, 548), (456, 496)], width_n=25)
-    # Branch 4: Kuja Village West Gate -> Arena Path
-    draw_dirt_trail([(414, 586), (464, 628), (512, 654)], width_n=23)
+    trail_branches = [
+        (main_trail, 24),
+        ([(398, 756), (434, 728), (476, 706), (534, 718), (632, 724), (632, 676)], 22),
+        ([(510, 838), (510, 868)], 22),
+        ([(354, 592), (414, 586), (456, 548), (456, 496)], 25),
+        ([(414, 586), (464, 628), (512, 654)], 23),
+    ]
+
+    for waypoints, width_n in trail_branches:
+        w_px = sc(width_n)
+        px_pts = pts(waypoints)
+        for i in range(len(px_pts) - 1):
+            p_a, p_b = px_pts[i], px_pts[i + 1]
+            pem_d.line([p_a, p_b], fill=255, width=w_px + 6)
+            pem_d.ellipse([p_a[0] - w_px // 2 - 3, p_a[1] - w_px // 2 - 3,
+                           p_a[0] + w_px // 2 + 3, p_a[1] + w_px // 2 + 3], fill=255)
+            pem_d.ellipse([p_b[0] - w_px // 2 - 3, p_b[1] - w_px // 2 - 3,
+                           p_b[0] + w_px // 2 + 3, p_b[1] + w_px // 2 + 3], fill=255)
+            pcm_d.line([p_a, p_b], fill=255, width=w_px)
+            pcm_d.ellipse([p_a[0] - w_px // 2, p_a[1] - w_px // 2,
+                           p_a[0] + w_px // 2, p_a[1] + w_px // 2], fill=255)
+            pcm_d.ellipse([p_b[0] - w_px // 2, p_b[1] - w_px // 2,
+                           p_b[0] + w_px // 2, p_b[1] + w_px // 2], fill=255)
+            cd.line([p_a, p_b], fill=0, width=w_px + 18)
+            cd.ellipse([p_a[0] - w_px // 2 - 9, p_a[1] - w_px // 2 - 9,
+                        p_a[0] + w_px // 2 + 9, p_a[1] + w_px // 2 + 9], fill=0)
+
+    # Blit textured Bank 2 dirt paths with organic earth rims & mossy grass-edge tufts (ZERO color clashes!)
+    pcm_px = path_core_mask.load()
+    pem_px = path_edge_mask.load()
+    for yy in range(sc(470), sc(895)):
+        ym = yy & 7
+        row_d = dirt_tbl[ym]
+        for xx in range(sc(160), sc(740)):
+            if pcm_px[xx, yy]:
+                bpx[xx, yy] = row_d[xx & 15]
+                lb_px[xx, yy] = 3  # Bank 2!
+            elif pem_px[xx, yy]:
+                # Organic weathered trail shoulder: alternating shaded earth & creeping grass blades
+                pat = (xx + yy * 2) & 3
+                if pat == 0:
+                    bpx[xx, yy] = pal[41]  # Bank 2 exact shaded grass blade!
+                elif pat == 1:
+                    bpx[xx, yy] = pal[42]  # Bank 2 warm earth border!
+                else:
+                    bpx[xx, yy] = pal[42] if (yy > 0 and pcm_px[xx, yy - 1]) else pal[44]
+                lb_px[xx, yy] = 3  # Bank 2!
+
+    # Add 8x8-aligned worn limestone stepping stones along the main trails & trail junctions!
+    stepping_spots = [
+        (674, 804), (648, 758), (558, 836), (474, 842), (398, 756),
+        (274, 754), (232, 650), (476, 706), (566, 720), (414, 586),
+        (456, 548), (464, 628), (510, 854),
+    ]
+    for sx_n, sy_n in stepping_spots:
+        spx, spy = pt(sx_n, sy_n)
+        spx = (spx // 16) * 16 + 4
+        spy = (spy // 8) * 8 + 2
+        if pcm_px[spx, spy]:
+            d.rectangle([spx - 3, spy - 2, spx + 4, spy + 2], fill=pal[37], outline=pal[34])
+            d.line([(spx - 2, spy - 1), (spx + 3, spy - 1)], fill=pal[38])
+            d.rectangle([spx + 6, spy + 1, spx + 11, spy + 4], fill=pal[36], outline=pal[34])
+            d.line([(spx + 7, spy + 2), (spx + 10, spy + 2)], fill=pal[37])
 
     def draw_bush_cluster(target_d, target_l, cx, cy, w_px, h_px):
+        cx = (cx // 8) * 8; cy = (cy // 8) * 8
         blobs = [
             (-int(w_px * 0.34), int(h_px * 0.12), int(w_px * 0.34), int(h_px * 0.44)),
             (int(w_px * 0.34), int(h_px * 0.12), int(w_px * 0.32), int(h_px * 0.42)),
@@ -14854,7 +14971,7 @@ def build_amazon_lily_25d_gba():
         target_l.rectangle([cx - w_px, cy - h_px, cx + w_px, cy + h_px], fill=7)
 
     def draw_crag(poly_n, ridge_n, moss_cap=True, solid_base=True):
-        """Tile-periodic 2.5D textured mountain crag (16x8 repeating rock strata & ledges)."""
+        """Tile-periodic 2.5D textured mountain crag (16x16 repeating rock strata & ledges)."""
         poly = pts(poly_n)
         ridge = pts(ridge_n)
         xs = [x for x, _ in poly]
@@ -14876,7 +14993,6 @@ def build_amazon_lily_25d_gba():
         cmask = Image.new("L", (mw, mh), 0)
         ImageDraw.Draw(cmask).polygon([(x - x0, y - y0) for x, y in poly], fill=255)
         mpx = cmask.load()
-        bpx = bg.load()
 
         def ridge_x_at(yy):
             if len(ridge) < 2:
@@ -14916,15 +15032,16 @@ def build_amazon_lily_25d_gba():
 
         if moss_cap:
             ax, ay = ridge[0]
-            draw_bush_cluster(dfg, dl_fg, ax, ay + 6, max(34, int((x1 - x0) * 0.40)), max(16, int((y1 - y0) * 0.14)))
+            draw_bush_cluster(dfg, dl_fg, ax, ay + 6, max(32, int((x1 - x0) * 0.38)), max(16, int((y1 - y0) * 0.14)))
         if solid_base:
             base_poly = [(x, max(y, int(y0 + (y1 - y0) * 0.55))) for x, y in poly]
             cd.polygon(base_poly, fill=255)
 
     def draw_stone_serpent(target_d, target_l, nx, ny, facing=1, scale=1.0, tall=True, solid_pedestal=True):
-        """2.5D Stone Serpent Statue: upper neck/head goes to FG so characters never overlap awkwardly,
-        and pedestal collision is strictly bounded to the base ellipse (never blocks adjacent paths!)."""
-        cx, cy = pt(nx, ny)
+        """8px-snapped 2.5D Stone Serpent Statue with zero square halo artifacts."""
+        raw_cx, raw_cy = pt(nx, ny)
+        cx = (raw_cx // 8) * 8
+        cy = (raw_cy // 8) * 8
         s = scale * 1.536
         r1x, r1y = int(16 * s), int(9 * s)
         target_d.ellipse([cx - r1x, cy - r1y, cx + r1x, cy + r1y], fill=pal[133], outline=pal[129], width=2)
@@ -14938,14 +15055,14 @@ def build_amazon_lily_25d_gba():
             (cx + int(7 * s * facing), cy - neck_h + int(3 * s)),
             (cx + int(6 * s * facing), cy - int(3 * s)),
         ]
-        # Draw upper serpent neck & head onto FG layer so player walks cleanly behind tall statues
         dfg.polygon(neck_pts, fill=pal[134], outline=pal[129])
         hx = cx + int(5 * s * facing)
         hy = cy - neck_h - int(2 * s)
         hw, hh = int(10 * s), int(6 * s)
         dfg.ellipse([hx - hw, hy - hh, hx + hw, hy + hh], fill=pal[135], outline=pal[129], width=2)
         dfg.point([(hx + int(3 * s * facing), hy - 1)], fill=pal[136])
-        target_l.rectangle([cx - r1x - 4, cy - r1y - 8, cx + r1x + 4, cy + r1y + 4], fill=9)
+        # Lock ONLY the serpent pedestal ellipse (not an oversized rectangle over adjacent dirt!)
+        target_l.ellipse([cx - r1x - 1, cy - r1y - int(4 * s), cx + r1x + 1, cy + r1y + 1], fill=9)
         dl_fg.rectangle([cx - r1x - 4, hy - hh - 4, cx + r1x + 4, cy + 4], fill=9)
         if solid_pedestal:
             cd.ellipse([cx - r1x + 2, cy - r1y + 1, cx + r1x - 2, cy + r1y - 1], fill=255)
@@ -15007,7 +15124,7 @@ def build_amazon_lily_25d_gba():
         hw = max(16, (sc(w_n * 0.5) // 8) * 8)
         hh = max(12, (sc(h_n * 0.5) // 4) * 4)
         wh = max(16, (sc(wall_h_n) // 4) * 4)
-        side_dx = max(14, min(32, ((hw // 2) // 4) * 4))
+        side_dx = max(16, min(32, ((hw // 2) // 8) * 8))
         side_dy = side_dx // 2
         by = cy + hh
 
@@ -15068,12 +15185,12 @@ def build_amazon_lily_25d_gba():
         cur_hw = hw + 5
         cur_sdx = side_dx
         for ti in range(tiers):
-            rh = max(14, int(sc(16) * (0.86 ** ti)))
+            rh = max(16, int(sc(16) * (0.86 ** ti)))
             draw_imperial_roof(rtgt, rlock, cx - cur_hw, cur_y, cx + cur_hw, cur_y, rh, gold=False, side_dx=cur_sdx)
             if ti < tiers - 1:
-                nhw = max(14, int(cur_hw * 0.70))
-                nwh = max(14, int(wh * 0.60))
-                nsdx = max(10, int(cur_sdx * 0.72))
+                nhw = max(16, (int(cur_hw * 0.70) // 8) * 8)
+                nwh = max(16, (int(wh * 0.60) // 4) * 4)
+                nsdx = max(8, (int(cur_sdx * 0.72) // 4) * 4)
                 nsdy = nsdx // 2
                 ny_u = cur_y - rh + 2
                 rtgt.rectangle([cx - nhw, ny_u - nwh, cx + nhw, ny_u + 1], fill=pal[135], outline=pal[129], width=2)
@@ -15120,47 +15237,55 @@ def build_amazon_lily_25d_gba():
     d.line([(kx + 24, ky - 16), (kx + 42, ky - 16)], fill=pal[129], width=3)
     d.line([(kx + 26, ky - 14), (kx + 26, ky + 12), (kx + 42, ky + 12)], fill=pal[129], width=3)
 
-    # Twin Mountain Waterfalls
-    d.polygon(pts([(396, 344), (424, 344), (414, 444), (384, 444)]), fill=pal[20], outline=pal[18])
-    d.line(pts([(406, 348), (398, 440)]), fill=pal[24], width=4)
-    d.ellipse([pt(374, 434)[0], pt(374, 434)[1], pt(426, 456)[0], pt(426, 456)[1]], fill=pal[24], outline=pal[20])
-    dl_bg.polygon(pts([(380, 340), (428, 340), (428, 460), (370, 460)]), fill=2)
+    # Twin Mountain Waterfalls with crisp 8px-aligned turquoise streams & foam basins (Bank 1, zero cliff bleed!)
+    wf1_x0, wf1_y0 = (pt(398, 348)[0] // 8) * 8, (pt(398, 348)[1] // 8) * 8
+    wf1_x1, wf1_y1 = wf1_x0 + 32, (pt(398, 444)[1] // 8) * 8
+    d.rectangle([wf1_x0, wf1_y0, wf1_x1, wf1_y1], fill=pal[20], outline=pal[18])
+    d.rectangle([wf1_x0 + 8, wf1_y0 + 2, wf1_x0 + 16, wf1_y1 - 2], fill=pal[21])
+    d.line([(wf1_x0 + 12, wf1_y0 + 4), (wf1_x0 + 12, wf1_y1 - 4)], fill=pal[24], width=2)
+    d.ellipse([wf1_x0 - 16, wf1_y1 - 8, wf1_x1 + 16, wf1_y1 + 24], fill=pal[20], outline=pal[18])
+    d.ellipse([wf1_x0 - 8, wf1_y1 - 4, wf1_x1 + 8, wf1_y1 + 12], fill=pal[23])
+    dl_bg.rectangle([wf1_x0, wf1_y0, wf1_x1, wf1_y1], fill=2)
+    dl_bg.ellipse([wf1_x0 - 16, wf1_y1 - 8, wf1_x1 + 16, wf1_y1 + 24], fill=2)
 
-    d.polygon(pts([(572, 342), (602, 342), (618, 462), (584, 462)]), fill=pal[20], outline=pal[18])
-    d.line(pts([(586, 346), (598, 458)]), fill=pal[24], width=5)
-    d.polygon(pts([(574, 456), (628, 456), (622, 514), (562, 524)]), fill=pal[20], outline=pal[18])
-    d.ellipse([pt(574, 448)[0], pt(574, 448)[1], pt(632, 472)[0], pt(632, 472)[1]], fill=pal[24], outline=pal[21])
-    dl_bg.polygon(pts([(560, 338), (634, 338), (634, 528), (560, 528)]), fill=2)
+    wf2_x0, wf2_y0 = (pt(582, 348)[0] // 8) * 8, (pt(582, 348)[1] // 8) * 8
+    wf2_x1, wf2_y1 = wf2_x0 + 32, (pt(582, 456)[1] // 8) * 8
+    d.rectangle([wf2_x0, wf2_y0, wf2_x1, wf2_y1], fill=pal[20], outline=pal[18])
+    d.rectangle([wf2_x0 + 16, wf2_y0 + 2, wf2_x0 + 24, wf2_y1 - 2], fill=pal[21])
+    d.line([(wf2_x0 + 20, wf2_y0 + 4), (wf2_x0 + 20, wf2_y1 - 4)], fill=pal[24], width=2)
+    d.ellipse([wf2_x0 - 16, wf2_y1 - 8, wf2_x1 + 16, wf2_y1 + 28], fill=pal[20], outline=pal[18])
+    d.ellipse([wf2_x0 - 8, wf2_y1 - 4, wf2_x1 + 8, wf2_y1 + 14], fill=pal[23])
+    dl_bg.rectangle([wf2_x0, wf2_y0, wf2_x1, wf2_y1], fill=2)
+    dl_bg.ellipse([wf2_x0 - 16, wf2_y1 - 8, wf2_x1 + 16, wf2_y1 + 28], fill=2)
 
     draw_stone_serpent(d, dl_bg, 432, 224, facing=-1, scale=1.20, tall=True)
     draw_stone_serpent(d, dl_bg, 568, 212, facing=1, scale=1.20, tall=True)
     draw_stone_serpent(d, dl_bg, 396, 316, facing=1, scale=1.12, tall=True)
     draw_stone_serpent(d, dl_bg, 604, 316, facing=-1, scale=1.12, tall=True)
 
-    # Kuja Palace Cliff Base & White Terrace
+    # Kuja Palace Cliff Base & White Terrace (8px-snapped!)
     draw_crag([(404, 446), (416, 360), (584, 360), (596, 446)],
               [(516, 362), (524, 404), (512, 446)], moss_cap=False, solid_base=False)
-    tx0, ty0 = pt(430, 272)
-    tx1, ty1 = pt(570, 356)
+    tx0, ty0 = (pt(430, 272)[0] // 8) * 8, (pt(430, 272)[1] // 8) * 8
+    tx1, ty1 = (pt(570, 356)[0] // 8) * 8, (pt(570, 356)[1] // 8) * 8
     d.polygon([(tx0, ty0), (tx1, ty0), (tx1, ty1), (tx0, ty1)], fill=pal[135], outline=pal[129])
     for py_s in range(ty0 + 16, ty1, 16):
         d.line([(tx0 + 2, py_s), (tx1 - 2, py_s)], fill=pal[134], width=1)
     for px_s in range(tx0 + 24, tx1, 24):
         d.line([(px_s, ty0 + 2), (px_s, ty1 - 2)], fill=pal[134], width=1)
     d.rectangle([tx0 + 2, ty0 + 2, tx1 - 2, ty1 - 2], outline=pal[133], width=1)
-    rcx = (tx0 + tx1) // 2
-    d.rectangle([rcx - 16, ty0 + 68, rcx + 16, ty1 - 1], fill=pal[136], outline=pal[138], width=2)
-    d.line([(rcx - 12, ty0 + 70), (rcx - 12, ty1 - 2)], fill=pal[137], width=1)
-    d.line([(rcx + 12, ty0 + 70), (rcx + 12, ty1 - 2)], fill=pal[137], width=1)
-    dl_bg.rectangle([pt(424, 266)[0], pt(424, 266)[1], pt(576, 362)[0], pt(576, 362)[1]], fill=9)
+    rcx = ((tx0 + tx1) // 16) * 8
+    d.rectangle([rcx - 16, ty0 + 64, rcx + 16, ty1 - 1], fill=pal[136], outline=pal[138], width=2)
+    d.line([(rcx - 12, ty0 + 66), (rcx - 12, ty1 - 2)], fill=pal[137], width=1)
+    d.line([(rcx + 12, ty0 + 66), (rcx + 12, ty1 - 2)], fill=pal[137], width=1)
+    dl_bg.rectangle([tx0 - 4, ty0 - 4, tx1 + 4, ty1 + 4], fill=9)
 
-    # Kuja Palace & Pavilions (only building footprints solid; entire terrace in front is walkable!)
     draw_kuja_building(448, 306, 22, 16, 18, tiers=1, to_fg_roof=False, solid_box=True)
     draw_kuja_building(552, 306, 22, 16, 18, tiers=1, to_fg_roof=False, solid_box=True)
     draw_kuja_building(500, 314, 86, 28, 26, tiers=3, to_fg_roof=True, solid_box=True)
     cd.rectangle([pt(442, 326)[0], pt(442, 326)[1], pt(558, 366)[0], pt(558, 366)[1]], fill=0)
 
-    # FIX 4: Grand Mountain Stairs (clean wide walkable ramp + clear landing around stairs!)
+    # Grand Mountain Stairs: 8px-snapped stone steps -> crisp, uniform, zero rigged stair blocks!
     stair_waypoints = [(500, 356), (514, 390), (498, 412), (448, 434), (432, 464), (456, 496)]
     sw_pts = pts(stair_waypoints)
     seg_lens = [math.hypot(sw_pts[i + 1][0] - sw_pts[i][0], sw_pts[i + 1][1] - sw_pts[i][1]) for i in range(len(sw_pts) - 1)]
@@ -15171,17 +15296,18 @@ def build_amazon_lily_25d_gba():
         for i, sl in enumerate(seg_lens):
             if acc + sl >= td or i == len(seg_lens) - 1:
                 t = 0.0 if sl == 0 else min(1.0, max(0.0, (td - acc) / sl))
-                sx = int(sw_pts[i][0] + (sw_pts[i + 1][0] - sw_pts[i][0]) * t)
-                sy = int(sw_pts[i][1] + (sw_pts[i + 1][1] - sw_pts[i][1]) * t)
-                hw = 26
-                d.rectangle([sx - hw, sy + 2, sx + hw, sy + 10], fill=pal[130], outline=pal[129])
-                d.rectangle([sx - hw, sy - 4, sx + hw, sy + 4], fill=pal[132], outline=pal[129])
-                dl_bg.rectangle([sx - hw - 4, sy - 6, sx + hw + 4, sy + 12], fill=9)
+                sx = (int(sw_pts[i][0] + (sw_pts[i + 1][0] - sw_pts[i][0]) * t) // 8) * 8
+                sy = (int(sw_pts[i][1] + (sw_pts[i + 1][1] - sw_pts[i][1]) * t) // 8) * 8
+                hw = 24
+                d.rectangle([sx - hw, sy + 2, sx + hw, sy + 8], fill=pal[130], outline=pal[129])
+                d.rectangle([sx - hw, sy - 4, sx + hw, sy + 3], fill=pal[132], outline=pal[129])
+                d.line([(sx - hw + 2, sy - 3), (sx + hw - 2, sy - 3)], fill=pal[135], width=1)
+                dl_bg.rectangle([sx - hw - 2, sy - 4, sx + hw + 2, sy + 8], fill=9)
                 cd.rectangle([sx - 30, sy - 20, sx + 30, sy + 20], fill=0)
                 break
             acc += sl
 
-    # FIX 5: Kuja Battle Arena / Colosseum (smooth walkable ring around exterior + wide open east & south entrances!)
+    # Kuja Battle Arena / Colosseum (crisp 8px-aligned, clean stone arches & seating tiers!)
     ax, ay = pt(296, 514)
     ax = (ax // 8) * 8
     ay = (ay // 8) * 8
@@ -15215,14 +15341,14 @@ def build_amazon_lily_25d_gba():
     for fr_x, fr_y, t_col in [(0.88, 0.86, pal[131]), (0.76, 0.72, pal[132]), (0.64, 0.58, pal[130])]:
         trx, try_ = int(rx_o * fr_x), int(ry_o * fr_y)
         d.ellipse([ax - trx, ay - try_, ax + trx, ay + try_], fill=t_col, outline=pal[129], width=2)
-    for deg_a in (35, 145, 215, 325):
-        rad_a = math.radians(deg_a)
-        x_in = ax + int(math.cos(rad_a) * (rx_o * 0.56))
-        y_in = ay + int(math.sin(rad_a) * (ry_o * 0.50))
-        x_out = ax + int(math.cos(rad_a) * (rx_o * 0.94))
-        y_out = ay + int(math.sin(rad_a) * (ry_o * 0.92))
-        d.line([(x_in, y_in), (x_out, y_out)], fill=pal[129], width=4)
-        d.line([(x_in, y_in), (x_out, y_out)], fill=pal[135], width=2)
+    # Clean cardinal stair aisles (zero diagonal aliasing glitches!)
+    for ix_a, iy_a, ox_a, oy_a in [
+        (ax - int(rx_o * 0.55), ay, ax - int(rx_o * 0.94), ay),
+        (ax + int(rx_o * 0.55), ay, ax + int(rx_o * 0.94), ay),
+        (ax, ay + int(ry_o * 0.50), ax, ay + int(ry_o * 0.92)),
+    ]:
+        d.line([(ix_a, iy_a), (ox_a, oy_a)], fill=pal[129], width=6)
+        d.line([(ix_a, iy_a), (ox_a, oy_a)], fill=pal[135], width=3)
 
     pit_rx, pit_ry = int(rx_o * 0.53), int(ry_o * 0.46)
     d.ellipse([ax - pit_rx, ay - pit_ry + 2, ax + pit_rx, ay + pit_ry + 10], fill=pal[130], outline=pal[129], width=2)
@@ -15239,13 +15365,12 @@ def build_amazon_lily_25d_gba():
     d.line([(gx_l - 2, gy_b - 28), (gx_r + 2, gy_b - 28)], fill=pal[138], width=2)
 
     for bx_o, by_o in [(-sc(36), -sc(22)), (sc(36), -sc(22)), (-sc(34), sc(26)), (sc(34), sc(26))]:
-        fx, fy = ax + bx_o, ay + by_o
+        fx, fy = ((ax + bx_o) // 8) * 8, ((ay + by_o) // 8) * 8
         d.rectangle([fx - 6, fy - 4, fx + 6, fy + 6], fill=pal[131], outline=pal[129], width=2)
         d.polygon([(fx - 6, fy - 4), (fx, fy - 18), (fx + 6, fy - 4)], fill=pal[136], outline=pal[129])
         d.polygon([(fx - 3, fy - 4), (fx, fy - 13), (fx + 3, fy - 4)], fill=pal[138])
 
-    dl_bg.ellipse([ax - rx_o - 4, ay - ry_o - 4, ax + rx_o + 4, ay + ry_o + wall_drop + 4], fill=9)
-    # Carve a wide walkable grass apron around the Colosseum before stamping its wall solid
+    dl_bg.ellipse([ax - rx_o - 2, ay - ry_o - 2, ax + rx_o + 2, ay + ry_o + wall_drop + 2], fill=9)
     cd.ellipse([ax - rx_o - 36, ay - ry_o - 28, ax + rx_o + 36, ay + ry_o + wall_drop + 32], fill=0)
     cd.ellipse([ax - rx_o, ay - ry_o, ax + rx_o, ay + ry_o + wall_drop - 6], fill=255)
     cd.ellipse([ax - pit_rx + 4, ay - pit_ry + 8, ax + pit_rx - 4, ay + pit_ry + 6], fill=0)
@@ -15266,7 +15391,6 @@ def build_amazon_lily_25d_gba():
     vmask = Image.new("L", (W, H), 0)
     ImageDraw.Draw(vmask).polygon(v_pts, fill=255)
     vmpx = vmask.load()
-    bpx = bg.load()
     vxs = [p[0] for p in v_pts]; vys = [p[1] for p in v_pts]
     for yy in range(min(vys), max(vys) + 1):
         ym = yy & 7
@@ -15309,11 +15433,11 @@ def build_amazon_lily_25d_gba():
     dl_bg.polygon(ut_base, fill=9)
     dl_bg.polygon(ut_pts, fill=9)
     for st_i in range(6):
-        stx, sty = pt(636 - st_i * 4, 536 + st_i * 5)
+        stx, sty = (pt(636 - st_i * 4, 536 + st_i * 5)[0] // 8) * 8, (pt(636 - st_i * 4, 536 + st_i * 5)[1] // 8) * 8
         d.rectangle([stx - 20, sty - 4, stx + 20, sty + 4], fill=pal[132], outline=pal[129])
 
     # Plaza Fountain
-    fx, fy = pt(532, 608)
+    fx, fy = (pt(532, 608)[0] // 8) * 8, (pt(532, 608)[1] // 8) * 8
     d.ellipse([fx - 34, fy - 20, fx + 34, fy + 20], fill=pal[135], outline=pal[129], width=2)
     d.ellipse([fx - 26, fy - 15, fx + 26, fy + 15], fill=pal[131], outline=pal[129], width=1)
     dl_bg.ellipse([fx - 36, fy - 22, fx + 36, fy + 22], fill=9)
@@ -15322,16 +15446,16 @@ def build_amazon_lily_25d_gba():
     dl_bg.ellipse([fx - 22, fy - 13, fx + 22, fy + 13], fill=2)
     cd.ellipse([fx - 18, fy - 10, fx + 18, fy + 10], fill=255)
 
-    # Decorative Kuja stone lanterns
+    # Decorative 8px-snapped Kuja stone lanterns (100% tile reuse!)
     for lx_n, ly_n in [(578, 566), (624, 624), (508, 634), (664, 616)]:
-        lx, ly = pt(lx_n, ly_n)
+        lx, ly = (pt(lx_n, ly_n)[0] // 16) * 16 + 8, (pt(lx_n, ly_n)[1] // 8) * 8
         d.rectangle([lx - 4, ly - 10, lx + 4, ly + 4], fill=pal[131], outline=pal[129])
         d.rectangle([lx - 5, ly - 16, lx + 5, ly - 10], fill=pal[138], outline=pal[129])
         d.polygon([(lx - 7, ly - 16), (lx, ly - 22), (lx + 7, ly - 16)], fill=pal[136], outline=pal[129])
 
-    # Market Stalls
+    # 8px-snapped Market Stalls
     for mx_s, my_s, gold_aw in [(504, 578, True), (566, 616, False)]:
-        sx_m, sy_m = pt(mx_s, my_s)
+        sx_m, sy_m = (pt(mx_s, my_s)[0] // 8) * 8, (pt(mx_s, my_s)[1] // 8) * 8
         d.rectangle([sx_m - 14, sy_m - 7, sx_m + 14, sy_m + 7], fill=pal[130], outline=pal[129], width=2)
         d.line([(sx_m - 12, sy_m - 5), (sx_m + 12, sy_m - 5)], fill=pal[132], width=2)
         dfg.polygon([(sx_m - 18, sy_m - 14), (sx_m + 18, sy_m - 14), (sx_m + 14, sy_m - 24), (sx_m - 14, sy_m - 24)],
@@ -15350,8 +15474,8 @@ def build_amazon_lily_25d_gba():
     draw_kuja_building(540, 662, 36, 20, 16, tiers=1, to_fg_roof=True)
     draw_kuja_building(582, 666, 34, 20, 16, tiers=1, to_fg_roof=True)
 
-    # FIX 2: Kuja Village South Torii Gate (WIDE walk-through opening, pillars out of path, roof on FG!)
-    vgx, vgy = pt(632, 676)
+    # Kuja Village South Torii Gate (8px-snapped, wide walk-through!)
+    vgx, vgy = (pt(632, 676)[0] // 8) * 8, (pt(632, 676)[1] // 8) * 8
     d.rectangle([vgx - 36, vgy - 26, vgx - 26, vgy + 10], fill=pal[136], outline=pal[129], width=2)
     d.rectangle([vgx + 26, vgy - 26, vgx + 36, vgy + 10], fill=pal[136], outline=pal[129], width=2)
     dl_bg.rectangle([vgx - 40, vgy - 30, vgx + 40, vgy + 14], fill=9)
@@ -15360,11 +15484,12 @@ def build_amazon_lily_25d_gba():
     cd.rectangle([vgx + 26, vgy - 10, vgx + 36, vgy + 10], fill=255)
     cd.rectangle([vgx - 24, vgy - 36, vgx + 24, vgy + 72], fill=0)
 
-    # FIX 6: Outer Jungle Stone Archway (walk-through opening, pillars out of path, arch lintel on FG!)
-    arx, ary = pt(378, 728)
-    d.rectangle([arx - 32, ary - 34, arx - 22, ary + 10], fill=pal[131], outline=pal[129], width=2)
-    d.rectangle([arx + 22, ary - 34, arx + 32, ary + 10], fill=pal[130], outline=pal[129], width=2)
-    dl_bg.rectangle([arx - 36, ary - 38, arx + 36, ary + 14], fill=9)
+    # Outer Jungle Stone Archway (8px-snapped, clean carved stone pillars, walk-under lintel on FG!)
+    arx, ary = (pt(378, 728)[0] // 8) * 8, (pt(378, 728)[1] // 8) * 8
+    d.rectangle([arx - 32, ary - 32, arx - 22, ary + 8], fill=pal[131], outline=pal[129], width=2)
+    d.rectangle([arx + 22, ary - 32, arx + 32, ary + 8], fill=pal[130], outline=pal[129], width=2)
+    dl_bg.rectangle([arx - 34, ary - 34, arx - 20, ary + 10], fill=9)
+    dl_bg.rectangle([arx + 20, ary - 34, arx + 34, ary + 10], fill=9)
     dfg.polygon([(arx - 38, ary - 32), (arx - 28, ary - 48), (arx + 28, ary - 48), (arx + 38, ary - 32)],
                 fill=pal[132], outline=pal[129])
     dl_fg.rectangle([arx - 40, ary - 50, arx + 40, ary - 30], fill=9)
@@ -15372,44 +15497,53 @@ def build_amazon_lily_25d_gba():
     cd.rectangle([arx + 22, ary - 10, arx + 32, ary + 10], fill=255)
     cd.rectangle([arx - 20, ary - 36, arx + 20, ary + 48], fill=0)
 
-    # Mushroom Clearing (left of trail, clear of road!)
-    for mx_n, my_n, mr_n in [(304, 706, 12), (324, 722, 9), (344, 694, 8), (332, 756, 10), (318, 766, 8)]:
-        mx, my = pt(mx_n, my_n)
-        mr = sc(mr_n)
-        d.rectangle([mx - max(3, mr // 3), my - 2, mx + max(3, mr // 3), my + mr // 2 + 2], fill=pal[135], outline=pal[129])
-        d.chord([mx - mr, my - mr, mx + mr, my + mr // 2], start=180, end=360, fill=pal[139], outline=pal[129], width=2)
-        d.ellipse([mx - mr // 2, my - mr // 2 - 2, mx - mr // 2 + 4, my - mr // 2 + 2], fill=pal[140])
-        dl_bg.rectangle([mx - mr - 2, my - mr - 2, mx + mr + 2, my + mr // 2 + 4], fill=9)
+    # Glowing Purple Kuja Mushrooms: 16x8-snapped uniform stamp -> 100% crisp purple caps, ZERO tile glitches!
+    for mx_n, my_n in [(296, 704), (320, 720), (344, 696), (328, 748), (308, 756)]:
+        mx = (pt(mx_n, my_n)[0] // 16) * 16 + 8
+        my = (pt(mx_n, my_n)[1] // 8) * 8
+        mr = 12
+        # Stalk on BG (Bank 8 has exact grass pal[141..142] so ZERO halo!)
+        d.rectangle([mx - 4, my - 2, mx + 4, my + 8], fill=pal[135], outline=pal[129])
+        d.chord([mx - mr, my - mr, mx + mr, my + 6], start=180, end=360, fill=pal[139], outline=pal[129], width=2)
+        d.ellipse([mx - 7, my - 8, mx - 3, my - 4], fill=pal[140])
+        d.ellipse([mx + 2, my - 9, mx + 6, my - 5], fill=pal[140])
+        d.point([(mx - 1, my - 4)], fill=pal[140])
+        dl_bg.rectangle([mx - mr, my - mr, mx + mr, my + 8], fill=9)
 
-    def draw_bamboo(nx, ny, stalks=7):
-        bx, by = pt(nx, ny)
+    # Bamboo Groves (shifted cleanly onto grass — NEVER overlapping the dirt trail!)
+    def draw_bamboo(nx, ny, stalks=6):
+        bx = (pt(nx, ny)[0] // 16) * 16
+        by = (pt(ny, ny)[1] // 8) * 8
+        bx, by = (pt(nx, ny)[0] // 16) * 16, (pt(nx, ny)[1] // 8) * 8
         for i in range(stalks):
-            ox_b = (i - stalks // 2) * 7
-            h_b = sc(40 + ((i * 11) % 16))
-            d.line([(bx + ox_b, by + 4), (bx + ox_b, by - h_b // 3)], fill=pal[98], width=4)
-            dfg.line([(bx + ox_b, by - h_b // 3), (bx + ox_b, by - h_b)], fill=pal[101], width=4)
-        dl_bg.rectangle([bx - stalks * 4, by - 26, bx + stalks * 4, by + 8], fill=7)
-        dl_fg.rectangle([bx - stalks * 4, by - sc(60), bx + stalks * 4, by - 14], fill=7)
+            ox_b = (i - stalks // 2) * 8
+            h_b = 56 if (i % 2 == 0) else 48
+            d.line([(bx + ox_b, by + 4), (bx + ox_b, by - 20)], fill=pal[98], width=4)
+            dfg.line([(bx + ox_b, by - 20), (bx + ox_b, by - h_b)], fill=pal[101], width=4)
+        dl_bg.rectangle([bx - (stalks // 2) * 8 - 4, by - 22, bx + (stalks // 2) * 8 + 4, by + 6], fill=7)
+        dl_fg.rectangle([bx - (stalks // 2) * 8 - 4, by - 60, bx + (stalks // 2) * 8 + 4, by - 16], fill=7)
 
-    draw_bamboo(212, 694, stalks=8)
-    draw_bamboo(456, 782, stalks=6)
-    draw_bamboo(798, 636, stalks=7)
+    draw_bamboo(188, 694, stalks=6)
+    draw_bamboo(472, 774, stalks=6)
+    draw_bamboo(798, 636, stalks=6)
 
-    # FIX 1 & 3: SE Harbor Wooden Pier & Stone Landing (fully walkable out to x=798 / wx=458, no mid-pier blockage!)
-    px0, py0 = pt(676, 822)
-    px1, py1 = pt(798, 858)
-    d.rectangle([px0 - 28, py0 - 12, px0 + 14, py1 + 12], fill=pal[132], outline=pal[129], width=2)
-    dl_bg.rectangle([px0 - 32, py0 - 16, px0 + 18, py1 + 16], fill=9)
-    for pil_x in range(px0 + 14, px1 - 4, 24):
-        d.rectangle([pil_x - 3, py1, pil_x + 3, py1 + 18], fill=pal[50], outline=pal[49])
+    # SE Harbor Wooden Pier & Textured Stone Landing (8px-aligned, zero blocky edges!)
+    px0, py0 = (pt(676, 822)[0] // 8) * 8, (pt(676, 822)[1] // 8) * 8
+    px1, py1 = (pt(798, 858)[0] // 8) * 8, (pt(798, 858)[1] // 8) * 8
+    d.rectangle([px0 - 24, py0 - 8, px0 + 16, py1 + 8], fill=pal[132], outline=pal[129], width=2)
+    for st_y in range(py0, py1 + 8, 8):
+        d.line([(px0 - 22, st_y), (px0 + 14, st_y)], fill=pal[131], width=1)
+    dl_bg.rectangle([px0 - 24, py0 - 8, px0 + 16, py1 + 8], fill=9)
+    for pil_x in range(px0 + 16, px1 - 4, 24):
+        d.rectangle([pil_x - 3, py1, pil_x + 3, py1 + 16], fill=pal[50], outline=pal[49])
     d.rectangle([px0 + 8, py1 - 2, px1, py1 + 8], fill=pal[51], outline=pal[49])
     d.rectangle([px0 + 8, py0, px1, py1], fill=pal[53], outline=pal[49], width=2)
-    for pl_x in range(px0 + 16, px1, 10):
+    for pl_x in range(px0 + 16, px1, 8):
         d.line([(pl_x, py0 + 2), (pl_x, py1 - 2)], fill=pal[51], width=2)
-    dl_bg.rectangle([px0 + 6, py0 - 2, px1 + 4, py1 + 20], fill=4)
+    dl_bg.rectangle([px0 + 8, py0, px1, py1 + 16], fill=4)
     cd.rectangle([px0 - 28, py0 - 12, px1 - 8, py1 + 10], fill=0)
 
-    # FIX 1: Harbor Stone Serpents positioned cleanly flanking the pier (out of the trail & pier!)
+    # Harbor Stone Serpents cleanly flanking the pier (out of the trail & pier!)
     draw_stone_serpent(d, dl_bg, 650, 816, facing=1, scale=0.70, tall=True, solid_pedestal=True)
     draw_stone_serpent(d, dl_bg, 766, 730, facing=-1, scale=0.68, tall=True, solid_pedestal=True)
 
@@ -15424,7 +15558,6 @@ def build_amazon_lily_25d_gba():
         lock_val = 7
         bg_px = bg.load()
         fg_px = fg.load()
-        lb_px = lock_bg.load()
         lf_px = lock_fg.load()
 
         def blit_mat(mat, dst_px, dst_lpx, off_y, do_flip):
@@ -15464,20 +15597,15 @@ def build_amazon_lily_25d_gba():
         draw_tree_25d(tx_n, ty_n, scale=tsc, flip_x=(idx_t % 2 == 1))
 
     # Final safety pass: ensure all paths, stairs & spawn are 100% walkable
-    for path_w in [
-        main_trail,
-        [(398, 756), (434, 728), (476, 706), (534, 718), (632, 724), (632, 676)],
-        [(510, 838), (510, 868)],
-        [(354, 592), (414, 586), (456, 548), (456, 496)],
-        [(414, 586), (464, 628), (512, 654)],
-        stair_waypoints,
-    ]:
+    for path_w, _ in trail_branches:
         px_w = pts(path_w)
         for i in range(len(px_w) - 1):
             cd.line([px_w[i], px_w[i + 1]], fill=0, width=42)
             cd.ellipse([px_w[i][0] - 21, px_w[i][1] - 21, px_w[i][0] + 21, px_w[i][1] + 21], fill=0)
+    px_s = pts(stair_waypoints)
+    for i in range(len(px_s) - 1):
+        cd.line([px_s[i], px_s[i + 1]], fill=0, width=42)
 
-    # Guarantee spawn (682, 833 -> wx=280, wy=512) & pier boarding (768, 836 -> wx=412, wy=516) are completely open
     cd.rectangle([pt(660, 814)[0], pt(660, 814)[1], pt(790, 856)[0], pt(790, 856)[1]], fill=0)
 
     save_bg_4bpp_multibank("bg_amazon_lily", bg, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=640)
