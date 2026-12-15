@@ -3004,172 +3004,7 @@ namespace
         }
     };
 
-    template <typename CollMap>
-    void place_crew_safe_1536(const CollMap& coll, bn::fixed lx, bn::fixed ly,
-                              bn::fixed& x, bn::fixed& y, int slot)
-    {
-        static constexpr int OFF_X[5] = {-24, 24, -22, 22, 0};
-        static constexpr int OFF_Y[5] = {-12, -10, 18, 18, 26};
-        int ox = OFF_X[slot % 5];
-        int oy = OFF_Y[slot % 5];
-        if(map_box_walkable_1536(coll, (lx + ox).integer(), (ly + oy + 10).integer(), 5, 4))
-        {
-            x = lx + ox; y = ly + oy; return;
-        }
-        static constexpr int FALL_X[8] = {18, -18, 0, 0, 14, -14, 14, -14};
-        static constexpr int FALL_Y[8] = {0, 0, 18, -18, 14, 14, -14, -14};
-        for(int i = 0; i < 8; ++i)
-        {
-            int idx = (i + slot) & 7;
-            if(map_box_walkable_1536(coll, (lx + FALL_X[idx]).integer(), (ly + FALL_Y[idx] + 10).integer(), 5, 4))
-            {
-                x = lx + FALL_X[idx]; y = ly + FALL_Y[idx]; return;
-            }
-        }
-        x = lx; y = ly;
-    }
 
-    template <typename CollMap>
-    void update_crew_ai_1536(const CollMap& coll, int slot, int active_char,
-                             bn::sprite_ptr& spr, bn::sprite_ptr& sh,
-                             bn::fixed& x, bn::fixed& y,
-                             bn::fixed lead_x, bn::fixed lead_y,
-                             const bn::fixed* all_x, const bn::fixed* all_y,
-                             const bool* all_act, int tick)
-    {
-        // Independent personal flank + organic wandering around leader (NO single-file conga line!)
-        static constexpr int FLANK_X[5] = {-28, 28, -26, 28, 0};
-        static constexpr int FLANK_Y[5] = {-14, -12, 20, 20, 30};
-        int phase = ((tick >> 2) + slot * 53) & 255;
-        int wx_off = (lut_sin(phase) * 14) >> 8;
-        int wy_off = (lut_cos((phase + slot * 31) & 255) * 10) >> 8;
-        bn::fixed tx = lead_x + FLANK_X[slot] + wx_off;
-        bn::fixed ty = lead_y + FLANK_Y[slot] + wy_off;
-
-        // Narrow-pier/gangplank safety: if flank target is unwalkable (water/wall), pull inward toward leader!
-        if(!map_box_walkable_1536(coll, tx.integer(), (ty + 10).integer(), 5, 4))
-        {
-            bn::fixed mx = (lead_x + tx) / 2;
-            bn::fixed my = (lead_y + ty) / 2;
-            if(map_box_walkable_1536(coll, mx.integer(), (my + 10).integer(), 5, 4)) { tx = mx; ty = my; }
-            else { tx = lead_x; ty = lead_y; }
-        }
-
-        // Soft separation from leader and other crewmates so they spread out like real players
-        for(int i = 0; i < 5; ++i)
-        {
-            if(i == slot || !all_act[i]) continue;
-            bn::fixed sdx = x - all_x[i];
-            bn::fixed sdy = y - all_y[i];
-            bn::fixed min_sep = (i == active_char) ? bn::fixed(18) : bn::fixed(20);
-            if(abs_fx(sdx) < min_sep && abs_fx(sdy) < min_sep)
-            {
-                bn::fixed px_s = tx + ((sdx >= 0) ? bn::fixed(12) : bn::fixed(-12));
-                bn::fixed py_s = ty + ((sdy >= 0) ? bn::fixed(10) : bn::fixed(-10));
-                if(map_box_walkable_1536(coll, px_s.integer(), (py_s + 10).integer(), 5, 4))
-                {
-                    tx = px_s; ty = py_s;
-                }
-            }
-        }
-
-        bn::fixed dx = tx - x;
-        bn::fixed dy = ty - y;
-        bn::fixed adx = abs_fx(dx);
-        bn::fixed ady = abs_fx(dy);
-
-        // Catch-up relocation if separated far behind a large fortress/building
-        if(abs_fx(lead_x - x) > 155 || abs_fx(lead_y - y) > 155)
-        {
-            place_crew_safe_1536(coll, lead_x, lead_y, x, y, slot);
-            dx = 0; dy = 0; adx = 0; ady = 0;
-        }
-
-        bool moved = false;
-        bn::fixed mvx = 0, mvy = 0;
-        if(adx > 7 || ady > 7)
-        {
-            bn::fixed spd = (abs_fx(lead_x - x) > 64 || abs_fx(lead_y - y) > 64) ? bn::fixed(1.75) : bn::fixed(1.35);
-            bn::fixed vx = (adx > 4) ? ((dx > 0) ? spd : -spd) : bn::fixed(0);
-            bn::fixed vy = (ady > 4) ? ((dy > 0) ? spd : -spd) : bn::fixed(0);
-
-            // Real obstacle avoidance: test direct -> X-slide -> Y-slide -> tangent wrap around houses/walls/pools!
-            if(map_box_walkable_1536(coll, (x + vx).integer(), (y + vy + 10).integer(), 5, 4))
-            {
-                x += vx; y += vy; mvx = vx; mvy = vy; moved = true;
-            }
-            else if(vx != 0 && map_box_walkable_1536(coll, (x + vx).integer(), (y + 10).integer(), 5, 4))
-            {
-                x += vx; mvx = vx; moved = true;
-            }
-            else if(vy != 0 && map_box_walkable_1536(coll, x.integer(), (y + vy + 10).integer(), 5, 4))
-            {
-                y += vy; mvy = vy; moved = true;
-            }
-            else
-            {
-                // Perpendicular tangent steering around obstacle corners
-                bn::fixed side = (((tick >> 6) + slot) & 1) ? bn::fixed(1) : bn::fixed(-1);
-                bn::fixed tx1 = -vy * side, ty1 = vx * side;
-                if(tx1 == 0 && ty1 == 0) { tx1 = spd * side; ty1 = 0; }
-                if(map_box_walkable_1536(coll, (x + tx1).integer(), (y + ty1 + 10).integer(), 5, 4))
-                {
-                    x += tx1; y += ty1; mvx = tx1; mvy = ty1; moved = true;
-                }
-                else if(map_box_walkable_1536(coll, (x - tx1).integer(), (y - ty1 + 10).integer(), 5, 4))
-                {
-                    x -= tx1; y -= ty1; mvx = -tx1; mvy = -ty1; moved = true;
-                }
-            }
-        }
-
-        Facing fdir = Facing::DOWN;
-        if(moved)
-        {
-            fdir = (abs_fx(mvy) > abs_fx(mvx))
-                ? ((mvy >= 0) ? Facing::DOWN : Facing::UP)
-                : ((mvx >= 0) ? Facing::RIGHT : Facing::LEFT);
-        }
-        else
-        {
-            bn::fixed ldx = lead_x - x, ldy = lead_y - y;
-            fdir = (abs_fx(ldy) > abs_fx(ldx))
-                ? ((ldy >= 0) ? Facing::DOWN : Facing::UP)
-                : ((ldx >= 0) ? Facing::RIGHT : Facing::LEFT);
-        }
-
-        int step_f = (tick / 7) & 3;
-        if(slot == 0)
-        {
-            if(moved) set_luffy_walk(spr, fdir, WALK_SEQ[step_f]);
-            else { set_luffy_walk(spr, fdir, 0); apply_breath(spr, tick, 0); }
-        }
-        else if(slot == 1)
-        {
-            set_zoro_walk(spr, fdir, step_f, moved);
-            if(!moved) apply_breath(spr, tick, 8);
-        }
-        else if(slot == 2)
-        {
-            set_nami_walk(spr, fdir, step_f, moved);
-            if(!moved) apply_breath(spr, tick, 16);
-        }
-        else if(slot == 3)
-        {
-            set_usopp_walk(spr, fdir, step_f, moved);
-            if(!moved) apply_breath(spr, tick, 24);
-        }
-        else
-        {
-            set_sanji_walk(spr, fdir, step_f, moved);
-            if(!moved) apply_breath(spr, tick, 32);
-        }
-
-        spr.set_position(x, y);
-        spr.set_z_order(-(y.integer() + 14));
-        sh.set_position(x, y + 13);
-        sh.set_z_order(200);
-    }
 
 
     GameState run_shells_town_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog)
@@ -8826,22 +8661,6 @@ namespace
     }
 
 
-    void set_zoro_walk(bn::sprite_ptr& zoro, Facing dir, int step_f, bool moving)
-    {
-        if(!moving)
-        {
-            zoro.set_item(bn::sprite_items::npc_zoro, 0);
-            zoro.set_horizontal_flip(dir == Facing::LEFT);
-            return;
-        }
-        int frame = 4;
-        bool flip = false;
-        if(dir == Facing::DOWN) frame = 4 + (step_f & 1);
-        else if(dir == Facing::UP) frame = (step_f & 1) ? 10 : 8;
-        else { frame = 6 + (step_f & 1); flip = (dir == Facing::LEFT); }
-        zoro.set_item(bn::sprite_items::npc_zoro, frame);
-        zoro.set_horizontal_flip(flip);
-    }
 
     [[maybe_unused]] void update_zoro_follower(bn::sprite_ptr& zoro, bn::sprite_ptr& zoro_sh,
                               bn::fixed& zx, bn::fixed& zy,
@@ -8900,23 +8719,6 @@ namespace
         luffy_sh.set_z_order(200);
     }
 
-    void set_nami_walk(bn::sprite_ptr& nami, Facing dir, int step_f, bool moving)
-    {
-        if(!moving)
-        {
-            int idl = (dir == Facing::DOWN) ? 0 : ((dir == Facing::UP) ? 2 : 1);
-            nami.set_item(bn::sprite_items::npc_nami, idl);
-            nami.set_horizontal_flip(dir == Facing::LEFT);
-            return;
-        }
-        int frame = 3;
-        bool flip = false;
-        if(dir == Facing::DOWN) frame = 3 + (step_f & 1);
-        else if(dir == Facing::UP) frame = 7 + (step_f & 1);
-        else { frame = 5 + (step_f & 1); flip = (dir == Facing::LEFT); }
-        nami.set_item(bn::sprite_items::npc_nami, frame);
-        nami.set_horizontal_flip(flip);
-    }
 
     [[maybe_unused]] void update_nami_follower(bn::sprite_ptr& nami, bn::sprite_ptr& nami_sh,
                               bn::fixed& nx, bn::fixed& ny,
@@ -8946,23 +8748,6 @@ namespace
         nami_sh.set_z_order(200);
     }
 
-    void set_sanji_walk(bn::sprite_ptr& sanji, Facing dir, int step_f, bool moving)
-    {
-        if(!moving)
-        {
-            int idl = (dir == Facing::DOWN) ? 0 : ((dir == Facing::UP) ? 2 : 1);
-            sanji.set_item(bn::sprite_items::npc_sanji, idl);
-            sanji.set_horizontal_flip(dir == Facing::LEFT);
-            return;
-        }
-        int frame = 3;
-        bool flip = false;
-        if(dir == Facing::DOWN) frame = 3 + (step_f & 1);
-        else if(dir == Facing::UP) frame = 7 + (step_f & 1);
-        else { frame = 5 + (step_f & 1); flip = (dir == Facing::LEFT); }
-        sanji.set_item(bn::sprite_items::npc_sanji, frame);
-        sanji.set_horizontal_flip(flip);
-    }
 
     [[maybe_unused]] void update_sanji_follower(bn::sprite_ptr& sanji, bn::sprite_ptr& sanji_sh,
                                bn::fixed& sx, bn::fixed& sy,
@@ -8992,23 +8777,6 @@ namespace
         sanji_sh.set_z_order(200);
     }
 
-    void set_usopp_walk(bn::sprite_ptr& usopp, Facing dir, int step_f, bool moving)
-    {
-        if(!moving)
-        {
-            int idl = (dir == Facing::DOWN) ? 0 : ((dir == Facing::UP) ? 2 : 1);
-            usopp.set_item(bn::sprite_items::npc_usopp, idl);
-            usopp.set_horizontal_flip(dir == Facing::LEFT);
-            return;
-        }
-        int frame = 3;
-        bool flip = false;
-        if(dir == Facing::DOWN) frame = 3 + (step_f & 1);
-        else if(dir == Facing::UP) frame = 7 + (step_f & 1);
-        else { frame = 5 + (step_f & 1); flip = (dir == Facing::LEFT); }
-        usopp.set_item(bn::sprite_items::npc_usopp, frame);
-        usopp.set_horizontal_flip(flip);
-    }
 
     [[maybe_unused]] void update_usopp_follower(bn::sprite_ptr& usopp, bn::sprite_ptr& usopp_sh,
                                bn::fixed& ux, bn::fixed& uy,
