@@ -14698,10 +14698,9 @@ def generate_sabaody_sea_128():
 
 def build_amazon_lily_25d_gba():
     """Slight-2.5D GBA-legal (bpp_4_manual) Amazon Lily (1536x1536):
-    - Original Mana ocean (no flat cyan harbor patch)
-    - Original wooden plank port bridge with pilings & fascia at SE dock
-    - Lush Bank 0 jungle grass & sand trails, Bank 1 ocean/waterfalls/Sea Kings,
-      Bank 3 wood pier/trunks, Bank 6 jungle canopies/bamboo, Bank 8 Kuja cliffs/palace/Colosseum
+    - Clean walkable pier, dirt trails, stone stairs, Kuja Village, Kuja Arena & Kuja Palace
+    - No rigged/blocked areas: players walk cleanly around stone serpents, village gate,
+      jungle archway, arena entrance, grand mountain stairs, and palace terrace!
     """
     W, H = 1536, 1536
     pal = make_mana_island_palette("shells")
@@ -14809,7 +14808,7 @@ def build_amazon_lily_25d_gba():
     d.polygon(pts(harbor_beach), fill=pal[53], outline=pal[51])
     dl_bg.polygon(pts(harbor_beach), fill=4)
 
-    def draw_dirt_trail(waypoints, width_n=21):
+    def draw_dirt_trail(waypoints, width_n=24):
         w_px = sc(width_n)
         px_pts = pts(waypoints)
         for i in range(len(px_pts) - 1):
@@ -14821,19 +14820,25 @@ def build_amazon_lily_25d_gba():
             d.line([px_pts[i], px_pts[i + 1]], fill=pal[53], width=w_px)
             d.ellipse([px_pts[i][0] - w_px // 2, px_pts[i][1] - w_px // 2,
                        px_pts[i][0] + w_px // 2, px_pts[i][1] + w_px // 2], fill=pal[53])
-            cd.line([px_pts[i], px_pts[i + 1]], fill=0, width=w_px + 14)
-            cd.ellipse([px_pts[i][0] - w_px // 2 - 7, px_pts[i][1] - w_px // 2 - 7,
-                        px_pts[i][0] + w_px // 2 + 7, px_pts[i][1] + w_px // 2 + 7], fill=0)
+            cd.line([px_pts[i], px_pts[i + 1]], fill=0, width=w_px + 18)
+            cd.ellipse([px_pts[i][0] - w_px // 2 - 9, px_pts[i][1] - w_px // 2 - 9,
+                        px_pts[i][0] + w_px // 2 + 9, px_pts[i][1] + w_px // 2 + 9], fill=0)
 
+    # All main trails widened & cleanly aligned to spawn (682, 833 -> wx=280, wy=512), beach, arena, village & stairs
     main_trail = [
         (686, 836), (674, 804), (648, 758), (620, 796), (558, 836), (474, 842),
         (434, 796), (398, 756), (344, 774), (274, 754), (234, 714),
         (232, 650), (196, 594), (222, 566),
     ]
-    draw_dirt_trail(main_trail, width_n=21)
-    draw_dirt_trail([(398, 756), (434, 728), (476, 706), (534, 718), (628, 734), (648, 758)], width_n=19)
-    draw_dirt_trail([(354, 592), (414, 586), (456, 548), (456, 496)], width_n=22)
-    draw_dirt_trail([(414, 586), (464, 628), (512, 654)], width_n=20)
+    draw_dirt_trail(main_trail, width_n=24)
+    # Branch 1: Jungle Archway -> Kuja Village Gate (632, 676)
+    draw_dirt_trail([(398, 756), (434, 728), (476, 706), (534, 718), (632, 724), (632, 676)], width_n=22)
+    # Branch 2: Luffy's Landing Beach Spur (510, 838 -> 510, 868)
+    draw_dirt_trail([(510, 838), (510, 868)], width_n=22)
+    # Branch 3: Arena East Gate -> Grand Mountain Stairs Foot (456, 496)
+    draw_dirt_trail([(354, 592), (414, 586), (456, 548), (456, 496)], width_n=25)
+    # Branch 4: Kuja Village West Gate -> Arena Path
+    draw_dirt_trail([(414, 586), (464, 628), (512, 654)], width_n=23)
 
     def draw_bush_cluster(target_d, target_l, cx, cy, w_px, h_px):
         blobs = [
@@ -14849,7 +14854,7 @@ def build_amazon_lily_25d_gba():
         target_l.rectangle([cx - w_px, cy - h_px, cx + w_px, cy + h_px], fill=7)
 
     def draw_crag(poly_n, ridge_n, moss_cap=True, solid_base=True):
-        """Tile-periodic 2.5D textured mountain crag (16x8 repeating rock strata & ledges -> ultra-clean GBA tiles!)."""
+        """Tile-periodic 2.5D textured mountain crag (16x8 repeating rock strata & ledges)."""
         poly = pts(poly_n)
         ridge = pts(ridge_n)
         xs = [x for x, _ in poly]
@@ -14857,7 +14862,6 @@ def build_amazon_lily_25d_gba():
         x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
         rx_top = ridge[0][0]
 
-        # Base 2.5D 2-facet mountain body (sunlit left face + shaded right face)
         d.polygon(poly, fill=pal[131], outline=pal[129])
         left_side = [q for q in poly if q[0] <= rx_top + 12]
         lit_poly = left_side + list(reversed(ridge))
@@ -14868,7 +14872,6 @@ def build_amazon_lily_25d_gba():
         if len(sh_poly) >= 3:
             d.polygon(sh_poly, fill=pal[130])
 
-        # Apply crisp 16x8 tile-periodic 2.5D rock strata & chiseled cliff ledges (only ~4 unique interior tiles!)
         mw, mh = x1 - x0 + 1, y1 - y0 + 1
         cmask = Image.new("L", (mw, mh), 0)
         ImageDraw.Draw(cmask).polygon([(x - x0, y - y0) for x, y in poly], fill=255)
@@ -14893,7 +14896,6 @@ def build_amazon_lily_25d_gba():
                     continue
                 xm = xx & 15
                 if xx < rx_y - 1:
-                    # Sunlit 2.5D left rock face: staggered 16x16 horizontal strata & vertical rock joints
                     if ym == 0 or (ym == 8 and xm < 12):
                         bpx[xx, yy] = pal[131]
                     elif ym == 1 and xm < 10:
@@ -14901,7 +14903,6 @@ def build_amazon_lily_25d_gba():
                     elif (xm == 0 and ym < 8) or (xm == 8 and ym >= 8):
                         bpx[xx, yy] = pal[131]
                 elif xx > rx_y + 1:
-                    # Shaded 2.5D right rock face: deep shadowed rock courses
                     if ym == 0 or (ym == 8 and xm >= 4):
                         bpx[xx, yy] = pal[129]
                     elif (xm == 4 and ym < 8) or (xm == 12 and ym >= 8):
@@ -14920,14 +14921,16 @@ def build_amazon_lily_25d_gba():
             base_poly = [(x, max(y, int(y0 + (y1 - y0) * 0.55))) for x, y in poly]
             cd.polygon(base_poly, fill=255)
 
-    def draw_stone_serpent(target_d, target_l, nx, ny, facing=1, scale=1.0, tall=True):
+    def draw_stone_serpent(target_d, target_l, nx, ny, facing=1, scale=1.0, tall=True, solid_pedestal=True):
+        """2.5D Stone Serpent Statue: upper neck/head goes to FG so characters never overlap awkwardly,
+        and pedestal collision is strictly bounded to the base ellipse (never blocks adjacent paths!)."""
         cx, cy = pt(nx, ny)
         s = scale * 1.536
-        r1x, r1y = int(18 * s), int(10 * s)
+        r1x, r1y = int(16 * s), int(9 * s)
         target_d.ellipse([cx - r1x, cy - r1y, cx + r1x, cy + r1y], fill=pal[133], outline=pal[129], width=2)
         target_d.ellipse([cx - r1x + 3, cy - r1y - int(4 * s), cx + r1x - 3, cy + int(4 * s)],
                          fill=pal[134], outline=pal[129], width=2)
-        neck_h = int((32 if tall else 20) * s)
+        neck_h = int((30 if tall else 18) * s)
         neck_pts = [
             (cx - int(6 * s * facing), cy - int(4 * s)),
             (cx - int(10 * s * facing), cy - int(neck_h * 0.52)),
@@ -14935,13 +14938,17 @@ def build_amazon_lily_25d_gba():
             (cx + int(7 * s * facing), cy - neck_h + int(3 * s)),
             (cx + int(6 * s * facing), cy - int(3 * s)),
         ]
-        target_d.polygon(neck_pts, fill=pal[134], outline=pal[129])
+        # Draw upper serpent neck & head onto FG layer so player walks cleanly behind tall statues
+        dfg.polygon(neck_pts, fill=pal[134], outline=pal[129])
         hx = cx + int(5 * s * facing)
         hy = cy - neck_h - int(2 * s)
-        hw, hh = int(11 * s), int(6 * s)
-        target_d.ellipse([hx - hw, hy - hh, hx + hw, hy + hh], fill=pal[135], outline=pal[129], width=2)
-        target_d.point([(hx + int(3 * s * facing), hy - 1)], fill=pal[136])
-        target_l.rectangle([cx - r1x - 4, hy - hh - 4, cx + r1x + 4, cy + r1y + 4], fill=9)
+        hw, hh = int(10 * s), int(6 * s)
+        dfg.ellipse([hx - hw, hy - hh, hx + hw, hy + hh], fill=pal[135], outline=pal[129], width=2)
+        dfg.point([(hx + int(3 * s * facing), hy - 1)], fill=pal[136])
+        target_l.rectangle([cx - r1x - 4, cy - r1y - 8, cx + r1x + 4, cy + r1y + 4], fill=9)
+        dl_fg.rectangle([cx - r1x - 4, hy - hh - 4, cx + r1x + 4, cy + 4], fill=9)
+        if solid_pedestal:
+            cd.ellipse([cx - r1x + 2, cy - r1y + 1, cx + r1x - 2, cy + r1y - 1], fill=255)
 
     def draw_imperial_roof(target_d, target_l, x0, y0, x1, y1, ridge_h, gold=False, side_dx=14):
         """True 2.5D 3/4-angle Chinese upturned hip-and-gable roof (front slope + shaded 2:1 right hip)."""
@@ -14954,24 +14961,18 @@ def build_amazon_lily_25d_gba():
         rw = max(8, w_f // 4)
         ry = y0 - ridge_h
 
-        # Front upturned eave corners (FL, FR) and recessed back-right eave corner (BR)
         fl = (x0 - 7, y0 - 3)
         fl_in = (x0 + 2, y0 + 5)
         fr_in = (x1 - 2, y1 + 5)
         fr = (x1 + 5, y1 - 2)
         br = (x1 + side_dx + 4, y1 - side_dy - 4)
-        bl = (x0 + side_dx // 2, y0 - side_dy - 4)
         rl = (mx - rw, ry)
         rr = (mx + rw, ry)
 
-        # Dark under-eave shadow soffit along front and right overhang
         target_d.polygon([fl_in, fr_in, (fr_in[0], fr_in[1] + 3), (fl_in[0], fl_in[1] + 3)], fill=pal[129])
         target_d.polygon([fr_in, br, (br[0], br[1] + 3), (fr_in[0], fr_in[1] + 3)], fill=pal[129])
-
-        # Front crimson sloped roof face (clean 3/4 front-right hip silhouette)
         target_d.polygon([fl, fl_in, fr_in, fr, rr, rl], fill=c_mid, outline=pal[129])
 
-        # Vertical Chinese ceramic roof tile ribs across the front slope
         n_ribs = max(4, w_f // 12)
         for ri in range(1, n_ribs):
             tf = ri / float(n_ribs)
@@ -14979,21 +14980,18 @@ def build_amazon_lily_25d_gba():
             rx_b = int(fl_in[0] + (fr_in[0] - fl_in[0]) * tf)
             target_d.line([(rx_t, ry + 2), (rx_b, y0 + 3)], fill=c_dk, width=1)
 
-        # Angled 2.5D shaded right hip slope receding at 2:1 angle
         target_d.polygon([fr_in, fr, br, rr], fill=c_dk, outline=pal[129])
         for ri in (0.33, 0.66):
             rx_b = int(fr[0] + (br[0] - fr[0]) * ri)
             ry_b = int(fr[1] + (br[1] - fr[1]) * ri)
             target_d.line([(rr[0], rr[1] + 2), (rx_b, ry_b)], fill=pal[129], width=1)
 
-        # Crisp golden hip ridges & upturned Chinese eave trim
         target_d.line([rl, fl], fill=c_rim, width=2)
         target_d.line([rr, fr_in], fill=c_rim, width=2)
         target_d.line([rr, br], fill=c_rim, width=2)
         target_d.line([fl, fl_in, fr_in, fr], fill=c_rim, width=2)
         target_d.line([fr, br], fill=c_rim, width=2)
 
-        # Raised golden imperial ridge beam with upturned dragon-tail finials
         target_d.line([(rl[0] - 4, ry - 1), (rr[0] + 4, ry - 1)], fill=pal[129], width=4)
         target_d.line([(rl[0] - 3, ry - 1), (rr[0] + 3, ry - 1)], fill=pal[138], width=2)
         target_d.rectangle([rl[0] - 5, ry - 5, rl[0] - 1, ry - 1], fill=pal[138], outline=pal[129])
@@ -15002,7 +15000,7 @@ def build_amazon_lily_25d_gba():
         target_l.rectangle([x0 - 10, ry - 7, x1 + side_dx + 8, y1 + 9], fill=9)
 
     def draw_kuja_building(nx, ny, w_n, h_n, wall_h_n, tiers=1, to_fg_roof=True, solid_box=True):
-        """True 2.5D 3/4-perspective Chinese-style Kuja Palace & Village House (8px-snapped for crisp GBA tiles)."""
+        """True 2.5D 3/4-perspective Chinese-style Kuja Palace & Village House (8px-snapped)."""
         raw_cx, raw_cy = pt(nx, ny)
         cx = (raw_cx // 8) * 8
         cy = (raw_cy // 8) * 8
@@ -15013,23 +15011,18 @@ def build_amazon_lily_25d_gba():
         side_dy = side_dx // 2
         by = cy + hh
 
-        # 1. SE Cast Ground Shadow on courtyard
         d.polygon([(cx - hw + 6, by + 6), (cx + hw + side_dx + 10, by - side_dy + 6),
                    (cx + hw + side_dx + 10, by - side_dy - 4), (cx - hw + 6, by - 4)], fill=pal[130])
 
-        # 2. 2.5D Stepped Stone Foundation Plinth (front + angled 2:1 right side)
         d.rectangle([cx - hw - 3, by - 6, cx + hw + 2, by + 5], fill=pal[131], outline=pal[129], width=2)
         d.line([(cx - hw - 1, by - 5), (cx + hw, by - 5)], fill=pal[132], width=1)
         d.polygon([(cx + hw + 2, by + 5), (cx + hw + side_dx + 3, by - side_dy + 5),
                    (cx + hw + side_dx + 3, by - side_dy - 6), (cx + hw + 2, by - 6)],
                   fill=pal[130], outline=pal[129])
 
-        # 3. 2.5D Front Wall + Shaded 2:1 Angled Right Side Wall
         d.rectangle([cx - hw, by - wh - 6, cx + hw, by - 5], fill=pal[135], outline=pal[129], width=2)
-        # Under-eave dark AO shadow + crimson horizontal Chinese lintel beam
         d.rectangle([cx - hw + 1, by - wh - 5, cx + hw - 1, by - wh - 1], fill=pal[137])
         d.line([(cx - hw + 1, by - wh), (cx + hw - 1, by - wh)], fill=pal[138], width=1)
-        # Right 2.5D wall (shaded plaster)
         d.polygon([(cx + hw, by - 5), (cx + hw + side_dx, by - side_dy - 5),
                    (cx + hw + side_dx, by - side_dy - wh - 6), (cx + hw, by - wh - 6)],
                   fill=pal[134], outline=pal[129])
@@ -15037,17 +15030,14 @@ def build_amazon_lily_25d_gba():
                    (cx + hw + side_dx - 1, by - side_dy - wh - 1), (cx + hw + 1, by - wh - 1)],
                   fill=pal[137])
 
-        # Vermilion lacquer structural columns on front AND side corner/midpoint
         for tp in (0.04, 0.28, 0.72, 0.96):
             px_p = int((cx - hw) + (2 * hw) * tp)
             d.rectangle([px_p - 2, by - wh - 5, px_p + 2, by - 6], fill=pal[136], outline=pal[129])
-        # Side wall mid & back-right red pillars
         smx = cx + hw + side_dx // 2
         smy = by - side_dy // 2
         d.rectangle([smx - 1, smy - wh - 5, smx + 2, smy - 6], fill=pal[137])
         d.rectangle([cx + hw + side_dx - 2, by - side_dy - wh - 5, cx + hw + side_dx + 1, by - side_dy - 6], fill=pal[137])
 
-        # Recessed Chinese doorway with stone entrance steps + wooden lattice windows
         dw = max(7, hw // 4)
         dh = max(11, int(wh * 0.62))
         d.rectangle([cx - dw - 2, by - 5 - dh - 2, cx + dw + 2, by - 5], fill=pal[136], outline=pal[129])
@@ -15061,7 +15051,6 @@ def build_amazon_lily_25d_gba():
                 d.rectangle([wx_c - 4, wy_c - 5, wx_c + 4, wy_c + 4], fill=pal[130], outline=pal[129])
                 d.line([(wx_c, wy_c - 4), (wx_c, wy_c + 3)], fill=pal[138], width=1)
                 d.line([(wx_c - 3, wy_c), (wx_c + 3, wy_c)], fill=pal[138], width=1)
-        # Side wall 2.5D window
         if side_dx >= 14:
             swx = cx + hw + side_dx // 2
             swy = by - side_dy // 2 - wh // 2 - 5
@@ -15073,7 +15062,6 @@ def build_amazon_lily_25d_gba():
         if solid_box:
             cd.rectangle([cx - hw - 2, by - wh // 2, cx + hw + side_dx, by + 4], fill=255)
 
-        # 4. Walk-Behind 2.5D Multi-Tier Chinese Pagoda Roofs & Upper Stories (Priority 1 FG)
         rtgt = dfg if to_fg_roof else d
         rlock = dl_fg if to_fg_roof else dl_bg
         cur_y = by - wh - 6
@@ -15088,12 +15076,10 @@ def build_amazon_lily_25d_gba():
                 nsdx = max(10, int(cur_sdx * 0.72))
                 nsdy = nsdx // 2
                 ny_u = cur_y - rh + 2
-                # Upper tier 2.5D front wall + angled right side wall + golden veranda railing
                 rtgt.rectangle([cx - nhw, ny_u - nwh, cx + nhw, ny_u + 1], fill=pal[135], outline=pal[129], width=2)
                 rtgt.polygon([(cx + nhw, ny_u + 1), (cx + nhw + nsdx, ny_u - nsdy + 1),
                               (cx + nhw + nsdx, ny_u - nsdy - nwh), (cx + nhw, ny_u - nwh)],
                              fill=pal[134], outline=pal[129])
-                # Golden Chinese veranda railing along bottom of upper story
                 rtgt.line([(cx - nhw - 2, ny_u - 2), (cx + nhw + 2, ny_u - 2)], fill=pal[138], width=2)
                 rtgt.line([(cx + nhw + 2, ny_u - 2), (cx + nhw + nsdx + 1, ny_u - nsdy - 2)], fill=pal[138], width=2)
                 for tp in (0.12, 0.38, 0.62, 0.88):
@@ -15109,6 +15095,7 @@ def build_amazon_lily_25d_gba():
                 rtgt.rectangle([f_cx - 2, fy - 10, f_cx + 2, fy + 1], fill=pal[138], outline=pal[129])
                 rtgt.ellipse([f_cx - 5, fy - 13, f_cx + 5, fy - 5], fill=pal[138], outline=pal[129])
 
+    # Northern Mountain Crags
     draw_crag([(176, 434), (196, 338), (222, 280), (254, 258), (282, 286), (304, 344), (322, 418)],
               [(254, 258), (264, 334), (252, 420)], moss_cap=True)
     draw_crag([(136, 476), (156, 384), (174, 338), (206, 338), (224, 388), (238, 452)],
@@ -15124,6 +15111,7 @@ def build_amazon_lily_25d_gba():
     draw_crag([(384, 444), (414, 244), (444, 144), (478, 96), (524, 78), (558, 118), (586, 224), (614, 444)],
               [(548, 108), (556, 226), (546, 438)], moss_cap=False)
 
+    # Carved Kanji on Peak
     kx, ky = pt(498, 154)
     d.line([(kx - 34, ky - 12), (kx - 14, ky - 12), (kx - 14, ky + 10), (kx - 6, ky + 12)], fill=pal[129], width=4)
     d.line([(kx - 24, ky - 22), (kx - 28, ky + 2), (kx - 38, ky + 16)], fill=pal[129], width=4)
@@ -15132,6 +15120,7 @@ def build_amazon_lily_25d_gba():
     d.line([(kx + 24, ky - 16), (kx + 42, ky - 16)], fill=pal[129], width=3)
     d.line([(kx + 26, ky - 14), (kx + 26, ky + 12), (kx + 42, ky + 12)], fill=pal[129], width=3)
 
+    # Twin Mountain Waterfalls
     d.polygon(pts([(396, 344), (424, 344), (414, 444), (384, 444)]), fill=pal[20], outline=pal[18])
     d.line(pts([(406, 348), (398, 440)]), fill=pal[24], width=4)
     d.ellipse([pt(374, 434)[0], pt(374, 434)[1], pt(426, 456)[0], pt(426, 456)[1]], fill=pal[24], outline=pal[20])
@@ -15148,30 +15137,30 @@ def build_amazon_lily_25d_gba():
     draw_stone_serpent(d, dl_bg, 396, 316, facing=1, scale=1.12, tall=True)
     draw_stone_serpent(d, dl_bg, 604, 316, facing=-1, scale=1.12, tall=True)
 
+    # Kuja Palace Cliff Base & White Terrace
     draw_crag([(404, 446), (416, 360), (584, 360), (596, 446)],
               [(516, 362), (524, 404), (512, 446)], moss_cap=False, solid_base=False)
-    # Imperial white stone terrace with subtle flagstone paving & red-gold runner leading to the centered 2.5D Kuja Palace
     tx0, ty0 = pt(430, 272)
     tx1, ty1 = pt(570, 356)
     d.polygon([(tx0, ty0), (tx1, ty0), (tx1, ty1), (tx0, ty1)], fill=pal[135], outline=pal[129])
-    # Subtle carved flagstone grid lines + recessed border bevel on the white platform
     for py_s in range(ty0 + 16, ty1, 16):
         d.line([(tx0 + 2, py_s), (tx1 - 2, py_s)], fill=pal[134], width=1)
     for px_s in range(tx0 + 24, tx1, 24):
         d.line([(px_s, ty0 + 2), (px_s, ty1 - 2)], fill=pal[134], width=1)
     d.rectangle([tx0 + 2, ty0 + 2, tx1 - 2, ty1 - 2], outline=pal[133], width=1)
-    # Imperial crimson-and-gold carpet runner from the stairs straight to the centered Palace entrance
     rcx = (tx0 + tx1) // 2
     d.rectangle([rcx - 16, ty0 + 68, rcx + 16, ty1 - 1], fill=pal[136], outline=pal[138], width=2)
     d.line([(rcx - 12, ty0 + 70), (rcx - 12, ty1 - 2)], fill=pal[137], width=1)
     d.line([(rcx + 12, ty0 + 70), (rcx + 12, ty1 - 2)], fill=pal[137], width=1)
     dl_bg.rectangle([pt(424, 266)[0], pt(424, 266)[1], pt(576, 362)[0], pt(576, 362)[1]], fill=9)
-    # Place the 2.5D Kuja Palace & flanking pavilions centered directly on the white platform
-    draw_kuja_building(448, 306, 22, 16, 18, tiers=1, to_fg_roof=False, solid_box=False)
-    draw_kuja_building(552, 306, 22, 16, 18, tiers=1, to_fg_roof=False, solid_box=False)
-    draw_kuja_building(500, 314, 86, 28, 26, tiers=3, to_fg_roof=True, solid_box=False)
-    cd.rectangle([pt(442, 290)[0], pt(442, 290)[1], pt(558, 366)[0], pt(558, 366)[1]], fill=0)
 
+    # Kuja Palace & Pavilions (only building footprints solid; entire terrace in front is walkable!)
+    draw_kuja_building(448, 306, 22, 16, 18, tiers=1, to_fg_roof=False, solid_box=True)
+    draw_kuja_building(552, 306, 22, 16, 18, tiers=1, to_fg_roof=False, solid_box=True)
+    draw_kuja_building(500, 314, 86, 28, 26, tiers=3, to_fg_roof=True, solid_box=True)
+    cd.rectangle([pt(442, 326)[0], pt(442, 326)[1], pt(558, 366)[0], pt(558, 366)[1]], fill=0)
+
+    # FIX 4: Grand Mountain Stairs (clean wide walkable ramp + clear landing around stairs!)
     stair_waypoints = [(500, 356), (514, 390), (498, 412), (448, 434), (432, 464), (456, 496)]
     sw_pts = pts(stair_waypoints)
     seg_lens = [math.hypot(sw_pts[i + 1][0] - sw_pts[i][0], sw_pts[i + 1][1] - sw_pts[i][1]) for i in range(len(sw_pts) - 1)]
@@ -15184,27 +15173,25 @@ def build_amazon_lily_25d_gba():
                 t = 0.0 if sl == 0 else min(1.0, max(0.0, (td - acc) / sl))
                 sx = int(sw_pts[i][0] + (sw_pts[i + 1][0] - sw_pts[i][0]) * t)
                 sy = int(sw_pts[i][1] + (sw_pts[i + 1][1] - sw_pts[i][1]) * t)
-                hw = 22
+                hw = 26
                 d.rectangle([sx - hw, sy + 2, sx + hw, sy + 10], fill=pal[130], outline=pal[129])
                 d.rectangle([sx - hw, sy - 4, sx + hw, sy + 4], fill=pal[132], outline=pal[129])
                 dl_bg.rectangle([sx - hw - 4, sy - 6, sx + hw + 4, sy + 12], fill=9)
-                cd.rectangle([sx - 24, sy - 16, sx + 24, sy + 16], fill=0)
+                cd.rectangle([sx - 30, sy - 20, sx + 30, sy + 20], fill=0)
                 break
             acc += sl
 
+    # FIX 5: Kuja Battle Arena / Colosseum (smooth walkable ring around exterior + wide open east & south entrances!)
     ax, ay = pt(296, 514)
     ax = (ax // 8) * 8
     ay = (ay // 8) * 8
     rx_o, ry_o, wall_drop = sc(112), sc(70), sc(30)
 
-    # 1. Curved 2.5D Exterior Stone Colosseum Wall (clean 3-tone shading + masonry bands + arches & pillars)
     d.ellipse([ax - rx_o, ay - ry_o + wall_drop, ax + rx_o, ay + ry_o + wall_drop], fill=pal[130], outline=pal[129], width=2)
     d.rectangle([ax - rx_o, ay, ax + rx_o, ay + wall_drop], fill=pal[131])
     d.rectangle([ax - rx_o, ay, ax - rx_o // 3, ay + wall_drop], fill=pal[132])
     d.rectangle([ax + rx_o // 3, ay, ax + rx_o, ay + wall_drop], fill=pal[130])
-    # Clean horizontal stone cornice band wrapping the exterior
     d.arc([ax - rx_o, ay - ry_o + wall_drop // 2, ax + rx_o, ay + ry_o + wall_drop // 2], start=0, end=180, fill=pal[129], width=2)
-    # Recessed dark Colosseum arches + Kuja crimson banners + 2.5D stone buttress pillars
     for idx_b, deg in enumerate(range(18, 168, 18)):
         rad_m = math.radians(deg + 9)
         ax_m = ax + int(math.cos(rad_m) * (rx_o - 3))
@@ -15224,12 +15211,10 @@ def build_amazon_lily_25d_gba():
     d.line([(ax + rx_o, ay), (ax + rx_o, ay + wall_drop)], fill=pal[129], width=2)
     d.arc([ax - rx_o, ay - ry_o + wall_drop, ax + rx_o, ay + ry_o + wall_drop], start=0, end=180, fill=pal[129], width=2)
 
-    # 2. Upper Colosseum Parapet Rim & 3 Clean Stepped Amphitheater Seating Tiers
     d.ellipse([ax - rx_o, ay - ry_o, ax + rx_o, ay + ry_o], fill=pal[135], outline=pal[129], width=2)
     for fr_x, fr_y, t_col in [(0.88, 0.86, pal[131]), (0.76, 0.72, pal[132]), (0.64, 0.58, pal[130])]:
         trx, try_ = int(rx_o * fr_x), int(ry_o * fr_y)
         d.ellipse([ax - trx, ay - try_, ax + trx, ay + try_], fill=t_col, outline=pal[129], width=2)
-    # 4 Clean cardinal/diagonal stone stair aisles
     for deg_a in (35, 145, 215, 325):
         rad_a = math.radians(deg_a)
         x_in = ax + int(math.cos(rad_a) * (rx_o * 0.56))
@@ -15239,14 +15224,11 @@ def build_amazon_lily_25d_gba():
         d.line([(x_in, y_in), (x_out, y_out)], fill=pal[129], width=4)
         d.line([(x_in, y_in), (x_out, y_out)], fill=pal[135], width=2)
 
-    # 3. Inner Pit Retaining Wall & Textured Battle Sand Pit
     pit_rx, pit_ry = int(rx_o * 0.53), int(ry_o * 0.46)
     d.ellipse([ax - pit_rx, ay - pit_ry + 2, ax + pit_rx, ay + pit_ry + 10], fill=pal[130], outline=pal[129], width=2)
     d.ellipse([ax - pit_rx + 2, ay - pit_ry + 10, ax + pit_rx - 2, ay + pit_ry + 10], fill=pal[143], outline=pal[129], width=2)
-    # Center dueling arena ring
     d.ellipse([ax - 24, ay - 14 + 10, ax + 24, ay + 14 + 10], outline=pal[132], width=2)
 
-    # 4. 2.5D Imperial Royal Viewing Box & Gladiator Entrance Arch (North of Pit)
     gx_l, gx_r = ax - 20, ax + 20
     gy_b = ay - pit_ry + 11
     d.rectangle([gx_l, gy_b - 18, gx_r, gy_b], fill=pal[132], outline=pal[129], width=2)
@@ -15256,7 +15238,6 @@ def build_amazon_lily_25d_gba():
     d.line([(gx_l - 6, gy_b - 18), (gx_r + 6, gy_b - 18)], fill=pal[138], width=2)
     d.line([(gx_l - 2, gy_b - 28), (gx_r + 2, gy_b - 28)], fill=pal[138], width=2)
 
-    # 5. Four 2.5D Stone Fire Braziers with Layered Flames
     for bx_o, by_o in [(-sc(36), -sc(22)), (sc(36), -sc(22)), (-sc(34), sc(26)), (sc(34), sc(26))]:
         fx, fy = ax + bx_o, ay + by_o
         d.rectangle([fx - 6, fy - 4, fx + 6, fy + 6], fill=pal[131], outline=pal[129], width=2)
@@ -15264,11 +15245,15 @@ def build_amazon_lily_25d_gba():
         d.polygon([(fx - 3, fy - 4), (fx, fy - 13), (fx + 3, fy - 4)], fill=pal[138])
 
     dl_bg.ellipse([ax - rx_o - 4, ay - ry_o - 4, ax + rx_o + 4, ay + ry_o + wall_drop + 4], fill=9)
+    # Carve a wide walkable grass apron around the Colosseum before stamping its wall solid
+    cd.ellipse([ax - rx_o - 36, ay - ry_o - 28, ax + rx_o + 36, ay + ry_o + wall_drop + 32], fill=0)
     cd.ellipse([ax - rx_o, ay - ry_o, ax + rx_o, ay + ry_o + wall_drop - 6], fill=255)
     cd.ellipse([ax - pit_rx + 4, ay - pit_ry + 8, ax + pit_rx - 4, ay + pit_ry + 6], fill=0)
-    cd.line([(ax, ay + 10), pt(414, 586)], fill=0, width=44)
-    cd.line([(ax, ay + 10), pt(222, 566)], fill=0, width=44)
+    cd.line([(ax, ay + 10), pt(414, 586)], fill=0, width=52)
+    cd.line([(ax, ay + 10), pt(222, 566)], fill=0, width=52)
+    cd.line([(ax, ay + 10), (ax, ay + ry_o + wall_drop + 28)], fill=0, width=48)
 
+    # Kuja Village Stone Platform
     village_outer = [
         (434, 624), (508, 554), (620, 502), (766, 540),
         (782, 594), (694, 668), (626, 706), (502, 706), (432, 654),
@@ -15278,7 +15263,6 @@ def build_amazon_lily_25d_gba():
     d.polygon(v_base, fill=pal[130], outline=pal[129])
     d.polygon(v_pts, fill=pal[132], outline=pal[129])
 
-    # 16x8 tile-periodic Kuja cobblestone/flagstone paving across the entire brown village stage (only 2 unique tiles!)
     vmask = Image.new("L", (W, H), 0)
     ImageDraw.Draw(vmask).polygon(v_pts, fill=255)
     vmpx = vmask.load()
@@ -15303,7 +15287,7 @@ def build_amazon_lily_25d_gba():
     dl_bg.polygon(v_pts, fill=9)
     cd.polygon(v_pts, fill=0)
 
-    # White upper stone terrace with 8x8 tile-periodic carved marble flagstone paving
+    # White upper stone terrace
     upper_terrace = [(594, 514), (684, 464), (762, 516), (674, 566)]
     ut_pts = pts(upper_terrace)
     ut_base = pts([(x, y + 22) for x, y in upper_terrace])
@@ -15328,7 +15312,7 @@ def build_amazon_lily_25d_gba():
         stx, sty = pt(636 - st_i * 4, 536 + st_i * 5)
         d.rectangle([stx - 20, sty - 4, stx + 20, sty + 4], fill=pal[132], outline=pal[129])
 
-    # Ornate stone fountain with concentric paved stone courtyard ring
+    # Plaza Fountain
     fx, fy = pt(532, 608)
     d.ellipse([fx - 34, fy - 20, fx + 34, fy + 20], fill=pal[135], outline=pal[129], width=2)
     d.ellipse([fx - 26, fy - 15, fx + 26, fy + 15], fill=pal[131], outline=pal[129], width=1)
@@ -15338,14 +15322,14 @@ def build_amazon_lily_25d_gba():
     dl_bg.ellipse([fx - 22, fy - 13, fx + 22, fy + 13], fill=2)
     cd.ellipse([fx - 18, fy - 10, fx + 18, fy + 10], fill=255)
 
-    # Decorative Kuja stone lanterns lining the village plaza
+    # Decorative Kuja stone lanterns
     for lx_n, ly_n in [(578, 566), (624, 624), (508, 634), (664, 616)]:
         lx, ly = pt(lx_n, ly_n)
         d.rectangle([lx - 4, ly - 10, lx + 4, ly + 4], fill=pal[131], outline=pal[129])
         d.rectangle([lx - 5, ly - 16, lx + 5, ly - 10], fill=pal[138], outline=pal[129])
         d.polygon([(lx - 7, ly - 16), (lx, ly - 22), (lx + 7, ly - 16)], fill=pal[136], outline=pal[129])
 
-    # Detailed 2.5D Market Stalls with striped canopies & wooden counters
+    # Market Stalls
     for mx_s, my_s, gold_aw in [(504, 578, True), (566, 616, False)]:
         sx_m, sy_m = pt(mx_s, my_s)
         d.rectangle([sx_m - 14, sy_m - 7, sx_m + 14, sy_m + 7], fill=pal[130], outline=pal[129], width=2)
@@ -15356,7 +15340,7 @@ def build_amazon_lily_25d_gba():
         dl_fg.rectangle([sx_m - 20, sy_m - 26, sx_m + 20, sy_m - 12], fill=9)
         cd.rectangle([sx_m - 14, sy_m - 7, sx_m + 14, sy_m + 7], fill=255)
 
-    # Place the 2-tier Village Castle/Hall centered directly on the white upper_terrace platform!
+    # Kuja Village Houses & Upper Hall
     draw_kuja_building(678, 512, 68, 32, 24, tiers=2, to_fg_roof=True)
     draw_kuja_building(538, 502, 52, 26, 22, tiers=2, to_fg_roof=True)
     draw_kuja_building(742, 546, 50, 26, 22, tiers=2, to_fg_roof=True)
@@ -15366,21 +15350,29 @@ def build_amazon_lily_25d_gba():
     draw_kuja_building(540, 662, 36, 20, 16, tiers=1, to_fg_roof=True)
     draw_kuja_building(582, 666, 34, 20, 16, tiers=1, to_fg_roof=True)
 
+    # FIX 2: Kuja Village South Torii Gate (WIDE walk-through opening, pillars out of path, roof on FG!)
     vgx, vgy = pt(632, 676)
-    d.rectangle([vgx - 26, vgy - 26, vgx - 16, vgy + 12], fill=pal[136], outline=pal[129], width=2)
-    d.rectangle([vgx + 16, vgy - 26, vgx + 26, vgy + 12], fill=pal[136], outline=pal[129], width=2)
-    draw_imperial_roof(dfg, dl_fg, vgx - 34, vgy - 26, vgx + 34, vgy - 26, 16)
-    cd.rectangle([vgx - 26, vgy - 26, vgx + 26, vgy + 64], fill=0)
+    d.rectangle([vgx - 36, vgy - 26, vgx - 26, vgy + 10], fill=pal[136], outline=pal[129], width=2)
+    d.rectangle([vgx + 26, vgy - 26, vgx + 36, vgy + 10], fill=pal[136], outline=pal[129], width=2)
+    dl_bg.rectangle([vgx - 40, vgy - 30, vgx + 40, vgy + 14], fill=9)
+    draw_imperial_roof(dfg, dl_fg, vgx - 44, vgy - 26, vgx + 44, vgy - 26, 16)
+    cd.rectangle([vgx - 36, vgy - 10, vgx - 26, vgy + 10], fill=255)
+    cd.rectangle([vgx + 26, vgy - 10, vgx + 36, vgy + 10], fill=255)
+    cd.rectangle([vgx - 24, vgy - 36, vgx + 24, vgy + 72], fill=0)
 
+    # FIX 6: Outer Jungle Stone Archway (walk-through opening, pillars out of path, arch lintel on FG!)
     arx, ary = pt(378, 728)
-    d.rectangle([arx - 24, ary - 34, arx - 14, ary + 12], fill=pal[131], outline=pal[129], width=2)
-    d.rectangle([arx + 14, ary - 34, arx + 24, ary + 12], fill=pal[130], outline=pal[129], width=2)
-    dl_bg.rectangle([arx - 28, ary - 38, arx + 28, ary + 16], fill=9)
-    dfg.polygon([(arx - 30, ary - 32), (arx - 22, ary - 48), (arx + 22, ary - 48), (arx + 30, ary - 32)],
+    d.rectangle([arx - 32, ary - 34, arx - 22, ary + 10], fill=pal[131], outline=pal[129], width=2)
+    d.rectangle([arx + 22, ary - 34, arx + 32, ary + 10], fill=pal[130], outline=pal[129], width=2)
+    dl_bg.rectangle([arx - 36, ary - 38, arx + 36, ary + 14], fill=9)
+    dfg.polygon([(arx - 38, ary - 32), (arx - 28, ary - 48), (arx + 28, ary - 48), (arx + 38, ary - 32)],
                 fill=pal[132], outline=pal[129])
-    dl_fg.rectangle([arx - 32, ary - 50, arx + 32, ary - 30], fill=9)
-    cd.rectangle([arx - 20, ary - 24, arx + 20, ary + 32], fill=0)
+    dl_fg.rectangle([arx - 40, ary - 50, arx + 40, ary - 30], fill=9)
+    cd.rectangle([arx - 32, ary - 10, arx - 22, ary + 10], fill=255)
+    cd.rectangle([arx + 22, ary - 10, arx + 32, ary + 10], fill=255)
+    cd.rectangle([arx - 20, ary - 36, arx + 20, ary + 48], fill=0)
 
+    # Mushroom Clearing (left of trail, clear of road!)
     for mx_n, my_n, mr_n in [(304, 706, 12), (324, 722, 9), (344, 694, 8), (332, 756, 10), (318, 766, 8)]:
         mx, my = pt(mx_n, my_n)
         mr = sc(mr_n)
@@ -15403,11 +15395,11 @@ def build_amazon_lily_25d_gba():
     draw_bamboo(456, 782, stalks=6)
     draw_bamboo(798, 636, stalks=7)
 
-    # Original wooden port bridge with pilings & fascia at SE Harbor
+    # FIX 1 & 3: SE Harbor Wooden Pier & Stone Landing (fully walkable out to x=798 / wx=458, no mid-pier blockage!)
     px0, py0 = pt(676, 822)
-    px1, py1 = pt(774, 858)
-    d.rectangle([px0 - 24, py0 - 8, px0 + 12, py1 + 8], fill=pal[132], outline=pal[129], width=2)
-    dl_bg.rectangle([px0 - 28, py0 - 12, px0 + 16, py1 + 12], fill=9)
+    px1, py1 = pt(798, 858)
+    d.rectangle([px0 - 28, py0 - 12, px0 + 14, py1 + 12], fill=pal[132], outline=pal[129], width=2)
+    dl_bg.rectangle([px0 - 32, py0 - 16, px0 + 18, py1 + 16], fill=9)
     for pil_x in range(px0 + 14, px1 - 4, 24):
         d.rectangle([pil_x - 3, py1, pil_x + 3, py1 + 18], fill=pal[50], outline=pal[49])
     d.rectangle([px0 + 8, py1 - 2, px1, py1 + 8], fill=pal[51], outline=pal[49])
@@ -15415,10 +15407,11 @@ def build_amazon_lily_25d_gba():
     for pl_x in range(px0 + 16, px1, 10):
         d.line([(pl_x, py0 + 2), (pl_x, py1 - 2)], fill=pal[51], width=2)
     dl_bg.rectangle([px0 + 6, py0 - 2, px1 + 4, py1 + 20], fill=4)
-    cd.rectangle([px0 - 24, py0 - 8, px1 - 6, py1 + 4], fill=0)
+    cd.rectangle([px0 - 28, py0 - 12, px1 - 8, py1 + 10], fill=0)
 
-    draw_stone_serpent(d, dl_bg, 668, 814, facing=1, scale=0.72, tall=True)
-    draw_stone_serpent(d, dl_bg, 766, 730, facing=-1, scale=0.68, tall=True)
+    # FIX 1: Harbor Stone Serpents positioned cleanly flanking the pier (out of the trail & pier!)
+    draw_stone_serpent(d, dl_bg, 650, 816, facing=1, scale=0.70, tall=True, solid_pedestal=True)
+    draw_stone_serpent(d, dl_bg, 766, 730, facing=-1, scale=0.68, tall=True, solid_pedestal=True)
 
     def draw_tree_25d(nx, ny, scale=1.0, flip_x=False):
         """True 2.5D Sword of Mana sculpted oak/hero_oak tree (Bank 6: gnarled trunk/roots/AO on BG, 3D canopy on FG)."""
@@ -15470,24 +15463,38 @@ def build_amazon_lily_25d_gba():
     ], key=lambda q: q[1])):
         draw_tree_25d(tx_n, ty_n, scale=tsc, flip_x=(idx_t % 2 == 1))
 
+    # Final safety pass: ensure all paths, stairs & spawn are 100% walkable
     for path_w in [
         main_trail,
-        [(398, 756), (434, 728), (476, 706), (534, 718), (628, 734), (648, 758)],
+        [(398, 756), (434, 728), (476, 706), (534, 718), (632, 724), (632, 676)],
+        [(510, 838), (510, 868)],
         [(354, 592), (414, 586), (456, 548), (456, 496)],
         [(414, 586), (464, 628), (512, 654)],
         stair_waypoints,
     ]:
         px_w = pts(path_w)
         for i in range(len(px_w) - 1):
-            cd.line([px_w[i], px_w[i + 1]], fill=0, width=38)
-            cd.ellipse([px_w[i][0] - 19, px_w[i][1] - 19, px_w[i][0] + 19, px_w[i][1] + 19], fill=0)
+            cd.line([px_w[i], px_w[i + 1]], fill=0, width=42)
+            cd.ellipse([px_w[i][0] - 21, px_w[i][1] - 21, px_w[i][0] + 21, px_w[i][1] + 21], fill=0)
+
+    # Guarantee spawn (682, 833 -> wx=280, wy=512) & pier boarding (768, 836 -> wx=412, wy=516) are completely open
+    cd.rectangle([pt(660, 814)[0], pt(660, 814)[1], pt(790, 856)[0], pt(790, 856)[1]], fill=0)
 
     save_bg_4bpp_multibank("bg_amazon_lily", bg, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=640)
     save_bg_4bpp_multibank("bg_amazon_lily_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=576)
 
     coll_192 = downsample_solid_mask(solid, 192, 192, threshold=10)
-    return pack_coll_192(coll_192)
-
+    rows = pack_coll_192(coll_192)
+    verify_bfs_walkability("Amazon Lily 1536", rows, 192, 280, 512, [
+        ("Dock Pier", 408, 516),
+        ("Landing Beach", 16, 512),
+        ("Mushroom Clearing", -240, 416),
+        ("Bamboo Guard Post", -416, 224),
+        ("Kuja Village Square", 120, 168),
+        ("Kuja Battle Arena", -320, 16),
+        ("Kuja Palace Terrace", 0, -240),
+    ])
+    return rows
 
 def generate_amazon_lily_sea_128():
     """128x64 Panoramic Sea Silhouette for Amazon Lily (Kuja Mountain + Palace + Serpents + Jungle)."""
