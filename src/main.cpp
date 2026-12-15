@@ -69,8 +69,6 @@
 #include "bn_sprite_items_enies_lobby_sea_r.h"
 #include "bn_sprite_items_thriller_bark_sea_l.h"
 #include "bn_sprite_items_thriller_bark_sea_r.h"
-#include "bn_sprite_items_sabaody_sea_l.h"
-#include "bn_sprite_items_sabaody_sea_r.h"
 #include "bn_sprite_items_alvida_ship.h"
 #include "bn_sprite_items_npc_coby.h"
 #include "bn_sprite_items_alvida_boss.h"
@@ -1529,6 +1527,7 @@ namespace
             else if(idx == 16) { sl.set_item(bn::sprite_items::water_7_sea_l, 0);  sr.set_item(bn::sprite_items::water_7_sea_r, 0); }
             else if(idx == 17) { sl.set_item(bn::sprite_items::enies_lobby_sea_l, 0); sr.set_item(bn::sprite_items::enies_lobby_sea_r, 0); }
             else if(idx == 18) { sl.set_item(bn::sprite_items::thriller_bark_sea_l, 0); sr.set_item(bn::sprite_items::thriller_bark_sea_r, 0); }
+            else if(idx == 19) { sl.set_item(bn::sprite_items::thriller_bark_sea_l, 0); sr.set_item(bn::sprite_items::thriller_bark_sea_r, 0); }
             else               { sl.set_item(bn::sprite_items::alabasta_sea_l, 0); sr.set_item(bn::sprite_items::alabasta_sea_r, 0); }
         };
 
