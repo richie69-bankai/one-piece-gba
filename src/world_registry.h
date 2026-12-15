@@ -183,4 +183,12 @@ constexpr unsigned long long COLL_SABAODY_EXPLORE[64] = {
     0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL
 };
 
+
+constexpr int SABAODY_SPAWN_WX = 424;
+constexpr int SABAODY_SPAWN_WY = -152;
+constexpr int SABAODY_CAM_MIN_X = -640;
+constexpr int SABAODY_CAM_MAX_X = 640;
+constexpr int SABAODY_CAM_MIN_Y = -640;
+constexpr int SABAODY_CAM_MAX_Y = 640;
+
 #endif
