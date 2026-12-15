@@ -172,4 +172,11 @@ constexpr int THRILLER_BARK_CAM_MAX_X = 640;
 constexpr int THRILLER_BARK_CAM_MIN_Y = -640;
 constexpr int THRILLER_BARK_CAM_MAX_Y = 640;
 
+constexpr int SABAODY_SPAWN_WX = 496;
+constexpr int SABAODY_SPAWN_WY = -192;
+constexpr int SABAODY_CAM_MIN_X = -648;
+constexpr int SABAODY_CAM_MAX_X = 648;
+constexpr int SABAODY_CAM_MIN_Y = -688;
+constexpr int SABAODY_CAM_MAX_Y = 688;
+
 #endif
