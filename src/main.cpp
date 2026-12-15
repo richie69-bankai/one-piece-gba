@@ -2532,6 +2532,12 @@ namespace
             w_sprs[i]->set_camera(cam);
             w_sprs[i]->set_bg_priority(2);
         }
+        luffy_sh.set_z_order(200);
+        zoro_sh.set_z_order(200);
+        nami_sh.set_z_order(200);
+        usopp_sh.set_z_order(200);
+        sanji_sh.set_z_order(200);
+        dust.set_z_order(200);
         boat.set_z_order(-40);
         vfx.set_bg_priority(1);
         vfx.set_z_order(-250);
@@ -2744,7 +2750,7 @@ namespace
                     sp.set_item(bn::sprite_items::sabaody_bubble, 7);
                     sp.set_position(b.x, b.y - b.alt);
                     sp.set_bg_priority(1);
-                    sp.set_z_order(-160);
+                    sp.set_z_order(-140);
                     continue;
                 }
 
@@ -2767,16 +2773,18 @@ namespace
 
                 sp.set_item(bn::sprite_items::sabaody_bubble, frame);
                 sp.set_position(b.x, b.y - b.alt);
-                // Low bubbles drift among the Straw Hats (prio 2); high bubbles float over canopies (prio 1)!
+                // Share strictly 2 fixed sort layers across all 14 bubbles (stays <= 12/16 Butano sort layers!):
+                //   Low bubbles (alt < 26):  prio 2, z=-760 (in front of crew, behind roofs/canopies)
+                //   High bubbles (alt >= 26): prio 1, z=-140 (floats above canopies, beneath HUD)
                 if(b.alt < 26)
                 {
                     sp.set_bg_priority(2);
-                    sp.set_z_order(-(b.y.integer() + 14));
+                    sp.set_z_order(-760);
                 }
                 else
                 {
                     sp.set_bg_priority(1);
-                    sp.set_z_order(-140 - b.size_tier);
+                    sp.set_z_order(-140);
                 }
             }
         };
