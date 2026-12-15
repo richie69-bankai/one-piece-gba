@@ -104,6 +104,9 @@ Before presenting any map preview, Python edit, or C++ change, audit your own ou
 
 ### Phased Build Order (Build Only the Active Phase; Keep Code Extensible for Future Phases)
 - **Phase 1 (ACTIVE — Maps Through Elbaf):** Add, refine, and verify all island maps up through **Elbaf** until every map preview and in-game build passes visual and `11×9` walkability checks.
+- **Phase 1B (After Elbaf — Enterable Interiors & Multi-Floor Dungeons):**
+  - Buildings on island overworlds are currently exteriors only. After Elbaf is complete, add classic GBA-style warp-door transitions from overworld entrances into separate **flat 2D interior rooms** (houses, bars, shops) and **multi-floor canonical dungeons** (e.g., Impel Down's 6 underground levels, Enies Lobby Tower of Law, etc.).
+  - **Phase 1 Prep Rule:** While building exterior maps through Elbaf, always ensure major doorways, castle gates, and shop entrances sit on clean, reachable tiles in the `11×9` BFS walkability check so warp triggers can be wired cleanly later without editing map geometry.
 - **Phase 2 (Characters, Bosses & Power-Ups):** Implement remaining Straw Hats, Enies Lobby+ power-ups, and arc boss encounters using the East Blue blueprint—multi-directional combat sprites, canonical signature attacks, and **isometric 2.5D boss arenas**.
 - **Phase 3 (World Population, Quests & Sea Events):** Populate all maps with canonical NPCs, expand the main/side quest system, and add open-sea activities (**Sea Beast hunting** and dynamic sea events).
 - **Phase 4 (Anime-Canon Cutscenes):** Wire story-triggered anime-canon cutscenes into Story Mode progression.
