@@ -48,6 +48,17 @@ namespace
         return pos;
     }
 
+    int append_int(char* dst, int pos, int val)
+    {
+        if(val < 0) { if(pos < 46) dst[pos++] = '-'; val = -val; }
+        char tmp[12];
+        int len = 0;
+        do { tmp[len++] = char('0' + (val % 10)); val /= 10; } while(val > 0 && len < 12);
+        for(int i = len - 1; i >= 0 && pos < 46; --i) dst[pos++] = tmp[i];
+        dst[pos] = '\0';
+        return pos;
+    }
+
     const char* compass_dir_str(int yaw)
     {
         static const char* DIRS[8] = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
@@ -89,7 +100,6 @@ namespace
 
     GameState run_sabaody_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog)
     {
-        bn::bg_palettes::set_transparent_color(bn::color(2, 12, 14));
         bn::fixed lx = bn::fixed(SABAODY_SPAWN_WX);
         bn::fixed ly = bn::fixed(SABAODY_SPAWN_WY);
         bn::fixed cx = clamp_fx(lx, bn::fixed(SABAODY_CAM_MIN_X), bn::fixed(SABAODY_CAM_MAX_X));
@@ -97,23 +107,47 @@ namespace
         bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
 
         bn::vector<bn::sprite_ptr, 64> hud;
-        auto draw_hud = [&](const char* top_l, const char* bot_l) {
+        int tick = 0;
+
+        auto draw_hud = [&]() {
+            int wx = lx.integer();
+            int wy = ly.integer();
+            bool walkable = map_box_walkable_1536(COLL_SABAODY_1536, wx, wy + 10, 5, 4);
+
+            char top_l[48];
+            int p = append_str(top_l, 0, walkable ? "SABAODY GROVE [PATH] " : "SABAODY GROVE [EDGE] ");
+            p = append_int(top_l, p, wx);
+            p = append_str(top_l, p, ",");
+            append_int(top_l, p, wy);
+
+            char bot_l[48];
+            append_str(bot_l, 0, "D-PAD:Move  A:Dock  B/SEL:Sea");
+
             hud.clear();
             text_gen.set_center_alignment();
             text_gen.generate(0, -64, top_l, hud);
             text_gen.generate(0, 64, bot_l, hud);
         };
 
-        draw_hud("SABAODY GROVES (COLLISION ON)", "A:Sail to Sea  B/SEL:Return");
+        draw_hud();
         while(true)
         {
             bn::core::update();
+            ++tick;
+
+            int phase = (tick >> 4) & 3;
+            bn::color bg_col = (phase == 0) ? bn::color(4, 16, 10)
+                            : (phase == 1) ? bn::color(5, 18, 12)
+                            : (phase == 2) ? bn::color(6, 17, 11)
+                                           : bn::color(4, 15, 10);
+            bn::bg_palettes::set_transparent_color(bg_col);
 
             bn::fixed dx = 0, dy = 0;
-            if(bn::keypad::left_held()) dx = bn::fixed(-1.8);
-            else if(bn::keypad::right_held()) dx = bn::fixed(1.8);
-            if(bn::keypad::up_held()) dy = bn::fixed(-1.8);
-            else if(bn::keypad::down_held()) dy = bn::fixed(1.8);
+            bool moved = false;
+            if(bn::keypad::left_held()) { dx = bn::fixed(-1.8); moved = true; }
+            else if(bn::keypad::right_held()) { dx = bn::fixed(1.8); moved = true; }
+            if(bn::keypad::up_held()) { dy = bn::fixed(-1.8); moved = true; }
+            else if(bn::keypad::down_held()) { dy = bn::fixed(1.8); moved = true; }
 
             if(dx != 0 || dy != 0)
             {
@@ -123,6 +157,8 @@ namespace
                 if(map_box_walkable_1536(COLL_SABAODY_1536, lx.integer(), (ny + 10).integer(), 5, 4)) ly = ny;
             }
             update_camera_1536(cam, cx, cy, lx, ly);
+
+            if(moved && (tick % 6) == 0) draw_hud();
 
             if(bn::keypad::a_pressed() || bn::keypad::b_pressed() || bn::keypad::select_pressed())
             {
@@ -134,7 +170,7 @@ namespace
 
     GameState run_world_sea_chart(bn::sprite_text_generator& text_gen, WorldProgress& prog)
     {
-        bn::bg_palettes::set_transparent_color(bn::color(2, 6, 16));
+        bn::bg_palettes::set_transparent_color(bn::color(2, 7, 18));
         int sel = prog.log_pose_idx;
         if(sel < 0 || sel >= ISLAND_COUNT) sel = 0;
 
@@ -143,12 +179,20 @@ namespace
             const IslandNode& isl = WORLD_ISLANDS[sel];
             char top_l[48];
             int p = append_str(top_l, 0, isl.name);
-            p = append_str(top_l, p, " (");
-            append_str(top_l, p, isl.region);
+            p = append_str(top_l, p, " [");
+            p = append_str(top_l, p, isl.region);
+            append_str(top_l, p, "]");
+
+            char mid_l[48];
+            int mp = append_str(mid_l, 0, isl.arc);
+            mp = append_str(mid_l, mp, "  X:");
+            append_int(mid_l, mp, isl.x);
+
             hud.clear();
             text_gen.set_center_alignment();
             text_gen.generate(0, -64, top_l, hud);
-            text_gen.generate(0, 64, "L/R:Select A:Pose R:Sail B:Back", hud);
+            text_gen.generate(0, 0, mid_l, hud);
+            text_gen.generate(0, 64, "L/R:Island A:Pose R:Sail B:Back", hud);
         };
 
         update_chart_hud();
@@ -158,32 +202,39 @@ namespace
             if(bn::keypad::right_pressed()) { sel = (sel + 1) % ISLAND_COUNT; update_chart_hud(); }
             else if(bn::keypad::left_pressed()) { sel = (sel + ISLAND_COUNT - 1) % ISLAND_COUNT; update_chart_hud(); }
             if(bn::keypad::a_pressed()) { prog.log_pose_idx = sel; return GameState::EAST_BLUE_SAILING; }
-            if(bn::keypad::r_pressed()) { prog.log_pose_idx = sel; set_sea_spawn_near_island(prog, sel, 165, 160); return GameState::EAST_BLUE_SAILING; }
+            if(bn::keypad::r_pressed()) { prog.log_pose_idx = sel; set_sea_spawn_near_island(prog, sel, 120, 160); return GameState::EAST_BLUE_SAILING; }
             if(bn::keypad::b_pressed() || bn::keypad::select_pressed()) { return GameState::EAST_BLUE_SAILING; }
         }
     }
 
     GameState run_east_blue_sailing(bn::sprite_text_generator& text_gen, WorldProgress& prog)
     {
-        if(!prog.sea_pos_init) set_sea_spawn_near_island(prog, 18, 165, 160);
+        // Default spawn near Sabaody Archipelago (index 19) so docking is immediately reachable
+        if(!prog.sea_pos_init) set_sea_spawn_near_island(prog, 19, 120, 160);
 
-        bn::bg_palettes::set_transparent_color(bn::color(3, 11, 22));
         bn::vector<bn::sprite_ptr, 64> hud;
-        auto set_sea_hud = [&](const char* top, const char* bot) {
+        auto set_sea_hud = [&](const char* top, const char* mid, const char* bot) {
             hud.clear();
             text_gen.set_center_alignment();
             text_gen.generate(0, -64, top, hud);
+            text_gen.generate(0, 0, mid, hud);
             text_gen.generate(0, 64, bot, hud);
         };
 
         bn::fixed speed = 0, turn_vel = 0, yaw_fx = prog.sea_yaw;
-        int tick = 0, last_dock_idx = -2;
+        int tick = 0, last_dock_idx = -2, last_near_idx = -2;
 
-        set_sea_hud("SEA EXPLORATION  SEL:MAP", "UP:Sail L/R:Turn A:Dock");
         while(true)
         {
             bn::core::update();
             ++tick;
+
+            int wave = (tick >> 4) & 3;
+            bn::color sea_col = (wave == 0) ? bn::color(3, 12, 24)
+                            : (wave == 1) ? bn::color(4, 14, 26)
+                            : (wave == 2) ? bn::color(5, 15, 27)
+                                           : bn::color(3, 13, 25);
+            bn::bg_palettes::set_transparent_color(sea_col);
 
             if(bn::keypad::select_pressed()) return GameState::WORLD_SEA_CHART;
 
@@ -225,17 +276,22 @@ namespace
             int px_i = prog.sea_x.integer();
             int pz_i = prog.sea_z.integer();
 
-            int dock_idx = -1, dock_dist = 9999;
+            int dock_idx = -1, dock_dist = 9999, near_idx = -1, near_dist = 9999;
             for(int i = 0; i < ISLAND_COUNT; ++i)
             {
                 int dx = wrap_dx(px_i, WORLD_ISLANDS[i].x);
                 int dz = WORLD_ISLANDS[i].z - pz_i;
-                if(dx > 880 || dx < -880 || dz > 880 || dz < -880) continue;
+                if(dx > 900 || dx < -900 || dz > 900 || dz < -900) continue;
                 int dist = isqrt_i(dx * dx + dz * dz);
+                if(dist < near_dist)
+                {
+                    near_dist = dist;
+                    near_idx = i;
+                }
                 int depth = (dx * fwd_x + dz * fwd_z) >> 8;
                 int lat = (dx * right_x + dz * right_z) >> 8;
                 int abs_lat = (lat < 0) ? -lat : lat;
-                if(dist < 160 && depth > 30 && abs_lat <= depth + 40 && dist < dock_dist)
+                if(dist < 220 && depth > -40 && abs_lat <= depth + 90 && dist < dock_dist)
                 {
                     dock_dist = dist;
                     dock_idx = i;
@@ -247,28 +303,45 @@ namespace
                 const IslandNode& isl = WORLD_ISLANDS[dock_idx];
                 if(isl.town_id == 20)
                 {
-                    set_sea_hud("DOCKING AT SABAODY!", "Entering Sabaody Groves...");
-                    wait_frames(20);
+                    set_sea_hud("DOCKING AT SABAODY!", "Entering Sabaody Groves...", "Please wait...");
+                    wait_frames(18);
                     return GameState::SABAODY_EXPLORE;
                 }
             }
 
-            if((tick % 12) == 0 || dock_idx != last_dock_idx)
+            if((tick % 10) == 0 || dock_idx != last_dock_idx || near_idx != last_near_idx)
             {
                 last_dock_idx = dock_idx;
+                last_near_idx = near_idx;
+
                 char top_l[48];
                 int p = append_str(top_l, 0, get_sea_region_name(px_i, pz_i));
                 p = append_str(top_l, p, " ");
                 append_str(top_l, p, compass_dir_str(prog.sea_yaw));
 
+                char mid_l[48];
+                if(near_idx >= 0)
+                {
+                    int mp = append_str(mid_l, 0, WORLD_ISLANDS[near_idx].name);
+                    mp = append_str(mid_l, mp, " ");
+                    append_int(mid_l, mp, near_dist);
+                }
+                else
+                {
+                    append_str(mid_l, 0, "OPEN SEA - SAIL TO SABAODY");
+                }
+
                 char bot_l[48];
                 if(dock_idx >= 0)
                 {
-                    int bp = append_str(bot_l, 0, "A:DOCK ");
+                    int bp = append_str(bot_l, 0, "PRESS A TO DOCK: ");
                     append_str(bot_l, bp, WORLD_ISLANDS[dock_idx].name);
                 }
-                else append_str(bot_l, 0, "SEL:Map UP:Sail B:Boost");
-                set_sea_hud(top_l, bot_l);
+                else
+                {
+                    append_str(bot_l, 0, "SEL:Map UP:Sail L/R:Turn");
+                }
+                set_sea_hud(top_l, mid_l, bot_l);
             }
         }
     }
