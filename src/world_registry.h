@@ -120,6 +120,19 @@ inline int get_sea_region_id(int x, int z)
     return (wx < 8192) ? 4 : 2;
 }
 
+constexpr int THRILLER_BARK_SPAWN_WX = 0;
+constexpr int THRILLER_BARK_SPAWN_WY = 280;
+constexpr int THRILLER_BARK_CAM_MIN_X = -640;
+constexpr int THRILLER_BARK_CAM_MAX_X = 640;
+constexpr int THRILLER_BARK_CAM_MIN_Y = -640;
+constexpr int THRILLER_BARK_CAM_MAX_Y = 640;
+constexpr int SABAODY_SPAWN_WX = 576;
+constexpr int SABAODY_SPAWN_WY = 0;
+constexpr int SABAODY_CAM_MIN_X = -640;
+constexpr int SABAODY_CAM_MAX_X = 640;
+constexpr int SABAODY_CAM_MIN_Y = -640;
+constexpr int SABAODY_CAM_MAX_Y = 640;
+
 constexpr int WHISKY_PEAK_SPAWN_WX = -144;
 constexpr int WHISKY_PEAK_SPAWN_WY = 120;
 constexpr int WHISKY_PEAK_CAM_MIN_X = -640;
@@ -156,31 +169,5 @@ constexpr int SKYPIEA_CAM_MIN_X = -640;
 constexpr int SKYPIEA_CAM_MAX_X = 640;
 constexpr int SKYPIEA_CAM_MIN_Y = -640;
 constexpr int SKYPIEA_CAM_MAX_Y = 640;
-
-constexpr int ENIES_LOBBY_SPAWN_WX = 0;
-constexpr int ENIES_LOBBY_SPAWN_WY = -8;
-constexpr int ENIES_LOBBY_CAM_MIN_X = -640;
-constexpr int ENIES_LOBBY_CAM_MAX_X = 640;
-constexpr int ENIES_LOBBY_CAM_MIN_Y = -640;
-constexpr int ENIES_LOBBY_CAM_MAX_Y = 640;
-
-
-constexpr int THRILLER_BARK_SPAWN_WX = 0;
-constexpr int THRILLER_BARK_SPAWN_WY = 280;
-constexpr int THRILLER_BARK_CAM_MIN_X = -640;
-constexpr int THRILLER_BARK_CAM_MAX_X = 640;
-constexpr int THRILLER_BARK_CAM_MIN_Y = -640;
-constexpr int THRILLER_BARK_CAM_MAX_Y = 640;
-
-constexpr unsigned long long COLL_SABAODY_EXPLORE[64] = {
-    0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL,
-    0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL,
-    0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL,
-    0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL,
-    0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL,
-    0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL,
-    0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL,
-    0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL
-};
 
 #endif
