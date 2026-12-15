@@ -10,14 +10,14 @@ struct SaveSlot
 {
     unsigned int magic;
     unsigned short version;
-    unsigned short story_step; // 0=Foosha..5=Kuro, 6=Krieg, 7=Arlong, 8=Loguetown
+    unsigned short story_step;
     unsigned int bounty;
     unsigned int berries;
     unsigned char sea_king_cleared;
     unsigned char alvida_cleared;
     unsigned char morgan_cleared;
     unsigned char coby_rescued;
-    unsigned char ship_tier;   // 0=Dinghy, 1=Going Merry
+    unsigned char ship_tier;
     unsigned char zoro_joined;
     unsigned char buggy_cleared;
     unsigned char nami_joined;

@@ -14,7 +14,7 @@ struct IslandNode
     int x;
     int z;
     int landmark_frame;
-    int town_id;        // 1=Foosha, 2=Shells, 3=Orange, 4=Syrup, 5=Baratie, 6=Arlong, 10=RevMtn, 11=FishMan, 20=Sabaody
+    int town_id;
     bool is_passage;
 };
 
@@ -191,8 +191,8 @@ constexpr unsigned long long COLL_SABAODY_1536[192][3] = {
     {0xffffffffffffffffULL, 0xfe000000000000ffULL, 0xffffffffffffffffULL},
     {0xffffffffffffffffULL, 0xff000000000018ffULL, 0xffffffffffffffffULL},
     {0xffffffffffffffffULL, 0xfe060000000018ffULL, 0xffffffffffffffffULL},
-    {0xffffffffffffffffULL, 0xff860000000003ffULL, 0xffffffffffffffffULL},
-    {0xffffffffffffffffULL, 0xffe0000000000fffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xff860001800003ffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffe0000180000fffULL, 0xffffffffffffffffULL},
     {0xffffffffffffffffULL, 0xfff8000000003fffULL, 0xffffffffffffffffULL},
     {0xffffffffffffffffULL, 0xfffc000000003fffULL, 0xffffffffffffffffULL},
     {0xffffffffffffffffULL, 0xfff0000000000fffULL, 0xffffffffffffffffULL},
@@ -213,18 +213,18 @@ constexpr unsigned long long COLL_SABAODY_1536[192][3] = {
     {0x00000003fc3fffffULL, 0x3ffffff00ffffffcULL, 0xffffffffc0000000ULL},
     {0x0000000fff0fffffULL, 0x0fffffe007fffff0ULL, 0xffffffffc0000000ULL},
     {0x0000003fffcfffffULL, 0x6fffffc003ffffe6ULL, 0xffffffff00000000ULL},
-    {0x000000ffffcfffffULL, 0x6fffff8003fffff6ULL, 0xfffff3fc00000000ULL},
-    {0x000000ffff0fffffULL, 0x0fffffc003ffffe0ULL, 0xffffe0f000000000ULL},
+    {0x001800ffffcfffffULL, 0x6fffff8003fffff6ULL, 0xfffff3fc00001800ULL},
+    {0x001800ffff0fffffULL, 0x0fffffc003ffffe0ULL, 0xffffe0f000001800ULL},
     {0x0000003ffc0fffffULL, 0x0fffff8003fffff0ULL, 0xfffff00000000000ULL},
     {0x0000000ff00fffffULL, 0x0fffffe007ffffe0ULL, 0xffffe00000000000ULL},
     {0x00000003c03fffffULL, 0x3fffffe00ffffff8ULL, 0xfffff98000000018ULL},
     {0x0000000000ffffffULL, 0xfffffff00ffffffeULL, 0xffffff8000000018ULL},
     {0x8000000003ffffffULL, 0xffffffe00fffffffULL, 0xffffff8000000003ULL},
-    {0xc00000000fffffffULL, 0xfffffff00fffffffULL, 0xffffffc000000003ULL},
-    {0x000000003fffffffULL, 0xffffffe00fffffffULL, 0xffffff0000000000ULL},
-    {0x00000000ffffffffULL, 0x3ffffff00ffffffcULL, 0xfffffc0000000000ULL},
-    {0x00800003ffffffffULL, 0x0fffffe00ffffff0ULL, 0xfffff00000000200ULL},
-    {0x03e00003ffffffffULL, 0x03fffff00fffffc0ULL, 0xffffc00020000f80ULL},
+    {0xc00000000fffffffULL, 0xfffffff00fffffffULL, 0xffffffc000038003ULL},
+    {0x000000003fffffffULL, 0xffffffe00fffffffULL, 0xffffff0000038000ULL},
+    {0x00000000ffffffffULL, 0x3ffffff00ffffffcULL, 0xfffffc0000600000ULL},
+    {0x00800003ffffffffULL, 0x0fffffe00ffffff0ULL, 0xfffff00000f00200ULL},
+    {0x03e00003ffffffffULL, 0x03fffff00fffffc0ULL, 0xffffc00020600f80ULL},
     {0x0ff80000ffffffffULL, 0x00ffffe00fffff00ULL, 0xffff0000f8003fe0ULL},
     {0x3ffeee003fffffffULL, 0x003ffff00ffffc00ULL, 0xfffe0003feeefff8ULL},
     {0xfffffe000fffffffULL, 0x000fffe007fff000ULL, 0xfffe000ffffffffeULL},
@@ -235,8 +235,8 @@ constexpr unsigned long long COLL_SABAODY_1536[192][3] = {
     {0xfffffffc0003ffffULL, 0xff800000000003ffULL, 0xffffffffffffffffULL},
     {0xfffffff00000ffffULL, 0xffe0000000000fffULL, 0xffffffffffffffffULL},
     {0xffffffc000003fffULL, 0xfff8000000001fffULL, 0xffffffffffffffffULL},
-    {0xffffff800001bfffULL, 0xfff0000000000fffULL, 0xffffffffffffffffULL},
-    {0xffffffc00001bfffULL, 0xffc00000000003ffULL, 0xffffffffffffffffULL},
+    {0xffffff800001bfffULL, 0xfff0000180000fffULL, 0xffffffffffffffffULL},
+    {0xffffffc00001bfffULL, 0xffc00001800003ffULL, 0xffffffffffffffffULL},
     {0xffffff8000003fffULL, 0xff000000000000ffULL, 0xffffffffffffffffULL},
     {0xffffffe00000ffffULL, 0xfe000000000006ffULL, 0xffffffffffffffffULL},
     {0xfffffff80003ffffULL, 0xff000000000006ffULL, 0xffffffffffffffffULL},
@@ -245,8 +245,8 @@ constexpr unsigned long long COLL_SABAODY_1536[192][3] = {
     {0xffffffffeeffffffULL, 0xfe000000000000ffULL, 0xffffffffffffffffULL},
     {0xffffffffffffffffULL, 0xff800000000183ffULL, 0xffffffffffffffffULL},
     {0xffffffffffffffffULL, 0xffe0000000018fffULL, 0xffffffffffffffffULL},
-    {0xffffffffffffffffULL, 0xfff0000000003fffULL, 0xffffffffffffffffULL},
-    {0xffffffffffffffffULL, 0xffc000000000ffffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xfff0180180003fffULL, 0xffffffffffffffffULL},
+    {0xffffffffffffffffULL, 0xffc018018000ffffULL, 0xffffffffffffffffULL},
     {0xffffffffffffffffULL, 0xff0000000003ffffULL, 0xffffffffffffffffULL},
     {0xffffffffffffffffULL, 0x3c002000000fffffULL, 0xffffffffffffffc6ULL},
     {0xffffffffffffffffULL, 0x0000f800003fffffULL, 0xffffffffffffff06ULL},

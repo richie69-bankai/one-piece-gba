@@ -18,45 +18,6 @@
 #include "world_registry.h"
 #include "save_data.h"
 
-#include "bn_sprite_items_luffy_walk.h"
-#include "bn_sprite_items_ui_fx.h"
-#include "bn_sprite_items_port_landmarks.h"
-#include "bn_sprite_items_foosha_sea_l.h"
-#include "bn_sprite_items_foosha_sea_r.h"
-#include "bn_sprite_items_shells_sea_l.h"
-#include "bn_sprite_items_shells_sea_r.h"
-#include "bn_sprite_items_orange_sea_l.h"
-#include "bn_sprite_items_orange_sea_r.h"
-#include "bn_sprite_items_syrup_sea_l.h"
-#include "bn_sprite_items_syrup_sea_r.h"
-#include "bn_sprite_items_baratie_sea_l.h"
-#include "bn_sprite_items_baratie_sea_r.h"
-#include "bn_sprite_items_arlong_sea_l.h"
-#include "bn_sprite_items_arlong_sea_r.h"
-#include "bn_sprite_items_loguetown_sea_l.h"
-#include "bn_sprite_items_loguetown_sea_r.h"
-#include "bn_sprite_items_whisky_sea_l.h"
-#include "bn_sprite_items_whisky_sea_r.h"
-#include "bn_sprite_items_little_garden_sea_l.h"
-#include "bn_sprite_items_little_garden_sea_r.h"
-#include "bn_sprite_items_drum_sea_l.h"
-#include "bn_sprite_items_drum_sea_r.h"
-#include "bn_sprite_items_alabasta_sea_l.h"
-#include "bn_sprite_items_alabasta_sea_r.h"
-#include "bn_sprite_items_jaya_sea_l.h"
-#include "bn_sprite_items_jaya_sea_r.h"
-#include "bn_sprite_items_water_7_sea_l.h"
-#include "bn_sprite_items_water_7_sea_r.h"
-#include "bn_sprite_items_enies_lobby_sea_l.h"
-#include "bn_sprite_items_enies_lobby_sea_r.h"
-#include "bn_sprite_items_thriller_bark_sea_l.h"
-#include "bn_sprite_items_thriller_bark_sea_r.h"
-#include "bn_sprite_items_boat_tps.h"
-#include "bn_sprite_items_going_merry.h"
-#include "bn_sprite_items_alvida_ship.h"
-
-#include "bn_regular_bg_items_bg_foosha.h"
-#include "bn_regular_bg_items_bg_foosha_fg.h"
 #include "bn_regular_bg_items_bg_sailing_sky.h"
 #include "bn_regular_bg_items_bg_ui_bars.h"
 #include "bn_regular_bg_items_bg_ui_dialog.h"
@@ -71,22 +32,11 @@ namespace
         EAST_BLUE_SAILING,
         WORLD_SEA_CHART,
         THRILLER_BARK_EXPLORE,
-        SABAODY_EXPLORE,
-        VICTORY_SCREEN
-    };
-
-    enum class Facing
-    {
-        DOWN = 0,
-        UP = 1,
-        RIGHT = 2,
-        LEFT = 3
+        SABAODY_EXPLORE
     };
 
     struct WorldProgress
     {
-        bool alvida_cleared;
-        int ship_tier;
         int log_pose_idx;
         int sea_yaw;
         bool sea_pos_init;
@@ -94,21 +44,8 @@ namespace
         bn::fixed sea_z;
     };
 
-    constexpr int WALK_SEQ[4] = {1, 2, 3, 2};
-    constexpr int TICKS_PER_WALK_FRAME = 7;
-
-    constexpr int UI_STERN_WAKE = 30;
-    constexpr int UI_MAP_CURSOR = 32;
-    constexpr int UI_PIN_GOLD = 33;
-    constexpr int UI_PIN_CYAN = 34;
-    constexpr int UI_PIN_RED = 35;
-    constexpr int UI_WAVE_CREST = 29;
-    constexpr int UI_SHOCK_RING = 39;
-    constexpr int UI_PARRY_RING = 23;
-
     bn::fixed clamp_fx(bn::fixed v, bn::fixed lo, bn::fixed hi) { return (v < lo) ? lo : ((v > hi) ? hi : v); }
     bn::fixed abs_fx(bn::fixed v) { return (v < 0) ? -v : v; }
-    int max_i(int a, int b) { return (a > b) ? a : b; }
 
     void wait_frames(int n)
     {
@@ -148,17 +85,6 @@ namespace
         return pos;
     }
 
-    int append_int(char* dst, int pos, int val)
-    {
-        if(val < 0) { if(pos < 46) dst[pos++] = '-'; val = -val; }
-        char tmp[12];
-        int len = 0;
-        do { tmp[len++] = char('0' + (val % 10)); val /= 10; } while(val > 0 && len < 12);
-        for(int i = len - 1; i >= 0 && pos < 46; --i) dst[pos++] = tmp[i];
-        dst[pos] = '\0';
-        return pos;
-    }
-
     const char* compass_dir_str(int yaw)
     {
         static const char* DIRS[8] = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
@@ -189,37 +115,6 @@ namespace
         prog.sea_pos_init = true;
     }
 
-    void set_tilt(bn::sprite_ptr& spr, bn::fixed deg)
-    {
-        while(deg < 0) deg += 360;
-        while(deg >= 360) deg -= 360;
-        spr.set_rotation_angle(deg);
-    }
-
-    void apply_breath(bn::sprite_ptr& spr, int tick, int phase_offset)
-    {
-        int cyc = ((tick + phase_offset) / 14) & 3;
-        bn::fixed sy = (cyc == 1) ? bn::fixed(1.04) : ((cyc == 3) ? bn::fixed(0.97) : bn::fixed(1.0));
-        bn::fixed sx = (cyc == 1) ? bn::fixed(0.98) : ((cyc == 3) ? bn::fixed(1.03) : bn::fixed(1.0));
-        spr.set_scale(sx, sy);
-    }
-
-    void set_luffy_walk(bn::sprite_ptr& spr, Facing dir, int col)
-    {
-        int row = (dir == Facing::DOWN) ? 0 : ((dir == Facing::UP) ? 1 : 2);
-        spr.set_item(bn::sprite_items::luffy_walk, row * 4 + col);
-        spr.set_horizontal_flip(dir == Facing::LEFT);
-    }
-
-    void update_camera_512(bn::camera_ptr& cam, bn::fixed& cx, bn::fixed& cy, bn::fixed tx, bn::fixed ty)
-    {
-        bn::fixed goal_x = clamp_fx(tx, bn::fixed(-136), bn::fixed(136));
-        bn::fixed goal_y = clamp_fx(ty, bn::fixed(-176), bn::fixed(176));
-        cx += (goal_x - cx) / 7;
-        cy += (goal_y - cy) / 7;
-        cam.set_position(cx, cy);
-    }
-
     void update_camera_1536(bn::camera_ptr& cam, bn::fixed& cx, bn::fixed& cy, bn::fixed tx, bn::fixed ty)
     {
         bn::fixed goal_x = clamp_fx(tx, bn::fixed(SABAODY_CAM_MIN_X), bn::fixed(SABAODY_CAM_MAX_X));
@@ -227,28 +122,6 @@ namespace
         cx += (goal_x - cx) / 7;
         cy += (goal_y - cy) / 7;
         cam.set_position(cx, cy);
-    }
-
-    void animate_mana_island_palette(bn::bg_palette_ptr& pal, int tick)
-    {
-        if(pal.colors_count() < 96) return;
-        if((tick % 14) == 0)
-        {
-            static constexpr bn::color ocean_phases[4][6] = {
-                { bn::color(3, 9, 17), bn::color(4, 13, 21), bn::color(5, 17, 24), bn::color(8, 22, 27), bn::color(16, 27, 29), bn::color(28, 31, 31) },
-                { bn::color(3, 10, 18), bn::color(5, 14, 22), bn::color(6, 18, 25), bn::color(11, 24, 28), bn::color(21, 29, 30), bn::color(25, 30, 31) },
-                { bn::color(4, 11, 19), bn::color(5, 15, 23), bn::color(5, 17, 24), bn::color(9, 23, 27), bn::color(17, 27, 29), bn::color(30, 31, 31) },
-                { bn::color(3, 9, 17), bn::color(4, 12, 20), bn::color(6, 18, 25), bn::color(7, 21, 26), bn::color(14, 25, 28), bn::color(26, 30, 31) }
-            };
-            int p = (tick / 14) & 3;
-            for(int i = 0; i < 6; ++i) pal.set_color(17 + i, ocean_phases[p][i]);
-        }
-        if((tick % 28) == 0)
-        {
-            bool swap = ((tick / 28) & 1) != 0;
-            pal.set_color(23, swap ? bn::color(29, 31, 30) : bn::color(21, 29, 30));
-            pal.set_color(24, swap ? bn::color(23, 29, 30) : bn::color(31, 31, 30));
-        }
     }
 
     void animate_sea_ocean_palette(bn::bg_palette_ptr& pal, int wave_phase)
@@ -276,62 +149,36 @@ namespace
         bn::fixed cy = clamp_fx(ly, bn::fixed(SABAODY_CAM_MIN_Y), bn::fixed(SABAODY_CAM_MAX_Y));
         bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
 
-        bn::regular_bg_ptr bg = bn::regular_bg_items::bg_foosha.create_bg(0, 0);
-        bg.set_camera(cam);
-        bg.set_priority(3);
-        bn::bg_palette_ptr bg_pal = bg.palette();
-
-        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_foosha_fg.create_bg(0, 0);
-        bg_fg.set_camera(cam);
-        bg_fg.set_priority(1);
+        bn::regular_bg_ptr sea_bg = bn::regular_bg_items::bg_tps_ocean.create_bg(0, 0);
+        sea_bg.set_camera(cam);
+        sea_bg.set_priority(2);
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
         ui_bg.set_priority(0);
-        ui_bg.set_visible(false);
-
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 8);
-        luffy.set_camera(cam);
-        luffy.set_bg_priority(2);
 
         bn::vector<bn::sprite_ptr, 64> hud;
-        auto show_hud = [&](const char* l1, const char* l2) {
-            ui_bg.set_visible(true);
+        auto draw_hud = [&](const char* top_l, const char* bot_l) {
             hud.clear();
-            text_gen.set_left_alignment();
-            text_gen.generate(-106, 50, l1, hud);
-            text_gen.generate(-106, 64, l2, hud);
-        };
-        auto hide_hud = [&]() {
-            hud.clear();
-            ui_bg.set_visible(false);
+            text_gen.set_center_alignment();
+            text_gen.generate(0, -68, top_l, hud);
+            text_gen.generate(0, 68, bot_l, hud);
         };
 
-        Facing dir = Facing::LEFT;
-        int walk_t = 0, walk_s = 0, tick = 0;
-        bool dialog_open = false;
-
+        int tick = 0;
+        draw_hud("SABAODY GROVES (COLLISION ON)", "A:Sail to Sea  B/SEL:Return");
         fade_in(6);
+
         while(true)
         {
             bn::core::update();
             ++tick;
-            animate_mana_island_palette(bg_pal, tick);
-
-            if(dialog_open)
-            {
-                if(bn::keypad::a_pressed() || bn::keypad::b_pressed())
-                {
-                    dialog_open = false;
-                    hide_hud();
-                }
-                continue;
-            }
+            sea_bg.set_position(bn::fixed((tick >> 2) & 7), bn::fixed((tick >> 3) & 7));
 
             bn::fixed dx = 0, dy = 0;
-            if(bn::keypad::left_held()) { dx = bn::fixed(-1.8); dir = Facing::LEFT; }
-            else if(bn::keypad::right_held()) { dx = bn::fixed(1.8); dir = Facing::RIGHT; }
-            if(bn::keypad::up_held()) { dy = bn::fixed(-1.8); dir = Facing::UP; }
-            else if(bn::keypad::down_held()) { dy = bn::fixed(1.8); dir = Facing::DOWN; }
+            if(bn::keypad::left_held()) dx = bn::fixed(-1.8);
+            else if(bn::keypad::right_held()) dx = bn::fixed(1.8);
+            if(bn::keypad::up_held()) dy = bn::fixed(-1.8);
+            else if(bn::keypad::down_held()) dy = bn::fixed(1.8);
 
             if(dx != 0 || dy != 0)
             {
@@ -339,37 +186,10 @@ namespace
                 if(map_box_walkable_1536(COLL_SABAODY_1536, nx.integer(), (ly + 10).integer(), 5, 4)) lx = nx;
                 bn::fixed ny = ly + dy;
                 if(map_box_walkable_1536(COLL_SABAODY_1536, lx.integer(), (ny + 10).integer(), 5, 4)) ly = ny;
-                if(++walk_t >= TICKS_PER_WALK_FRAME)
-                {
-                    walk_t = 0;
-                    walk_s = (walk_s + 1) & 3;
-                }
-                set_luffy_walk(luffy, dir, WALK_SEQ[walk_s]);
             }
-            else
-            {
-                walk_t = 0;
-                walk_s = 0;
-                set_luffy_walk(luffy, dir, 0);
-                apply_breath(luffy, tick, 0);
-            }
-
-            luffy.set_position(lx, ly);
-            luffy.set_z_order(-(ly.integer() + 14));
             update_camera_1536(cam, cx, cy, lx, ly);
 
-            if(bn::keypad::a_pressed())
-            {
-                if(abs_fx(lx - SABAODY_SPAWN_WX) < 48 && abs_fx(ly - SABAODY_SPAWN_WY) < 48)
-                {
-                    set_sea_spawn_near_island(prog, 19, 130, 192);
-                    fade_out(6);
-                    return GameState::EAST_BLUE_SAILING;
-                }
-                show_hud("SABAODY GROVES:", "Coating Dock | B/START: Sail");
-                dialog_open = true;
-            }
-            else if(bn::keypad::b_pressed() || bn::keypad::start_pressed())
+            if(bn::keypad::a_pressed() || bn::keypad::b_pressed() || bn::keypad::select_pressed())
             {
                 set_sea_spawn_near_island(prog, 19, 130, 192);
                 fade_out(6);
@@ -382,43 +202,25 @@ namespace
     {
         bn::bg_palettes::set_transparent_color(bn::colors::black);
         bn::regular_bg_ptr map_bg = bn::regular_bg_items::bg_world_map.create_bg(0, 0);
-        map_bg.set_priority(3);
+        map_bg.set_priority(2);
 
-        auto to_map_x = [](int wx) -> int { return -104 + ((wrap_world_x(wx) * 208) >> 14); };
-        auto to_map_y = [](int wz) -> int { return (wz * 52) >> 12; };
-
-        bn::vector<bn::sprite_ptr, ISLAND_COUNT> pins;
-        for(int i = 0; i < ISLAND_COUNT; ++i)
-        {
-            const IslandNode& isl = WORLD_ISLANDS[i];
-            int frame = (isl.town_id > 0 || isl.is_passage) ? UI_PIN_GOLD : UI_PIN_CYAN;
-            bn::sprite_ptr p = bn::sprite_items::ui_fx.create_sprite(to_map_x(isl.x), to_map_y(isl.z), frame);
-            p.set_bg_priority(2);
-            p.set_z_order(-10);
-            pins.push_back(p);
-        }
+        bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_bars.create_bg(0, 0);
+        ui_bg.set_priority(0);
 
         int sel = prog.log_pose_idx;
         if(sel < 0 || sel >= ISLAND_COUNT) sel = 0;
-        bn::sprite_ptr cursor = bn::sprite_items::ui_fx.create_sprite(
-            to_map_x(WORLD_ISLANDS[sel].x), to_map_y(WORLD_ISLANDS[sel].z), UI_MAP_CURSOR
-        );
-        cursor.set_bg_priority(1);
-        cursor.set_z_order(-60);
 
         bn::vector<bn::sprite_ptr, 64> hud;
         auto update_chart_hud = [&]() {
             const IslandNode& isl = WORLD_ISLANDS[sel];
-            cursor.set_position(to_map_x(isl.x), to_map_y(isl.z));
             char top_l[48];
             int p = append_str(top_l, 0, isl.name);
             p = append_str(top_l, p, " (");
-            p = append_str(top_l, p, isl.region);
-            append_str(top_l, p, ")");
+            append_str(top_l, p, isl.region);
             hud.clear();
             text_gen.set_center_alignment();
             text_gen.generate(0, -68, top_l, hud);
-            text_gen.generate(0, 68, "A:Log Pose  R:Fast Sail  B:Back", hud);
+            text_gen.generate(0, 68, "L/R:Select A:Pose R:Sail B:Back", hud);
         };
 
         update_chart_hud();
@@ -437,7 +239,7 @@ namespace
 
     GameState run_east_blue_sailing(bn::sprite_text_generator& text_gen, WorldProgress& prog)
     {
-        if(!prog.sea_pos_init) set_sea_spawn_near_island(prog, 18, 165, 160); // Thriller Bark area by default
+        if(!prog.sea_pos_init) set_sea_spawn_near_island(prog, 18, 165, 160);
 
         bn::bg_palettes::set_transparent_color(bn::colors::black);
         bn::regular_bg_ptr sky = bn::regular_bg_items::bg_sailing_sky.create_bg(0, 0);
@@ -453,47 +255,6 @@ namespace
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_bars.create_bg(0, 0);
         ui_bg.set_priority(0);
-
-        bn::sprite_ptr boat = (prog.ship_tier >= 1)
-            ? bn::sprite_items::going_merry.create_sprite(0, 28, 0)
-            : bn::sprite_items::boat_tps.create_sprite(0, 34, 0);
-        boat.set_bg_priority(1);
-        boat.set_z_order(-40);
-
-        bn::sprite_ptr stern_wake = bn::sprite_items::ui_fx.create_sprite(0, 56, UI_STERN_WAKE);
-        stern_wake.set_bg_priority(1);
-        stern_wake.set_z_order(-35);
-
-        bn::sprite_ptr pano0_l = bn::sprite_items::foosha_sea_l.create_sprite(0, -14, 0);
-        pano0_l.set_bg_priority(1);
-        pano0_l.set_z_order(30);
-        pano0_l.set_visible(false);
-        bn::sprite_ptr pano0_r = bn::sprite_items::foosha_sea_r.create_sprite(0, -14, 0);
-        pano0_r.set_bg_priority(1);
-        pano0_r.set_z_order(30);
-        pano0_r.set_visible(false);
-        int pano0_loaded = -1;
-
-        auto load_sea_pano = [](int idx, bn::sprite_ptr& sl, bn::sprite_ptr& sr, int& loaded_idx) {
-            if(idx == loaded_idx) return;
-            loaded_idx = idx;
-            if(idx == 0)       { sl.set_item(bn::sprite_items::foosha_sea_l, 0);        sr.set_item(bn::sprite_items::foosha_sea_r, 0); }
-            else if(idx == 2)  { sl.set_item(bn::sprite_items::shells_sea_l, 0);        sr.set_item(bn::sprite_items::shells_sea_r, 0); }
-            else if(idx == 3)  { sl.set_item(bn::sprite_items::orange_sea_l, 0);        sr.set_item(bn::sprite_items::orange_sea_r, 0); }
-            else if(idx == 4)  { sl.set_item(bn::sprite_items::syrup_sea_l, 0);         sr.set_item(bn::sprite_items::syrup_sea_r, 0); }
-            else if(idx == 5)  { sl.set_item(bn::sprite_items::baratie_sea_l, 0);       sr.set_item(bn::sprite_items::baratie_sea_r, 0); }
-            else if(idx == 6)  { sl.set_item(bn::sprite_items::arlong_sea_l, 0);        sr.set_item(bn::sprite_items::arlong_sea_r, 0); }
-            else if(idx == 7)  { sl.set_item(bn::sprite_items::loguetown_sea_l, 0);     sr.set_item(bn::sprite_items::loguetown_sea_r, 0); }
-            else if(idx == 10) { sl.set_item(bn::sprite_items::whisky_sea_l, 0);        sr.set_item(bn::sprite_items::whisky_sea_r, 0); }
-            else if(idx == 11) { sl.set_item(bn::sprite_items::little_garden_sea_l, 0); sr.set_item(bn::sprite_items::little_garden_sea_r, 0); }
-            else if(idx == 12) { sl.set_item(bn::sprite_items::drum_sea_l, 0);          sr.set_item(bn::sprite_items::drum_sea_r, 0); }
-            else if(idx == 14) { sl.set_item(bn::sprite_items::jaya_sea_l, 0);          sr.set_item(bn::sprite_items::jaya_sea_r, 0); }
-            else if(idx == 16) { sl.set_item(bn::sprite_items::water_7_sea_l, 0);       sr.set_item(bn::sprite_items::water_7_sea_r, 0); }
-            else if(idx == 17) { sl.set_item(bn::sprite_items::enies_lobby_sea_l, 0);   sr.set_item(bn::sprite_items::enies_lobby_sea_r, 0); }
-            else if(idx == 18) { sl.set_item(bn::sprite_items::thriller_bark_sea_l, 0); sr.set_item(bn::sprite_items::thriller_bark_sea_r, 0); }
-            else if(idx == 19) { sl.set_item(bn::sprite_items::foosha_sea_l, 0);        sr.set_item(bn::sprite_items::foosha_sea_r, 0); }
-            else               { sl.set_item(bn::sprite_items::alabasta_sea_l, 0);      sr.set_item(bn::sprite_items::alabasta_sea_r, 0); }
-        };
 
         bn::vector<bn::sprite_ptr, 64> hud;
         auto set_sea_hud = [&](const char* top, const char* bot) {
@@ -567,13 +328,7 @@ namespace
             sky.set_x(-yaw_fx);
             ocean_bg.set_position(-(yaw_fx * 2) - (boat_sway / 2), bn::fixed((wave_scroll * bn::fixed(0.75)).integer() & 7));
 
-            int bob = (tick / 12) % 2;
-            boat.set_position(boat_sway, 30 + bob);
-            set_tilt(boat, clamp_fx(-turn_vel * bn::fixed(5.5), bn::fixed(-12), bn::fixed(12)));
-            stern_wake.set_visible(speed > bn::fixed(0.25));
-            stern_wake.set_position(boat_sway, 54 + (tick % 3));
-
-            int best_idx = -1, best_depth = 9999, best_sx = 0, dock_idx = -1, dock_dist = 9999;
+            int dock_idx = -1, dock_dist = 9999;
             for(int i = 0; i < ISLAND_COUNT; ++i)
             {
                 int dx = wrap_dx(px_i, WORLD_ISLANDS[i].x);
@@ -588,24 +343,6 @@ namespace
                     dock_dist = dist;
                     dock_idx = i;
                 }
-                if(depth > 24 && depth < 820 && depth < best_depth)
-                {
-                    int sx = (lat * 140) / (depth + 36);
-                    if(sx >= -144 && sx <= 144) { best_depth = depth; best_idx = i; best_sx = sx; }
-                }
-            }
-
-            pano0_l.set_visible(false);
-            pano0_r.set_visible(false);
-            if(best_idx >= 0)
-            {
-                bn::fixed t = clamp_fx(bn::fixed(820 - best_depth) / 740, bn::fixed(0), bn::fixed(1));
-                bn::fixed sc = bn::fixed(0.30) + t * t * bn::fixed(0.95);
-                bn::fixed sy = (bn::fixed(2) + t * t * 18) - bn::fixed(29) * sc;
-                bn::fixed half_w = bn::fixed(31.0) * sc;
-                load_sea_pano(best_idx, pano0_l, pano0_r, pano0_loaded);
-                pano0_l.set_visible(true); pano0_l.set_position(bn::fixed(best_sx) - half_w, sy); pano0_l.set_scale(sc, sc);
-                pano0_r.set_visible(true); pano0_r.set_position(bn::fixed(best_sx) + half_w, sy); pano0_r.set_scale(sc, sc);
             }
 
             if(dock_idx >= 0 && bn::keypad::a_pressed())
@@ -650,9 +387,7 @@ int main()
     load_game_sram(sv);
 
     WorldProgress prog{};
-    prog.alvida_cleared = (sv.alvida_cleared != 0);
-    prog.ship_tier = sv.ship_tier;
-    prog.log_pose_idx = 19; // Sabaody Archipelago
+    prog.log_pose_idx = 19;
     prog.sea_yaw = 160;
     prog.sea_pos_init = false;
     prog.sea_x = 15550;
@@ -674,9 +409,6 @@ int main()
                 break;
             case GameState::SABAODY_EXPLORE:
                 state = run_sabaody_explore(text_gen, prog);
-                break;
-            case GameState::VICTORY_SCREEN:
-                state = run_east_blue_sailing(text_gen, prog);
                 break;
         }
     }
