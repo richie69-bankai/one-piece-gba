@@ -14849,21 +14849,66 @@ def build_amazon_lily_25d_gba():
         target_l.rectangle([cx - w_px, cy - h_px, cx + w_px, cy + h_px], fill=7)
 
     def draw_crag(poly_n, ridge_n, moss_cap=True, solid_base=True):
+        """Tile-periodic 2.5D textured mountain crag (16x8 repeating rock strata & ledges -> ultra-clean GBA tiles!)."""
         poly = pts(poly_n)
         ridge = pts(ridge_n)
         xs = [x for x, _ in poly]
         ys = [y for _, y in poly]
         x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+        rx_top = ridge[0][0]
 
+        # Base 2.5D 2-facet mountain body (sunlit left face + shaded right face)
         d.polygon(poly, fill=pal[131], outline=pal[129])
-        left_side = [q for q in poly if q[0] <= ridge[0][0] + 12]
+        left_side = [q for q in poly if q[0] <= rx_top + 12]
         lit_poly = left_side + list(reversed(ridge))
         if len(lit_poly) >= 3:
             d.polygon(lit_poly, fill=pal[132])
-        right_side = [q for q in poly if q[0] >= ridge[0][0]]
+        right_side = [q for q in poly if q[0] >= rx_top]
         sh_poly = list(ridge) + list(reversed(right_side))
         if len(sh_poly) >= 3:
             d.polygon(sh_poly, fill=pal[130])
+
+        # Apply crisp 16x8 tile-periodic 2.5D rock strata & chiseled cliff ledges (only ~4 unique interior tiles!)
+        mw, mh = x1 - x0 + 1, y1 - y0 + 1
+        cmask = Image.new("L", (mw, mh), 0)
+        ImageDraw.Draw(cmask).polygon([(x - x0, y - y0) for x, y in poly], fill=255)
+        mpx = cmask.load()
+        bpx = bg.load()
+
+        def ridge_x_at(yy):
+            if len(ridge) < 2:
+                return rx_top
+            for k in range(len(ridge) - 1):
+                ry0, ry1 = ridge[k][1], ridge[k + 1][1]
+                if ry0 <= yy <= ry1 or k == len(ridge) - 2:
+                    t = 0.0 if ry1 == ry0 else max(0.0, min(1.0, (yy - ry0) / float(ry1 - ry0)))
+                    return int(ridge[k][0] + (ridge[k + 1][0] - ridge[k][0]) * t)
+            return rx_top
+
+        for yy in range(y0 + 4, y1 - 2):
+            rx_y = ridge_x_at(yy)
+            ym = yy & 15
+            for xx in range(x0, x1 + 1):
+                if mpx[xx - x0, yy - y0] == 0:
+                    continue
+                xm = xx & 15
+                if xx < rx_y - 1:
+                    # Sunlit 2.5D left rock face: staggered 16x16 horizontal strata & vertical rock joints
+                    if ym == 0 or (ym == 8 and xm < 12):
+                        bpx[xx, yy] = pal[131]
+                    elif ym == 1 and xm < 10:
+                        bpx[xx, yy] = pal[135]
+                    elif (xm == 0 and ym < 8) or (xm == 8 and ym >= 8):
+                        bpx[xx, yy] = pal[131]
+                elif xx > rx_y + 1:
+                    # Shaded 2.5D right rock face: deep shadowed rock courses
+                    if ym == 0 or (ym == 8 and xm >= 4):
+                        bpx[xx, yy] = pal[129]
+                    elif (xm == 4 and ym < 8) or (xm == 12 and ym >= 8):
+                        bpx[xx, yy] = pal[129]
+                    elif ym == 1 and xm >= 6:
+                        bpx[xx, yy] = pal[131]
+
         d.line(ridge, fill=pal[129], width=2)
         d.line(poly + [poly[0]], fill=pal[129], width=2)
         dl_bg.polygon(poly, fill=9)
@@ -15105,23 +15150,26 @@ def build_amazon_lily_25d_gba():
 
     draw_crag([(404, 446), (416, 360), (584, 360), (596, 446)],
               [(516, 362), (524, 404), (512, 446)], moss_cap=False, solid_base=False)
-    d.polygon(pts([(430, 272), (570, 272), (570, 356), (430, 356)]), fill=pal[135], outline=pal[129])
+    # Imperial white stone terrace with subtle flagstone paving & red-gold runner leading to the centered 2.5D Kuja Palace
+    tx0, ty0 = pt(430, 272)
+    tx1, ty1 = pt(570, 356)
+    d.polygon([(tx0, ty0), (tx1, ty0), (tx1, ty1), (tx0, ty1)], fill=pal[135], outline=pal[129])
+    # Subtle carved flagstone grid lines + recessed border bevel on the white platform
+    for py_s in range(ty0 + 16, ty1, 16):
+        d.line([(tx0 + 2, py_s), (tx1 - 2, py_s)], fill=pal[134], width=1)
+    for px_s in range(tx0 + 24, tx1, 24):
+        d.line([(px_s, ty0 + 2), (px_s, ty1 - 2)], fill=pal[134], width=1)
+    d.rectangle([tx0 + 2, ty0 + 2, tx1 - 2, ty1 - 2], outline=pal[133], width=1)
+    # Imperial crimson-and-gold carpet runner from the stairs straight to the centered Palace entrance
+    rcx = (tx0 + tx1) // 2
+    d.rectangle([rcx - 16, ty0 + 68, rcx + 16, ty1 - 1], fill=pal[136], outline=pal[138], width=2)
+    d.line([(rcx - 12, ty0 + 70), (rcx - 12, ty1 - 2)], fill=pal[137], width=1)
+    d.line([(rcx + 12, ty0 + 70), (rcx + 12, ty1 - 2)], fill=pal[137], width=1)
     dl_bg.rectangle([pt(424, 266)[0], pt(424, 266)[1], pt(576, 362)[0], pt(576, 362)[1]], fill=9)
-    d.polygon(pts([(428, 270), (452, 270), (442, 344), (426, 344)]), fill=pal[136], outline=pal[129])
-    d.polygon(pts([(548, 270), (572, 270), (574, 344), (558, 344)]), fill=pal[137], outline=pal[129])
-    draw_kuja_building(440, 260, 24, 18, 18, tiers=1, to_fg_roof=False, solid_box=False)
-    draw_kuja_building(560, 260, 24, 18, 18, tiers=1, to_fg_roof=False, solid_box=False)
-    draw_kuja_building(500, 268, 90, 30, 26, tiers=3, to_fg_roof=True, solid_box=False)
-
-    d.rectangle([pt(430, 336)[0], pt(430, 336)[1], pt(570, 356)[0], pt(570, 356)[1]], fill=pal[135], outline=pal[129], width=2)
-    d.line(pts([(430, 336), (570, 336)]), fill=pal[136], width=6)
-    gx0, gy0 = pt(484, 324)
-    gx1, gy1 = pt(516, 356)
-    gx0 = (gx0 // 8) * 8; gx1 = (gx1 // 8) * 8
-    d.rectangle([gx0, gy0, gx1, gy1], fill=pal[136], outline=pal[129], width=2)
-    d.polygon([(gx1, gy1), (gx1 + 12, gy1 - 6), (gx1 + 12, gy0 - 6), (gx1, gy0)], fill=pal[137], outline=pal[129])
-    d.rectangle([gx0 + 14, gy0 + 16, gx1 - 14, gy1], fill=pal[129])
-    draw_imperial_roof(dfg, dl_fg, gx0 - 6, gy0 + 2, gx1 + 4, gy0 + 2, 16, gold=False, side_dx=12)
+    # Place the 2.5D Kuja Palace & flanking pavilions centered directly on the white platform
+    draw_kuja_building(448, 306, 22, 16, 18, tiers=1, to_fg_roof=False, solid_box=False)
+    draw_kuja_building(552, 306, 22, 16, 18, tiers=1, to_fg_roof=False, solid_box=False)
+    draw_kuja_building(500, 314, 86, 28, 26, tiers=3, to_fg_roof=True, solid_box=False)
     cd.rectangle([pt(442, 290)[0], pt(442, 290)[1], pt(558, 366)[0], pt(558, 366)[1]], fill=0)
 
     stair_waypoints = [(500, 356), (514, 390), (498, 412), (448, 434), (432, 464), (456, 496)]
@@ -15145,29 +15193,76 @@ def build_amazon_lily_25d_gba():
             acc += sl
 
     ax, ay = pt(296, 514)
+    ax = (ax // 8) * 8
+    ay = (ay // 8) * 8
     rx_o, ry_o, wall_drop = sc(112), sc(70), sc(30)
+
+    # 1. Curved 2.5D Exterior Stone Colosseum Wall (clean 3-tone shading + masonry bands + arches & pillars)
     d.ellipse([ax - rx_o, ay - ry_o + wall_drop, ax + rx_o, ay + ry_o + wall_drop], fill=pal[130], outline=pal[129], width=2)
     d.rectangle([ax - rx_o, ay, ax + rx_o, ay + wall_drop], fill=pal[131])
-    d.line([(ax - rx_o, ay), (ax - rx_o, ay + wall_drop)], fill=pal[129], width=2)
-    d.line([(ax + rx_o, ay), (ax + rx_o, ay + wall_drop)], fill=pal[129], width=2)
-    for deg in range(20, 165, 20):
+    d.rectangle([ax - rx_o, ay, ax - rx_o // 3, ay + wall_drop], fill=pal[132])
+    d.rectangle([ax + rx_o // 3, ay, ax + rx_o, ay + wall_drop], fill=pal[130])
+    # Clean horizontal stone cornice band wrapping the exterior
+    d.arc([ax - rx_o, ay - ry_o + wall_drop // 2, ax + rx_o, ay + ry_o + wall_drop // 2], start=0, end=180, fill=pal[129], width=2)
+    # Recessed dark Colosseum arches + Kuja crimson banners + 2.5D stone buttress pillars
+    for idx_b, deg in enumerate(range(18, 168, 18)):
+        rad_m = math.radians(deg + 9)
+        ax_m = ax + int(math.cos(rad_m) * (rx_o - 3))
+        ay_m = ay + int(math.sin(rad_m) * (ry_o - 2))
+        if deg + 18 <= 170:
+            d.rectangle([ax_m - 6, ay_m + 10, ax_m + 6, ay_m + wall_drop - 3], fill=pal[129])
+            d.chord([ax_m - 6, ay_m + 4, ax_m + 6, ay_m + 16], start=180, end=360, fill=pal[129])
+            if idx_b % 2 == 0:
+                d.rectangle([ax_m - 3, ay_m + 8, ax_m + 3, ay_m + 22], fill=pal[136], outline=pal[138])
         rad = math.radians(deg)
         px_c = ax + int(math.cos(rad) * (rx_o - 2))
         py_c = ay + int(math.sin(rad) * (ry_o - 2))
-        d.rectangle([px_c - 4, py_c - 2, px_c + 4, py_c + wall_drop], fill=pal[132], outline=pal[129])
-    d.ellipse([ax - rx_o, ay - ry_o, ax + rx_o, ay + ry_o], fill=pal[132], outline=pal[129], width=2)
-    for fr_x, fr_y, t_col in [(0.88, 0.86, pal[130]), (0.76, 0.72, pal[132]), (0.64, 0.58, pal[130])]:
+        p_fill = pal[135] if deg > 100 else (pal[132] if deg > 55 else pal[131])
+        d.rectangle([px_c - 4, py_c - 2, px_c + 4, py_c + wall_drop], fill=p_fill, outline=pal[129])
+        d.rectangle([px_c - 5, py_c - 2, px_c + 5, py_c + 3], fill=pal[135], outline=pal[129])
+    d.line([(ax - rx_o, ay), (ax - rx_o, ay + wall_drop)], fill=pal[129], width=2)
+    d.line([(ax + rx_o, ay), (ax + rx_o, ay + wall_drop)], fill=pal[129], width=2)
+    d.arc([ax - rx_o, ay - ry_o + wall_drop, ax + rx_o, ay + ry_o + wall_drop], start=0, end=180, fill=pal[129], width=2)
+
+    # 2. Upper Colosseum Parapet Rim & 3 Clean Stepped Amphitheater Seating Tiers
+    d.ellipse([ax - rx_o, ay - ry_o, ax + rx_o, ay + ry_o], fill=pal[135], outline=pal[129], width=2)
+    for fr_x, fr_y, t_col in [(0.88, 0.86, pal[131]), (0.76, 0.72, pal[132]), (0.64, 0.58, pal[130])]:
         trx, try_ = int(rx_o * fr_x), int(ry_o * fr_y)
-        d.ellipse([ax - trx, ay - try_, ax + trx, ay + try_], fill=t_col, outline=pal[129], width=1)
-    pit_rx, pit_ry = int(rx_o * 0.52), int(ry_o * 0.45)
-    d.ellipse([ax - pit_rx, ay - pit_ry + 8, ax + pit_rx, ay + pit_ry + 8], fill=pal[143], outline=pal[129], width=2)
-    d.rectangle([ax - 16, ay - pit_ry - 6, ax + 16, ay - pit_ry + 10], fill=pal[129], outline=pal[132])
-    d.rectangle([ax - 20, ay - pit_ry - 14, ax + 20, ay - pit_ry - 6], fill=pal[136], outline=pal[129])
+        d.ellipse([ax - trx, ay - try_, ax + trx, ay + try_], fill=t_col, outline=pal[129], width=2)
+    # 4 Clean cardinal/diagonal stone stair aisles
+    for deg_a in (35, 145, 215, 325):
+        rad_a = math.radians(deg_a)
+        x_in = ax + int(math.cos(rad_a) * (rx_o * 0.56))
+        y_in = ay + int(math.sin(rad_a) * (ry_o * 0.50))
+        x_out = ax + int(math.cos(rad_a) * (rx_o * 0.94))
+        y_out = ay + int(math.sin(rad_a) * (ry_o * 0.92))
+        d.line([(x_in, y_in), (x_out, y_out)], fill=pal[129], width=4)
+        d.line([(x_in, y_in), (x_out, y_out)], fill=pal[135], width=2)
+
+    # 3. Inner Pit Retaining Wall & Textured Battle Sand Pit
+    pit_rx, pit_ry = int(rx_o * 0.53), int(ry_o * 0.46)
+    d.ellipse([ax - pit_rx, ay - pit_ry + 2, ax + pit_rx, ay + pit_ry + 10], fill=pal[130], outline=pal[129], width=2)
+    d.ellipse([ax - pit_rx + 2, ay - pit_ry + 10, ax + pit_rx - 2, ay + pit_ry + 10], fill=pal[143], outline=pal[129], width=2)
+    # Center dueling arena ring
+    d.ellipse([ax - 24, ay - 14 + 10, ax + 24, ay + 14 + 10], outline=pal[132], width=2)
+
+    # 4. 2.5D Imperial Royal Viewing Box & Gladiator Entrance Arch (North of Pit)
+    gx_l, gx_r = ax - 20, ax + 20
+    gy_b = ay - pit_ry + 11
+    d.rectangle([gx_l, gy_b - 18, gx_r, gy_b], fill=pal[132], outline=pal[129], width=2)
+    d.rectangle([gx_l + 6, gy_b - 13, gx_r - 6, gy_b], fill=pal[129])
+    d.polygon([(gx_l - 6, gy_b - 18), (gx_r + 6, gy_b - 18), (gx_r + 2, gy_b - 28), (gx_l - 2, gy_b - 28)],
+              fill=pal[136], outline=pal[129])
+    d.line([(gx_l - 6, gy_b - 18), (gx_r + 6, gy_b - 18)], fill=pal[138], width=2)
+    d.line([(gx_l - 2, gy_b - 28), (gx_r + 2, gy_b - 28)], fill=pal[138], width=2)
+
+    # 5. Four 2.5D Stone Fire Braziers with Layered Flames
     for bx_o, by_o in [(-sc(36), -sc(22)), (sc(36), -sc(22)), (-sc(34), sc(26)), (sc(34), sc(26))]:
         fx, fy = ax + bx_o, ay + by_o
-        d.rectangle([fx - 5, fy - 4, fx + 5, fy + 6], fill=pal[130], outline=pal[129])
-        d.ellipse([fx - 6, fy - 16, fx + 6, fy - 2], fill=pal[136], outline=pal[129])
-        d.ellipse([fx - 3, fy - 12, fx + 3, fy - 4], fill=pal[138])
+        d.rectangle([fx - 6, fy - 4, fx + 6, fy + 6], fill=pal[131], outline=pal[129], width=2)
+        d.polygon([(fx - 6, fy - 4), (fx, fy - 18), (fx + 6, fy - 4)], fill=pal[136], outline=pal[129])
+        d.polygon([(fx - 3, fy - 4), (fx, fy - 13), (fx + 3, fy - 4)], fill=pal[138])
+
     dl_bg.ellipse([ax - rx_o - 4, ay - ry_o - 4, ax + rx_o + 4, ay + ry_o + wall_drop + 4], fill=9)
     cd.ellipse([ax - rx_o, ay - ry_o, ax + rx_o, ay + ry_o + wall_drop - 6], fill=255)
     cd.ellipse([ax - pit_rx + 4, ay - pit_ry + 8, ax + pit_rx - 4, ay + pit_ry + 6], fill=0)
@@ -15178,37 +15273,91 @@ def build_amazon_lily_25d_gba():
         (434, 624), (508, 554), (620, 502), (766, 540),
         (782, 594), (694, 668), (626, 706), (502, 706), (432, 654),
     ]
-    d.polygon(pts([(x, y + 20) for x, y in village_outer]), fill=pal[130], outline=pal[129])
-    d.polygon(pts(village_outer), fill=pal[132], outline=pal[129])
-    d.line(pts(village_outer + [village_outer[0]]), fill=pal[135], width=5)
-    d.line(pts(village_outer + [village_outer[0]]), fill=pal[129], width=2)
-    dl_bg.polygon(pts([(x, y + 20) for x, y in village_outer]), fill=9)
-    dl_bg.polygon(pts(village_outer), fill=9)
-    cd.polygon(pts(village_outer), fill=0)
+    v_pts = pts(village_outer)
+    v_base = pts([(x, y + 20) for x, y in village_outer])
+    d.polygon(v_base, fill=pal[130], outline=pal[129])
+    d.polygon(v_pts, fill=pal[132], outline=pal[129])
 
+    # 16x8 tile-periodic Kuja cobblestone/flagstone paving across the entire brown village stage (only 2 unique tiles!)
+    vmask = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(vmask).polygon(v_pts, fill=255)
+    vmpx = vmask.load()
+    bpx = bg.load()
+    vxs = [p[0] for p in v_pts]; vys = [p[1] for p in v_pts]
+    for yy in range(min(vys), max(vys) + 1):
+        ym = yy & 7
+        for xx in range(min(vxs), max(vxs) + 1):
+            if vmpx[xx, yy] == 0:
+                continue
+            xm = xx & 15
+            if ym == 0 or (xm == 0 and ym < 4) or (xm == 8 and ym >= 4):
+                bpx[xx, yy] = pal[131]
+            elif ym == 1 and xm in (2, 3, 4, 10, 11, 12):
+                bpx[xx, yy] = pal[135]
+            elif ym == 5 and xm in (5, 6, 13, 14):
+                bpx[xx, yy] = pal[131]
+
+    d.line(v_pts + [v_pts[0]], fill=pal[135], width=5)
+    d.line(v_pts + [v_pts[0]], fill=pal[129], width=2)
+    dl_bg.polygon(v_base, fill=9)
+    dl_bg.polygon(v_pts, fill=9)
+    cd.polygon(v_pts, fill=0)
+
+    # White upper stone terrace with 8x8 tile-periodic carved marble flagstone paving
     upper_terrace = [(594, 514), (684, 464), (762, 516), (674, 566)]
-    d.polygon(pts([(x, y + 22) for x, y in upper_terrace]), fill=pal[130], outline=pal[129])
-    d.polygon(pts(upper_terrace), fill=pal[135], outline=pal[129])
-    dl_bg.polygon(pts(upper_terrace), fill=9)
+    ut_pts = pts(upper_terrace)
+    ut_base = pts([(x, y + 22) for x, y in upper_terrace])
+    d.polygon(ut_base, fill=pal[130], outline=pal[129])
+    d.polygon(ut_pts, fill=pal[135], outline=pal[129])
+    utmask = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(utmask).polygon(ut_pts, fill=255)
+    utmpx = utmask.load()
+    uxs = [p[0] for p in ut_pts]; uys = [p[1] for p in ut_pts]
+    for yy in range(min(uys), max(uys) + 1):
+        ym = yy & 7
+        for xx in range(min(uxs), max(uxs) + 1):
+            if utmpx[xx, yy] == 0:
+                continue
+            xm = xx & 7
+            if ym == 0 or xm == 0:
+                bpx[xx, yy] = pal[134]
+    d.line(ut_pts + [ut_pts[0]], fill=pal[129], width=2)
+    dl_bg.polygon(ut_base, fill=9)
+    dl_bg.polygon(ut_pts, fill=9)
     for st_i in range(6):
         stx, sty = pt(636 - st_i * 4, 536 + st_i * 5)
         d.rectangle([stx - 20, sty - 4, stx + 20, sty + 4], fill=pal[132], outline=pal[129])
 
+    # Ornate stone fountain with concentric paved stone courtyard ring
     fx, fy = pt(532, 608)
+    d.ellipse([fx - 34, fy - 20, fx + 34, fy + 20], fill=pal[135], outline=pal[129], width=2)
+    d.ellipse([fx - 26, fy - 15, fx + 26, fy + 15], fill=pal[131], outline=pal[129], width=1)
+    dl_bg.ellipse([fx - 36, fy - 22, fx + 36, fy + 22], fill=9)
     d.ellipse([fx - 20, fy - 11, fx + 20, fy + 11], fill=pal[20], outline=pal[18], width=2)
     d.ellipse([fx - 13, fy - 7, fx + 13, fy + 7], fill=pal[23])
     dl_bg.ellipse([fx - 22, fy - 13, fx + 22, fy + 13], fill=2)
     cd.ellipse([fx - 18, fy - 10, fx + 18, fy + 10], fill=255)
 
+    # Decorative Kuja stone lanterns lining the village plaza
+    for lx_n, ly_n in [(578, 566), (624, 624), (508, 634), (664, 616)]:
+        lx, ly = pt(lx_n, ly_n)
+        d.rectangle([lx - 4, ly - 10, lx + 4, ly + 4], fill=pal[131], outline=pal[129])
+        d.rectangle([lx - 5, ly - 16, lx + 5, ly - 10], fill=pal[138], outline=pal[129])
+        d.polygon([(lx - 7, ly - 16), (lx, ly - 22), (lx + 7, ly - 16)], fill=pal[136], outline=pal[129])
+
+    # Detailed 2.5D Market Stalls with striped canopies & wooden counters
     for mx_s, my_s, gold_aw in [(504, 578, True), (566, 616, False)]:
         sx_m, sy_m = pt(mx_s, my_s)
         d.rectangle([sx_m - 14, sy_m - 7, sx_m + 14, sy_m + 7], fill=pal[130], outline=pal[129], width=2)
+        d.line([(sx_m - 12, sy_m - 5), (sx_m + 12, sy_m - 5)], fill=pal[132], width=2)
         dfg.polygon([(sx_m - 18, sy_m - 14), (sx_m + 18, sy_m - 14), (sx_m + 14, sy_m - 24), (sx_m - 14, sy_m - 24)],
                     fill=pal[138] if gold_aw else pal[136], outline=pal[129])
+        dfg.line([(sx_m - 18, sy_m - 14), (sx_m + 18, sy_m - 14)], fill=pal[138], width=2)
         dl_fg.rectangle([sx_m - 20, sy_m - 26, sx_m + 20, sy_m - 12], fill=9)
         cd.rectangle([sx_m - 14, sy_m - 7, sx_m + 14, sy_m + 7], fill=255)
 
-    draw_kuja_building(696, 464, 68, 32, 24, tiers=2, to_fg_roof=True)
+    # Place the 2-tier Village Castle/Hall centered directly on the white upper_terrace platform!
+    draw_kuja_building(678, 512, 68, 32, 24, tiers=2, to_fg_roof=True)
     draw_kuja_building(538, 502, 52, 26, 22, tiers=2, to_fg_roof=True)
     draw_kuja_building(742, 546, 50, 26, 22, tiers=2, to_fg_roof=True)
     draw_kuja_building(478, 556, 36, 20, 16, tiers=1, to_fg_roof=True)
