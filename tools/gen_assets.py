@@ -13776,300 +13776,6 @@ def build_iso_themed_boss_arena(theme, bg_name, fg_name):
     save_bg_4bpp_multibank(fg_name, fg, mpal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=320)
 
 
-def main():
-    if os.path.isfile(OUT_DIR) or os.path.islink(OUT_DIR):
-        os.remove(OUT_DIR)
-    os.makedirs(OUT_DIR, exist_ok=True)
-    for f in os.listdir(OUT_DIR):
-        if f.lower().endswith((".bmp", ".json")):
-            os.remove(os.path.join(OUT_DIR, f))
-
-    all_16 = [(r, c) for r in range(4) for c in range(4)]
-    walk_12 = [(r, c) for r in range(3) for c in range(4)]
-
-    # Canonical One Piece Height Scale (Luffy 172cm = 28px baseline; Zoro 178cm = 30px; Nami 169cm = 27px;
-    # Rika = 22px; Coby = 24px; Buggy 192cm = 31px; Cabaji 208cm = 31px; Alvida = 54px; Mohji/Richie = 58px; Morgan = 62px)
-    process_sprite_cells("luffy_walk", 32, 32, walk_12, ["luffy_walk", "walk", "1797044224642"], (220, 48, 48), max_h_px=28)
-    process_sprite_cells("luffy_combat_side", 32, 32, all_16, ["luffy_combat_side", "combat_side", "wa0000", "side"], (220, 64, 48), clean_sparkle=True, max_h_px=28)
-    process_sprite_cells("luffy_combat_ud", 32, 32, all_16, ["luffy_combat_ud", "combat_ud", "4dir", "up_down", "ud"], (240, 120, 48), clean_sparkle=True, max_h_px=28)
-    process_sprite_cells("morgan_boss", 64, 64, all_16, ["morgan_boss", "morgan", "1797044286847"], (232, 232, 240), clean_sparkle=True, max_h_px=62)
-    process_sprite_cells("boat_props", 32, 32, all_16, ["boat_props", "boat", "props"], (160, 108, 60), clean_sparkle=True, strip_floor_shadow=False, anchor_bottom=False, uniform_scale=False)
-    process_sprite_cells("boat_battle", 64, 64, [(1, 0), (1, 1), (1, 2), (1, 3)], ["boat_props", "boat", "props"], (160, 108, 60), strip_floor_shadow=False, anchor_bottom=True)
-    process_sprite_cells("boat_tps", 64, 64, [(0, 1), (0, 0)], ["boat_props", "boat", "props"], (160, 108, 60), strip_floor_shadow=False, anchor_bottom=False)
-    process_giant_sea_king_128(["sea_king", "seaking", "lord", "monster"])
-
-    npc_kw = ["foosha_npcs", "foosha", "npc", "makino"]
-    process_sprite_cells("npc_makino",  32, 32, [(0, 0), (0, 1), (0, 2), (0, 3)], npc_kw, (72, 168, 84), max_h_px=27)
-    process_sprite_cells("npc_woop",    32, 32, [(1, 0), (1, 1), (1, 2), (1, 3)], npc_kw, (148, 104, 68), max_h_px=28)
-    process_sprite_cells("npc_dadan",   32, 32, [(2, 0), (2, 1), (2, 2), (2, 3)], npc_kw, (216, 112, 56), max_h_px=31)
-    process_sprite_cells("port_luffy",  32, 32, [(3, 0)], npc_kw, (220, 60, 48),  strip_floor_shadow=False, anchor_bottom=False, outline_mode="none")
-    process_sprite_cells("port_makino", 32, 32, [(3, 1)], npc_kw, (72, 168, 84),  strip_floor_shadow=False, anchor_bottom=False, outline_mode="none")
-    process_sprite_cells("port_woop",   32, 32, [(3, 2)], npc_kw, (148, 104, 68), strip_floor_shadow=False, anchor_bottom=False, outline_mode="none")
-    process_sprite_cells("port_dadan",  32, 32, [(3, 3)], npc_kw, (216, 112, 56), strip_floor_shadow=False, anchor_bottom=False, outline_mode="none")
-
-    # Chapter 1 Alvida Pirates Cast (also reused as Buggy's Pirate Crew in Chapter 3!)
-    process_sprite_grid_custom("alvida_ship", 64, 64, 3, 6, [(0, 0), (1, 1), (1, 3), (2, 2)], ["alvida_ship", "love_duck"], (232, 128, 168), anchor_bottom=True)
-    process_sprite_grid_custom("npc_coby", 32, 32, 2, 16, [(0, 0), (1, 0), (0, 12), (1, 12), (0, 4), (1, 4), (0, 8), (1, 8)], ["npc_coby", "coby"], (236, 148, 184), max_h_px=24)
-    process_sprite_grid_custom("alvida_boss", 64, 64, 8, 4, [(r, c) for r in range(4) for c in range(4)], ["alvida_boss", "alvida"], (216, 88, 136), max_h_px=54)
-    # Slim Alvida (Loguetown — Sube Sube no Mi): uses dedicated alvida_slim.png if present, else rows 4..7 of alvida_boss.png!
-    _slim_src = find_raw_file("alvida_slim", ["alvida_slim", "slim_alvida"])
-    if _slim_src is not None:
-        _slim_im = Image.open(_slim_src)
-        if _slim_im.size[0] > _slim_im.size[1]:
-            process_sprite_ragged_rows(
-                "alvida_slim", 32, 32, [8, 16, 10, 10],
-                [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15),
-                 (2, 1), (2, 4), (2, 8), (3, 1), (3, 4), (3, 8), (3, 2), (3, 5), (3, 9)],
-                ["alvida_slim", "slim_alvida"], (224, 112, 168), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=31, strip_edge_bleed=True
-            )
-        else:
-            process_sprite_grid_custom(
-                "alvida_slim", 32, 32, 4, 4,
-                [(0, 0), (2, 0), (1, 0), (0, 1), (0, 2), (2, 1), (2, 2), (1, 1), (1, 2),
-                 (3, 0), (3, 1), (3, 2), (3, 0), (3, 2), (3, 3), (3, 1), (3, 2), (3, 3)],
-                ["alvida_slim", "slim_alvida"], (224, 112, 168), max_h_px=31
-            )
-    else:
-        process_sprite_grid_custom(
-            "alvida_slim", 32, 32, 8, 4,
-            [(4, 0), (6, 0), (5, 0), (4, 1), (4, 2), (6, 1), (6, 2), (5, 1), (5, 2),
-             (7, 0), (7, 1), (7, 2), (7, 0), (7, 2), (7, 3), (7, 1), (7, 2), (7, 3)],
-            ["alvida_boss", "alvida"], (224, 112, 168), max_h_px=31
-        )
-    process_sprite_grid_custom("alvida_pirate_a", 64, 64, 15, 16,
-                               [(0, 0), (1, 0), (2, 0), (2, 2), (0, 12), (1, 12), (2, 12), (2, 14), (0, 8), (1, 8), (2, 8), (2, 10)],
-                               ["alvida_pirates", "pirates", "bandits"], (196, 72, 64), uniform_scale=False, max_h_px=40)
-    process_sprite_grid_custom("alvida_pirate_b", 64, 64, 15, 16,
-                               [(3, 0), (4, 0), (5, 0), (5, 2), (3, 12), (4, 12), (5, 12), (5, 14), (3, 8), (4, 8), (5, 8), (5, 10)],
-                               ["alvida_pirates", "pirates", "bandits"], (152, 96, 64), uniform_scale=False, max_h_px=40)
-    process_sprite_grid_custom("alvida_pirate_c", 64, 64, 15, 16,
-                               [(6, 0), (7, 0), (8, 0), (8, 2), (6, 12), (7, 12), (8, 12), (8, 14), (6, 8), (7, 8), (8, 8), (8, 10)],
-                               ["alvida_pirates", "pirates", "bandits"], (112, 88, 144), uniform_scale=False, max_h_px=40)
-    process_sprite_grid_custom("alvida_pirate_d", 64, 64, 15, 16,
-                               [(9, 0), (10, 0), (11, 0), (11, 2), (9, 12), (10, 12), (11, 12), (11, 14), (9, 8), (10, 8), (11, 8), (11, 10)],
-                               ["alvida_pirates", "pirates", "bandits"], (72, 136, 112), uniform_scale=False, max_h_px=40)
-    process_sprite_grid_custom("alvida_pirate_e", 64, 64, 15, 16,
-                               [(12, 0), (13, 0), (14, 0), (14, 2), (12, 12), (13, 12), (14, 12), (14, 14), (12, 8), (13, 8), (14, 8), (14, 10)],
-                               ["alvida_pirates", "pirates", "bandits"], (168, 64, 56), uniform_scale=False, max_h_px=40)
-
-    # Chapter 2 — Shells Town Sprites (Zoro, Rika, Helmeppo, Marine Grunt)
-    process_sprite_ragged_rows(
-        "npc_zoro", 32, 32, [9, 16, 12, 12],
-        [(0, 0), (0, 3), (0, 7), (0, 8), (1, 0), (1, 2), (1, 4), (1, 6), (1, 8),
-         (2, 4), (1, 10), (2, 5), (3, 3), (3, 5), (3, 7), (2, 1)],
-        ["zoro"], (56, 168, 88), clean_sparkle=False, uniform_scale=False, bg_tol=32, max_h_px=31
-    )
-    process_sprite_grid_custom(
-        "npc_rika", 32, 32, 2, 16,
-        [(0, 0), (1, 0), (0, 8), (1, 8), (0, 12), (1, 12)],
-        ["rika"], (240, 176, 192), clean_sparkle=True, max_h_px=22
-    )
-    process_sprite_grid_custom(
-        "npc_helmeppo", 32, 32, 2, 16,
-        [(0, 0), (1, 0), (0, 8), (1, 8), (0, 12), (1, 12)],
-        ["helmeppo"], (144, 72, 184), clean_sparkle=True, max_h_px=29
-    )
-    process_sprite_ragged_rows(
-        "marine_grunt", 32, 32, [8, 16, 10, 10],
-        [(1, 0), (1, 2), (1, 12), (1, 14), (1, 4), (1, 6), (2, 1), (2, 3), (3, 1), (3, 2)],
-        ["marine", "grunt"], (72, 136, 200), clean_sparkle=True, bg_tol=32, max_h_px=29
-    )
-
-    # Chapter 3 — Orange Town Sprites (Nami, Mohji & Richie, Cabaji, Buggy the Clown)
-    process_sprite_ragged_rows(
-        "npc_nami", 32, 32, [8, 16, 10, 10],
-        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 8), (1, 10), (2, 2), (3, 4), (3, 5)],
-        ["nami", "1797095082183"], (240, 144, 64), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=25
-    )
-    process_sprite_ragged_rows(
-        "mohji_boss", 64, 64, [12, 16, 16, 16],
-        [(0, 0), (0, 6), (0, 9), (1, 0), (1, 2), (1, 7), (1, 9), (1, 12), (1, 14),
-         (2, 0), (2, 8), (2, 14), (3, 0), (3, 8), (3, 14), (3, 1), (3, 9), (3, 15)],
-        ["mohji", "richie", "1797143292830"], (224, 152, 64), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=58, strip_edge_bleed=True
-    )
-    process_sprite_ragged_rows(
-        "cabaji_boss", 64, 64, [8, 16, 10, 10],
-        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15),
-         (2, 1), (2, 4), (2, 8), (3, 1), (3, 4), (3, 8), (3, 2), (3, 5), (3, 9)],
-        ["cabaji", "1797103128453"], (136, 88, 168), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=46, strip_edge_bleed=True
-    )
-    process_sprite_ragged_rows(
-        "buggy_boss", 64, 64, [8, 16, 10, 10, 10],
-        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15),
-         (2, 1), (2, 4), (2, 8), (3, 1), (3, 4), (3, 8), (4, 1), (4, 4), (4, 8)],
-        ["buggy", "1797097515417"], (216, 56, 72), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=48, strip_edge_bleed=True
-    )
-
-    # Chapter 4 — Baratie Sprites (Sanji, Gin, Pearl, Mihawk, Don Krieg)
-    process_sprite_ragged_rows(
-        "npc_sanji", 32, 32, [8, 16, 12, 12],
-        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 12), (1, 14), (2, 2), (3, 1), (3, 2), (2, 0)],
-        ["sanji", "1797095785490"], (240, 200, 72), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=31, strip_edge_bleed=True
-    )
-    process_sprite_ragged_rows(
-        "gin_boss", 64, 64, [12, 16, 16, 16],
-        [(0, 0), (0, 6), (0, 9), (1, 0), (1, 2), (1, 8), (1, 10), (1, 12), (1, 14),
-         (2, 1), (2, 9), (2, 14), (3, 1), (3, 9), (3, 14), (3, 2), (3, 10), (3, 15)],
-        ["gin", "1797147202428"], (160, 168, 184), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=46, strip_edge_bleed=True
-    )
-    process_sprite_ragged_rows(
-        "pearl_boss", 64, 64, [12, 16, 16, 16],
-        [(0, 0), (0, 6), (0, 9), (1, 0), (1, 2), (1, 8), (1, 10), (1, 12), (1, 14),
-         (2, 1), (2, 9), (2, 14), (3, 1), (3, 9), (3, 14), (3, 2), (3, 10), (3, 15)],
-        ["pearl", "1797147125020"], (216, 128, 72), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=50, strip_edge_bleed=True
-    )
-    process_sprite_ragged_rows(
-        "mihawk_boss", 64, 64, [4, 6, 4, 4, 4],
-        [(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2), (1, 4), (1, 3), (1, 5),
-         (2, 0), (2, 1), (2, 2), (3, 0), (3, 1), (3, 2), (4, 0), (4, 1), (4, 2)],
-        ["mihawk", "1797099839488"], (168, 48, 72), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=52, strip_edge_bleed=True
-    )
-    process_sprite_ragged_rows(
-        "krieg_boss", 64, 64, [8, 16, 10, 10],
-        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15),
-         (2, 1), (2, 4), (2, 8), (3, 1), (3, 4), (3, 8), (3, 2), (3, 5), (3, 9)],
-        ["krieg", "1797102911192"], (224, 184, 56), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=56, strip_edge_bleed=True
-    )
-
-    # Chapter 4 — Syrup Village Sprites (Usopp, Sham, Buchi, Jango, Kuro, Going Merry + Firebird)
-    process_sprite_ragged_rows(
-        "npc_usopp", 32, 32, [10, 16, 10, 10],
-        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 8), (1, 10), (3, 3), (3, 4), (3, 8), (2, 0)],
-        ["usopp", "1797095605510"], (168, 136, 72), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=29, strip_edge_bleed=True
-    )
-    process_firebird_proj(["usopp", "1797095605510"])
-    process_sprite_ragged_rows(
-        "sham_boss", 64, 64, [12, 16, 16, 16],
-        [(0, 0), (0, 6), (0, 9), (1, 0), (1, 2), (1, 8), (1, 10), (1, 12), (1, 14),
-         (2, 1), (2, 9), (2, 14), (3, 1), (3, 9), (3, 14), (3, 2), (3, 10), (3, 15)],
-        ["sham", "1797150040338"], (96, 152, 112), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=44, strip_edge_bleed=True
-    )
-    process_sprite_ragged_rows(
-        "buchi_boss", 64, 64, [12, 16, 16, 16],
-        [(0, 0), (0, 6), (0, 9), (1, 0), (1, 2), (1, 8), (1, 10), (1, 12), (1, 14),
-         (2, 1), (2, 9), (2, 14), (3, 1), (3, 9), (3, 14), (3, 2), (3, 10), (3, 15)],
-        ["buchi", "bucchi", "1797149963136"], (192, 128, 80), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=54, strip_edge_bleed=True
-    )
-    process_sprite_ragged_rows(
-        "jango_boss", 64, 64, [12, 16, 16, 16],
-        [(0, 0), (0, 6), (0, 9), (1, 0), (1, 2), (1, 8), (1, 10), (1, 12), (1, 14),
-         (2, 1), (2, 9), (2, 14), (3, 1), (3, 9), (3, 14), (3, 2), (3, 10), (3, 15)],
-        ["jango", "1797148805871"], (96, 88, 128), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=46, strip_edge_bleed=True
-    )
-    process_sprite_ragged_rows(
-        "kuro_boss", 64, 64, [8, 14, 12, 12, 12],
-        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 7), (1, 13),
-         (2, 1), (2, 5), (2, 10), (3, 1), (3, 5), (3, 10), (4, 1), (4, 5), (4, 10)],
-        ["kuro", "1797097955285"], (64, 72, 96), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=48, strip_edge_bleed=True
-    )
-    process_sprite_ragged_rows(
-        "going_merry", 64, 64, [8, 8, 9, 9],
-        [(0, 7), (0, 5), (0, 6), (2, 3)],
-        ["going_merry", "1797097285250"], (240, 224, 184), clean_sparkle=True, uniform_scale=False, bg_tol=32, max_h_px=60, anchor_bottom=True, strip_edge_bleed=True
-    )
-
-    # Chapter 6 & 7 — Arlong Park & Loguetown Sprites (Kuroobi, Chew, Hatchan, Arlong, Smoker, Tashigi)
-    process_sprite_ragged_rows(
-        "kuroobi_boss", 64, 64, [8, 16, 10, 10],
-        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15),
-         (2, 1), (2, 4), (2, 8), (3, 1), (3, 4), (3, 8), (3, 2), (3, 5), (3, 9)],
-        ["kuroobi", "1797103418871"], (96, 144, 192), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=50, strip_edge_bleed=True
-    )
-    process_sprite_ragged_rows(
-        "chew_boss", 64, 64, [8, 16, 10, 10],
-        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15),
-         (2, 1), (2, 4), (2, 8), (3, 1), (3, 4), (3, 8), (3, 2), (3, 5), (3, 9)],
-        ["chew", "chu", "1797103665108"], (136, 176, 128), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=46, strip_edge_bleed=True
-    )
-    process_sprite_ragged_rows(
-        "hatchan_boss", 64, 64, [8, 16, 10, 10],
-        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15),
-         (2, 1), (2, 4), (2, 8), (3, 1), (3, 4), (3, 8), (3, 2), (3, 5), (3, 9)],
-        ["hatchan", "hachi", "1797103568610"], (216, 128, 136), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=50, strip_edge_bleed=True
-    )
-    process_sprite_ragged_rows(
-        "arlong_boss", 64, 64, [8, 16, 10, 10, 10],
-        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15),
-         (2, 1), (2, 4), (2, 8), (3, 1), (3, 4), (3, 8), (4, 1), (4, 4), (4, 8)],
-        ["arlong", "1797098365368"], (104, 152, 216), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=60, strip_edge_bleed=True
-    )
-    process_sprite_ragged_rows(
-        "smoker_boss", 64, 64, [8, 16, 10, 10, 10],
-        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15),
-         (2, 1), (2, 4), (2, 8), (3, 1), (3, 4), (3, 8), (4, 1), (4, 4), (4, 8)],
-        ["smoker", "1797099354310"], (216, 224, 232), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=52, strip_edge_bleed=True
-    )
-    process_sprite_ragged_rows(
-        "tashigi_boss", 64, 64, [8, 16, 10, 10],
-        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15),
-         (2, 1), (2, 4), (2, 8), (3, 1), (3, 4), (3, 8), (3, 2), (3, 5), (3, 9)],
-        ["tashigi", "tasigi", "1797103828652"], (104, 128, 176), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=44, strip_edge_bleed=True
-    )
-
-    generate_bg_ui_layers()
-    generate_ui_fx_sheet()
-    generate_barrel_prop_sheet()
-    generate_port_landmarks()
-    generate_shells_sea_128()
-    generate_east_blue_sea_panos_128()
-    generate_whisky_sea_128()
-    generate_little_garden_sea_128()
-    generate_drum_sea_128()
-    generate_alabasta_sea_128()
-    generate_jaya_sea_128()
-    generate_water_7_sea_128()
-    generate_enies_lobby_sea_128()
-    generate_thriller_bark_sea_128()
-
-    iso_pal = make_iso_palette()
-    foosha_coll = build_iso_foosha(iso_pal)
-    shells_town_coll = build_iso_shells_town(iso_pal)
-    orange_1536_coll = build_iso_orange_town_1536(iso_pal)
-    syrup_1536_coll = build_iso_syrup_village_1536(iso_pal)
-    baratie_1536_coll = build_iso_baratie_1536(iso_pal)
-    arlong_1536_coll = build_iso_arlong_park_1536(iso_pal)
-    loguetown_1536_coll = build_iso_loguetown_1536(iso_pal)
-    whisky_1536_coll = build_iso_whisky_peak_1536(iso_pal)
-    little_garden_1536_coll = build_iso_little_garden_1536(iso_pal)
-    drum_1536_coll = build_iso_drum_island_1536(iso_pal)
-    alabasta_1536_coll = build_iso_alabasta_1536(iso_pal)
-    jaya_1536_coll = build_iso_jaya_1536(iso_pal)
-    skypiea_1536_coll = build_iso_skypiea_1536(iso_pal)
-    water_7_1536_coll = build_iso_water_7_1536(iso_pal)
-    enies_lobby_1536_coll = build_iso_enies_lobby_1536(iso_pal)
-    thriller_bark_1536_coll = build_iso_thriller_bark_1536(iso_pal)
-    alvida_hold_coll = build_iso_alvida_hold(iso_pal)
-    alvida_galley_coll = build_iso_alvida_galley(iso_pal)
-    alvida_deck_coll = build_iso_alvida_deck(iso_pal)
-    build_alvida_deck_2d()
-    build_reverse_mountain_canal()
-    process_laboon_whale()
-    shells_arena_coll = build_iso_boss_arena(iso_pal)
-    build_iso_themed_boss_arena("orange",  "bg_arena_orange",  "bg_arena_orange_fg")
-    build_iso_themed_boss_arena("syrup",   "bg_arena_syrup",   "bg_arena_syrup_fg")
-    build_iso_themed_boss_arena("baratie", "bg_arena_baratie", "bg_arena_baratie_fg")
-    build_iso_themed_boss_arena("arlong",  "bg_arena_arlong",  "bg_arena_arlong_fg")
-    build_iso_themed_boss_arena("logue",   "bg_arena_logue",   "bg_arena_logue_fg")
-    marine_floor_coll = build_iso_marine_floor(iso_pal)
-    morgan_chamber_coll = build_iso_morgan_chamber(iso_pal)
-    sabaody_1536_coll = build_sabaody_coating_area()
-    generate_sabaody_sea_128()
-    write_collision_header(
-        foosha_coll, shells_town_coll,
-        orange_1536_coll, syrup_1536_coll, baratie_1536_coll, arlong_1536_coll, loguetown_1536_coll, whisky_1536_coll, little_garden_1536_coll, drum_1536_coll, alabasta_1536_coll, jaya_1536_coll, skypiea_1536_coll, water_7_1536_coll, enies_lobby_1536_coll, thriller_bark_1536_coll,
-        alvida_hold_coll, alvida_galley_coll, alvida_deck_coll, shells_arena_coll,
-        marine_floor_coll, morgan_chamber_coll
-    )
-    build_tps_sailing_bgs(iso_pal)
-    build_world_sea_chart_bg(iso_pal)
-    write_world_registry_header()
-    print("[DONE] Step 4 COMPLETE: 100% Sword of Mana 4bpp Worlds, Cel-Shaded Sprites & Combat VFX Verified!")
-
-
-if __name__ == "__main__":
-    main()
-
-
 def build_sabaody_coating_area():
     """Sabaody Archipelago 2.5D (1536x1536, ox=768, oy=64):
     - 8 groves + central Resin Islet with canonical light-green gradient terrain, organic turf textures, and mossy mangrove-root cliff skirts.
@@ -14834,3 +14540,297 @@ def generate_sabaody_sea_128():
     _save_sea_pano_pair("sabaody_sea", img, pal)
     print("[OK]   Generated 128x64 Panoramic Sabaody Sea View (sabaody_sea_l + sabaody_sea_r)")
 
+
+
+def main():
+    if os.path.isfile(OUT_DIR) or os.path.islink(OUT_DIR):
+        os.remove(OUT_DIR)
+    os.makedirs(OUT_DIR, exist_ok=True)
+    for f in os.listdir(OUT_DIR):
+        if f.lower().endswith((".bmp", ".json")):
+            os.remove(os.path.join(OUT_DIR, f))
+
+    all_16 = [(r, c) for r in range(4) for c in range(4)]
+    walk_12 = [(r, c) for r in range(3) for c in range(4)]
+
+    # Canonical One Piece Height Scale (Luffy 172cm = 28px baseline; Zoro 178cm = 30px; Nami 169cm = 27px;
+    # Rika = 22px; Coby = 24px; Buggy 192cm = 31px; Cabaji 208cm = 31px; Alvida = 54px; Mohji/Richie = 58px; Morgan = 62px)
+    process_sprite_cells("luffy_walk", 32, 32, walk_12, ["luffy_walk", "walk", "1797044224642"], (220, 48, 48), max_h_px=28)
+    process_sprite_cells("luffy_combat_side", 32, 32, all_16, ["luffy_combat_side", "combat_side", "wa0000", "side"], (220, 64, 48), clean_sparkle=True, max_h_px=28)
+    process_sprite_cells("luffy_combat_ud", 32, 32, all_16, ["luffy_combat_ud", "combat_ud", "4dir", "up_down", "ud"], (240, 120, 48), clean_sparkle=True, max_h_px=28)
+    process_sprite_cells("morgan_boss", 64, 64, all_16, ["morgan_boss", "morgan", "1797044286847"], (232, 232, 240), clean_sparkle=True, max_h_px=62)
+    process_sprite_cells("boat_props", 32, 32, all_16, ["boat_props", "boat", "props"], (160, 108, 60), clean_sparkle=True, strip_floor_shadow=False, anchor_bottom=False, uniform_scale=False)
+    process_sprite_cells("boat_battle", 64, 64, [(1, 0), (1, 1), (1, 2), (1, 3)], ["boat_props", "boat", "props"], (160, 108, 60), strip_floor_shadow=False, anchor_bottom=True)
+    process_sprite_cells("boat_tps", 64, 64, [(0, 1), (0, 0)], ["boat_props", "boat", "props"], (160, 108, 60), strip_floor_shadow=False, anchor_bottom=False)
+    process_giant_sea_king_128(["sea_king", "seaking", "lord", "monster"])
+
+    npc_kw = ["foosha_npcs", "foosha", "npc", "makino"]
+    process_sprite_cells("npc_makino",  32, 32, [(0, 0), (0, 1), (0, 2), (0, 3)], npc_kw, (72, 168, 84), max_h_px=27)
+    process_sprite_cells("npc_woop",    32, 32, [(1, 0), (1, 1), (1, 2), (1, 3)], npc_kw, (148, 104, 68), max_h_px=28)
+    process_sprite_cells("npc_dadan",   32, 32, [(2, 0), (2, 1), (2, 2), (2, 3)], npc_kw, (216, 112, 56), max_h_px=31)
+    process_sprite_cells("port_luffy",  32, 32, [(3, 0)], npc_kw, (220, 60, 48),  strip_floor_shadow=False, anchor_bottom=False, outline_mode="none")
+    process_sprite_cells("port_makino", 32, 32, [(3, 1)], npc_kw, (72, 168, 84),  strip_floor_shadow=False, anchor_bottom=False, outline_mode="none")
+    process_sprite_cells("port_woop",   32, 32, [(3, 2)], npc_kw, (148, 104, 68), strip_floor_shadow=False, anchor_bottom=False, outline_mode="none")
+    process_sprite_cells("port_dadan",  32, 32, [(3, 3)], npc_kw, (216, 112, 56), strip_floor_shadow=False, anchor_bottom=False, outline_mode="none")
+
+    # Chapter 1 Alvida Pirates Cast (also reused as Buggy's Pirate Crew in Chapter 3!)
+    process_sprite_grid_custom("alvida_ship", 64, 64, 3, 6, [(0, 0), (1, 1), (1, 3), (2, 2)], ["alvida_ship", "love_duck"], (232, 128, 168), anchor_bottom=True)
+    process_sprite_grid_custom("npc_coby", 32, 32, 2, 16, [(0, 0), (1, 0), (0, 12), (1, 12), (0, 4), (1, 4), (0, 8), (1, 8)], ["npc_coby", "coby"], (236, 148, 184), max_h_px=24)
+    process_sprite_grid_custom("alvida_boss", 64, 64, 8, 4, [(r, c) for r in range(4) for c in range(4)], ["alvida_boss", "alvida"], (216, 88, 136), max_h_px=54)
+    # Slim Alvida (Loguetown — Sube Sube no Mi): uses dedicated alvida_slim.png if present, else rows 4..7 of alvida_boss.png!
+    _slim_src = find_raw_file("alvida_slim", ["alvida_slim", "slim_alvida"])
+    if _slim_src is not None:
+        _slim_im = Image.open(_slim_src)
+        if _slim_im.size[0] > _slim_im.size[1]:
+            process_sprite_ragged_rows(
+                "alvida_slim", 32, 32, [8, 16, 10, 10],
+                [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15),
+                 (2, 1), (2, 4), (2, 8), (3, 1), (3, 4), (3, 8), (3, 2), (3, 5), (3, 9)],
+                ["alvida_slim", "slim_alvida"], (224, 112, 168), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=31, strip_edge_bleed=True
+            )
+        else:
+            process_sprite_grid_custom(
+                "alvida_slim", 32, 32, 4, 4,
+                [(0, 0), (2, 0), (1, 0), (0, 1), (0, 2), (2, 1), (2, 2), (1, 1), (1, 2),
+                 (3, 0), (3, 1), (3, 2), (3, 0), (3, 2), (3, 3), (3, 1), (3, 2), (3, 3)],
+                ["alvida_slim", "slim_alvida"], (224, 112, 168), max_h_px=31
+            )
+    else:
+        process_sprite_grid_custom(
+            "alvida_slim", 32, 32, 8, 4,
+            [(4, 0), (6, 0), (5, 0), (4, 1), (4, 2), (6, 1), (6, 2), (5, 1), (5, 2),
+             (7, 0), (7, 1), (7, 2), (7, 0), (7, 2), (7, 3), (7, 1), (7, 2), (7, 3)],
+            ["alvida_boss", "alvida"], (224, 112, 168), max_h_px=31
+        )
+    process_sprite_grid_custom("alvida_pirate_a", 64, 64, 15, 16,
+                               [(0, 0), (1, 0), (2, 0), (2, 2), (0, 12), (1, 12), (2, 12), (2, 14), (0, 8), (1, 8), (2, 8), (2, 10)],
+                               ["alvida_pirates", "pirates", "bandits"], (196, 72, 64), uniform_scale=False, max_h_px=40)
+    process_sprite_grid_custom("alvida_pirate_b", 64, 64, 15, 16,
+                               [(3, 0), (4, 0), (5, 0), (5, 2), (3, 12), (4, 12), (5, 12), (5, 14), (3, 8), (4, 8), (5, 8), (5, 10)],
+                               ["alvida_pirates", "pirates", "bandits"], (152, 96, 64), uniform_scale=False, max_h_px=40)
+    process_sprite_grid_custom("alvida_pirate_c", 64, 64, 15, 16,
+                               [(6, 0), (7, 0), (8, 0), (8, 2), (6, 12), (7, 12), (8, 12), (8, 14), (6, 8), (7, 8), (8, 8), (8, 10)],
+                               ["alvida_pirates", "pirates", "bandits"], (112, 88, 144), uniform_scale=False, max_h_px=40)
+    process_sprite_grid_custom("alvida_pirate_d", 64, 64, 15, 16,
+                               [(9, 0), (10, 0), (11, 0), (11, 2), (9, 12), (10, 12), (11, 12), (11, 14), (9, 8), (10, 8), (11, 8), (11, 10)],
+                               ["alvida_pirates", "pirates", "bandits"], (72, 136, 112), uniform_scale=False, max_h_px=40)
+    process_sprite_grid_custom("alvida_pirate_e", 64, 64, 15, 16,
+                               [(12, 0), (13, 0), (14, 0), (14, 2), (12, 12), (13, 12), (14, 12), (14, 14), (12, 8), (13, 8), (14, 8), (14, 10)],
+                               ["alvida_pirates", "pirates", "bandits"], (168, 64, 56), uniform_scale=False, max_h_px=40)
+
+    # Chapter 2 — Shells Town Sprites (Zoro, Rika, Helmeppo, Marine Grunt)
+    process_sprite_ragged_rows(
+        "npc_zoro", 32, 32, [9, 16, 12, 12],
+        [(0, 0), (0, 3), (0, 7), (0, 8), (1, 0), (1, 2), (1, 4), (1, 6), (1, 8),
+         (2, 4), (1, 10), (2, 5), (3, 3), (3, 5), (3, 7), (2, 1)],
+        ["zoro"], (56, 168, 88), clean_sparkle=False, uniform_scale=False, bg_tol=32, max_h_px=31
+    )
+    process_sprite_grid_custom(
+        "npc_rika", 32, 32, 2, 16,
+        [(0, 0), (1, 0), (0, 8), (1, 8), (0, 12), (1, 12)],
+        ["rika"], (240, 176, 192), clean_sparkle=True, max_h_px=22
+    )
+    process_sprite_grid_custom(
+        "npc_helmeppo", 32, 32, 2, 16,
+        [(0, 0), (1, 0), (0, 8), (1, 8), (0, 12), (1, 12)],
+        ["helmeppo"], (144, 72, 184), clean_sparkle=True, max_h_px=29
+    )
+    process_sprite_ragged_rows(
+        "marine_grunt", 32, 32, [8, 16, 10, 10],
+        [(1, 0), (1, 2), (1, 12), (1, 14), (1, 4), (1, 6), (2, 1), (2, 3), (3, 1), (3, 2)],
+        ["marine", "grunt"], (72, 136, 200), clean_sparkle=True, bg_tol=32, max_h_px=29
+    )
+
+    # Chapter 3 — Orange Town Sprites (Nami, Mohji & Richie, Cabaji, Buggy the Clown)
+    process_sprite_ragged_rows(
+        "npc_nami", 32, 32, [8, 16, 10, 10],
+        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 8), (1, 10), (2, 2), (3, 4), (3, 5)],
+        ["nami", "1797095082183"], (240, 144, 64), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=25
+    )
+    process_sprite_ragged_rows(
+        "mohji_boss", 64, 64, [12, 16, 16, 16],
+        [(0, 0), (0, 6), (0, 9), (1, 0), (1, 2), (1, 7), (1, 9), (1, 12), (1, 14),
+         (2, 0), (2, 8), (2, 14), (3, 0), (3, 8), (3, 14), (3, 1), (3, 9), (3, 15)],
+        ["mohji", "richie", "1797143292830"], (224, 152, 64), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=58, strip_edge_bleed=True
+    )
+    process_sprite_ragged_rows(
+        "cabaji_boss", 64, 64, [8, 16, 10, 10],
+        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15),
+         (2, 1), (2, 4), (2, 8), (3, 1), (3, 4), (3, 8), (3, 2), (3, 5), (3, 9)],
+        ["cabaji", "1797103128453"], (136, 88, 168), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=46, strip_edge_bleed=True
+    )
+    process_sprite_ragged_rows(
+        "buggy_boss", 64, 64, [8, 16, 10, 10, 10],
+        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15),
+         (2, 1), (2, 4), (2, 8), (3, 1), (3, 4), (3, 8), (4, 1), (4, 4), (4, 8)],
+        ["buggy", "1797097515417"], (216, 56, 72), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=48, strip_edge_bleed=True
+    )
+
+    # Chapter 4 — Baratie Sprites (Sanji, Gin, Pearl, Mihawk, Don Krieg)
+    process_sprite_ragged_rows(
+        "npc_sanji", 32, 32, [8, 16, 12, 12],
+        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 12), (1, 14), (2, 2), (3, 1), (3, 2), (2, 0)],
+        ["sanji", "1797095785490"], (240, 200, 72), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=31, strip_edge_bleed=True
+    )
+    process_sprite_ragged_rows(
+        "gin_boss", 64, 64, [12, 16, 16, 16],
+        [(0, 0), (0, 6), (0, 9), (1, 0), (1, 2), (1, 8), (1, 10), (1, 12), (1, 14),
+         (2, 1), (2, 9), (2, 14), (3, 1), (3, 9), (3, 14), (3, 2), (3, 10), (3, 15)],
+        ["gin", "1797147202428"], (160, 168, 184), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=46, strip_edge_bleed=True
+    )
+    process_sprite_ragged_rows(
+        "pearl_boss", 64, 64, [12, 16, 16, 16],
+        [(0, 0), (0, 6), (0, 9), (1, 0), (1, 2), (1, 8), (1, 10), (1, 12), (1, 14),
+         (2, 1), (2, 9), (2, 14), (3, 1), (3, 9), (3, 14), (3, 2), (3, 10), (3, 15)],
+        ["pearl", "1797147125020"], (216, 128, 72), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=50, strip_edge_bleed=True
+    )
+    process_sprite_ragged_rows(
+        "mihawk_boss", 64, 64, [4, 6, 4, 4, 4],
+        [(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2), (1, 4), (1, 3), (1, 5),
+         (2, 0), (2, 1), (2, 2), (3, 0), (3, 1), (3, 2), (4, 0), (4, 1), (4, 2)],
+        ["mihawk", "1797099839488"], (168, 48, 72), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=52, strip_edge_bleed=True
+    )
+    process_sprite_ragged_rows(
+        "krieg_boss", 64, 64, [8, 16, 10, 10],
+        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15),
+         (2, 1), (2, 4), (2, 8), (3, 1), (3, 4), (3, 8), (3, 2), (3, 5), (3, 9)],
+        ["krieg", "1797102911192"], (224, 184, 56), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=56, strip_edge_bleed=True
+    )
+
+    # Chapter 4 — Syrup Village Sprites (Usopp, Sham, Buchi, Jango, Kuro, Going Merry + Firebird)
+    process_sprite_ragged_rows(
+        "npc_usopp", 32, 32, [10, 16, 10, 10],
+        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 8), (1, 10), (3, 3), (3, 4), (3, 8), (2, 0)],
+        ["usopp", "1797095605510"], (168, 136, 72), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=29, strip_edge_bleed=True
+    )
+    process_firebird_proj(["usopp", "1797095605510"])
+    process_sprite_ragged_rows(
+        "sham_boss", 64, 64, [12, 16, 16, 16],
+        [(0, 0), (0, 6), (0, 9), (1, 0), (1, 2), (1, 8), (1, 10), (1, 12), (1, 14),
+         (2, 1), (2, 9), (2, 14), (3, 1), (3, 9), (3, 14), (3, 2), (3, 10), (3, 15)],
+        ["sham", "1797150040338"], (96, 152, 112), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=44, strip_edge_bleed=True
+    )
+    process_sprite_ragged_rows(
+        "buchi_boss", 64, 64, [12, 16, 16, 16],
+        [(0, 0), (0, 6), (0, 9), (1, 0), (1, 2), (1, 8), (1, 10), (1, 12), (1, 14),
+         (2, 1), (2, 9), (2, 14), (3, 1), (3, 9), (3, 14), (3, 2), (3, 10), (3, 15)],
+        ["buchi", "bucchi", "1797149963136"], (192, 128, 80), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=54, strip_edge_bleed=True
+    )
+    process_sprite_ragged_rows(
+        "jango_boss", 64, 64, [12, 16, 16, 16],
+        [(0, 0), (0, 6), (0, 9), (1, 0), (1, 2), (1, 8), (1, 10), (1, 12), (1, 14),
+         (2, 1), (2, 9), (2, 14), (3, 1), (3, 9), (3, 14), (3, 2), (3, 10), (3, 15)],
+        ["jango", "1797148805871"], (96, 88, 128), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=46, strip_edge_bleed=True
+    )
+    process_sprite_ragged_rows(
+        "kuro_boss", 64, 64, [8, 14, 12, 12, 12],
+        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 7), (1, 13),
+         (2, 1), (2, 5), (2, 10), (3, 1), (3, 5), (3, 10), (4, 1), (4, 5), (4, 10)],
+        ["kuro", "1797097955285"], (64, 72, 96), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=48, strip_edge_bleed=True
+    )
+    process_sprite_ragged_rows(
+        "going_merry", 64, 64, [8, 8, 9, 9],
+        [(0, 7), (0, 5), (0, 6), (2, 3)],
+        ["going_merry", "1797097285250"], (240, 224, 184), clean_sparkle=True, uniform_scale=False, bg_tol=32, max_h_px=60, anchor_bottom=True, strip_edge_bleed=True
+    )
+
+    # Chapter 6 & 7 — Arlong Park & Loguetown Sprites (Kuroobi, Chew, Hatchan, Arlong, Smoker, Tashigi)
+    process_sprite_ragged_rows(
+        "kuroobi_boss", 64, 64, [8, 16, 10, 10],
+        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15),
+         (2, 1), (2, 4), (2, 8), (3, 1), (3, 4), (3, 8), (3, 2), (3, 5), (3, 9)],
+        ["kuroobi", "1797103418871"], (96, 144, 192), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=50, strip_edge_bleed=True
+    )
+    process_sprite_ragged_rows(
+        "chew_boss", 64, 64, [8, 16, 10, 10],
+        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15),
+         (2, 1), (2, 4), (2, 8), (3, 1), (3, 4), (3, 8), (3, 2), (3, 5), (3, 9)],
+        ["chew", "chu", "1797103665108"], (136, 176, 128), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=46, strip_edge_bleed=True
+    )
+    process_sprite_ragged_rows(
+        "hatchan_boss", 64, 64, [8, 16, 10, 10],
+        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15),
+         (2, 1), (2, 4), (2, 8), (3, 1), (3, 4), (3, 8), (3, 2), (3, 5), (3, 9)],
+        ["hatchan", "hachi", "1797103568610"], (216, 128, 136), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=50, strip_edge_bleed=True
+    )
+    process_sprite_ragged_rows(
+        "arlong_boss", 64, 64, [8, 16, 10, 10, 10],
+        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15),
+         (2, 1), (2, 4), (2, 8), (3, 1), (3, 4), (3, 8), (4, 1), (4, 4), (4, 8)],
+        ["arlong", "1797098365368"], (104, 152, 216), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=60, strip_edge_bleed=True
+    )
+    process_sprite_ragged_rows(
+        "smoker_boss", 64, 64, [8, 16, 10, 10, 10],
+        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15),
+         (2, 1), (2, 4), (2, 8), (3, 1), (3, 4), (3, 8), (4, 1), (4, 4), (4, 8)],
+        ["smoker", "1797099354310"], (216, 224, 232), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=52, strip_edge_bleed=True
+    )
+    process_sprite_ragged_rows(
+        "tashigi_boss", 64, 64, [8, 16, 10, 10],
+        [(0, 0), (0, 3), (0, 7), (1, 0), (1, 2), (1, 4), (1, 6), (1, 14), (1, 15),
+         (2, 1), (2, 4), (2, 8), (3, 1), (3, 4), (3, 8), (3, 2), (3, 5), (3, 9)],
+        ["tashigi", "tasigi", "1797103828652"], (104, 128, 176), clean_sparkle=True, uniform_scale=False, bg_tol=36, max_h_px=44, strip_edge_bleed=True
+    )
+
+    generate_bg_ui_layers()
+    generate_ui_fx_sheet()
+    generate_barrel_prop_sheet()
+    generate_port_landmarks()
+    generate_shells_sea_128()
+    generate_east_blue_sea_panos_128()
+    generate_whisky_sea_128()
+    generate_little_garden_sea_128()
+    generate_drum_sea_128()
+    generate_alabasta_sea_128()
+    generate_jaya_sea_128()
+    generate_water_7_sea_128()
+    generate_enies_lobby_sea_128()
+    generate_thriller_bark_sea_128()
+
+    iso_pal = make_iso_palette()
+    foosha_coll = build_iso_foosha(iso_pal)
+    shells_town_coll = build_iso_shells_town(iso_pal)
+    orange_1536_coll = build_iso_orange_town_1536(iso_pal)
+    syrup_1536_coll = build_iso_syrup_village_1536(iso_pal)
+    baratie_1536_coll = build_iso_baratie_1536(iso_pal)
+    arlong_1536_coll = build_iso_arlong_park_1536(iso_pal)
+    loguetown_1536_coll = build_iso_loguetown_1536(iso_pal)
+    whisky_1536_coll = build_iso_whisky_peak_1536(iso_pal)
+    little_garden_1536_coll = build_iso_little_garden_1536(iso_pal)
+    drum_1536_coll = build_iso_drum_island_1536(iso_pal)
+    alabasta_1536_coll = build_iso_alabasta_1536(iso_pal)
+    jaya_1536_coll = build_iso_jaya_1536(iso_pal)
+    skypiea_1536_coll = build_iso_skypiea_1536(iso_pal)
+    water_7_1536_coll = build_iso_water_7_1536(iso_pal)
+    enies_lobby_1536_coll = build_iso_enies_lobby_1536(iso_pal)
+    thriller_bark_1536_coll = build_iso_thriller_bark_1536(iso_pal)
+    alvida_hold_coll = build_iso_alvida_hold(iso_pal)
+    alvida_galley_coll = build_iso_alvida_galley(iso_pal)
+    alvida_deck_coll = build_iso_alvida_deck(iso_pal)
+    build_alvida_deck_2d()
+    build_reverse_mountain_canal()
+    process_laboon_whale()
+    shells_arena_coll = build_iso_boss_arena(iso_pal)
+    build_iso_themed_boss_arena("orange",  "bg_arena_orange",  "bg_arena_orange_fg")
+    build_iso_themed_boss_arena("syrup",   "bg_arena_syrup",   "bg_arena_syrup_fg")
+    build_iso_themed_boss_arena("baratie", "bg_arena_baratie", "bg_arena_baratie_fg")
+    build_iso_themed_boss_arena("arlong",  "bg_arena_arlong",  "bg_arena_arlong_fg")
+    build_iso_themed_boss_arena("logue",   "bg_arena_logue",   "bg_arena_logue_fg")
+    marine_floor_coll = build_iso_marine_floor(iso_pal)
+    morgan_chamber_coll = build_iso_morgan_chamber(iso_pal)
+    sabaody_1536_coll = build_sabaody_coating_area()
+    generate_sabaody_sea_128()
+    write_collision_header(
+        foosha_coll, shells_town_coll,
+        orange_1536_coll, syrup_1536_coll, baratie_1536_coll, arlong_1536_coll, loguetown_1536_coll, whisky_1536_coll, little_garden_1536_coll, drum_1536_coll, alabasta_1536_coll, jaya_1536_coll, skypiea_1536_coll, water_7_1536_coll, enies_lobby_1536_coll, thriller_bark_1536_coll,
+        alvida_hold_coll, alvida_galley_coll, alvida_deck_coll, shells_arena_coll,
+        marine_floor_coll, morgan_chamber_coll
+    )
+    build_tps_sailing_bgs(iso_pal)
+    build_world_sea_chart_bg(iso_pal)
+    write_world_registry_header()
+    print("[DONE] Step 4 COMPLETE: 100% Sword of Mana 4bpp Worlds, Cel-Shaded Sprites & Combat VFX Verified!")
+
+
+if __name__ == "__main__":
+    main()
