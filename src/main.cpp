@@ -2348,9 +2348,9 @@ namespace
                 else if(isl.town_id == 20)
                 {
                     set_sea_hud("DOCKING AT SABAODY!", "Grove Exploration Area...");
-                    wait_frames(20);
-                    fade_out(6);
-                    return run_sabaody_explore(text_gen, prog);
+                    wait_frames(22);
+                    fade_out();
+                    return GameState::SABAODY_EXPLORE;
                 }
                 else if(isl.town_id == 19)
                 {
@@ -2396,13 +2396,13 @@ namespace
                     fade_out(8);
                     if(to_nw)
                     {
-                        set_sea_spawn_near_island(prog, 22, 130, 64); // Fish-Man Port facing East toward WANO!
-                        prog.log_pose_idx = 27; // Lock Log Pose to WANO COUNTRY!
+                        set_sea_spawn_near_island(prog, 23, 130, 64); // Fish-Man Port (index 23) facing East toward WANO!
+                        prog.log_pose_idx = 28; // Lock Log Pose to WANO COUNTRY (index 28)!
                     }
                     else
                     {
-                        set_sea_spawn_near_island(prog, 18, 130, 192); // Sabaody side!
-                        prog.log_pose_idx = 15;
+                        set_sea_spawn_near_island(prog, 19, 130, 192); // Sabaody side (index 19)!
+                        prog.log_pose_idx = 19;
                     }
                     speed = 0;
                     turn_vel = 0;
@@ -2468,8 +2468,8 @@ namespace
     {
         bn::bg_palettes::set_transparent_color(bn::colors::black);
 
-        constexpr int sabaody_spawn_wx = 424;
-        constexpr int sabaody_spawn_wy = -152;
+        constexpr int sabaody_spawn_wx = 576;
+        constexpr int sabaody_spawn_wy = 0;
         constexpr int sabaody_cam_min_x = -640;
         constexpr int sabaody_cam_max_x = 640;
         constexpr int sabaody_cam_min_y = -640;
@@ -2515,8 +2515,8 @@ namespace
         sanji.set_visible(prog.sanji_joined); sanji_sh.set_visible(prog.sanji_joined);
 
         bn::sprite_ptr boat = (prog.ship_tier >= 1)
-            ? bn::sprite_items::going_merry.create_sprite(lx + 24, ly + 16, 3)
-            : bn::sprite_items::boat_battle.create_sprite(lx + 24, ly + 20, 0);
+            ? bn::sprite_items::going_merry.create_sprite(656, 36, 3)
+            : bn::sprite_items::boat_battle.create_sprite(656, 40, 0);
         bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
         dust.set_visible(false);
         bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_PARRY_SPARK);
@@ -2557,11 +2557,11 @@ namespace
 
         struct LandmarkInfo { int x; int y; const char* title; const char* desc; };
         const LandmarkInfo landmarks[5] = {
-            {  424, -152, "GROVE 01 COATING:",   "Resin tanks & ship coating dock!" },
-            {  -88, -152, "SHAKKY'S BAR (G13):", "Rip-off bar & Rayleigh rumors!"   },
-            {  -88,  104, "SHABONDY AUCTION:",   "Grove 24 Human Auction House!"   },
-            {  168,  104, "PATROL GATE (G07):",  "Grove 07 Marine checkpoint!"     },
-            {   40,  -24, "CENTRAL RESIN POOL:", "Bubbling Yarukiman resin pool!"  }
+            {  416,  -80, "GROVE 01 WORKSHOP:",  "Resin tanks & ship coating yard!" },
+            {    0, -288, "SHAKKY'S BAR (G13):", "Rip-off bar & Rayleigh rumors!"   },
+            { -416,  -80, "SHABONDY AUCTION:",   "Grove 24 Human Auction House!"   },
+            {    0,  128, "PATROL GATE (G07):",  "Grove 07 Marine checkpoint!"     },
+            {    0,  -80, "CENTRAL RESIN POOL:", "Bubbling Yarukiman resin pool!"  }
         };
 
         Facing dir = Facing::LEFT;
@@ -2608,13 +2608,13 @@ namespace
             if(prog.ship_tier >= 1)
             {
                 boat.set_item(bn::sprite_items::going_merry, 3);
-                boat.set_position(sabaody_spawn_wx + 24, sabaody_spawn_wy + 16 + bob);
+                boat.set_position(656, 36 + bob);
                 set_tilt(boat, (bob == 0) ? bn::fixed(2) : bn::fixed(-2));
             }
             else
             {
                 boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4);
-                boat.set_position(sabaody_spawn_wx + 24, sabaody_spawn_wy + 20 + bob);
+                boat.set_position(656, 40 + bob);
                 set_tilt(boat, (bob == 0) ? bn::fixed(3) : bn::fixed(-3));
             }
 
@@ -2710,36 +2710,30 @@ namespace
             if(prog.usopp_joined) usopp.set_position(ux_p, uy_p);
             if(prog.sanji_joined) sanji.set_position(sx_p, sy_p);
 
+            // Board ship at Grove 01 Coating Dock (576, 0) to sail back into Paradise!
+            if(px >= 544 && abs_fx(py) <= 44 && dialog_cooldown == 0 && bn::keypad::a_pressed())
+            {
+                show_hud("BOARDING SHIP...", "Sailing from Sabaody!", false);
+                wait_frames(24);
+                set_sea_spawn_near_island(prog, 19, 165, 192);
+                fade_out();
+                return GameState::EAST_BLUE_SAILING;
+            }
+
             if(dialog_cooldown == 0 && bn::keypad::a_pressed())
             {
-                bool inspected = false;
                 for(int i = 0; i < 5; ++i)
                 {
-                    if(abs_fx(px - landmarks[i].x) < 56 && abs_fx(py - landmarks[i].y) < 56)
+                    if(abs_fx(px - landmarks[i].x) < 60 && abs_fx(py - landmarks[i].y) < 60)
                     {
                         bool show_p = (prog.active_char == 0);
                         set_portrait(portrait, show_p ? 0 : -1);
                         show_hud(landmarks[i].title, landmarks[i].desc, show_p);
                         dialog_open = true;
                         dialog_cooldown = 14;
-                        inspected = true;
                         break;
                     }
                 }
-                if(!inspected && abs_fx(px - sabaody_spawn_wx) < 54 && abs_fx(py - sabaody_spawn_wy) < 54)
-                {
-                    show_hud("BOARDING SHIP...", "Sailing from Sabaody!", false);
-                    wait_frames(22);
-                    set_sea_spawn_near_island(prog, 19, 130, 192);
-                    fade_out(6);
-                    return GameState::EAST_BLUE_SAILING;
-                }
-            }
-            else if(bn::keypad::b_pressed() || bn::keypad::start_pressed())
-            {
-                set_sea_spawn_near_island(prog, 19, 130, 192);
-                fade_out(6);
-                return GameState::EAST_BLUE_SAILING;
             }
         }
     }
@@ -13047,7 +13041,7 @@ namespace
             {
                 blocking_say("LUFFY:", "KNOCK UP STREAM!! TO THE SKY ISLAND!!", true);
                 fade_out(8);
-                return run_skypiea_ascent_cutscene(text_gen, prog);
+                return GameState::SKYPIEA_ASCENT_CUTSCENE;
             }
 
             // Return to East Blue Sea near Mock Town Pier on [A] when at west harbor (sea-side landing!)
