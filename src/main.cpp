@@ -2145,12 +2145,12 @@ namespace
                     fade_out(8);
                     if(to_nw)
                     {
-                        set_sea_spawn_near_island(prog, 22, 130, 64); // Fish-Man Port facing East toward WANO!
+                        set_sea_spawn_near_island(prog, 23, 130, 64); // Fish-Man Port (index 23, New World) facing East toward WANO!
                         prog.log_pose_idx = 27; // Lock Log Pose to WANO COUNTRY!
                     }
                     else
                     {
-                        set_sea_spawn_near_island(prog, 18, 130, 192); // Sabaody side!
+                        set_sea_spawn_near_island(prog, 19, 130, 192); // Sabaody Arch. (index 19, Paradise)!
                         prog.log_pose_idx = 15;
                     }
                     speed = 0;
