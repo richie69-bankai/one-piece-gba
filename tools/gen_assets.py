@@ -14414,47 +14414,7 @@ def build_sabaody_coating_area():
     for (lu, lv) in [(28, 28), (50, 28), (28, 50), (50, 50)]:
         objs.append((lu + lv + 1, lambda lu=lu, lv=lv: mana_lamp(d, dfg, dl_bg, dl_fg, cd, lu, lv, pal, ox, oy)))
 
-    def make_bubble_stamp(size):
-        st = Image.new("RGB", (size, size), TRANS_KEY)
-        bd = ImageDraw.Draw(st)
-        r = size // 2 - 2
-        c = size // 2
-        bd.ellipse([c - r, c - r, c + r, c + r], fill=pal[134], outline=pal[133], width=2)
-        bd.ellipse([c - r + 3, c - r + 3, c - 1, c - 1], fill=pal[135])
-        bd.point([(c + r - 4, c + r - 4)], fill=pal[135])
-        return st
-
-    bub_16 = make_bubble_stamp(16)
-    bub_24 = make_bubble_stamp(24)
-
-    def fg_tiles_empty(x0, y0, sw, sh):
-        lpx = lock_fg.load()
-        for ty in range(y0 >> 3, (y0 + sh) >> 3):
-            for tx in range(x0 >> 3, (x0 + sw) >> 3):
-                if tx < 0 or ty < 0 or tx >= 192 or ty >= 192:
-                    return False
-                if lpx[tx << 3, ty << 3] != 0:
-                    return False
-        return True
-
-    def draw_sabaody_bubbles():
-        bubble_coords = [
-            (38, 20, True),  (40, 23, False), (22, 38, True),  (56, 38, True),
-            (38, 56, True),  (41, 59, False), (35, 34, False), (44, 43, False),
-            (63, 24, True),  (25, 29, False), (52, 24, False), (28, 56, False),
-        ]
-        for (bu, bv, is_lg) in bubble_coords:
-            bx, by = iso_to_px(bu, bv, ox, oy)
-            st = bub_24 if is_lg else bub_16
-            sw = st.size[0]
-            x0 = ((bx - sw // 2 + 4) // 8) * 8
-            y0 = ((by - 22 - sw // 2 + 4) // 8) * 8
-            for ox_t, oy_t in [(0, 0), (0, -16), (16, 0), (-16, 0), (0, 16), (24, -16), (-24, -16)]:
-                if fg_tiles_empty(x0 + ox_t, y0 + oy_t, sw, sw):
-                    blit_stamp(fg, lock_fg, st, x0 + ox_t, y0 + oy_t, 9)
-                    break
-
-    objs.append((200, draw_sabaody_bubbles))
+    # Live floating physics soap bubbles are rendered dynamically via sabaody_bubble.bmp in main.cpp!
     objs.sort(key=lambda item: item[0])
     for _, fn in objs:
         fn()
@@ -14542,6 +14502,119 @@ def build_sabaody_coating_area():
 
     print(f"Coating Area Sabaody: bg_tiles={bg_tiles}/576 | fg_tiles={fg_tiles}/544 | 11x9 states={len(vis)}")
     return rows
+
+
+
+def generate_sabaody_bubble_sheet():
+    """8-Frame 32x32 4bpp Iridescent See-Through Sabaody Soap Bubbles + Pop Sparkle Burst:
+      0: Tiny (10px)   1: Small (15px)  2: Medium (21px)  3: Medium Wobble
+      4: Large (28px)  5: Large Wide    6: Large Tall     7: Pop Burst!
+    """
+    def _s8(rgb):
+        return (min(248, (rgb[0] // 8) * 8), min(248, (rgb[1] // 8) * 8), min(248, (rgb[2] // 8) * 8))
+
+    pal = [
+        TRANS_KEY,
+        _s8((32, 88, 136)),
+        _s8((56, 152, 208)),
+        _s8((104, 208, 240)),
+        _s8((176, 240, 248)),
+        _s8((248, 248, 248)),
+        _s8((160, 120, 224)),
+        _s8((224, 152, 232)),
+        _s8((248, 200, 232)),
+        _s8((248, 232, 136)),
+        _s8((128, 232, 192)),
+        _s8((72, 112, 176)),
+        _s8((216, 248, 248)),
+        _s8((136, 176, 240)),
+        _s8((200, 224, 248)),
+        _s8((40, 64, 104)),
+    ]
+
+    num_frames = 8
+    img = Image.new("RGB", (32, 32 * num_frames), TRANS_KEY)
+    px = img.load()
+
+    def draw_soap_bubble(frame_idx, rx, ry):
+        y_base = frame_idx * 32
+        cx, cy = 15.5, 15.5
+        for dy in range(32):
+            for dx in range(32):
+                nx = (dx - cx) / rx
+                ny = (dy - cy) / ry
+                r = math.hypot(nx, ny)
+                if r > 1.0:
+                    continue
+                ang = math.atan2(ny, nx)
+                col = None
+                if r >= 0.84:
+                    if -2.8 <= ang <= -0.9:
+                        col = pal[3] if r < 0.93 else pal[2]
+                    elif 0.15 <= ang <= 1.65:
+                        col = pal[7] if r < 0.93 else pal[6]
+                    elif -0.9 < ang < 0.15:
+                        col = pal[10] if r < 0.93 else pal[2]
+                    else:
+                        col = pal[13] if r < 0.93 else pal[1]
+                elif r >= 0.68:
+                    if -2.65 <= ang <= -1.35:
+                        col = pal[4]
+                    elif 0.35 <= ang <= 1.35:
+                        col = pal[8] if (ang > 0.75) else pal[9]
+                    elif -0.6 <= ang <= 0.35:
+                        col = pal[10] if ((dx + dy) & 1) == 0 else None
+                    elif ((dx + dy) & 1) == 0:
+                        col = pal[14]
+                else:
+                    if r >= 0.54 and ((dx + dy) % 3 == 0):
+                        col = pal[12] if ny < 0 else pal[8]
+
+                hx = (dx - (cx - rx * 0.38)) / max(1.5, rx * 0.24)
+                hy = (dy - (cy - ry * 0.38)) / max(1.5, ry * 0.18)
+                if hx * hx + hy * hy <= 1.0:
+                    col = pal[5]
+                elif (dx - (cx - rx * 0.50)) ** 2 + (dy - (cy - ry * 0.14)) ** 2 <= max(0.8, (rx * 0.11) ** 2):
+                    col = pal[5]
+                if (dx - (cx + rx * 0.42)) ** 2 + (dy - (cy + ry * 0.40)) ** 2 <= max(0.7, (rx * 0.10) ** 2):
+                    col = pal[5]
+
+                if col is not None:
+                    px[dx, y_base + dy] = col
+
+    draw_soap_bubble(0, 4.6, 4.6)
+    draw_soap_bubble(1, 7.2, 7.2)
+    draw_soap_bubble(2, 10.2, 10.2)
+    draw_soap_bubble(3, 10.9, 9.4)
+    draw_soap_bubble(4, 13.7, 13.7)
+    draw_soap_bubble(5, 14.3, 12.6)
+    draw_soap_bubble(6, 12.6, 14.3)
+
+    # Frame 7: Crisp sparkling soap-bubble POP burst!
+    y7 = 7 * 32
+    d = ImageDraw.Draw(img)
+    pop_rays = [
+        (16, 4, 16, 8, pal[5]), (16, 24, 16, 28, pal[5]),
+        (4, 16, 8, 16, pal[5]), (24, 16, 28, 16, pal[5]),
+        (7, 7, 10, 10, pal[3]), (25, 7, 22, 10, pal[7]),
+        (7, 25, 10, 22, pal[10]), (25, 25, 22, 22, pal[9]),
+    ]
+    for x0, y0, x1, y1, c in pop_rays:
+        d.line([(x0, y7 + y0), (x1, y7 + y1)], fill=c, width=2)
+    for dx, dy, c in [
+        (11, 5, pal[4]), (21, 6, pal[8]), (6, 12, pal[3]), (26, 12, pal[7]),
+        (5, 20, pal[10]), (26, 21, pal[9]), (12, 26, pal[4]), (20, 26, pal[5]),
+        (15, 11, pal[5]), (20, 16, pal[4]), (12, 18, pal[8]), (17, 21, pal[5]),
+    ]:
+        d.rectangle([dx, y7 + dy, dx + 1, y7 + dy + 1], fill=c)
+
+    c2i = {c: i for i, c in enumerate(pal)}
+    w, h = img.size
+    indices = [c2i[px[x, y]] for y in range(h) for x in range(w)]
+    write_bmp_4bpp(os.path.join(OUT_DIR, "sabaody_bubble.bmp"), indices, w, h, pal)
+    with open(os.path.join(OUT_DIR, "sabaody_bubble.json"), "w", encoding="utf-8") as jf:
+        json.dump({"type": "sprite", "height": 32, "bpp_mode": "bpp_4"}, jf, indent=4)
+    print(f"[OK]   Sabaody Physics Soap Bubbles {OUT_DIR}/sabaody_bubble.bmp (32x{h}, {num_frames}f)")
 
 
 def generate_sabaody_sea_128():
@@ -14892,6 +14965,7 @@ def main():
     morgan_chamber_coll = build_iso_morgan_chamber(iso_pal)
     sabaody_1536_coll = build_sabaody_coating_area()
     generate_sabaody_sea_128()
+    generate_sabaody_bubble_sheet()
     write_collision_header(
 foosha_coll, shells_town_coll,
         orange_1536_coll, syrup_1536_coll, baratie_1536_coll, arlong_1536_coll, loguetown_1536_coll, whisky_1536_coll, little_garden_1536_coll, drum_1536_coll, alabasta_1536_coll, jaya_1536_coll, skypiea_1536_coll, water_7_1536_coll, enies_lobby_1536_coll, thriller_bark_1536_coll,
