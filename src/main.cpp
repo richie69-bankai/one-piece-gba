@@ -69,6 +69,8 @@
 #include "bn_sprite_items_enies_lobby_sea_r.h"
 #include "bn_sprite_items_thriller_bark_sea_l.h"
 #include "bn_sprite_items_thriller_bark_sea_r.h"
+#include "bn_sprite_items_sabaody_sea_l.h"
+#include "bn_sprite_items_sabaody_sea_r.h"
 #include "bn_sprite_items_alvida_ship.h"
 #include "bn_sprite_items_npc_coby.h"
 #include "bn_sprite_items_alvida_boss.h"
@@ -1527,7 +1529,7 @@ namespace
             else if(idx == 16) { sl.set_item(bn::sprite_items::water_7_sea_l, 0);  sr.set_item(bn::sprite_items::water_7_sea_r, 0); }
             else if(idx == 17) { sl.set_item(bn::sprite_items::enies_lobby_sea_l, 0); sr.set_item(bn::sprite_items::enies_lobby_sea_r, 0); }
             else if(idx == 18) { sl.set_item(bn::sprite_items::thriller_bark_sea_l, 0); sr.set_item(bn::sprite_items::thriller_bark_sea_r, 0); }
-            else if(idx == 19) { sl.set_item(bn::sprite_items::thriller_bark_sea_l, 0); sr.set_item(bn::sprite_items::thriller_bark_sea_r, 0); }
+            else if(idx == 19) { sl.set_item(bn::sprite_items::sabaody_sea_l, 0);       sr.set_item(bn::sprite_items::sabaody_sea_r, 0); }
             else               { sl.set_item(bn::sprite_items::alabasta_sea_l, 0); sr.set_item(bn::sprite_items::alabasta_sea_r, 0); }
         };
 
@@ -2030,6 +2032,13 @@ namespace
                     fade_out();
                     return GameState::ARLONG_PARK_EXPLORE;
                 }
+                else if(isl.town_id == 20)
+                {
+                    set_sea_hud("DOCKING AT SABAODY!", "Grove Exploration Area...");
+                    wait_frames(20);
+                    fade_out(6);
+                    return run_sabaody_explore(text_gen, prog);
+                }
                 else if(isl.town_id == 7)
                 {
                     set_sea_hud("DOCKING AT LOGUETOWN!", "Town of Beginning & End...");
@@ -2213,6 +2222,108 @@ namespace
     // - L/R: Cycle all 32 Islands in Story Order | UP/DOWN: Jump Seas (UP from Foosha = WANO!)
     // - A: Lock Log Pose | R: Fast-Sail straight to Selected Island | B/SEL: Back to Boat!
     // =========================================================================
+    GameState run_sabaody_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog)
+    {
+        bn::bg_palettes::set_transparent_color(bn::colors::black);
+        bn::fixed lx = 0, ly = 36;
+        bn::fixed cx = 0, cy = 0;
+        bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
+
+        bn::regular_bg_ptr bg = bn::regular_bg_items::bg_foosha.create_bg(0, 0);
+        bg.set_camera(cam);
+        bg.set_priority(3);
+        bn::bg_palette_ptr bg_pal = bg.palette();
+
+        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_foosha_fg.create_bg(0, 0);
+        bg_fg.set_camera(cam);
+        bg_fg.set_priority(1);
+
+        bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
+        ui_bg.set_priority(0);
+        ui_bg.set_visible(false);
+
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 4);
+        luffy.set_camera(cam);
+        luffy.set_bg_priority(2);
+
+        bn::vector<bn::sprite_ptr, 64> hud;
+        auto show_hud = [&](const char* l1, const char* l2) {
+            ui_bg.set_visible(true);
+            hud.clear();
+            text_gen.set_left_alignment();
+            text_gen.generate(-106, 50, l1, hud);
+            text_gen.generate(-106, 64, l2, hud);
+        };
+        auto hide_hud = [&]() {
+            hud.clear();
+            ui_bg.set_visible(false);
+        };
+
+        Facing dir = Facing::UP;
+        int walk_t = 0, walk_s = 0, tick = 0;
+        bool dialog_open = false;
+
+        fade_in(6);
+        while(true)
+        {
+            bn::core::update();
+            ++tick;
+            animate_mana_island_palette(bg_pal, tick);
+
+            if(dialog_open)
+            {
+                if(bn::keypad::a_pressed() || bn::keypad::b_pressed())
+                {
+                    dialog_open = false;
+                    hide_hud();
+                }
+                continue;
+            }
+
+            bn::fixed dx = 0, dy = 0;
+            if(bn::keypad::left_held()) { dx = bn::fixed(-1.6); dir = Facing::LEFT; }
+            else if(bn::keypad::right_held()) { dx = bn::fixed(1.6); dir = Facing::RIGHT; }
+            if(bn::keypad::up_held()) { dy = bn::fixed(-1.4); dir = Facing::UP; }
+            else if(bn::keypad::down_held()) { dy = bn::fixed(1.4); dir = Facing::DOWN; }
+
+            if(dx != 0 || dy != 0)
+            {
+                bn::fixed nx = clamp_fx(lx + dx, bn::fixed(-140), bn::fixed(140));
+                bn::fixed ny = clamp_fx(ly + dy, bn::fixed(-110), bn::fixed(96));
+                if(map_box_walkable(COLL_SABAODY_EXPLORE, nx.integer(), (ly + 10).integer(), 5, 4)) lx = nx;
+                if(map_box_walkable(COLL_SABAODY_EXPLORE, lx.integer(), (ny + 10).integer(), 5, 4)) ly = ny;
+                if(++walk_t >= TICKS_PER_WALK_FRAME)
+                {
+                    walk_t = 0;
+                    walk_s = (walk_s + 1) & 3;
+                }
+                set_luffy_walk(luffy, dir, WALK_SEQ[walk_s]);
+            }
+            else
+            {
+                walk_t = 0;
+                walk_s = 0;
+                set_luffy_walk(luffy, dir, 0);
+                apply_breath(luffy, tick, 0);
+            }
+            luffy.set_position(lx, ly);
+            luffy.set_z_order(-(ly.integer() + 14));
+            update_camera_512(cam, cx, cy, lx, ly);
+
+            if(bn::keypad::a_pressed())
+            {
+                show_hud("SABAODY ARCHIPELAGO:", "Grove 01-69 | Coating & Bubbles");
+                dialog_open = true;
+            }
+            else if(bn::keypad::b_pressed() || bn::keypad::start_pressed())
+            {
+                set_sea_spawn_near_island(prog, 19, 130, 192);
+                fade_out(6);
+                return GameState::EAST_BLUE_SAILING;
+            }
+        }
+    }
+
     GameState run_world_sea_chart(bn::sprite_text_generator& text_gen, WorldProgress& prog)
     {
         bn::bg_palettes::set_transparent_color(bn::colors::black);
