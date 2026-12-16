@@ -1836,6 +1836,103 @@ namespace
         sh.set_z_order(200);
     }
 
+    template <typename CollMap>
+    void update_crew_trail_64(const CollMap& coll, int slot,
+                              bn::sprite_ptr& spr, bn::sprite_ptr& sh,
+                              bn::fixed& x, bn::fixed& y,
+                              bn::fixed tx, bn::fixed ty,
+                              bn::fixed lead_x, bn::fixed lead_y, int tick)
+    {
+        if(!map_box_walkable(coll, tx.integer(), (ty + 10).integer(), 5, 4))
+        {
+            tx = lead_x;
+            ty = lead_y;
+        }
+
+        if(!map_box_walkable(coll, x.integer(), (y + 10).integer(), 5, 4) ||
+           abs_fx(lead_x - x) > 88 || abs_fx(lead_y - y) > 88)
+        {
+            x = tx;
+            y = ty;
+        }
+
+        bn::fixed dx = tx - x;
+        bn::fixed dy = ty - y;
+        bn::fixed adx = abs_fx(dx);
+        bn::fixed ady = abs_fx(dy);
+
+        bool moved = false;
+        bn::fixed mvx = 0, mvy = 0;
+        if(adx > 3 || ady > 3)
+        {
+            bn::fixed spd = (adx > 28 || ady > 28) ? bn::fixed(1.6) : bn::fixed(1.3);
+            bn::fixed vx = (adx > 2) ? ((dx > 0) ? spd : -spd) : bn::fixed(0);
+            bn::fixed vy = (ady > 2) ? ((dy > 0) ? spd : -spd) : bn::fixed(0);
+            if(adx < spd) vx = dx;
+            if(ady < spd) vy = dy;
+
+            if(map_box_walkable(coll, (x + vx).integer(), (y + vy + 10).integer(), 5, 4))
+            {
+                x += vx; y += vy; mvx = vx; mvy = vy; moved = true;
+            }
+            else if(vx != 0 && map_box_walkable(coll, (x + vx).integer(), (y + 10).integer(), 5, 4))
+            {
+                x += vx; mvx = vx; moved = true;
+            }
+            else if(vy != 0 && map_box_walkable(coll, x.integer(), (y + vy + 10).integer(), 5, 4))
+            {
+                y += vy; mvy = vy; moved = true;
+            }
+        }
+
+        Facing fdir = Facing::DOWN;
+        if(moved)
+        {
+            fdir = (abs_fx(mvy) > abs_fx(mvx))
+                ? ((mvy >= 0) ? Facing::DOWN : Facing::UP)
+                : ((mvx >= 0) ? Facing::RIGHT : Facing::LEFT);
+        }
+        else
+        {
+            bn::fixed ldx = lead_x - x, ldy = lead_y - y;
+            fdir = (abs_fx(ldy) > abs_fx(ldx))
+                ? ((ldy >= 0) ? Facing::DOWN : Facing::UP)
+                : ((ldx >= 0) ? Facing::RIGHT : Facing::LEFT);
+        }
+
+        int step_f = (tick / 7) & 3;
+        if(slot == 0)
+        {
+            if(moved) set_luffy_walk(spr, fdir, WALK_SEQ[step_f]);
+            else { set_luffy_walk(spr, fdir, 0); apply_breath(spr, tick, 0); }
+        }
+        else if(slot == 1)
+        {
+            set_zoro_walk(spr, fdir, step_f, moved);
+            if(!moved) apply_breath(spr, tick, 8);
+        }
+        else if(slot == 2)
+        {
+            set_nami_walk(spr, fdir, step_f, moved);
+            if(!moved) apply_breath(spr, tick, 16);
+        }
+        else if(slot == 3)
+        {
+            set_usopp_walk(spr, fdir, step_f, moved);
+            if(!moved) apply_breath(spr, tick, 24);
+        }
+        else
+        {
+            set_sanji_walk(spr, fdir, step_f, moved);
+            if(!moved) apply_breath(spr, tick, 32);
+        }
+
+        spr.set_position(x, y);
+        spr.set_z_order(-(y.integer() + 14));
+        sh.set_position(x, y + 13);
+        sh.set_z_order(200);
+    }
+
     GameState run_east_blue_sailing(bn::sprite_text_generator& text_gen, WorldProgress& prog)
     {
         if(!prog.sea_pos_init)
@@ -4279,6 +4376,16 @@ namespace
             dialog_cooldown = 14;
         }
 
+        constexpr int TRAIL_LEN = 32;
+        bn::fixed trail_x[TRAIL_LEN];
+        bn::fixed trail_y[TRAIL_LEN];
+        int trail_head = 0;
+        {
+            bn::fixed ix = (prog.active_char == 0) ? lx : ((prog.active_char == 1) ? zx : ((prog.active_char == 2) ? nx_p : ((prog.active_char == 3) ? ux_p : sx_p)));
+            bn::fixed iy = (prog.active_char == 0) ? ly : ((prog.active_char == 1) ? zy : ((prog.active_char == 2) ? ny_p : ((prog.active_char == 3) ? uy_p : sy_p)));
+            for(int i = 0; i < TRAIL_LEN; ++i) { trail_x[i] = ix; trail_y[i] = iy; }
+        }
+
         fade_in(6);
         while(true)
         {
@@ -4301,6 +4408,8 @@ namespace
                 prog.playing_zoro = (prog.active_char == 1);
                 bn::fixed sx = (prog.active_char == 0) ? lx : ((prog.active_char == 1) ? zx : ((prog.active_char == 2) ? nx_p : ((prog.active_char == 3) ? ux_p : sx_p)));
                 bn::fixed sy = (prog.active_char == 0) ? ly : ((prog.active_char == 1) ? zy : ((prog.active_char == 2) ? ny_p : ((prog.active_char == 3) ? uy_p : sy_p)));
+                for(int i = 0; i < TRAIL_LEN; ++i) { trail_x[i] = sx; trail_y[i] = sy; }
+                trail_head = 0;
                 vfx.set_visible(true);
                 vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK);
                 vfx.set_position(sx, sy);
@@ -4326,15 +4435,26 @@ namespace
             bn::fixed& px = (prog.active_char == 0) ? lx : ((prog.active_char == 1) ? zx : ((prog.active_char == 2) ? nx_p : ((prog.active_char == 3) ? ux_p : sx_p)));
             bn::fixed& py = (prog.active_char == 0) ? ly : ((prog.active_char == 1) ? zy : ((prog.active_char == 2) ? ny_p : ((prog.active_char == 3) ? uy_p : sy_p)));
 
+            if((abs_fx(px - trail_x[trail_head]) >= 4 || abs_fx(py - trail_y[trail_head]) >= 4) &&
+               map_box_walkable(coll, px.integer(), (py + 10).integer(), 5, 4))
             {
-                bn::fixed cx_a[5] = {lx, zx, nx_p, ux_p, sx_p};
-                bn::fixed cy_a[5] = {ly, zy, ny_p, uy_p, sy_p};
-                bool ca_a[5] = {true, true, prog.nami_joined, prog.usopp_joined, prog.sanji_joined};
-                if(prog.active_char != 0) update_crew_ai_64(coll, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.active_char != 1) update_crew_ai_64(coll, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_64(coll, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_64(coll, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_64(coll, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
+                trail_head = (trail_head + 1) & (TRAIL_LEN - 1);
+                trail_x[trail_head] = px;
+                trail_y[trail_head] = py;
+            }
+
+            {
+                int rank = 0;
+                auto step_follower = [&](int slot, bn::sprite_ptr& spr, bn::sprite_ptr& sh, bn::fixed& fx, bn::fixed& fy) {
+                    ++rank;
+                    int idx = (trail_head - rank * 5) & (TRAIL_LEN - 1);
+                    update_crew_trail_64(coll, slot, spr, sh, fx, fy, trail_x[idx], trail_y[idx], px, py, tick);
+                };
+                if(prog.active_char != 0) step_follower(0, luffy, luffy_sh, lx, ly);
+                if(prog.active_char != 1) step_follower(1, zoro, zoro_sh, zx, zy);
+                if(prog.nami_joined && prog.active_char != 2) step_follower(2, nami, nami_sh, nx_p, ny_p);
+                if(prog.usopp_joined && prog.active_char != 3) step_follower(3, usopp, usopp_sh, ux_p, uy_p);
+                if(prog.sanji_joined && prog.active_char != 4) step_follower(4, sanji, sanji_sh, sx_p, sy_p);
             }
 
             luffy.set_z_order(-(ly.integer() + 14)); luffy_sh.set_position(lx, ly + 13); luffy_sh.set_z_order(200);
@@ -4411,9 +4531,9 @@ namespace
             const int feet_x = px.integer();
             const int feet_y = (py + 10).integer();
 
-            // [R] Return to Sea / New World Chart (or bottom Main Entrance arch exit in Zone 1)
-            bool z1_arch_walk = (zone_id == 1 && abs_fx(bn::fixed(feet_x - FMI_Z1_MAIN_WX)) <= 28 && feet_y >= 240);
-            bool z1_arch_btn  = (zone_id == 1 && abs_fx(bn::fixed(feet_x - FMI_Z1_MAIN_WX)) <= 28 && feet_y >= 200 && bn::keypad::a_pressed());
+            // [R] Return to Sea / New World Chart (or bottom edge of southern Main Entrance bubble tunnel in Zone 1)
+            bool z1_arch_walk = (zone_id == 1 && abs_fx(bn::fixed(feet_x - FMI_Z1_MAIN_WX)) <= 28 && feet_y >= 228);
+            bool z1_arch_btn  = (zone_id == 1 && abs_fx(bn::fixed(feet_x - FMI_Z1_MAIN_WX)) <= 28 && feet_y >= 220 && bn::keypad::a_pressed());
 
             // Evaluate walk-in warp zones for the current zone so warp_armed only latches
             // AFTER warp_cooldown expires AND the player is completely outside every warp trigger.
@@ -4423,7 +4543,7 @@ namespace
                 in_walk_warp = in_walk_warp ||
                     (feet_x <= -236 && feet_y >= 12 && feet_y <= 68) ||
                     (feet_x >= 232 && feet_y >= -84 && feet_y <= -36) ||
-                    (feet_x <= -196 && feet_y <= -166) ||
+                    (feet_x <= -192 && feet_y >= -204 && feet_y <= -160) ||
                     (feet_x >= -144 && feet_x <= -100 && feet_y <= -224);
             }
             else if(zone_id == 2)
@@ -4476,7 +4596,7 @@ namespace
                         return do_warp("CORAL HILLS & COVE", "Entering Fish-Man Zone 2...", 0, GameState::FMI_ZONE2_EXPLORE);
                     if(warp_armed && feet_x >= 232 && feet_y >= -84 && feet_y <= -36)
                         return do_warp("WATERWHEEL & FOREST", "Entering Fish-Man Zone 3...", 0, GameState::FMI_ZONE3_EXPLORE);
-                    bool nw_tube = (warp_armed && feet_x <= -196 && feet_y <= -166) ||
+                    bool nw_tube = (warp_armed && feet_x <= -192 && feet_y >= -204 && feet_y <= -160) ||
                                    (bn::keypad::a_pressed() && abs_fx(bn::fixed(feet_x - (-204))) <= 24 && abs_fx(bn::fixed(feet_y - (-180))) <= 24);
                     bool nw_stairs = (warp_armed && feet_x >= -144 && feet_x <= -100 && feet_y <= -224) ||
                                      (bn::keypad::a_pressed() && abs_fx(bn::fixed(feet_x - (-124))) <= 24 && abs_fx(bn::fixed(feet_y - (-212))) <= 24);

@@ -1325,6 +1325,12 @@ def classify_walkability_auto(
             solid[fw_tile] = False
             reason[fw_tile] = 0
 
+        if cfg.get("final_solid"):
+            fns_px = _rasterize_shape_mask(cfg["final_solid"], size=w_px, tile_space=True)
+            fns_tile = fns_px.reshape(gh, 8, gw, 8).mean(axis=(1, 3)) >= 0.35
+            solid[fns_tile] = True
+            reason[fns_tile] = 6
+
     return solid, reason
 
 
