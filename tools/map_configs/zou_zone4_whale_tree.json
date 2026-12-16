@@ -1,0 +1,181 @@
+{
+  "map_name": "zou_zone4_whale_tree",
+  "strict_walkable": true,
+  "strict_water_thresh": 0.99,
+  "spawn": {
+    "tx": 31,
+    "ty": 52
+  },
+  "island_bounds": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0,
+        0,
+        64,
+        64
+      ]
+    }
+  ],
+  "walkable_zones": [],
+  "force_walkable": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        27,
+        47,
+        38,
+        64
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        22,
+        35,
+        43,
+        50
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        29,
+        32,
+        36,
+        39
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        13,
+        41,
+        27,
+        53
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        8,
+        25,
+        26,
+        43
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        39,
+        26,
+        54,
+        37
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        41,
+        39,
+        55,
+        49
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        49,
+        43,
+        64,
+        56
+      ]
+    }
+  ],
+  "force_solid": [],
+  "final_solid": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        25,
+        31,
+        29,
+        37
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        36,
+        31,
+        40,
+        37
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        16,
+        24,
+        22,
+        30
+      ]
+    }
+  ],
+  "fg_overhangs": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        17,
+        1,
+        48,
+        26
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        28,
+        29,
+        37,
+        34
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "name": "South Exit (Kurau)",
+      "tx": 32,
+      "ty": 60
+    },
+    {
+      "name": "Whale Tree Shrine",
+      "tx": 32,
+      "ty": 35
+    },
+    {
+      "name": "SE Bridge (Ruins)",
+      "tx": 58,
+      "ty": 49
+    },
+    {
+      "name": "East Stone Bridge",
+      "tx": 47,
+      "ty": 29
+    }
+  ]
+}

@@ -1,0 +1,145 @@
+{
+  "map_name": "wano_zone8_onigashima_roof",
+  "strict_walkable": true,
+  "strict_water_thresh": 0.99,
+  "spawn": {
+    "tx": 18,
+    "ty": 50
+  },
+  "island_bounds": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0,
+        0,
+        64,
+        64
+      ]
+    }
+  ],
+  "walkable_zones": [],
+  "force_walkable": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        8,
+        48,
+        25,
+        64
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        6,
+        42,
+        37,
+        55
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        22,
+        37,
+        34,
+        49
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        42,
+        37,
+        56,
+        53
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        10,
+        23,
+        51,
+        41
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        30,
+        17,
+        42,
+        28
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        26,
+        13,
+        51,
+        23
+      ]
+    }
+  ],
+  "force_solid": [],
+  "final_solid": [],
+  "fg_overhangs": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        33,
+        1,
+        52,
+        16
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        10,
+        5,
+        23,
+        24
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        50,
+        8,
+        63,
+        26
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "name": "SW Stairs (Entrance)",
+      "tx": 16,
+      "ty": 59
+    },
+    {
+      "name": "Rooftop Battle Arena",
+      "tx": 30,
+      "ty": 31
+    },
+    {
+      "name": "Kaido's Pavilion",
+      "tx": 40,
+      "ty": 17
+    }
+  ]
+}

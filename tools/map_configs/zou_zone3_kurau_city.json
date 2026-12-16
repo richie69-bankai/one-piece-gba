@@ -1,0 +1,161 @@
+{
+  "map_name": "zou_zone3_kurau_city",
+  "strict_walkable": true,
+  "strict_water_thresh": 0.99,
+  "spawn": {
+    "tx": 31,
+    "ty": 50
+  },
+  "island_bounds": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0,
+        0,
+        64,
+        64
+      ]
+    }
+  ],
+  "walkable_zones": [],
+  "force_walkable": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        29,
+        46,
+        36,
+        64
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        29,
+        0,
+        36,
+        18
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        47,
+        29,
+        64,
+        37
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0,
+        29,
+        18,
+        37
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        15,
+        16,
+        50,
+        49
+      ]
+    }
+  ],
+  "force_solid": [],
+  "final_solid": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        28,
+        28,
+        36,
+        36
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        19,
+        19,
+        26,
+        25
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        38,
+        19,
+        45,
+        25
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        19,
+        39,
+        26,
+        45
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        38,
+        39,
+        45,
+        45
+      ]
+    }
+  ],
+  "fg_overhangs": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        27,
+        21,
+        37,
+        27
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "name": "South Bridge (Z1)",
+      "tx": 32,
+      "ty": 60
+    },
+    {
+      "name": "North Bridge (Z4)",
+      "tx": 32,
+      "ty": 4
+    },
+    {
+      "name": "East Bridge (Z2)",
+      "tx": 59,
+      "ty": 32
+    },
+    {
+      "name": "Central Plaza",
+      "tx": 32,
+      "ty": 40
+    }
+  ]
+}

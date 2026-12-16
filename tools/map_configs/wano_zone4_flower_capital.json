@@ -1,0 +1,140 @@
+{
+  "map_name": "wano_zone4_flower_capital",
+  "strict_walkable": true,
+  "strict_water_thresh": 0.99,
+  "spawn": {
+    "tx": 27,
+    "ty": 52
+  },
+  "island_bounds": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0,
+        0,
+        64,
+        64
+      ]
+    }
+  ],
+  "walkable_zones": [],
+  "force_walkable": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        22,
+        51,
+        34,
+        64
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        15,
+        37,
+        45,
+        54
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        6,
+        37,
+        21,
+        49
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0,
+        31,
+        15,
+        43
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        38,
+        38,
+        52,
+        50
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        44,
+        26,
+        64,
+        43
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        16,
+        27,
+        51,
+        39
+      ]
+    }
+  ],
+  "force_solid": [],
+  "final_solid": [],
+  "fg_overhangs": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        22,
+        4,
+        46,
+        26
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        29,
+        28,
+        40,
+        34
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "name": "South Bridge (Kibi)",
+      "tx": 27,
+      "ty": 59
+    },
+    {
+      "name": "West Ave (Udon)",
+      "tx": 4,
+      "ty": 36
+    },
+    {
+      "name": "East Bridge (Hakumai)",
+      "tx": 59,
+      "ty": 30
+    },
+    {
+      "name": "Shogun Castle Gate",
+      "tx": 34,
+      "ty": 34
+    }
+  ]
+}

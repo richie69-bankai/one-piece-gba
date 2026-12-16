@@ -1,0 +1,176 @@
+{
+  "map_name": "wano_zone3_udon_mines",
+  "strict_walkable": true,
+  "strict_water_thresh": 0.99,
+  "spawn": {
+    "tx": 21,
+    "ty": 52
+  },
+  "island_bounds": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0,
+        0,
+        64,
+        64
+      ]
+    }
+  ],
+  "walkable_zones": [],
+  "force_walkable": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        15,
+        50,
+        30,
+        64
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        12,
+        43,
+        45,
+        55
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        39,
+        43,
+        51,
+        55
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        22,
+        33,
+        53,
+        46
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        41,
+        31,
+        52,
+        42
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        9,
+        34,
+        24,
+        47
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        24,
+        22,
+        56,
+        35
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        46,
+        18,
+        56,
+        29
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        44,
+        8,
+        59,
+        22
+      ]
+    }
+  ],
+  "force_solid": [],
+  "final_solid": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        15,
+        15,
+        37,
+        27
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        56,
+        45,
+        63,
+        55
+      ]
+    }
+  ],
+  "fg_overhangs": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        16,
+        4,
+        37,
+        17
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        56,
+        41,
+        63,
+        47
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "name": "South Gate (Kibi)",
+      "tx": 21,
+      "ty": 59
+    },
+    {
+      "name": "Smelter Courtyard",
+      "tx": 36,
+      "ty": 28
+    },
+    {
+      "name": "NE Gate (Capital)",
+      "tx": 52,
+      "ty": 12
+    }
+  ]
+}

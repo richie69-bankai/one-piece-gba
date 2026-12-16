@@ -13018,7 +13018,7 @@ def build_iso_thriller_bark_1536(_legacy_pal=None):
     return rows
 
 
-def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, whisky_192, little_garden_192, drum_192, alabasta_192, jaya_192, skypiea_1536, water_7_1536, enies_lobby_1536, thriller_bark_1536, alvida_hold_64, alvida_galley_64, alvida_deck_64, shells_arena_64, marine_floor_64, morgan_chamber_64, sabaody_1536_coll=None, amazon_lily_1536_coll=None, impel_down_1536_coll=None, marineford_1536_coll=None, fmi_zones_coll=None, ph_zones_coll=None, dr_zones_coll=None):
+def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, whisky_192, little_garden_192, drum_192, alabasta_192, jaya_192, skypiea_1536, water_7_1536, enies_lobby_1536, thriller_bark_1536, alvida_hold_64, alvida_galley_64, alvida_deck_64, shells_arena_64, marine_floor_64, morgan_chamber_64, sabaody_1536_coll=None, amazon_lily_1536_coll=None, impel_down_1536_coll=None, marineford_1536_coll=None, fmi_zones_coll=None, ph_zones_coll=None, dr_zones_coll=None, zou_zones_coll=None, wci_zones_coll=None, wano_zones_coll=None):
     os.makedirs(SRC_DIR, exist_ok=True)
     path = os.path.join(SRC_DIR, "world_maps.h")
 
@@ -13085,8 +13085,10 @@ def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, ba
             if ph_zones_coll is not None else ""
         ),
         (
-            "\n\n".join(fmt64(sym, rows) for sym, rows in dr_zones_coll)
-            if dr_zones_coll is not None else ""
+            "\n\n".join(fmt64(sym, rows) for sym, rows in (
+                (dr_zones_coll or []) + (zou_zones_coll or []) + (wci_zones_coll or []) + (wano_zones_coll or [])
+            ))
+            if (dr_zones_coll or zou_zones_coll or wci_zones_coll or wano_zones_coll) else ""
         ),
         "",
         fmt64("COLL_ALVIDA_HOLD", alvida_hold_64),
@@ -13444,9 +13446,9 @@ def write_world_registry_header():
         ("FISH-MAN ISLAND", "NEW WORLD",  "CH.10 RYUGU KINGDOM",  650,     0, 5, 24, 1),
         ("PUNK HAZARD",     "NEW WORLD",  "POST-SKIP ICE/FIRE",  1550,  -280, 5, 25, 0),
         ("DRESSROSA",       "NEW WORLD",  "DOFLAMINGO ARC",      2600,   240, 0, 26, 0),
-        ("ZOU",             "NEW WORLD",  "MINK TRIBE ISLE",     3700,  -340, 5,  0, 0),
-        ("WHOLE CAKE IS.",  "NEW WORLD",  "BIG MOM / KATAKURI",  4750,   320, 0,  0, 0),
-        ("WANO COUNTRY",    "NEW WORLD",  "KAIDO (ONIGASHIMA)",  5850,  -160, 4,  0, 0),
+        ("ZOU",             "NEW WORLD",  "MINK TRIBE ISLE",     3700,  -340, 5, 27, 0),
+        ("WHOLE CAKE IS.",  "NEW WORLD",  "BIG MOM / KATAKURI",  4750,   320, 0, 28, 0),
+        ("WANO COUNTRY",    "NEW WORLD",  "KAIDO (ONIGASHIMA)",  5850,  -160, 4, 29, 0),
         ("ELBAF",           "NEW WORLD",  "WARLAND OF GIANTS",   6950,   220, 5,  0, 0),
         ("LVNEEL KINGDOM",  "NORTH BLUE", "NOLAND'S HOMELAND",   3800, -2800, 2,  0, 0),
         ("OHARA RUINS",     "WEST BLUE",  "ROBIN'S HOMELAND",    3950,  2850, 5,  0, 0),
@@ -20277,6 +20279,54 @@ def install_hybrid_punk_hazard_5zones():
     return out_coll
 
 
+
+def install_hybrid_nw_island(src_subdir, macro_base, label_prefix, zones):
+    """Install a New World island's macro arrival BG + verified hybrid 512x512 zones
+    (BG<=960t + FG<=160t, <=1,120 < 1,216 cap) from raw_maps/<src_subdir>/ into graphics/."""
+    import json, shutil
+    src_dir = os.path.join("raw_maps", src_subdir)
+    def _verify_bmp(fn, max_t):
+        im = Image.open(os.path.join(OUT_DIR, fn))
+        w, h = im.size
+        assert im.mode == "P" and (w, h) == (512, 512), f"{fn}: invalid {im.size}/{im.mode}"
+        raw = im.tobytes()
+        seen = set()
+        for ty in range(0, h, 8):
+            for tx in range(0, w, 8):
+                b0 = raw[ty * w + tx] >> 4
+                rows8 = []
+                for dy in range(8):
+                    row = raw[(ty + dy) * w + tx : (ty + dy) * w + tx + 8]
+                    for v in row:
+                        assert (v >> 4) == b0, f"{fn}: mixed bank in tile ({tx//8},{ty//8})"
+                    rows8.append(bytes(v & 0x0F for v in row))
+                v0 = b"".join(rows8)
+                vh = b"".join(r[::-1] for r in rows8)
+                vv = b"".join(rows8[::-1])
+                vhv = b"".join(r[::-1] for r in rows8[::-1])
+                seen.add(min(v0, vh, vv, vhv))
+        assert len(seen) <= max_t, f"{fn}: tile overflow {len(seen)} > {max_t}"
+        return len(seen)
+
+    for fn in (f"{macro_base}.bmp", f"{macro_base}.json"):
+        shutil.copy2(os.path.join(src_dir, fn), os.path.join(OUT_DIR, fn))
+    mt = _verify_bmp(f"{macro_base}.bmp", 960)
+    print(f"[OK]   Installed {label_prefix} Arrival macro BG ({macro_base}, {mt}/960 tiles)")
+
+    out_coll = []
+    for base, sym, label in zones:
+        for fn in (f"{base}.bmp", f"{base}.json", f"{base}_fg.bmp", f"{base}_fg.json"):
+            shutil.copy2(os.path.join(src_dir, fn), os.path.join(OUT_DIR, fn))
+        bg_t = _verify_bmp(f"{base}.bmp", 960)
+        fg_t = _verify_bmp(f"{base}_fg.bmp", 160)
+        assert bg_t + fg_t <= 1216, f"{base}: BG+FG {bg_t+fg_t} > 1216"
+        cj = json.load(open(os.path.join(src_dir, f"{base}_coll.json")))
+        rows = [int(h, 16) for h in cj["rows_hex"]]
+        assert len(rows) == 64
+        out_coll.append((sym, rows))
+        print(f"[OK]   Installed {label}: BG={bg_t}/960 + FG={fg_t}/160 = {bg_t+fg_t}/1216")
+    return out_coll
+
 def install_hybrid_dressrosa_6zones():
     """Install macro Dressrosa arrival BG + all 6 verified hybrid 512x512 Dressrosa exterior zones
     (BG<=960t + FG<=160t, <=1,120 < 1,216 cap) from raw_maps/dressrosa/ into graphics/ and verify
@@ -20672,6 +20722,29 @@ def main():
     fmi_zones_coll = install_hybrid_fishman_4zones()
     ph_zones_coll = install_hybrid_punk_hazard_5zones()
     dr_zones_coll = install_hybrid_dressrosa_6zones()
+    zou_zones_coll = install_hybrid_nw_island("zou", "bg_zou_512", "Zou", (
+        ("bg_zou_zone1_main_gate",     "COLL_ZOU_ZONE1", "Zou Zone 1 (Main Gate)"),
+        ("bg_zou_zone2_ancient_ruins", "COLL_ZOU_ZONE2", "Zou Zone 2 (Ancient Ruins)"),
+        ("bg_zou_zone3_kurau_city",    "COLL_ZOU_ZONE3", "Zou Zone 3 (Kurau City)"),
+        ("bg_zou_zone4_whale_tree",    "COLL_ZOU_ZONE4", "Zou Zone 4 (Whale Tree)"),
+    ))
+    wci_zones_coll = install_hybrid_nw_island("whole_cake_island", "bg_wci_512", "Whole Cake Island", (
+        ("bg_wci_zone1_sweet_city",     "COLL_WCI_ZONE1", "WCI Zone 1 (Sweet City)"),
+        ("bg_wci_zone2_seducing_woods", "COLL_WCI_ZONE2", "WCI Zone 2 (Seducing Woods)"),
+        ("bg_wci_zone3_cream_falls",    "COLL_WCI_ZONE3", "WCI Zone 3 (Cream Falls)"),
+        ("bg_wci_zone4_tea_party",      "COLL_WCI_ZONE4", "WCI Zone 4 (Tea Party)"),
+        ("bg_wci_zone5_chateau",        "COLL_WCI_ZONE5", "WCI Zone 5 (Chateau)"),
+    ))
+    wano_zones_coll = install_hybrid_nw_island("wano", "bg_wano_512", "Wano Country", (
+        ("bg_wano_zone1_kuri",                 "COLL_WANO_ZONE1", "Wano Zone 1 (Kuri)"),
+        ("bg_wano_zone2_kibi_amigasa",         "COLL_WANO_ZONE2", "Wano Zone 2 (Kibi)"),
+        ("bg_wano_zone3_udon_mines",           "COLL_WANO_ZONE3", "Wano Zone 3 (Udon)"),
+        ("bg_wano_zone4_flower_capital",       "COLL_WANO_ZONE4", "Wano Zone 4 (Flower Capital)"),
+        ("bg_wano_zone5_hakumai_port",         "COLL_WANO_ZONE5", "Wano Zone 5 (Hakumai Port)"),
+        ("bg_wano_zone6_ringo_graveyard",      "COLL_WANO_ZONE6", "Wano Zone 6 (Ringo)"),
+        ("bg_wano_zone7_onigashima_entrance",  "COLL_WANO_ZONE7", "Wano Zone 7 (Onigashima Ent)"),
+        ("bg_wano_zone8_onigashima_roof",      "COLL_WANO_ZONE8", "Wano Zone 8 (Onigashima Roof)"),
+    ))
     generate_fishman_island_sea_128()
     generate_sabaody_sea_128()
     generate_sabaody_bubble_sheet()
@@ -20686,7 +20759,10 @@ foosha_coll, shells_town_coll,
         marineford_1536_coll=marineford_1536_coll,
         fmi_zones_coll=fmi_zones_coll,
         ph_zones_coll=ph_zones_coll,
-        dr_zones_coll=dr_zones_coll
+        dr_zones_coll=dr_zones_coll,
+        zou_zones_coll=zou_zones_coll,
+        wci_zones_coll=wci_zones_coll,
+        wano_zones_coll=wano_zones_coll
     )
     build_tps_sailing_bgs(iso_pal)
     build_world_sea_chart_bg(iso_pal)

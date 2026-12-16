@@ -1,0 +1,201 @@
+{
+  "map_name": "zou_zone1_main_gate",
+  "strict_walkable": true,
+  "strict_water_thresh": 0.99,
+  "spawn": {
+    "tx": 31,
+    "ty": 47
+  },
+  "island_bounds": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0,
+        0,
+        64,
+        64
+      ]
+    }
+  ],
+  "walkable_zones": [],
+  "force_walkable": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        29,
+        51,
+        35,
+        64
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        24,
+        38,
+        39,
+        53
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        16,
+        30,
+        33,
+        42
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        14,
+        24,
+        22,
+        33
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        11,
+        17,
+        24,
+        26
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        30,
+        29,
+        40,
+        40
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        35,
+        25,
+        50,
+        34
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        49,
+        25,
+        58,
+        33
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        42,
+        17,
+        64,
+        27
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        35,
+        11,
+        51,
+        21
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        29,
+        0,
+        40,
+        15
+      ]
+    }
+  ],
+  "force_solid": [],
+  "final_solid": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        39,
+        22,
+        46,
+        29
+      ]
+    }
+  ],
+  "fg_overhangs": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        27,
+        48,
+        37,
+        54
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        14,
+        22,
+        21,
+        26
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        39,
+        18,
+        46,
+        24
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "name": "Main Gate Exit",
+      "tx": 31,
+      "ty": 60
+    },
+    {
+      "name": "Fortress Courtyard",
+      "tx": 17,
+      "ty": 21
+    },
+    {
+      "name": "East Exit (Ruins)",
+      "tx": 60,
+      "ty": 21
+    },
+    {
+      "name": "North Exit (Kurau)",
+      "tx": 34,
+      "ty": 4
+    }
+  ]
+}

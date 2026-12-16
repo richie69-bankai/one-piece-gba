@@ -1,0 +1,161 @@
+{
+  "map_name": "wano_zone5_hakumai_port",
+  "strict_walkable": true,
+  "strict_water_thresh": 0.99,
+  "spawn": {
+    "tx": 27,
+    "ty": 39
+  },
+  "island_bounds": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0,
+        0,
+        64,
+        64
+      ]
+    }
+  ],
+  "walkable_zones": [],
+  "force_walkable": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0,
+        14,
+        17,
+        26
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        12,
+        16,
+        45,
+        29
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        31,
+        0,
+        47,
+        18
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        37,
+        16,
+        49,
+        26
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        21,
+        25,
+        33,
+        37
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        12,
+        33,
+        46,
+        49
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        11,
+        47,
+        27,
+        61
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        42,
+        35,
+        61,
+        53
+      ]
+    }
+  ],
+  "force_solid": [],
+  "final_solid": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        33,
+        41,
+        39,
+        47
+      ]
+    }
+  ],
+  "fg_overhangs": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        43,
+        40,
+        53,
+        46
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        33,
+        37,
+        39,
+        42
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "name": "West Road (Capital)",
+      "tx": 4,
+      "ty": 19
+    },
+    {
+      "name": "North Road (Ringo)",
+      "tx": 38,
+      "ty": 4
+    },
+    {
+      "name": "Habu Pier (Sea)",
+      "tx": 18,
+      "ty": 55
+    },
+    {
+      "name": "Torii Pier (Onigashima)",
+      "tx": 51,
+      "ty": 43
+    }
+  ]
+}

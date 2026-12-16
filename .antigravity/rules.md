@@ -142,3 +142,6 @@ Whenever an island map is approved and wired into `src/`, it is NOT complete unt
 2. **World Globe & Sea Exploring Registration (`world_registry.h` & `sea_tps.h` / `main.cpp`):** Register globe coordinates, docking radius, display name, and `*_sea_l` / `*_sea_r` sea-view assets so it renders on the horizon in 3rd-Person Sea Mode and is immediately accessible in Sea Exploring Mode.
 3. **"Press Dock" Transition:** Wire the Dock trigger to cleanly release sea BGs/sprites (preventing `bn_bgs_manager.cpp:581` BG-pool crashes) and spawn Luffy at the verified pier coordinates.
 4. **Pier "Return to Sea" Trigger:** Wire departure at the pier to cleanly release island BG/FG layers and return the ship to safe open-water coordinates outside the docking radius.
+
+- **Collision Debug Overlay (`debug_col_<zone>.png`):** Whenever generating or modifying a map collision grid in `assets.py` / `gen_assets.py`, export a 512×512 PNG into `debug_overlays/` blending the quantized zone map with semi-transparent color masks: **Green** = walkable, **Red** = blocked/solid, **Blue** = zone warp trigger.
+- **Pre-Commit Path Check:** Inspect `debug_overlays/debug_col_<zone>.png` before committing to confirm every bridge, staircase, pier, and main street forms an unbroken green path connecting all blue exit zones with zero red walls blocking stairs or bridges.
