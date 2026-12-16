@@ -9,17 +9,30 @@ You are acting as the lead developer for a homebrew Game Boy Advance (GBA) *One 
 ### Mandatory Aesthetic Standards
 - **Coded Python Previews Only:** Prototype and verify all map layouts programmatically in Python (`PIL`/BMP composites of BG + FG, or native `240×160` / 4× scaled previews). Never use AI-generated raster images for map layouts.
 - **Sword of Mana × FFTA 16-Bit Cohesion & True 2.5D Depth:** Use painterly terrain swatches, crisp cel-shading, dark/plum-indigo colored-ink outlines (never muddy gradients), consistent upper-left warm key lighting, grounded cast shadows, and 15-bit GBA RGB-snapped palettes. Every outdoor building, tower, gatehouse, circular wall, and ship MUST show true 2.5D depth (extruded top + front + shaded 2:1 right/side faces, foreshortened 2.5D oval rings for circular structures, and angled 2.5D ship hulls) matching the existing rendering helpers in `tools/gen_assets.py` (`make_mana_island_palette`, `fill_mana_ocean_bg`, `_make_mana_terrain_16x8`, `_get_mana_foliage_stamps()`, `draw_iso_prism`, and 3/4 extruded Straight-2.5D building/colosseum helpers as in `build_amazon_lily_25d_gba`).
+- **Permanent *Sword of Mana* Anti-Blocky Rendering Rule:**
+  - **Ban Blocky Primitives:** NEVER build terrain, stairs, bridges, roofs, or cliffs out of plain axis-aligned rectangles or solid flat fills.
+  - **Curved & Diagonal Staircases:** Draw sweeping curved stone staircases, diagonal planked bridges, and contoured stepped terraces using multi-point polygons/curves with individual shaded step risers, carved side curbs, and cast shadows.
+  - **Organic Winding Paths & Feathered Edges:** Every path, grass patch, coral terrace, and shoreline must curve naturally with **pixel-dithered / feathered transitions** (small tufted grass/pebble/flower clusters breaking up edges—never hard straight lines).
+  - **Sculpted Architecture & Cliffs:** Use domed, bulbous, arched, and swooping silhouettes (thatched/arched cottages, swirling stone/shell curves, gabled timber eaves, and gnarled cliff roots) with rich pixel-cluster foliage and warm-to-cool painterly shading.
 - **Textured, Tile-Periodic Surfaces (Zero Blank Slabs):** Every courtyard, terrace, stage, cliff, and road must have tactile, 8×8 or 16×8 tile-periodic detail (cobblestones, carved flagstones, rock strata, scalloped grass lips, lanterns, market stalls).
 - **Modular, Non-Repetitive Architecture:** Build 1536×1536 island maps from modular 8×8 tile-aligned structures with varied rooflines, eaves, shutters, awnings, and exterior props.
 - **NO GENERIC CIRCULAR TEMPLATES:** NEVER reuse an oval/circular pancake island template (Impel Down is ONLY circular because of canon). Every island must have a unique, organic, canon-accurate coastline and multi-district layout that fills the 1536×1536 canvas with rich *Sword of Mana* × *FFTA* environmental detail (dense towns, varied roofs, elevation cliffs, winding paths, props, landmarks)—never 4 tiny placeholder houses on a flat green circle.
 - **ONE ISLAND AT A TIME WITH REFERENCE:** Wait for the user to provide a canon reference image for each island before building it. Never batch-generate unreferenced islands autonomously.
-- **Canonical Landmark Scale & Placement:** Iconic landmarks must tower convincingly over Luffy's 16×16/32×32 chibi sprite (e.g., Arlong Pagoda, Baratie prow, Shells Town spiral towers, Kuja Hall centered on its terrace, Thriller Bark spire/chains/flags, Impel Down concentric circular fortress) and sit centered on their intended platforms.
+- **STRICT REFERENCE-EXTRACTION RULES (New World & All Referenced Islands):**
+  - Faithfully extract every district, landmark, bridge, staircase, waterfall, cliff wall, and architectural detail shown in the attached reference image, scaled in true 2.5D (*Sword of Mana* × *FFTA*, matching **Marineford** & **Impel Down**) to fill the `1536×1536` canvas cleanly.
+  - **STRICT EXCLUSIONS (Always Strip Out):**
+    1. **NO boats or ships** baked into the map (remove all harbor boats, pirate ships, coated ships, Queen Mama Chanter, shipwrecks, Noah, etc. from the reference — draw ONLY empty docking piers/harbors for the player's ship).
+    2. **NO text labels, scroll banners, title ribbons, or compass roses** from the reference.
+    3. **NO static characters/NPCs** baked into the terrain (no mermaids, villagers, bosses, etc.).
+- **Canonical Landmark Scale & Placement:** Iconic landmarks must tower convincingly over Luffy's 16×16/32×32 chibi sprite (e.g., Arlong Pagoda, Baratie prow, Shells Town spiral towers, Kuja Hall centered on its terrace, Thriller Bark spire/chains/flags, Impel Down concentric circular fortress, Marineford HQ pagoda & crescent bay) and sit centered on their intended platforms.
 - **Clear Path Readability:** Walkable dirt trails, cobblestone avenues, stairs, bridges, and piers must immediately read as navigable against grass, cliffs, and water.
 
 ### Immediate Rejection Triggers
 Reject and fix any preview that contains:
+- **Blocky axis-aligned rectangles or flat fills** for stairs, bridges, roofs, cliffs, or ground edges instead of curved/diagonal *Sword of Mana* silhouettes and feathered pixel-tufted terrain transitions.
 - **Generic oval/circular pancake island templates** (bottom pier + straight vertical road + 4 tiny placeholder boxes + 1 top building + huge empty green void) instead of a unique, organic, canon-accurate coastline and rich multi-district layout.
 - **Flat 2D orthogonal front-facing rectangles/blocks** for outdoor buildings, towers, walls, or flat side-view ships instead of true 2.5D extruded perspective matching existing `tools/gen_assets.py` islands.
+- **Baked-in boats/ships, text labels/scroll banners/compass roses, or static NPCs** copied from a reference image.
 - Blank, flat, untextured platforms or sterile terrain lacking organic transitions.
 - Copy-paste prism houses or repetitive building silhouettes.
 - "Rigged" tile compression artifacts (jagged, scrambled, or mis-remapped 8×8 tiles).
@@ -101,9 +114,10 @@ Before presenting any map preview, Python edit, or C++ change, audit your own ou
 
 ## 7. Game Modes, 60-Hour Scope & Phased Roadmap
 
-### Dual Start-Menu Modes (Always Preserve Both)
+### Triple Start-Menu Modes (Always Preserve All Three)
 1. **Story Mode:** Strict canonical *One Piece* progression (designed to scale into a ~60-hour campaign and expand as the manga/anime continues), unlocking islands, bosses, quests, and anime-canon cutscenes in order.
-2. **Sea Exploring Mode:** Direct free-roam access to every map in the repository. **Mandatory rule:** Whenever a new island map is added or updated, immediately wire it into Sea Exploring Mode so the developer can sail straight to it and test it on-device without replaying Story Mode.
+2. **Sea Exploring Mode:** Direct free-roam access to East Blue & Paradise islands in the repository so the developer can sail straight to them without replaying Story Mode.
+3. **New World Exploration:** 3rd title-screen option directly below Story Mode and Sea Exploring that launches straight into the **New World Sea Chart / Island Selector** (Fish-Man Island, Punk Hazard, Dressrosa, Zou, Whole Cake Island, Wano Country, Elbaf), cleanly separated from Paradise/East Blue. **Mandatory rule:** Whenever a new New World island map is approved and wired into `src/`, immediately make it accessible from `NEW WORLD EXPLORATION`!
 
 ### Phased Build Order (Build Only the Active Phase; Keep Code Extensible for Future Phases)
 - **Phase 1 (ACTIVE — Maps Through Elbaf):** Add, refine, and verify all island maps up through **Elbaf** until every map preview and in-game build passes visual and `11×9` walkability checks.
