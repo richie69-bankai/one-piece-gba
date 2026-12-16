@@ -13018,7 +13018,7 @@ def build_iso_thriller_bark_1536(_legacy_pal=None):
     return rows
 
 
-def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, whisky_192, little_garden_192, drum_192, alabasta_192, jaya_192, skypiea_1536, water_7_1536, enies_lobby_1536, thriller_bark_1536, alvida_hold_64, alvida_galley_64, alvida_deck_64, shells_arena_64, marine_floor_64, morgan_chamber_64, sabaody_1536_coll=None, amazon_lily_1536_coll=None, impel_down_1536_coll=None, marineford_1536_coll=None):
+def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, whisky_192, little_garden_192, drum_192, alabasta_192, jaya_192, skypiea_1536, water_7_1536, enies_lobby_1536, thriller_bark_1536, alvida_hold_64, alvida_galley_64, alvida_deck_64, shells_arena_64, marine_floor_64, morgan_chamber_64, sabaody_1536_coll=None, amazon_lily_1536_coll=None, impel_down_1536_coll=None, marineford_1536_coll=None, fishman_512_coll=None):
     os.makedirs(SRC_DIR, exist_ok=True)
     path = os.path.join(SRC_DIR, "world_maps.h")
 
@@ -13076,6 +13076,7 @@ def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, ba
         (fmt192("COLL_AMAZON_LILY_1536", amazon_lily_1536_coll) if amazon_lily_1536_coll is not None else ""),
         (fmt192("COLL_IMPEL_DOWN_1536", impel_down_1536_coll) if impel_down_1536_coll is not None else ""),
         (fmt192("COLL_MARINEFORD_1536", marineford_1536_coll) if marineford_1536_coll is not None else ""),
+        (fmt64("COLL_FISHMAN_ISLAND_512", fishman_512_coll) if fishman_512_coll is not None else ""),
         "",
         fmt64("COLL_ALVIDA_HOLD", alvida_hold_64),
         "",
@@ -13429,7 +13430,7 @@ def write_world_registry_header():
         ("MARINEFORD HQ",   "PARADISE",   "CH.9 SUMMIT WAR",    15720,   640, 0, 23, 0),
         ("AMAZON LILY",     "CALM BELT",  "CH.9 BOA HANCOCK",   14900,  1280, 5, 21, 0),
         ("IMPEL DOWN",      "CALM BELT",  "CH.9 GREAT PRISON",  15550,  1320, 0, 22, 0),
-        ("FISH-MAN PORT",   "NEW WORLD",  "GATE TO PARADISE",     650,     0, 5, 11, 1),
+        ("FISH-MAN ISLAND", "NEW WORLD",  "CH.10 RYUGU KINGDOM",  650,     0, 5, 24, 1),
         ("PUNK HAZARD",     "NEW WORLD",  "POST-SKIP ICE/FIRE",  1550,  -280, 5,  0, 0),
         ("DRESSROSA",       "NEW WORLD",  "DOFLAMINGO ARC",      2600,   240, 0,  0, 0),
         ("ZOU",             "NEW WORLD",  "MINK TRIBE ISLE",     3700,  -340, 5,  0, 0),
@@ -13458,7 +13459,7 @@ def write_world_registry_header():
         "    int x;",
         "    int z;",
         "    int landmark_frame;",
-        "    int town_id;        // 1=Foosha, 2=Shells, 3=Orange, 4=Syrup, 5=Baratie, 6=Arlong, 10=RevMtn, 11=FishMan",
+        "    int town_id;        // 1=Foosha..23=Marineford, 24=Fish-Man Island",
         "    bool is_passage;",
         "};",
         "",
@@ -13553,6 +13554,16 @@ def write_world_registry_header():
         "constexpr int MARINEFORD_CAM_MAX_X = 640;",
         "constexpr int MARINEFORD_CAM_MIN_Y = -640;",
         "constexpr int MARINEFORD_CAM_MAX_Y = 640;",
+        "constexpr int FISHMAN_ISLAND_SPAWN_WX = -44;",
+        "constexpr int FISHMAN_ISLAND_SPAWN_WY = 90;",
+        "constexpr int FISHMAN_ISLAND_CAM_MIN_X = -136;",
+        "constexpr int FISHMAN_ISLAND_CAM_MAX_X = 136;",
+        "constexpr int FISHMAN_ISLAND_CAM_MIN_Y = -176;",
+        "constexpr int FISHMAN_ISLAND_CAM_MAX_Y = 176;",
+        "constexpr int FISHMAN_TUBE_BOT_WX = -76;",
+        "constexpr int FISHMAN_TUBE_BOT_WY = -4;",
+        "constexpr int FISHMAN_TUBE_TOP_WX = -84;",
+        "constexpr int FISHMAN_TUBE_TOP_WY = -100;",
         "",
         "#endif",
         "",
@@ -19900,6 +19911,165 @@ def build_fishman_island_25d_gba():
     return rows
 
 
+def generate_fishman_island_sea_128():
+    """128x64 Panoramic Sea Silhouette for Fish-Man Island (Twin Bubble Domes, Ryugu Dragon Palace, Gyoncorde Plaza, Coral Cliffs & Sunlight Tree Eve)."""
+    W, H = 128, 64
+    pal = [
+        TRANS_KEY,
+        (24, 24, 40),     # 1  deep plum-indigo ink outline
+        (24, 88, 136),    # 2  deep sea azure interior dome tint
+        (56, 152, 192),   # 3  luminous turquoise bubble glow
+        (136, 224, 240),  # 4  bright cyan-aqua specular rim
+        (240, 248, 248),  # 5  crisp white bubble sheen & surf foam
+        (184, 48, 56),    # 6  Ryugu Palace crimson pagoda roofs
+        (240, 200, 64),   # 7  Ryugu coiled Sea Dragon gold & palace finials
+        (72, 168, 80),    # 8  Sunlight Tree Eve canopy & sea dragon emerald
+        (112, 72, 48),    # 9  gnarled Eve trunk & roots dark bark
+        (168, 120, 72),   # 10 sunlit Eve golden bark highlight
+        (224, 128, 152),  # 11 Coral Hills rose-pink terraces & mermaid clamshell
+        (224, 216, 192),  # 12 Gyoncorde Plaza warm ivory colonnade
+        (144, 136, 128),  # 13 shaded limestone plaza & canyon rock
+        (40, 120, 80),    # 14 shaded Eve foliage & Sea Forest kelp
+        (16, 64, 104),    # 15 ocean waterline reflection shadow
+    ]
+    im = Image.new("RGB", (W, H), TRANS_KEY)
+    d = ImageDraw.Draw(im)
+
+    # 1. Sunlight Tree Eve giant trunk, roots & canopy on the right horizon (x=86..124)
+    d.polygon([(98, 48), (104, 18), (114, 18), (118, 48)], fill=pal[9], outline=pal[1])
+    d.line([(106, 20), (106, 46)], fill=pal[10], width=2)
+    d.polygon([(86, 56), (100, 44), (106, 48), (94, 56)], fill=pal[9], outline=pal[1])
+    d.polygon([(112, 44), (124, 56), (116, 56), (108, 48)], fill=pal[9], outline=pal[1])
+    d.ellipse([86, 4, 124, 24], fill=pal[14], outline=pal[1])
+    d.ellipse([90, 5, 120, 19], fill=pal[8])
+    d.ellipse([96, 6, 112, 14], fill=pal[7])
+
+    # 2. Main Translucent Island Bubble Dome (cx=58, cy=40, rx=34, ry=22)
+    d.ellipse([24, 18, 92, 58], fill=pal[2], outline=pal[4], width=2)
+    d.ellipse([28, 22, 88, 56], fill=pal[3])
+    # Coral Hills (left), Gyoncorde Plaza (center), Candy/Waterwheel & Canyon (right) inside bubble
+    d.polygon([(30, 50), (36, 38), (50, 40), (52, 52)], fill=pal[11], outline=pal[1])
+    d.ellipse([44, 42, 72, 54], fill=pal[13], outline=pal[1])
+    d.ellipse([46, 41, 70, 51], fill=pal[12], outline=pal[1])
+    d.ellipse([54, 44, 62, 48], fill=pal[4])
+    d.polygon([(70, 50), (74, 38), (84, 42), (86, 52)], fill=pal[10], outline=pal[1])
+    d.rectangle([74, 34, 80, 40], fill=pal[11], outline=pal[1])
+    d.line([(29, 51), (87, 51)], fill=pal[13], width=3)
+    # Bubble specular arc
+    d.arc([25, 19, 91, 57], start=195, end=255, fill=pal[5], width=2)
+
+    # 3. Vertical Bubble-Tube Elevator & Upper Ryugu Palace Bubble Dome (cx=46, cy=16, r=13)
+    d.rectangle([44, 26, 48, 40], fill=pal[4], outline=pal[1])
+    d.ellipse([33, 3, 59, 29], fill=pal[3], outline=pal[4], width=2)
+    # Dragon Palace pagoda & coiled golden-green dragon inside upper dome
+    d.rectangle([40, 15, 52, 23], fill=pal[12], outline=pal[1])
+    d.rectangle([44, 17, 48, 23], fill=pal[7], outline=pal[1])
+    d.polygon([(37, 16), (55, 16), (51, 12), (41, 12)], fill=pal[6], outline=pal[1])
+    d.polygon([(39, 12), (53, 12), (49, 8), (43, 8)], fill=pal[6], outline=pal[1])
+    d.arc([38, 6, 54, 16], start=180, end=360, fill=pal[8], width=3)
+    d.ellipse([41, 6, 48, 11], fill=pal[7], outline=pal[1])
+    d.arc([34, 4, 58, 28], start=200, end=260, fill=pal[5], width=2)
+
+    # 4. Grand Line Surf Foam & Waterline Reflection Shadow (anchored at y=57..59)
+    d.line([(6, 57), (122, 57)], fill=pal[5], width=2)
+    d.line([(10, 59), (118, 59)], fill=pal[15], width=2)
+
+    _save_sea_pano_pair("fishman_island_sea", im, pal)
+    print("[OK]   Generated 128x64 Panoramic Fish-Man Island Sea View (fishman_island_sea_l + fishman_island_sea_r)")
+
+
+def install_hybrid_fishman_island_512():
+    """Install verified hybrid 512x512 Fish-Man Island BG (960t) + FG (104t) assets from raw_maps/fishman_island/
+    into graphics/ and verify 4bpp hardware constraints + strict 11x9 BFS walkability (zero numpy needed in CI!).
+    """
+    import shutil
+    src_dir = os.path.join("raw_maps", "fishman_island")
+    required = (
+        "bg_fishman_island_512.bmp",
+        "bg_fishman_island_512.json",
+        "bg_fishman_island_512_fg.bmp",
+        "bg_fishman_island_512_fg.json",
+        "bg_fishman_island_512_coll.json",
+    )
+    for fn in required:
+        full = os.path.join(src_dir, fn)
+        assert os.path.isfile(full), f"Missing staged Fish-Man Island hybrid asset: {full}"
+
+    for fn in required[:4]:
+        shutil.copy2(os.path.join(src_dir, fn), os.path.join(OUT_DIR, fn))
+
+    # Pure-Pillow 4bpp canonical tile count verification (BG <= 960, FG <= 256, combined <= 1216)
+    def _verify_bmp(fn, max_t):
+        im = Image.open(os.path.join(OUT_DIR, fn))
+        w, h = im.size
+        assert im.mode == "P" and (w, h) == (512, 512), f"{fn}: invalid size/mode {im.size}/{im.mode}"
+        raw = im.tobytes()
+        seen = set()
+        for ty in range(0, h, 8):
+            for tx in range(0, w, 8):
+                b0 = raw[ty * w + tx] >> 4
+                rows8 = []
+                for dy in range(8):
+                    row = raw[(ty + dy) * w + tx : (ty + dy) * w + tx + 8]
+                    for v in row:
+                        assert (v >> 4) == b0, f"{fn}: mixed bank in tile ({tx//8},{ty//8})"
+                    rows8.append(bytes(v & 0x0F for v in row))
+                v0 = b"".join(rows8)
+                vh = b"".join(r[::-1] for r in rows8)
+                vv = b"".join(rows8[::-1])
+                vhv = b"".join(r[::-1] for r in rows8[::-1])
+                seen.add(min(v0, vh, vv, vhv))
+        assert len(seen) <= max_t, f"{fn}: tile overflow {len(seen)} > {max_t}"
+        return len(seen)
+
+    bg_t = _verify_bmp("bg_fishman_island_512.bmp", 960)
+    fg_t = _verify_bmp("bg_fishman_island_512_fg.bmp", 256)
+    assert bg_t + fg_t <= 1216, f"Fish-Man Island combined tiles {bg_t + fg_t} > 1216!"
+
+    with open(os.path.join(src_dir, "bg_fishman_island_512_coll.json"), "r", encoding="utf-8") as cf:
+        cdata = json.load(cf)
+    rows = [int(h, 16) for h in cdata["coll_rows_hex"]]
+    assert len(rows) == 64, f"Expected 64 collision rows, got {len(rows)}"
+
+    spawn_wx = int(cdata["spawn"]["wx"])
+    spawn_wy = int(cdata["spawn"]["wy"])
+    landmarks = [(lm["name"], int(lm["wx"]), int(lm["wy"])) for lm in cdata["landmarks"]]
+    verify_bfs_walkability("Fish-Man Island 512", rows, 64, spawn_wx, spawn_wy, landmarks)
+
+    # Strict 11x9 sliding hitbox BFS verification matching map_box_walkable(grid, wx, wy, 5, 4)
+    def _pt_ok(wx, wy):
+        tx = (wx + 256) >> 3
+        ty = (wy + 256) >> 3
+        if tx < 0 or tx >= 64 or ty < 0 or ty >= 64:
+            return False
+        return ((rows[ty] >> tx) & 1) == 0
+
+    def _box_ok(wx, wy):
+        return (
+            _pt_ok(wx - 5, wy - 4) and _pt_ok(wx + 5, wy - 4)
+            and _pt_ok(wx - 5, wy + 4) and _pt_ok(wx + 5, wy + 4)
+        )
+
+    assert _box_ok(spawn_wx, spawn_wy), f"Fish-Man Island 512 spawn ({spawn_wx},{spawn_wy}) blocked for 11x9!"
+    sx, sy = (spawn_wx // 2) * 2, (spawn_wy // 2) * 2
+    vis11 = {(sx, sy)}
+    q11 = deque([(sx, sy)])
+    while q11:
+        cx, cy = q11.popleft()
+        for dx, dy in ((2, 0), (-2, 0), (0, 2), (0, -2), (2, 2), (2, -2), (-2, 2), (-2, -2)):
+            nx = cx + dx if (dx != 0 and _box_ok(cx + dx, cy)) else cx
+            ny = cy + dy if (dy != 0 and _box_ok(nx, cy + dy)) else cy
+            if (nx, ny) not in vis11:
+                vis11.add((nx, ny))
+                q11.append((nx, ny))
+    for lbl, lx, ly in landmarks:
+        lx2, ly2 = (lx // 2) * 2, (ly // 2) * 2
+        ok = any((lx2 + dx * 2, ly2 + dy * 2) in vis11 for dx in range(-6, 7) for dy in range(-6, 7))
+        assert ok, f"11x9 BFS FAILED on Fish-Man Island 512 for '{lbl}' at ({lx},{ly})!"
+    print(f"[11x9 BFS OK] Fish-Man Island 512 | bg_tiles={bg_t}/960 | fg_tiles={fg_t}/256 | combined={bg_t+fg_t}/1216 | 11x9 states={len(vis11)} | {len(landmarks)}/{len(landmarks)} landmarks verified!")
+    return rows
+
+
 def main():
     if os.path.isfile(OUT_DIR) or os.path.islink(OUT_DIR):
         os.remove(OUT_DIR)
@@ -20183,6 +20353,8 @@ def main():
     generate_impel_down_sea_128()
     marineford_1536_coll = build_marineford_25d_gba()
     generate_marineford_sea_128()
+    fishman_512_coll = install_hybrid_fishman_island_512()
+    generate_fishman_island_sea_128()
     generate_sabaody_sea_128()
     generate_sabaody_bubble_sheet()
     write_collision_header(
@@ -20193,7 +20365,8 @@ foosha_coll, shells_town_coll,
         sabaody_1536_coll=sabaody_1536_coll,
         amazon_lily_1536_coll=amazon_lily_1536_coll,
         impel_down_1536_coll=impel_down_1536_coll,
-        marineford_1536_coll=marineford_1536_coll
+        marineford_1536_coll=marineford_1536_coll,
+        fishman_512_coll=fishman_512_coll
     )
     build_tps_sailing_bgs(iso_pal)
     build_world_sea_chart_bg(iso_pal)

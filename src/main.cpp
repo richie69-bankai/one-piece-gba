@@ -77,6 +77,8 @@
 #include "bn_sprite_items_impel_down_sea_r.h"
 #include "bn_sprite_items_marineford_sea_l.h"
 #include "bn_sprite_items_marineford_sea_r.h"
+#include "bn_sprite_items_fishman_island_sea_l.h"
+#include "bn_sprite_items_fishman_island_sea_r.h"
 #include "bn_sprite_items_sabaody_bubble.h"
 #include "bn_sprite_items_alvida_ship.h"
 #include "bn_sprite_items_npc_coby.h"
@@ -155,6 +157,8 @@
 #include "bn_regular_bg_items_bg_impel_down_fg.h"
 #include "bn_regular_bg_items_bg_marineford.h"
 #include "bn_regular_bg_items_bg_marineford_fg.h"
+#include "bn_regular_bg_items_bg_fishman_island_512.h"
+#include "bn_regular_bg_items_bg_fishman_island_512_fg.h"
 #include "bn_regular_bg_items_bg_alvida_hold.h"
 #include "bn_regular_bg_items_bg_alvida_galley.h"
 #include "bn_regular_bg_items_bg_alvida_deck.h"
@@ -189,6 +193,7 @@ namespace
 {
     enum class GameState
     {
+        TITLE_MENU,
         FOOSHA_VILLAGE,
         SEA_KING_MINIGAME,
         EAST_BLUE_SAILING,
@@ -223,6 +228,7 @@ namespace
         AMAZON_LILY_EXPLORE,
         IMPEL_DOWN_EXPLORE,
         MARINEFORD_EXPLORE,
+        FISHMAN_ISLAND_EXPLORE,
         VICTORY_SCREEN
     };
 
@@ -279,6 +285,7 @@ namespace
         int log_pose_idx;  // Target island index in WORLD_ISLANDS
         bool sea_pos_init;
         bool free_roam;
+        bool new_world_mode;
     };
 
     constexpr int WALK_SEQ[4] = {1, 2, 3, 2};
@@ -1415,6 +1422,7 @@ namespace
     GameState run_amazon_lily_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog);
     GameState run_impel_down_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog);
     GameState run_marineford_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog);
+    GameState run_fishman_island_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog);
 
     void set_zoro_walk(bn::sprite_ptr& zoro, Facing dir, int step_f, bool moving)
     {
@@ -1654,6 +1662,166 @@ namespace
         sh.set_z_order(200);
     }
 
+    template <typename CollMap>
+    void place_crew_safe_64(const CollMap& coll, bn::fixed lx, bn::fixed ly,
+                            bn::fixed& x, bn::fixed& y, int slot)
+    {
+        static constexpr int OFF_X[5] = {-16, 16, -14, 14, 0};
+        static constexpr int OFF_Y[5] = {-10, -8, 12, 12, 16};
+        int ox = OFF_X[slot % 5];
+        int oy = OFF_Y[slot % 5];
+        if(map_box_walkable(coll, (lx + ox).integer(), (ly + oy + 10).integer(), 5, 4))
+        {
+            x = lx + ox; y = ly + oy; return;
+        }
+        static constexpr int FALL_X[8] = {12, -12, 0, 0, 10, -10, 10, -10};
+        static constexpr int FALL_Y[8] = {0, 0, 12, -12, 10, 10, -10, -10};
+        for(int i = 0; i < 8; ++i)
+        {
+            int idx = (i + slot) & 7;
+            if(map_box_walkable(coll, (lx + FALL_X[idx]).integer(), (ly + FALL_Y[idx] + 10).integer(), 5, 4))
+            {
+                x = lx + FALL_X[idx]; y = ly + FALL_Y[idx]; return;
+            }
+        }
+        x = lx; y = ly;
+    }
+
+    template <typename CollMap>
+    void update_crew_ai_64(const CollMap& coll, int slot, int active_char,
+                           bn::sprite_ptr& spr, bn::sprite_ptr& sh,
+                           bn::fixed& x, bn::fixed& y,
+                           bn::fixed lead_x, bn::fixed lead_y,
+                           const bn::fixed* all_x, const bn::fixed* all_y,
+                           const bool* all_act, int tick)
+    {
+        static constexpr int FLANK_X[5] = {-20, 20, -18, 18, 0};
+        static constexpr int FLANK_Y[5] = {-10, -8, 14, 14, 20};
+        int phase = ((tick >> 2) + slot * 53) & 255;
+        int wx_off = (lut_sin(phase) * 8) >> 8;
+        int wy_off = (lut_cos((phase + slot * 31) & 255) * 6) >> 8;
+        bn::fixed tx = lead_x + FLANK_X[slot] + wx_off;
+        bn::fixed ty = lead_y + FLANK_Y[slot] + wy_off;
+
+        if(!map_box_walkable(coll, tx.integer(), (ty + 10).integer(), 5, 4))
+        {
+            bn::fixed mx = (lead_x + tx) / 2;
+            bn::fixed my = (lead_y + ty) / 2;
+            if(map_box_walkable(coll, mx.integer(), (my + 10).integer(), 5, 4)) { tx = mx; ty = my; }
+            else { tx = lead_x; ty = lead_y; }
+        }
+
+        for(int i = 0; i < 5; ++i)
+        {
+            if(i == slot || !all_act[i]) continue;
+            bn::fixed sdx = x - all_x[i];
+            bn::fixed sdy = y - all_y[i];
+            bn::fixed min_sep = (i == active_char) ? bn::fixed(14) : bn::fixed(16);
+            if(abs_fx(sdx) < min_sep && abs_fx(sdy) < min_sep)
+            {
+                bn::fixed px_s = tx + ((sdx >= 0) ? bn::fixed(8) : bn::fixed(-8));
+                bn::fixed py_s = ty + ((sdy >= 0) ? bn::fixed(8) : bn::fixed(-8));
+                if(map_box_walkable(coll, px_s.integer(), (py_s + 10).integer(), 5, 4))
+                {
+                    tx = px_s; ty = py_s;
+                }
+            }
+        }
+
+        bn::fixed dx = tx - x;
+        bn::fixed dy = ty - y;
+        bn::fixed adx = abs_fx(dx);
+        bn::fixed ady = abs_fx(dy);
+
+        if(abs_fx(lead_x - x) > 96 || abs_fx(lead_y - y) > 96)
+        {
+            place_crew_safe_64(coll, lead_x, lead_y, x, y, slot);
+            dx = 0; dy = 0; adx = 0; ady = 0;
+        }
+
+        bool moved = false;
+        bn::fixed mvx = 0, mvy = 0;
+        if(adx > 6 || ady > 6)
+        {
+            bn::fixed spd = (abs_fx(lead_x - x) > 48 || abs_fx(lead_y - y) > 48) ? bn::fixed(1.6) : bn::fixed(1.2);
+            bn::fixed vx = (adx > 3) ? ((dx > 0) ? spd : -spd) : bn::fixed(0);
+            bn::fixed vy = (ady > 3) ? ((dy > 0) ? spd : -spd) : bn::fixed(0);
+            if(map_box_walkable(coll, (x + vx).integer(), (y + vy + 10).integer(), 5, 4))
+            {
+                x += vx; y += vy; mvx = vx; mvy = vy; moved = true;
+            }
+            else if(vx != 0 && map_box_walkable(coll, (x + vx).integer(), (y + 10).integer(), 5, 4))
+            {
+                x += vx; mvx = vx; moved = true;
+            }
+            else if(vy != 0 && map_box_walkable(coll, x.integer(), (y + vy + 10).integer(), 5, 4))
+            {
+                y += vy; mvy = vy; moved = true;
+            }
+            else
+            {
+                bn::fixed side = (((tick >> 6) + slot) & 1) ? bn::fixed(1) : bn::fixed(-1);
+                bn::fixed tx1 = -vy * side, ty1 = vx * side;
+                if(tx1 == 0 && ty1 == 0) { tx1 = spd * side; ty1 = 0; }
+                if(map_box_walkable(coll, (x + tx1).integer(), (y + ty1 + 10).integer(), 5, 4))
+                {
+                    x += tx1; y += ty1; mvx = tx1; mvy = ty1; moved = true;
+                }
+                else if(map_box_walkable(coll, (x - tx1).integer(), (y - ty1 + 10).integer(), 5, 4))
+                {
+                    x -= tx1; y -= ty1; mvx = -tx1; mvy = -ty1; moved = true;
+                }
+            }
+        }
+
+        Facing fdir = Facing::DOWN;
+        if(moved)
+        {
+            fdir = (abs_fx(mvy) > abs_fx(mvx))
+                ? ((mvy >= 0) ? Facing::DOWN : Facing::UP)
+                : ((mvx >= 0) ? Facing::RIGHT : Facing::LEFT);
+        }
+        else
+        {
+            bn::fixed ldx = lead_x - x, ldy = lead_y - y;
+            fdir = (abs_fx(ldy) > abs_fx(ldx))
+                ? ((ldy >= 0) ? Facing::DOWN : Facing::UP)
+                : ((ldx >= 0) ? Facing::RIGHT : Facing::LEFT);
+        }
+
+        int step_f = (tick / 7) & 3;
+        if(slot == 0)
+        {
+            if(moved) set_luffy_walk(spr, fdir, WALK_SEQ[step_f]);
+            else { set_luffy_walk(spr, fdir, 0); apply_breath(spr, tick, 0); }
+        }
+        else if(slot == 1)
+        {
+            set_zoro_walk(spr, fdir, step_f, moved);
+            if(!moved) apply_breath(spr, tick, 8);
+        }
+        else if(slot == 2)
+        {
+            set_nami_walk(spr, fdir, step_f, moved);
+            if(!moved) apply_breath(spr, tick, 16);
+        }
+        else if(slot == 3)
+        {
+            set_usopp_walk(spr, fdir, step_f, moved);
+            if(!moved) apply_breath(spr, tick, 24);
+        }
+        else
+        {
+            set_sanji_walk(spr, fdir, step_f, moved);
+            if(!moved) apply_breath(spr, tick, 32);
+        }
+
+        spr.set_position(x, y);
+        spr.set_z_order(-(y.integer() + 14));
+        sh.set_position(x, y + 13);
+        sh.set_z_order(200);
+    }
+
     GameState run_east_blue_sailing(bn::sprite_text_generator& text_gen, WorldProgress& prog)
     {
         if(!prog.sea_pos_init)
@@ -1794,6 +1962,7 @@ namespace
             else if(idx == 20) { sl.set_item(bn::sprite_items::marineford_sea_l, 0);    sr.set_item(bn::sprite_items::marineford_sea_r, 0); }
             else if(idx == 21) { sl.set_item(bn::sprite_items::amazon_lily_sea_l, 0);   sr.set_item(bn::sprite_items::amazon_lily_sea_r, 0); }
             else if(idx == 22) { sl.set_item(bn::sprite_items::impel_down_sea_l, 0);    sr.set_item(bn::sprite_items::impel_down_sea_r, 0); }
+            else if(idx == 23) { sl.set_item(bn::sprite_items::fishman_island_sea_l, 0); sr.set_item(bn::sprite_items::fishman_island_sea_r, 0); }
             else               { sl.set_item(bn::sprite_items::alabasta_sea_l, 0); sr.set_item(bn::sprite_items::alabasta_sea_r, 0); }
         };
 
@@ -2181,7 +2350,7 @@ namespace
                         continue;
                     }
 
-                    bool is_east_blue_pano = (idx == 0) || (idx >= 2 && idx <= 7) || (idx >= 10 && idx <= 22);
+                    bool is_east_blue_pano = (idx == 0) || (idx >= 2 && idx <= 7) || (idx >= 10 && idx <= 23);
                     if(is_east_blue_pano)
                     {
                         vis_islands[slot].set_visible(false);
@@ -2394,6 +2563,13 @@ namespace
                     wait_frames(22);
                     fade_out();
                     return GameState::MARINEFORD_EXPLORE;
+                }
+                else if(isl.town_id == 24)
+                {
+                    set_sea_hud("DOCKING AT FISH-MAN IS.!", "Entering Ryugu Kingdom...");
+                    wait_frames(22);
+                    fade_out();
+                    return GameState::FISHMAN_ISLAND_EXPLORE;
                 }
                 else if(isl.town_id == 19)
                 {
@@ -3839,6 +4015,364 @@ namespace
         }
     }
 
+    // =========================================================================
+    // NEW WORLD ISLAND 1: FISH-MAN ISLAND (512x512 HYBRID DUAL-LAYER 4BPP!)
+    // - BG (Prio 3): 960 tiles, 9 banks (144c), 15-bit GBA RGB quantized
+    // - FG (Prio 1): 104 overhang tiles (shared 9-bank palette; 1,064/1,216 cap)
+    // - 11x9 BFS Verified COLL_FISHMAN_ISLAND_512[64] (452 walkable tiles)
+    // - Entry Spawn: Main Entrance Bubble Arch | 12 Landmarks + Ryugu Water Tube Warp
+    // =========================================================================
+    GameState run_fishman_island_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog)
+    {
+        bn::bg_palettes::set_transparent_color(bn::colors::black);
+
+        bn::fixed lx = bn::fixed(FISHMAN_ISLAND_SPAWN_WX);
+        bn::fixed ly = bn::fixed(FISHMAN_ISLAND_SPAWN_WY);
+        bn::fixed zx = lx, zy = ly, nx_p = lx, ny_p = ly, ux_p = lx, uy_p = ly, sx_p = lx, sy_p = ly;
+        place_crew_safe_64(COLL_FISHMAN_ISLAND_512, lx, ly, zx, zy, 1);
+        place_crew_safe_64(COLL_FISHMAN_ISLAND_512, lx, ly, nx_p, ny_p, 2);
+        place_crew_safe_64(COLL_FISHMAN_ISLAND_512, lx, ly, ux_p, uy_p, 3);
+        place_crew_safe_64(COLL_FISHMAN_ISLAND_512, lx, ly, sx_p, sy_p, 4);
+
+        bn::fixed cx = clamp_fx(lx, bn::fixed(FISHMAN_ISLAND_CAM_MIN_X), bn::fixed(FISHMAN_ISLAND_CAM_MAX_X));
+        bn::fixed cy = clamp_fx(ly, bn::fixed(FISHMAN_ISLAND_CAM_MIN_Y), bn::fixed(FISHMAN_ISLAND_CAM_MAX_Y));
+        bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
+
+        // Dual-layer 4bpp Fish-Man Island (shared 9-bank 144c palette; static to preserve quantized banks!)
+        bn::regular_bg_ptr bg = bn::regular_bg_items::bg_fishman_island_512.create_bg(0, 0);
+        bg.set_camera(cam);
+        bg.set_priority(3);
+
+        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_fishman_island_512_fg.create_bg(0, 0);
+        bg_fg.set_camera(cam);
+        bg_fg.set_priority(1);
+        AmbientMotes motes(0);
+
+        bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
+        ui_bg.set_priority(0);
+        ui_bg.set_visible(false);
+
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 4);
+        bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
+        bn::sprite_ptr zoro = bn::sprite_items::npc_zoro.create_sprite(zx, zy, 0);
+        bn::sprite_ptr zoro_sh = bn::sprite_items::ui_fx.create_sprite(zx, zy + 13, UI_GROUND_SHADOW);
+        bn::sprite_ptr nami = bn::sprite_items::npc_nami.create_sprite(nx_p, ny_p, 0);
+        bn::sprite_ptr nami_sh = bn::sprite_items::ui_fx.create_sprite(nx_p, ny_p + 13, UI_GROUND_SHADOW);
+        nami.set_visible(prog.nami_joined); nami_sh.set_visible(prog.nami_joined);
+        bn::sprite_ptr usopp = bn::sprite_items::npc_usopp.create_sprite(ux_p, uy_p, 0);
+        bn::sprite_ptr usopp_sh = bn::sprite_items::ui_fx.create_sprite(ux_p, uy_p + 13, UI_GROUND_SHADOW);
+        usopp.set_visible(prog.usopp_joined); usopp_sh.set_visible(prog.usopp_joined);
+        bn::sprite_ptr sanji = bn::sprite_items::npc_sanji.create_sprite(sx_p, sy_p, 0);
+        bn::sprite_ptr sanji_sh = bn::sprite_items::ui_fx.create_sprite(sx_p, sy_p + 13, UI_GROUND_SHADOW);
+        sanji.set_visible(prog.sanji_joined); sanji_sh.set_visible(prog.sanji_joined);
+
+        // Coated ship moored outside the Main Entrance bubble arch
+        bn::sprite_ptr boat = (prog.ship_tier >= 1)
+            ? bn::sprite_items::going_merry.create_sprite(-82, 134, 3)
+            : bn::sprite_items::boat_battle.create_sprite(-82, 136, 0);
+        bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
+        dust.set_visible(false);
+        bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_PARRY_SPARK);
+        vfx.set_visible(false);
+
+        bn::sprite_ptr* w_sprs[13] = {
+            &luffy, &luffy_sh, &zoro, &zoro_sh, &nami, &nami_sh,
+            &usopp, &usopp_sh, &sanji, &sanji_sh, &boat, &dust, &vfx
+        };
+        for(int i = 0; i < 13; ++i)
+        {
+            w_sprs[i]->set_camera(cam);
+            w_sprs[i]->set_bg_priority(2);
+        }
+        luffy_sh.set_z_order(200);
+        zoro_sh.set_z_order(200);
+        nami_sh.set_z_order(200);
+        usopp_sh.set_z_order(200);
+        sanji_sh.set_z_order(200);
+        dust.set_z_order(200);
+        boat.set_z_order(-40);
+        vfx.set_bg_priority(1);
+        vfx.set_z_order(-250);
+
+        bn::sprite_ptr portrait = bn::sprite_items::port_luffy.create_sprite(-96, 57, 0);
+        portrait.set_visible(false);
+        portrait.set_bg_priority(0);
+        portrait.set_z_order(-450);
+
+        bn::vector<bn::sprite_ptr, 64> hud;
+        auto show_hud = [&](const char* l1, const char* l2, bool with_port) {
+            ui_bg.set_visible(true);
+            hud.clear();
+            text_gen.set_left_alignment();
+            int tx = with_port ? -74 : -106;
+            text_gen.generate(tx, 50, l1, hud);
+            text_gen.generate(tx, 64, l2, hud);
+        };
+        auto hide_hud = [&]() {
+            hud.clear();
+            portrait.set_visible(false);
+            ui_bg.set_visible(false);
+        };
+
+        // All 12 verified landmarks (feet coordinates matching Phase 2 11x9 BFS!)
+        struct LandmarkInfo { int x; int y; const char* title; const char* desc; };
+        const LandmarkInfo landmarks[12] = {
+            {  -44,  100, "MAIN ENTRANCE ARCH:",  "[R] at arch to sail / chart!"   },
+            { -108,   68, "MERMAID COVE BEACH:",  "Luminous lagoon & pearl clams!"  },
+            { -116,   44, "MERMAID CAFE:",        "Madam Shyarly's shell cafe!"     },
+            {  -92,   12, "CORAL HILLS TERRACE:", "Mushroom & conch shell village!" },
+            {  -76,   -4, "RYUGU WATER TUBE:",    "Press [A] to ride to Palace!"    },
+            {  -84, -100, "RYUGU PALACE GATE:",   "King Neptune's Dragon Palace!"   },
+            {  -20,  -28, "GYOVERLY HILLS:",      "Royal mansions & cliff falls!"   },
+            {    4,   60, "GYONCORDE PLAZA:",     "Grand colonnade amphitheater!"   },
+            {   76,  -12, "CANDY FACTORY TOWN:",  "Sweet domes & striped spires!"   },
+            {  116,   36, "WATERWHEEL TOWN:",     "Giant mills on terraced canal!"  },
+            {  124,   68, "SEA FOREST PONEGLYPH:","Joy Boy's ancient apology!"      },
+            {   68,  124, "FISH-MAN DISTRICT:",   "Sunken canyon & Sun Pirates!"    }
+        };
+
+        Facing dir = Facing::UP;
+        int walk_t = 0, walk_s = 0, tick = 0, dust_t = 0, dialog_cooldown = 0;
+        bool dialog_open = false;
+
+        // Arrival banner
+        set_portrait(portrait, 0);
+        show_hud("FISH-MAN ISLAND!", "10,000m under sea! [R]:Exit", true);
+        dialog_open = true;
+        dialog_cooldown = 14;
+
+        fade_in(6);
+        while(true)
+        {
+            bn::core::update();
+            ++tick;
+            motes.update(tick);
+            if(dialog_cooldown > 0) --dialog_cooldown;
+
+            if(!dialog_open && bn::keypad::select_pressed())
+            {
+                for(int tries = 0; tries < 5; ++tries)
+                {
+                    prog.active_char = (prog.active_char + 1) % 5;
+                    if(prog.active_char == 0 || prog.active_char == 1) break;
+                    if(prog.active_char == 2 && prog.nami_joined) break;
+                    if(prog.active_char == 3 && prog.usopp_joined) break;
+                    if(prog.active_char == 4 && prog.sanji_joined) break;
+                }
+                prog.playing_zoro = (prog.active_char == 1);
+                bn::fixed sx = (prog.active_char == 0) ? lx : ((prog.active_char == 1) ? zx : ((prog.active_char == 2) ? nx_p : ((prog.active_char == 3) ? ux_p : sx_p)));
+                bn::fixed sy = (prog.active_char == 0) ? ly : ((prog.active_char == 1) ? zy : ((prog.active_char == 2) ? ny_p : ((prog.active_char == 3) ? uy_p : sy_p)));
+                vfx.set_visible(true);
+                vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK);
+                vfx.set_position(sx, sy);
+                show_hud("CHARACTER SWAP!",
+                         prog.active_char == 0 ? "Now controlling: LUFFY" :
+                         (prog.active_char == 1 ? "Now controlling: ZORO" :
+                         (prog.active_char == 2 ? "Now controlling: NAMI" :
+                         (prog.active_char == 3 ? "Now controlling: USOPP" : "Now controlling: SANJI"))),
+                         prog.active_char == 0);
+                wait_frames(20);
+                vfx.set_visible(false);
+                hide_hud();
+                continue;
+            }
+
+            int bob = (tick / 18) % 2;
+            if(prog.ship_tier >= 1)
+            {
+                boat.set_item(bn::sprite_items::going_merry, 3);
+                boat.set_position(-82, 134 + bob);
+                set_tilt(boat, (bob == 0) ? bn::fixed(2) : bn::fixed(-2));
+            }
+            else
+            {
+                boat.set_item(bn::sprite_items::boat_battle, (tick / 18) % 4);
+                boat.set_position(-82, 136 + bob);
+                set_tilt(boat, (bob == 0) ? bn::fixed(3) : bn::fixed(-3));
+            }
+
+            if(dust_t > 0)
+            {
+                --dust_t;
+                dust.set_item(bn::sprite_items::ui_fx, (dust_t > 4) ? UI_DUST_SM : UI_DUST_LG);
+                if(dust_t == 0) dust.set_visible(false);
+            }
+
+            bn::fixed& px = (prog.active_char == 0) ? lx : ((prog.active_char == 1) ? zx : ((prog.active_char == 2) ? nx_p : ((prog.active_char == 3) ? ux_p : sx_p)));
+            bn::fixed& py = (prog.active_char == 0) ? ly : ((prog.active_char == 1) ? zy : ((prog.active_char == 2) ? ny_p : ((prog.active_char == 3) ? uy_p : sy_p)));
+
+            {
+                bn::fixed cx_a[5] = {lx, zx, nx_p, ux_p, sx_p};
+                bn::fixed cy_a[5] = {ly, zy, ny_p, uy_p, sy_p};
+                bool ca_a[5] = {true, true, prog.nami_joined, prog.usopp_joined, prog.sanji_joined};
+                if(prog.active_char != 0) update_crew_ai_64(COLL_FISHMAN_ISLAND_512, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 1) update_crew_ai_64(COLL_FISHMAN_ISLAND_512, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_64(COLL_FISHMAN_ISLAND_512, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_64(COLL_FISHMAN_ISLAND_512, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_64(COLL_FISHMAN_ISLAND_512, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
+            }
+
+            luffy.set_z_order(-(ly.integer() + 14)); luffy_sh.set_position(lx, ly + 13); luffy_sh.set_z_order(200);
+            zoro.set_z_order(-(zy.integer() + 14)); zoro_sh.set_position(zx, zy + 13); zoro_sh.set_z_order(200);
+            if(nami.visible()) { nami.set_z_order(-(ny_p.integer() + 14)); nami_sh.set_position(nx_p, ny_p + 13); nami_sh.set_z_order(200); }
+            if(usopp.visible()) { usopp.set_z_order(-(uy_p.integer() + 14)); usopp_sh.set_position(ux_p, uy_p + 13); usopp_sh.set_z_order(200); }
+            if(sanji.visible()) { sanji.set_z_order(-(sy_p.integer() + 14)); sanji_sh.set_position(sx_p, sy_p + 13); sanji_sh.set_z_order(200); }
+
+            bn::fixed look_x = (dir == Facing::RIGHT) ? 14 : (dir == Facing::LEFT ? -14 : 0);
+            bn::fixed look_y = (dir == Facing::DOWN) ? 16 : (dir == Facing::UP ? -8 : 6);
+            update_camera_512(cam, cx, cy, px + look_x, py + look_y);
+
+            if(dialog_open)
+            {
+                if(prog.active_char == 0) apply_breath(luffy, tick, 0);
+                else if(prog.active_char == 1) apply_breath(zoro, tick, 0);
+                else if(prog.active_char == 2) apply_breath(nami, tick, 0);
+                else if(prog.active_char == 3) apply_breath(usopp, tick, 0);
+                else apply_breath(sanji, tick, 0);
+                if(dialog_cooldown == 0 && (bn::keypad::a_pressed() || bn::keypad::b_pressed()))
+                {
+                    dialog_open = false;
+                    dialog_cooldown = 14;
+                    hide_hud();
+                }
+                continue;
+            }
+
+            bn::fixed dx = 0, dy = 0;
+            if(bn::keypad::left_held()) { dx = bn::fixed(-1.5); dir = Facing::LEFT; }
+            else if(bn::keypad::right_held()) { dx = bn::fixed(1.5); dir = Facing::RIGHT; }
+            if(bn::keypad::up_held()) { dy = bn::fixed(-1.5); dir = Facing::UP; }
+            else if(bn::keypad::down_held()) { dy = bn::fixed(1.5); dir = Facing::DOWN; }
+
+            if(dx != 0 || dy != 0)
+            {
+                bn::fixed nx = clamp_fx(px + dx, bn::fixed(-248), bn::fixed(248));
+                bn::fixed ny = clamp_fx(py + dy, bn::fixed(-248), bn::fixed(248));
+                if(map_box_walkable(COLL_FISHMAN_ISLAND_512, nx.integer(), (py + 10).integer(), 5, 4)) px = nx;
+                if(map_box_walkable(COLL_FISHMAN_ISLAND_512, px.integer(), (ny + 10).integer(), 5, 4)) py = ny;
+                if(++walk_t >= TICKS_PER_WALK_FRAME)
+                {
+                    walk_t = 0;
+                    walk_s = (walk_s + 1) & 3;
+                    if(walk_s == 0 || walk_s == 2)
+                    {
+                        dust.set_visible(true);
+                        dust.set_position(px - dx * 3, py + 12);
+                        dust.set_z_order(200);
+                        dust_t = 9;
+                    }
+                }
+                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, WALK_SEQ[walk_s]); luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04)); }
+                else if(prog.active_char == 1) { set_zoro_walk(zoro, dir, walk_s, true); zoro.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
+                else if(prog.active_char == 2) { set_nami_walk(nami, dir, walk_s, true); nami.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
+                else if(prog.active_char == 3) { set_usopp_walk(usopp, dir, walk_s, true); usopp.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
+                else { set_sanji_walk(sanji, dir, walk_s, true); sanji.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
+            }
+            else
+            {
+                walk_t = 0; walk_s = 0;
+                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, 0); apply_breath(luffy, tick, 0); }
+                else if(prog.active_char == 1) { set_zoro_walk(zoro, dir, 0, false); apply_breath(zoro, tick, 0); }
+                else if(prog.active_char == 2) { set_nami_walk(nami, dir, 0, false); apply_breath(nami, tick, 0); }
+                else if(prog.active_char == 3) { set_usopp_walk(usopp, dir, 0, false); apply_breath(usopp, tick, 0); }
+                else { set_sanji_walk(sanji, dir, 0, false); apply_breath(sanji, tick, 0); }
+            }
+            luffy.set_position(lx, ly);
+            zoro.set_position(zx, zy);
+            if(prog.nami_joined) nami.set_position(nx_p, ny_p);
+            if(prog.usopp_joined) usopp.set_position(ux_p, uy_p);
+            if(prog.sanji_joined) sanji.set_position(sx_p, sy_p);
+
+            const int feet_x = px.integer();
+            const int feet_y = (py + 10).integer();
+
+            // Main Entrance "Return to Sea / New World Chart" Trigger (press [R] anytime, or [A] at outer arch edge)
+            bool at_entrance_exit = (abs_fx(px - bn::fixed(FISHMAN_ISLAND_SPAWN_WX)) <= 24 && feet_y >= 106);
+            if(dialog_cooldown == 0 && (bn::keypad::r_pressed() || (at_entrance_exit && bn::keypad::a_pressed())))
+            {
+                show_hud("BOARDING SHIP...",
+                         prog.new_world_mode ? "Returning to New World Chart!" : "Sailing from Fish-Man Island!",
+                         false);
+                wait_frames(22);
+                set_sea_spawn_near_island(prog, 23, 165, 64);
+                fade_out();
+                return prog.new_world_mode ? GameState::WORLD_SEA_CHART : GameState::EAST_BLUE_SAILING;
+            }
+
+            // Vertical Water Tube Warp (Coral Hills Landing <-> Ryugu Palace Upper Bubble!)
+            if(dialog_cooldown == 0 && bn::keypad::a_pressed())
+            {
+                bool at_tube_bot = (abs_fx(bn::fixed(feet_x - FISHMAN_TUBE_BOT_WX)) <= 18 &&
+                                    abs_fx(bn::fixed(feet_y - FISHMAN_TUBE_BOT_WY)) <= 18);
+                bool at_tube_top = (abs_fx(bn::fixed(feet_x - (-80))) <= 18 &&
+                                    abs_fx(bn::fixed(feet_y - (-84))) <= 14);
+                if(at_tube_bot || at_tube_top)
+                {
+                    vfx.set_visible(true);
+                    vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK);
+                    vfx.set_position(px, py);
+                    show_hud("RYUGU WATER TUBE!",
+                             at_tube_bot ? "Riding bubble current to Palace!" : "Descending to Coral Hills!",
+                             false);
+                    wait_frames(20);
+                    vfx.set_visible(false);
+                    hide_hud();
+                    fade_out(6);
+                    if(at_tube_bot)
+                    {
+                        px = bn::fixed(FISHMAN_TUBE_TOP_WX);
+                        py = bn::fixed(FISHMAN_TUBE_TOP_WY - 10);
+                        dir = Facing::UP;
+                    }
+                    else
+                    {
+                        px = bn::fixed(FISHMAN_TUBE_BOT_WX);
+                        py = bn::fixed(FISHMAN_TUBE_BOT_WY - 10);
+                        dir = Facing::DOWN;
+                    }
+                    lx = px; ly = py;
+                    place_crew_safe_64(COLL_FISHMAN_ISLAND_512, lx, ly, zx, zy, 1);
+                    place_crew_safe_64(COLL_FISHMAN_ISLAND_512, lx, ly, nx_p, ny_p, 2);
+                    place_crew_safe_64(COLL_FISHMAN_ISLAND_512, lx, ly, ux_p, uy_p, 3);
+                    place_crew_safe_64(COLL_FISHMAN_ISLAND_512, lx, ly, sx_p, sy_p, 4);
+                    cx = clamp_fx(px, bn::fixed(FISHMAN_ISLAND_CAM_MIN_X), bn::fixed(FISHMAN_ISLAND_CAM_MAX_X));
+                    cy = clamp_fx(py, bn::fixed(FISHMAN_ISLAND_CAM_MIN_Y), bn::fixed(FISHMAN_ISLAND_CAM_MAX_Y));
+                    cam.set_position(cx, cy);
+                    luffy.set_position(lx, ly); zoro.set_position(zx, zy);
+                    if(prog.nami_joined) nami.set_position(nx_p, ny_p);
+                    if(prog.usopp_joined) usopp.set_position(ux_p, uy_p);
+                    if(prog.sanji_joined) sanji.set_position(sx_p, sy_p);
+                    fade_in(6);
+                    dialog_cooldown = 16;
+                    continue;
+                }
+
+                // Closest active landmark inspection among all 12 districts
+                int best_lm = -1;
+                int best_d2 = 34 * 34;
+                for(int i = 0; i < 12; ++i)
+                {
+                    int ldx = feet_x - landmarks[i].x;
+                    int ldy = feet_y - landmarks[i].y;
+                    int d2 = ldx * ldx + ldy * ldy;
+                    if(d2 < best_d2)
+                    {
+                        best_d2 = d2;
+                        best_lm = i;
+                    }
+                }
+                if(best_lm >= 0)
+                {
+                    bool show_p = (prog.active_char == 0);
+                    set_portrait(portrait, show_p ? 0 : -1);
+                    show_hud(landmarks[best_lm].title, landmarks[best_lm].desc, show_p);
+                    dialog_open = true;
+                    dialog_cooldown = 14;
+                }
+            }
+        }
+    }
+
     GameState run_world_sea_chart(bn::sprite_text_generator& text_gen, WorldProgress& prog)
     {
         bn::bg_palettes::set_transparent_color(bn::colors::black);
@@ -3849,17 +4383,22 @@ namespace
         auto to_map_x = [](int wx) -> int { return -104 + ((wrap_world_x(wx) * 208) >> 14); };
         auto to_map_y = [](int wz) -> int { return (wz * 52) >> 12; };
 
+        constexpr int NW_MIN_IDX = 23; // FISH-MAN ISLAND (start of New World)
+        constexpr int NW_MAX_IDX = 29; // ELBAF (through end of New World)
+        const bool nw_only = prog.new_world_mode;
+
         bn::vector<bn::sprite_ptr, ISLAND_COUNT> pins;
         for(int i = 0; i < ISLAND_COUNT; ++i)
         {
             const IslandNode& isl = WORLD_ISLANDS[i];
             int frame = UI_PIN_CYAN;
-            if((isl.town_id >= 1 && isl.town_id <= 9) || (isl.town_id >= 12 && isl.town_id <= 23) || isl.is_passage) frame = UI_PIN_GOLD;
-            else if(i == 27 || i == 19) frame = UI_PIN_RED; // Wano Country & Marineford!
+            if((isl.town_id >= 1 && isl.town_id <= 9) || (isl.town_id >= 12 && isl.town_id <= 24) || isl.is_passage) frame = UI_PIN_GOLD;
+            else if(i == 28 || i == 20) frame = UI_PIN_RED; // Wano Country & Marineford!
             bn::sprite_ptr p = bn::sprite_items::ui_fx.create_sprite(to_map_x(isl.x), to_map_y(isl.z), frame);
             p.set_bg_priority(2);
             p.set_z_order(-10);
             if(i == 1 && prog.alvida_cleared) p.set_visible(false);
+            if(nw_only && (i < NW_MIN_IDX || i > NW_MAX_IDX)) p.set_visible(false);
             pins.push_back(p);
         }
 
@@ -3871,8 +4410,15 @@ namespace
         boat_pin.set_z_order(-40);
 
         int sel = prog.log_pose_idx;
-        if(sel < 0 || sel >= ISLAND_COUNT) sel = 0;
-        if(sel == 1 && prog.alvida_cleared) sel = 2;
+        if(nw_only)
+        {
+            if(sel < NW_MIN_IDX || sel > NW_MAX_IDX) sel = NW_MIN_IDX;
+        }
+        else
+        {
+            if(sel < 0 || sel >= ISLAND_COUNT) sel = 0;
+            if(sel == 1 && prog.alvida_cleared) sel = 2;
+        }
 
         bn::sprite_ptr cursor = bn::sprite_items::ui_fx.create_sprite(
             to_map_x(WORLD_ISLANDS[sel].x), to_map_y(WORLD_ISLANDS[sel].z), UI_MAP_CURSOR
@@ -3892,8 +4438,25 @@ namespace
             append_str(top_l, p, ")");
 
             char bot_l[48];
-            int bp = append_str(bot_l, 0, "A:Pose R:Sail ");
-            append_str(bot_l, bp, ((isl.town_id >= 1 && isl.town_id <= 9) || (isl.town_id >= 12 && isl.town_id <= 23)) ? "[LIVE TOWN]" : isl.arc);
+            bool is_live_nw = (isl.town_id == 24);
+            if(nw_only)
+            {
+                if(is_live_nw)
+                {
+                    append_str(bot_l, 0, "A:Enter Island R:Sail B:Menu");
+                }
+                else
+                {
+                    int bp = append_str(bot_l, 0, "R:Sail B:Menu [");
+                    bp = append_str(bot_l, bp, isl.arc);
+                    append_str(bot_l, bp, "]");
+                }
+            }
+            else
+            {
+                int bp = append_str(bot_l, 0, "A:Pose R:Sail ");
+                append_str(bot_l, bp, ((isl.town_id >= 1 && isl.town_id <= 9) || (isl.town_id >= 12 && isl.town_id <= 24)) ? "[LIVE TOWN]" : isl.arc);
+            }
 
             hud.clear();
             text_gen.set_center_alignment();
@@ -3913,16 +4476,30 @@ namespace
             boat_pin.set_visible((tick / 12) % 2 == 0);
             cursor.set_scale(((tick / 10) % 2 == 0) ? bn::fixed(1.1) : bn::fixed(0.95));
 
-            if(bn::keypad::right_pressed())
+            if(bn::keypad::right_pressed() || (nw_only && bn::keypad::down_pressed()))
             {
-                sel = (sel + 1) % ISLAND_COUNT;
-                if(sel == 1 && prog.alvida_cleared) sel = 2;
+                if(nw_only)
+                {
+                    sel = (sel >= NW_MAX_IDX) ? NW_MIN_IDX : (sel + 1);
+                }
+                else
+                {
+                    sel = (sel + 1) % ISLAND_COUNT;
+                    if(sel == 1 && prog.alvida_cleared) sel = 2;
+                }
                 update_chart_hud();
             }
-            else if(bn::keypad::left_pressed())
+            else if(bn::keypad::left_pressed() || (nw_only && bn::keypad::up_pressed()))
             {
-                sel = (sel + ISLAND_COUNT - 1) % ISLAND_COUNT;
-                if(sel == 1 && prog.alvida_cleared) sel = 0;
+                if(nw_only)
+                {
+                    sel = (sel <= NW_MIN_IDX) ? NW_MAX_IDX : (sel - 1);
+                }
+                else
+                {
+                    sel = (sel + ISLAND_COUNT - 1) % ISLAND_COUNT;
+                    if(sel == 1 && prog.alvida_cleared) sel = 0;
+                }
                 update_chart_hud();
             }
             else if(bn::keypad::down_pressed())
@@ -3930,26 +4507,34 @@ namespace
                 // Quick-jump by Sea Region: East Blue -> Paradise -> Calm Belt -> New World -> Wano -> Blues!
                 if(sel < 9) sel = 9;
                 else if(sel < 20) sel = 20;
-                else if(sel < 22) sel = 22;
-                else if(sel < 27) sel = 27; // Straight to WANO COUNTRY!
-                else if(sel < 29) sel = 29;
+                else if(sel < 23) sel = 23;
+                else if(sel < 28) sel = 28; // Straight to WANO COUNTRY!
+                else if(sel < 30) sel = 30;
                 else sel = 0;
                 update_chart_hud();
             }
             else if(bn::keypad::up_pressed())
             {
-                if(sel >= 29) sel = 27;
-                else if(sel > 27) sel = 27;
-                else if(sel >= 22) sel = 20;
+                if(sel >= 30) sel = 28;
+                else if(sel > 28) sel = 28;
+                else if(sel >= 23) sel = 20;
                 else if(sel >= 20) sel = 9;
                 else if(sel >= 9) sel = 0;
-                else sel = 27; // Instant shortcut to WANO COUNTRY!
+                else sel = 28; // Instant shortcut to WANO COUNTRY!
                 update_chart_hud();
             }
 
             if(bn::keypad::a_pressed())
             {
                 prog.log_pose_idx = sel;
+                const IslandNode& isl = WORLD_ISLANDS[sel];
+                if(nw_only && isl.town_id == 24)
+                {
+                    // Direct New World island spawn at Fish-Man Island Main Entrance!
+                    set_sea_spawn_near_island(prog, 23, 165, 64);
+                    fade_out(6);
+                    return GameState::FISHMAN_ISLAND_EXPLORE;
+                }
                 fade_out(6);
                 return GameState::EAST_BLUE_SAILING;
             }
@@ -3961,6 +4546,7 @@ namespace
                 if(sel == 8) set_sea_spawn_near_island(prog, sel, -220, 128);
                 else if(sel == 14 || sel == 15) set_sea_spawn_near_island(prog, sel, 165, 160);
                 else if(sel == 20) set_sea_spawn_near_island(prog, sel, 140, 0);
+                else if(sel == 23) set_sea_spawn_near_island(prog, sel, 165, 64);
                 else set_sea_spawn_near_island(prog, sel, 220, 0);
                 fade_out(6);
                 return GameState::EAST_BLUE_SAILING;
@@ -3969,7 +4555,7 @@ namespace
             if(bn::keypad::b_pressed() || bn::keypad::select_pressed())
             {
                 fade_out(6);
-                return GameState::EAST_BLUE_SAILING;
+                return (nw_only && bn::keypad::b_pressed()) ? GameState::TITLE_MENU : GameState::EAST_BLUE_SAILING;
             }
         }
     }
@@ -13314,7 +13900,7 @@ namespace
     }
 
     // =========================================================================
-    // TITLE MENU: 1. STORY MODE  |  2. EXPLORATION MODE (FREE ROAM, NO .SAV)
+    // TITLE MENU: 1. STORY MODE | 2. SEA EXPLORING | 3. NEW WORLD EXPLORATION
     // =========================================================================
     GameState run_title_menu(bn::sprite_text_generator& text_gen, WorldProgress& prog)
     {
@@ -13324,7 +13910,7 @@ namespace
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_victory.create_bg(0, 0);
         ui_bg.set_priority(0);
 
-        bn::sprite_ptr luffy_port = bn::sprite_items::port_luffy.create_sprite(-74, -6, 0);
+        bn::sprite_ptr luffy_port = bn::sprite_items::port_luffy.create_sprite(-78, -6, 0);
         luffy_port.set_bg_priority(0);
         luffy_port.set_z_order(-450);
 
@@ -13335,18 +13921,20 @@ namespace
         star_r.set_bg_priority(0);
         star_r.set_z_order(-450);
 
-        int sel = 0; // 0 = Story Mode, 1 = Exploration Mode (Free Roam)
-        bn::vector<bn::sprite_ptr, 96> hud;
+        int sel = 0; // 0 = Story Mode, 1 = Sea Exploring, 2 = New World Exploration
+        bn::vector<bn::sprite_ptr, 128> hud;
 
         auto draw_menu = [&]() {
             hud.clear();
             text_gen.set_center_alignment();
             text_gen.generate(0, -38, "ONE PIECE: GRAND LINE", hud);
             text_gen.set_left_alignment();
-            text_gen.generate(-44, -18, sel == 0 ? "> 1. STORY MODE" : "  1. STORY MODE", hud);
-            text_gen.generate(-44,  -2, sel == 1 ? "> 2. EXPLORATION" : "  2. EXPLORATION", hud);
-            text_gen.generate(-44,  14, sel == 0 ? "Full story from Foosha"
-                                                 : "Free Roam: All Islands", hud);
+            text_gen.generate(-52, -22, sel == 0 ? "> 1. STORY MODE"         : "  1. STORY MODE", hud);
+            text_gen.generate(-52,  -9, sel == 1 ? "> 2. SEA EXPLORING"      : "  2. SEA EXPLORING", hud);
+            text_gen.generate(-52,   4, sel == 2 ? "> 3. NEW WORLD EXPLORE"  : "  3. NEW WORLD EXPLORE", hud);
+            text_gen.generate(-52,  20, sel == 0 ? "Full story from Foosha"
+                                      : (sel == 1 ? "East Blue & Paradise"
+                                                  : "New World Island Select"), hud);
             text_gen.set_center_alignment();
             text_gen.generate(0, 38, "UP/DN:Pick  [A]:Start", hud);
         };
@@ -13359,9 +13947,14 @@ namespace
             bn::core::update();
             sky.set_x(sky.x() - bn::fixed(0.25));
 
-            if(bn::keypad::up_pressed() || bn::keypad::down_pressed() || bn::keypad::select_pressed())
+            if(bn::keypad::down_pressed() || bn::keypad::select_pressed())
             {
-                sel = 1 - sel;
+                sel = (sel + 1) % 3;
+                draw_menu();
+            }
+            else if(bn::keypad::up_pressed())
+            {
+                sel = (sel + 2) % 3;
                 draw_menu();
             }
 
@@ -13378,6 +13971,7 @@ namespace
                     prog.log_pose_idx = 1;
                     prog.sea_pos_init = false;
                     prog.free_roam = false;
+                    prog.new_world_mode = false;
                     return GameState::FOOSHA_VILLAGE;
                 }
                 else
@@ -13404,8 +13998,17 @@ namespace
                     prog.loguetown_cleared = true;
                     prog.ch7_logue_beat    = 4;
                     prog.active_char       = 0;
-                    prog.log_pose_idx      = 10; // Whisky Peak (SELECT -> World Map, R -> Fast-Sail anywhere)
                     prog.free_roam         = true;
+                    if(sel == 2)
+                    {
+                        // NEW WORLD EXPLORATION: launch straight into the New World Sea Chart / Island Selector!
+                        prog.new_world_mode = true;
+                        prog.log_pose_idx   = 23; // Fish-Man Port (start of New World: 23..29)
+                        set_sea_spawn_near_island(prog, 23, 165, 64);
+                        return GameState::WORLD_SEA_CHART;
+                    }
+                    prog.new_world_mode = false;
+                    prog.log_pose_idx   = 10; // Whisky Peak (SELECT -> World Map, R -> Fast-Sail anywhere)
                     set_sea_spawn_near_island(prog, 10, 165, 0);
                     return GameState::EAST_BLUE_SAILING;
                 }
@@ -15054,6 +15657,9 @@ int main()
     {
         switch(state)
         {
+            case GameState::TITLE_MENU:
+                state = run_title_menu(text_gen, prog);
+                break;
             case GameState::FOOSHA_VILLAGE:
                 state = run_foosha_village(text_gen, prog);
                 break;
@@ -15155,6 +15761,9 @@ int main()
                 break;
             case GameState::MARINEFORD_EXPLORE:
                 state = run_marineford_explore(text_gen, prog);
+                break;
+            case GameState::FISHMAN_ISLAND_EXPLORE:
+                state = run_fishman_island_explore(text_gen, prog);
                 break;
             case GameState::VICTORY_SCREEN:
                 state = run_victory_screen(text_gen, stats, prog);

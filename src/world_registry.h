@@ -14,7 +14,7 @@ struct IslandNode
     int x;
     int z;
     int landmark_frame;
-    int town_id;        // 1=Foosha, 2=Shells, 3=Orange, 4=Syrup, 5=Baratie, 6=Arlong, 10=RevMtn, 11=FishMan
+    int town_id;        // 1=Foosha..23=Marineford, 24=Fish-Man Island
     bool is_passage;
 };
 
@@ -42,7 +42,7 @@ constexpr IslandNode WORLD_ISLANDS[ISLAND_COUNT] = {
     {"MARINEFORD HQ", "PARADISE", "CH.9 SUMMIT WAR", 15720, 640, 0, 23, false},
     {"AMAZON LILY", "CALM BELT", "CH.9 BOA HANCOCK", 14900, 1280, 5, 21, false},
     {"IMPEL DOWN", "CALM BELT", "CH.9 GREAT PRISON", 15550, 1320, 0, 22, false},
-    {"FISH-MAN PORT", "NEW WORLD", "GATE TO PARADISE", 650, 0, 5, 11, true},
+    {"FISH-MAN ISLAND", "NEW WORLD", "CH.10 RYUGU KINGDOM", 650, 0, 5, 24, true},
     {"PUNK HAZARD", "NEW WORLD", "POST-SKIP ICE/FIRE", 1550, -280, 5, 0, false},
     {"DRESSROSA", "NEW WORLD", "DOFLAMINGO ARC", 2600, 240, 0, 0, false},
     {"ZOU", "NEW WORLD", "MINK TRIBE ISLE", 3700, -340, 5, 0, false},
@@ -150,6 +150,16 @@ constexpr int MARINEFORD_CAM_MIN_X = -640;
 constexpr int MARINEFORD_CAM_MAX_X = 640;
 constexpr int MARINEFORD_CAM_MIN_Y = -640;
 constexpr int MARINEFORD_CAM_MAX_Y = 640;
+constexpr int FISHMAN_ISLAND_SPAWN_WX = -44;
+constexpr int FISHMAN_ISLAND_SPAWN_WY = 90;
+constexpr int FISHMAN_ISLAND_CAM_MIN_X = -136;
+constexpr int FISHMAN_ISLAND_CAM_MAX_X = 136;
+constexpr int FISHMAN_ISLAND_CAM_MIN_Y = -176;
+constexpr int FISHMAN_ISLAND_CAM_MAX_Y = 176;
+constexpr int FISHMAN_TUBE_BOT_WX = -76;
+constexpr int FISHMAN_TUBE_BOT_WY = -4;
+constexpr int FISHMAN_TUBE_TOP_WX = -84;
+constexpr int FISHMAN_TUBE_TOP_WY = -100;
 
 constexpr int WHISKY_PEAK_SPAWN_WX = -144;
 constexpr int WHISKY_PEAK_SPAWN_WY = 120;

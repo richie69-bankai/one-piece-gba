@@ -1,0 +1,94 @@
+{
+  "map_name": "Fish-Man Island (Ryugu Kingdom) — 512x512 Hybrid GBA Map",
+  "spawn": { "tx": 26, "ty": 44 },
+  "island_bounds": [
+    { "type": "ellipse", "units": "tile", "center": [32.0, 36.5], "radius": [21.5, 16.5] },
+    { "type": "ellipse", "units": "tile", "center": [22.0, 17.5], "radius": [7.5, 7.0] },
+    { "type": "rect", "units": "tile", "bounds": [20.5, 21.0, 23.5, 32.5] }
+  ],
+  "walkable_zones": [
+    { "type": "polygon", "units": "tile", "points": [[15, 39], [28, 39], [31, 45], [24, 47], [21, 43], [15, 42]] },
+    { "type": "polygon", "units": "tile", "points": [[14, 31], [26, 30], [27, 38], [16, 39], [14, 36]] },
+    { "type": "ellipse", "units": "tile", "center": [32.0, 37.0], "radius": [6.5, 4.4] },
+    { "type": "polygon", "units": "tile", "points": [[25, 26], [34, 26], [34, 31], [25, 31]] },
+    { "type": "polygon", "units": "tile", "points": [[35, 28], [45, 28], [45, 33], [35, 33]] },
+    { "type": "polygon", "units": "tile", "points": [[42, 33], [51, 33], [52, 43], [41, 43]] },
+    { "type": "polygon", "units": "tile", "points": [[33, 43], [45, 43], [45, 50], [33, 50]] },
+    { "type": "ellipse", "units": "tile", "center": [21.5, 20.5], "radius": [4.2, 2.4] }
+  ],
+  "force_solid": [
+    { "type": "ellipse", "units": "tile", "center": [19.2, 44.8], "radius": [4.9, 3.2] },
+    { "type": "ellipse", "units": "tile", "center": [29.0, 48.0], "radius": [2.7, 1.8] },
+    { "type": "ellipse", "units": "tile", "center": [32.0, 37.0], "radius": [2.0, 1.35] },
+
+    { "type": "rect", "units": "tile", "bounds": [32.5, 27.0, 35.5, 32.5] },
+    { "type": "polygon", "units": "tile", "points": [[24, 29], [33, 29], [33, 32.5], [24, 32.5]] },
+    { "type": "rect", "units": "tile", "bounds": [38.0, 31.5, 42.5, 41.5] },
+    { "type": "rect", "units": "tile", "bounds": [30.0, 41.0, 39.0, 43.2] },
+
+    { "type": "ellipse", "units": "tile", "center": [14.2, 39.2], "radius": [1.8, 1.6] },
+    { "type": "ellipse", "units": "tile", "center": [15.0, 35.3], "radius": [2.1, 1.6] },
+    { "type": "ellipse", "units": "tile", "center": [16.0, 31.2], "radius": [1.6, 1.3] },
+    { "type": "ellipse", "units": "tile", "center": [18.5, 33.4], "radius": [1.5, 1.4] },
+    { "type": "ellipse", "units": "tile", "center": [24.7, 31.3], "radius": [1.5, 1.3] },
+    { "type": "ellipse", "units": "tile", "center": [22.1, 35.6], "radius": [2.0, 1.5] },
+    { "type": "ellipse", "units": "tile", "center": [24.2, 39.8], "radius": [1.7, 1.4] },
+    { "type": "ellipse", "units": "tile", "center": [26.8, 40.8], "radius": [1.3, 1.2] },
+
+    { "type": "rect", "units": "tile", "bounds": [24.0, 22.0, 35.5, 26.6] },
+    { "type": "rect", "units": "tile", "bounds": [35.0, 24.0, 45.5, 28.4] },
+    { "type": "rect", "units": "tile", "bounds": [45.0, 28.5, 51.5, 34.5] },
+    { "type": "rect", "units": "tile", "bounds": [40.8, 30.8, 44.5, 34.2] },
+
+    { "type": "rect", "units": "tile", "bounds": [48.4, 37.2, 51.4, 40.4] },
+    { "type": "ellipse", "units": "tile", "center": [49.5, 43.2], "radius": [4.5, 2.2] },
+
+    { "type": "ellipse", "units": "tile", "center": [39.0, 46.8], "radius": [1.2, 0.9] },
+    { "type": "rect", "units": "tile", "bounds": [34.2, 44.5, 36.2, 46.6] },
+    { "type": "rect", "units": "tile", "bounds": [39.6, 43.2, 41.6, 45.0] },
+    { "type": "rect", "units": "tile", "bounds": [42.4, 44.6, 44.4, 46.8] },
+    { "type": "rect", "units": "tile", "bounds": [37.4, 48.6, 39.4, 50.4] },
+    { "type": "rect", "units": "tile", "bounds": [41.0, 48.4, 43.2, 50.4] },
+
+    { "type": "rect", "units": "tile", "bounds": [15.0, 10.0, 28.5, 18.2] },
+    { "type": "polygon", "units": "tile", "points": [[16, 49], [46, 50.5], [44, 55], [22, 54]] }
+  ],
+  "force_walkable": [
+    { "type": "capsule", "units": "tile", "points": [[24.5, 45.5], [26.5, 44.0], [28.5, 42.5]], "radius": 1.3 },
+    { "type": "capsule", "units": "tile", "points": [[25.5, 43.5], [22.0, 40.5], [17.0, 40.0]], "radius": 1.2 },
+    { "type": "capsule", "units": "tile", "points": [[18.5, 40.0], [19.5, 37.5], [17.5, 36.8]], "radius": 1.2 },
+    { "type": "capsule", "units": "tile", "points": [[19.5, 37.5], [21.5, 32.5], [22.0, 31.0]], "radius": 1.2 },
+    { "type": "rect", "units": "tile", "bounds": [21.0, 20.5, 23.0, 32.2] },
+    { "type": "rect", "units": "tile", "bounds": [19.0, 18.2, 23.8, 21.5] },
+    { "type": "capsule", "units": "tile", "points": [[22.0, 31.0], [26.0, 31.0], [27.0, 29.0], [29.0, 28.5]], "radius": 1.2 },
+    { "type": "capsule", "units": "tile", "points": [[29.5, 42.8], [29.5, 39.2]], "radius": 1.2 },
+    { "type": "capsule", "units": "tile", "points": [[35.5, 33.8], [36.5, 31.5], [38.0, 30.0], [43.0, 29.8]], "radius": 1.15 },
+    { "type": "capsule", "units": "tile", "points": [[37.5, 37.5], [42.5, 37.5], [45.0, 37.5]], "radius": 1.15 },
+    { "type": "capsule", "units": "tile", "points": [[37.5, 34.5], [41.5, 33.8], [44.5, 35.8], [48.5, 35.8]], "radius": 1.15 },
+    { "type": "capsule", "units": "tile", "points": [[36.5, 40.5], [38.0, 42.5], [37.5, 45.5], [37.5, 47.5]], "radius": 1.15 },
+    { "type": "capsule", "units": "tile", "points": [[31.5, 44.5], [33.5, 45.8], [35.5, 47.5], [40.5, 47.5], [41.5, 45.5]], "radius": 1.15 },
+    { "type": "capsule", "units": "tile", "points": [[44.5, 38.0], [46.5, 40.5], [47.8, 40.5]], "radius": 1.2 }
+  ],
+  "fg_overhangs": [
+    { "type": "polygon", "units": "tile", "points": [[19.5, 48.0], [20.5, 45.0], [22.8, 44.4], [25.0, 45.2], [25.8, 48.0], [24.2, 48.0], [23.6, 46.2], [22.5, 45.8], [21.3, 46.2], [20.9, 48.0]] },
+    { "type": "rect", "units": "tile", "bounds": [28.2, 38.2, 31.2, 40.0] },
+    { "type": "rect", "units": "tile", "bounds": [28.0, 32.5, 36.2, 34.1] },
+    { "type": "ellipse", "units": "tile", "center": [15.1, 34.0], "radius": [1.8, 1.1] },
+    { "type": "ellipse", "units": "tile", "center": [14.2, 38.3], "radius": [1.6, 0.9] },
+    { "type": "rect", "units": "tile", "bounds": [19.2, 16.5, 24.0, 18.4] }
+  ],
+  "landmarks": [
+    { "name": "Main Entrance Arch & Beach", "tx": 26, "ty": 44 },
+    { "name": "Mermaid Cove Beach", "tx": 18, "ty": 40 },
+    { "name": "Mermaid Cafe Entrance", "tx": 17, "ty": 37 },
+    { "name": "Coral Hills Terrace", "tx": 20, "ty": 33 },
+    { "name": "Bubble-Tube Landing", "tx": 22, "ty": 31 },
+    { "name": "Ryugu Palace Main Gate", "tx": 21, "ty": 19 },
+    { "name": "Gyoverly Hills Garden", "tx": 29, "ty": 28 },
+    { "name": "Gyoncorde Plaza Ring", "tx": 32, "ty": 39 },
+    { "name": "Candy Factory Promenade", "tx": 41, "ty": 30 },
+    { "name": "Waterwheel Town Street", "tx": 46, "ty": 36 },
+    { "name": "Sea Forest & Poneglyph", "tx": 47, "ty": 40 },
+    { "name": "Fish-Man District Canyon", "tx": 40, "ty": 47 }
+  ]
+}
