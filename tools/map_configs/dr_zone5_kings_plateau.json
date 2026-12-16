@@ -1,0 +1,608 @@
+{
+  "map_name": "Dressrosa Zone 5 — King's Plateau & Royal Palace Courtyard (512x512)",
+  "strict_walkable": true,
+  "strict_water_thresh": 0.3,
+  "spawn": {
+    "tx": 18,
+    "ty": 58
+  },
+  "island_bounds": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0,
+        0,
+        64,
+        64
+      ]
+    }
+  ],
+  "walkable_zones": [
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          16.5,
+          16.5
+        ],
+        [
+          49.0,
+          16.5
+        ],
+        [
+          49.0,
+          26.5
+        ],
+        [
+          16.5,
+          26.5
+        ]
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          12.0,
+          39.5
+        ],
+        [
+          53.0,
+          39.5
+        ],
+        [
+          53.0,
+          45.0
+        ],
+        [
+          12.0,
+          45.0
+        ]
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          11.0,
+          58.0
+        ],
+        [
+          24.0,
+          58.0
+        ],
+        [
+          24.0,
+          64.0
+        ],
+        [
+          11.0,
+          64.0
+        ]
+      ]
+    }
+  ],
+  "force_solid": [
+    {
+      "type": "ellipse",
+      "units": "tile",
+      "center": [
+        30.0,
+        21.5
+      ],
+      "radius": [
+        2.7,
+        2.3
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        23.0,
+        0.0,
+        64.0,
+        15.8
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        14.0,
+        5.5,
+        21.8,
+        17.2
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        7.2,
+        14.5,
+        14.2,
+        25.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        32.2,
+        27.5,
+        39.8,
+        41.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        13.5,
+        30.0,
+        20.0,
+        40.2
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        24.0,
+        27.0,
+        32.5,
+        39.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        39.5,
+        27.0,
+        47.0,
+        39.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        54.0,
+        18.0,
+        64.0,
+        36.0
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          24,
+          46
+        ],
+        [
+          56,
+          46
+        ],
+        [
+          56,
+          60
+        ],
+        [
+          24,
+          60
+        ]
+      ]
+    }
+  ],
+  "force_walkable": [
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          16.5,
+          63.0
+        ],
+        [
+          19.5,
+          58.5
+        ],
+        [
+          23.5,
+          54.5
+        ],
+        [
+          18.5,
+          49.5
+        ],
+        [
+          13.5,
+          44.5
+        ],
+        [
+          11.0,
+          41.5
+        ],
+        [
+          16.5,
+          41.5
+        ],
+        [
+          26.5,
+          43.0
+        ],
+        [
+          36.5,
+          44.0
+        ],
+        [
+          46.5,
+          42.5
+        ],
+        [
+          53.5,
+          39.5
+        ]
+      ],
+      "radius": 1.65
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          26.5,
+          40.5
+        ],
+        [
+          22.5,
+          35.0
+        ],
+        [
+          19.5,
+          30.0
+        ],
+        [
+          20.5,
+          25.5
+        ],
+        [
+          23.0,
+          23.0
+        ]
+      ],
+      "radius": 1.65
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          45.5,
+          39.5
+        ],
+        [
+          49.5,
+          34.0
+        ],
+        [
+          52.5,
+          29.5
+        ],
+        [
+          49.0,
+          25.5
+        ],
+        [
+          45.0,
+          23.5
+        ]
+      ],
+      "radius": 1.65
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          22.0,
+          23.0
+        ],
+        [
+          25.0,
+          19.0
+        ],
+        [
+          33.0,
+          19.0
+        ],
+        [
+          36.5,
+          17.5
+        ],
+        [
+          38.5,
+          13.5
+        ]
+      ],
+      "radius": 1.65
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          33.0,
+          24.5
+        ],
+        [
+          45.0,
+          23.5
+        ]
+      ],
+      "radius": 1.65
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          11.0,
+          41.5
+        ],
+        [
+          7.5,
+          36.0
+        ],
+        [
+          5.5,
+          30.0
+        ],
+        [
+          6.5,
+          24.0
+        ],
+        [
+          4.5,
+          20.0
+        ],
+        [
+          1.0,
+          17.5
+        ]
+      ],
+      "radius": 1.55
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          53.5,
+          39.5
+        ],
+        [
+          57.5,
+          41.0
+        ],
+        [
+          59.5,
+          45.5
+        ],
+        [
+          62.5,
+          49.5
+        ]
+      ],
+      "radius": 1.55
+    }
+  ],
+  "final_solid": [
+    {
+      "type": "ellipse",
+      "units": "tile",
+      "center": [
+        30.0,
+        21.5
+      ],
+      "radius": [
+        2.7,
+        2.3
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        23.0,
+        0.0,
+        35.5,
+        15.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        41.5,
+        0.0,
+        64.0,
+        15.8
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        35.0,
+        0.0,
+        42.0,
+        11.8
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        14.0,
+        5.5,
+        21.5,
+        16.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        7.5,
+        14.5,
+        14.0,
+        25.0
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        32.5,
+        27.5,
+        39.5,
+        41.0
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        13.5,
+        30.2,
+        19.2,
+        39.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        24.2,
+        27.2,
+        32.0,
+        39.0
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        40.0,
+        27.2,
+        46.8,
+        38.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        54.2,
+        18.0,
+        64.0,
+        35.5
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          24,
+          46
+        ],
+        [
+          56,
+          46
+        ],
+        [
+          56,
+          62
+        ],
+        [
+          24,
+          62
+        ]
+      ]
+    }
+  ],
+  "fg_overhangs": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        35.5,
+        9.0,
+        41.8,
+        12.2
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        32.5,
+        27.5,
+        39.5,
+        31.8
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        7.5,
+        14.5,
+        13.8,
+        18.5
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "name": "South Switchback Stairs (Z1)",
+      "tx": 17,
+      "ty": 61
+    },
+    {
+      "name": "West Bridge to Flower Hill (Z4)",
+      "tx": 2,
+      "ty": 18
+    },
+    {
+      "name": "Mid Rampart Terrace",
+      "tx": 36,
+      "ty": 44
+    },
+    {
+      "name": "Royal Palace Fountain Plaza",
+      "tx": 25,
+      "ty": 21
+    },
+    {
+      "name": "Royal Palace Open Doors",
+      "tx": 38,
+      "ty": 14
+    },
+    {
+      "name": "SE Tunnel to Colosseum (Z3)",
+      "tx": 61,
+      "ty": 48
+    }
+  ]
+}

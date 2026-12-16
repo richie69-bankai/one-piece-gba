@@ -13018,7 +13018,7 @@ def build_iso_thriller_bark_1536(_legacy_pal=None):
     return rows
 
 
-def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, whisky_192, little_garden_192, drum_192, alabasta_192, jaya_192, skypiea_1536, water_7_1536, enies_lobby_1536, thriller_bark_1536, alvida_hold_64, alvida_galley_64, alvida_deck_64, shells_arena_64, marine_floor_64, morgan_chamber_64, sabaody_1536_coll=None, amazon_lily_1536_coll=None, impel_down_1536_coll=None, marineford_1536_coll=None, fmi_zones_coll=None, ph_zones_coll=None):
+def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, whisky_192, little_garden_192, drum_192, alabasta_192, jaya_192, skypiea_1536, water_7_1536, enies_lobby_1536, thriller_bark_1536, alvida_hold_64, alvida_galley_64, alvida_deck_64, shells_arena_64, marine_floor_64, morgan_chamber_64, sabaody_1536_coll=None, amazon_lily_1536_coll=None, impel_down_1536_coll=None, marineford_1536_coll=None, fmi_zones_coll=None, ph_zones_coll=None, dr_zones_coll=None):
     os.makedirs(SRC_DIR, exist_ok=True)
     path = os.path.join(SRC_DIR, "world_maps.h")
 
@@ -13083,6 +13083,10 @@ def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, ba
         (
             "\n\n".join(fmt64(sym, rows) for sym, rows in ph_zones_coll)
             if ph_zones_coll is not None else ""
+        ),
+        (
+            "\n\n".join(fmt64(sym, rows) for sym, rows in dr_zones_coll)
+            if dr_zones_coll is not None else ""
         ),
         "",
         fmt64("COLL_ALVIDA_HOLD", alvida_hold_64),
@@ -13439,7 +13443,7 @@ def write_world_registry_header():
         ("IMPEL DOWN",      "CALM BELT",  "CH.9 GREAT PRISON",  15550,  1320, 0, 22, 0),
         ("FISH-MAN ISLAND", "NEW WORLD",  "CH.10 RYUGU KINGDOM",  650,     0, 5, 24, 1),
         ("PUNK HAZARD",     "NEW WORLD",  "POST-SKIP ICE/FIRE",  1550,  -280, 5, 25, 0),
-        ("DRESSROSA",       "NEW WORLD",  "DOFLAMINGO ARC",      2600,   240, 0,  0, 0),
+        ("DRESSROSA",       "NEW WORLD",  "DOFLAMINGO ARC",      2600,   240, 0, 26, 0),
         ("ZOU",             "NEW WORLD",  "MINK TRIBE ISLE",     3700,  -340, 5,  0, 0),
         ("WHOLE CAKE IS.",  "NEW WORLD",  "BIG MOM / KATAKURI",  4750,   320, 0,  0, 0),
         ("WANO COUNTRY",    "NEW WORLD",  "KAIDO (ONIGASHIMA)",  5850,  -160, 4,  0, 0),
@@ -13607,6 +13611,43 @@ def write_world_registry_header():
         "constexpr int PH_Z4_EAST_WY = 138;",
         "constexpr int PH_Z5_GATE_WX = -52;",
         "constexpr int PH_Z5_GATE_WY = -94;",
+        "constexpr int DR_CAM_MIN_X = -136;",
+        "constexpr int DR_CAM_MAX_X = 136;",
+        "constexpr int DR_CAM_MIN_Y = -176;",
+        "constexpr int DR_CAM_MAX_Y = 176;",
+        "// Dressrosa 6-Zone Sprite Spawn Coords (feet = WY + 10, 11x9 BFS verified, >=3 tiles from warps):",
+        "constexpr int DR_Z1_MAIN_WX = -36;",
+        "constexpr int DR_Z1_MAIN_WY = 58;",
+        "constexpr int DR_Z1_NW_WX = -100;",
+        "constexpr int DR_Z1_NW_WY = -198;",
+        "constexpr int DR_Z1_EAST_WX = 180;",
+        "constexpr int DR_Z1_EAST_WY = -110;",
+        "constexpr int DR_Z1_NE_WX = 196;",
+        "constexpr int DR_Z1_NE_WY = -182;",
+        "constexpr int DR_Z2_SOUTH_WX = 164;",
+        "constexpr int DR_Z2_SOUTH_WY = 194;",
+        "constexpr int DR_Z2_NE_WX = 164;",
+        "constexpr int DR_Z2_NE_WY = -174;",
+        "constexpr int DR_Z2_EAST_WX = 180;",
+        "constexpr int DR_Z2_EAST_WY = 50;",
+        "constexpr int DR_Z3_SOUTH_WX = -124;",
+        "constexpr int DR_Z3_SOUTH_WY = 194;",
+        "constexpr int DR_Z3_NW_WX = -180;",
+        "constexpr int DR_Z3_NW_WY = -206;",
+        "constexpr int DR_Z3_NORTH_WX = -116;",
+        "constexpr int DR_Z3_NORTH_WY = -214;",
+        "constexpr int DR_Z4_SOUTH_WX = -156;",
+        "constexpr int DR_Z4_SOUTH_WY = 186;",
+        "constexpr int DR_Z4_EAST_WX = 164;",
+        "constexpr int DR_Z4_EAST_WY = -46;",
+        "constexpr int DR_Z5_SOUTH_WX = -100;",
+        "constexpr int DR_Z5_SOUTH_WY = 194;",
+        "constexpr int DR_Z5_WEST_WX = -204;",
+        "constexpr int DR_Z5_WEST_WY = -62;",
+        "constexpr int DR_Z5_SE_WX = 180;",
+        "constexpr int DR_Z5_SE_WY = 50;",
+        "constexpr int DR_Z6_SW_WX = -148;",
+        "constexpr int DR_Z6_SW_WY = 154;",
         "",
         "#endif",
         "",
@@ -20236,6 +20277,115 @@ def install_hybrid_punk_hazard_5zones():
     return out_coll
 
 
+def install_hybrid_dressrosa_6zones():
+    """Install macro Dressrosa arrival BG + all 6 verified hybrid 512x512 Dressrosa exterior zones
+    (BG<=960t + FG<=160t, <=1,120 < 1,216 cap) from raw_maps/dressrosa/ into graphics/ and verify
+    4bpp hardware constraints + strict 11x9 BFS (pure Pillow!).
+    """
+    import shutil
+    src_dir = os.path.join("raw_maps", "dressrosa")
+    zones = (
+        ("bg_dr_zone1_sebio_acacia",    "COLL_DR_ZONE1", "DR Zone 1 (Sebio/Acacia)"),
+        ("bg_dr_zone2_carta_primula",   "COLL_DR_ZONE2", "DR Zone 2 (Carta/Primula)"),
+        ("bg_dr_zone3_colosseum_smile", "COLL_DR_ZONE3", "DR Zone 3 (Colosseum/SMILE)"),
+        ("bg_dr_zone4_flower_hill",     "COLL_DR_ZONE4", "DR Zone 4 (Flower Hill)"),
+        ("bg_dr_zone5_kings_plateau",   "COLL_DR_ZONE5", "DR Zone 5 (King's Plateau)"),
+        ("bg_dr_zone6_green_bit",       "COLL_DR_ZONE6", "DR Zone 6 (Green Bit)"),
+    )
+
+    def _verify_bmp(fn, max_t):
+        im = Image.open(os.path.join(OUT_DIR, fn))
+        w, h = im.size
+        assert im.mode == "P" and (w, h) == (512, 512), f"{fn}: invalid size/mode {im.size}/{im.mode}"
+        raw = im.tobytes()
+        seen = set()
+        for ty in range(0, h, 8):
+            for tx in range(0, w, 8):
+                b0 = raw[ty * w + tx] >> 4
+                rows8 = []
+                for dy in range(8):
+                    row = raw[(ty + dy) * w + tx : (ty + dy) * w + tx + 8]
+                    for v in row:
+                        assert (v >> 4) == b0, f"{fn}: mixed bank in tile ({tx//8},{ty//8})"
+                    rows8.append(bytes(v & 0x0F for v in row))
+                v0 = b"".join(rows8)
+                vh = b"".join(r[::-1] for r in rows8)
+                vv = b"".join(rows8[::-1])
+                vhv = b"".join(r[::-1] for r in rows8[::-1])
+                seen.add(min(v0, vh, vv, vhv))
+        assert len(seen) <= max_t, f"{fn}: tile overflow {len(seen)} > {max_t}"
+        return len(seen)
+
+    for fn in ("bg_dressrosa_512.bmp", "bg_dressrosa_512.json"):
+        full = os.path.join(src_dir, fn)
+        assert os.path.isfile(full), f"Missing Dressrosa arrival cutscene asset: {full}"
+        shutil.copy2(full, os.path.join(OUT_DIR, fn))
+    macro_t = _verify_bmp("bg_dressrosa_512.bmp", 960)
+    print(f"[OK]   Installed Dressrosa Arrival Cutscene macro BG (bg_dressrosa_512, {macro_t}/960 tiles)")
+
+    out_coll = []
+    for base, sym, label in zones:
+        required = (
+            f"{base}.bmp",
+            f"{base}.json",
+            f"{base}_fg.bmp",
+            f"{base}_fg.json",
+            f"{base}_coll.json",
+        )
+        for fn in required:
+            full = os.path.join(src_dir, fn)
+            assert os.path.isfile(full), f"Missing staged Dressrosa hybrid asset: {full}"
+        for fn in required[:4]:
+            shutil.copy2(os.path.join(src_dir, fn), os.path.join(OUT_DIR, fn))
+
+        bg_t = _verify_bmp(f"{base}.bmp", 960)
+        fg_t = _verify_bmp(f"{base}_fg.bmp", 160)
+        assert bg_t + fg_t <= 1120, f"{label}: combined tiles {bg_t + fg_t} > 1120!"
+
+        with open(os.path.join(src_dir, f"{base}_coll.json"), "r", encoding="utf-8") as cf:
+            cdata = json.load(cf)
+        rows = [int(h, 16) for h in cdata["rows_hex"]]
+        assert len(rows) == 64, f"{label}: expected 64 collision rows, got {len(rows)}"
+
+        spawn_wx = int(cdata["spawn"]["wx"])
+        spawn_wy = int(cdata["spawn"]["wy"])
+        landmarks = [(lm["name"], int(lm["wx"]), int(lm["wy"])) for lm in cdata["landmarks"]]
+        verify_bfs_walkability(label, rows, 64, spawn_wx, spawn_wy, landmarks)
+
+        def _pt_ok(wx, wy, _rows=rows):
+            tx = (wx + 256) >> 3
+            ty = (wy + 256) >> 3
+            if tx < 0 or tx >= 64 or ty < 0 or ty >= 64:
+                return False
+            return ((_rows[ty] >> tx) & 1) == 0
+
+        def _box_ok(wx, wy):
+            return (
+                _pt_ok(wx - 5, wy - 4) and _pt_ok(wx + 5, wy - 4)
+                and _pt_ok(wx - 5, wy + 4) and _pt_ok(wx + 5, wy + 4)
+            )
+
+        assert _box_ok(spawn_wx, spawn_wy), f"{label} spawn ({spawn_wx},{spawn_wy}) blocked for 11x9!"
+        sx, sy = (spawn_wx // 2) * 2, (spawn_wy // 2) * 2
+        vis11 = {(sx, sy)}
+        q11 = deque([(sx, sy)])
+        while q11:
+            cx, cy = q11.popleft()
+            for dx, dy in ((2, 0), (-2, 0), (0, 2), (0, -2), (2, 2), (2, -2), (-2, 2), (-2, -2)):
+                nx = cx + dx if (dx != 0 and _box_ok(cx + dx, cy)) else cx
+                ny = cy + dy if (dy != 0 and _box_ok(nx, cy + dy)) else cy
+                if (nx, ny) not in vis11:
+                    vis11.add((nx, ny))
+                    q11.append((nx, ny))
+        for lbl, lx, ly in landmarks:
+            lx2, ly2 = (lx // 2) * 2, (ly // 2) * 2
+            ok = any((lx2 + dx * 2, ly2 + dy * 2) in vis11 for dx in range(-6, 7) for dy in range(-6, 7))
+            assert ok, f"11x9 BFS FAILED on {label} for '{lbl}' at ({lx},{ly})!"
+        print(f"[11x9 BFS OK] {label} | bg={bg_t}/960 | fg={fg_t}/160 | combined={bg_t+fg_t}/1120 | 11x9 states={len(vis11)} | {len(landmarks)}/{len(landmarks)} landmarks OK!")
+        out_coll.append((sym, rows))
+    return out_coll
+
+
 def main():
     if os.path.isfile(OUT_DIR) or os.path.islink(OUT_DIR):
         os.remove(OUT_DIR)
@@ -20521,6 +20671,7 @@ def main():
     generate_marineford_sea_128()
     fmi_zones_coll = install_hybrid_fishman_4zones()
     ph_zones_coll = install_hybrid_punk_hazard_5zones()
+    dr_zones_coll = install_hybrid_dressrosa_6zones()
     generate_fishman_island_sea_128()
     generate_sabaody_sea_128()
     generate_sabaody_bubble_sheet()
@@ -20534,7 +20685,8 @@ foosha_coll, shells_town_coll,
         impel_down_1536_coll=impel_down_1536_coll,
         marineford_1536_coll=marineford_1536_coll,
         fmi_zones_coll=fmi_zones_coll,
-        ph_zones_coll=ph_zones_coll
+        ph_zones_coll=ph_zones_coll,
+        dr_zones_coll=dr_zones_coll
     )
     build_tps_sailing_bgs(iso_pal)
     build_world_sea_chart_bg(iso_pal)

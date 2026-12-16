@@ -44,7 +44,7 @@ constexpr IslandNode WORLD_ISLANDS[ISLAND_COUNT] = {
     {"IMPEL DOWN", "CALM BELT", "CH.9 GREAT PRISON", 15550, 1320, 0, 22, false},
     {"FISH-MAN ISLAND", "NEW WORLD", "CH.10 RYUGU KINGDOM", 650, 0, 5, 24, true},
     {"PUNK HAZARD", "NEW WORLD", "POST-SKIP ICE/FIRE", 1550, -280, 5, 25, false},
-    {"DRESSROSA", "NEW WORLD", "DOFLAMINGO ARC", 2600, 240, 0, 0, false},
+    {"DRESSROSA", "NEW WORLD", "DOFLAMINGO ARC", 2600, 240, 0, 26, false},
     {"ZOU", "NEW WORLD", "MINK TRIBE ISLE", 3700, -340, 5, 0, false},
     {"WHOLE CAKE IS.", "NEW WORLD", "BIG MOM / KATAKURI", 4750, 320, 0, 0, false},
     {"WANO COUNTRY", "NEW WORLD", "KAIDO (ONIGASHIMA)", 5850, -160, 4, 0, false},
@@ -196,6 +196,43 @@ constexpr int PH_Z4_EAST_WX = 140;
 constexpr int PH_Z4_EAST_WY = 138;
 constexpr int PH_Z5_GATE_WX = -52;
 constexpr int PH_Z5_GATE_WY = -94;
+constexpr int DR_CAM_MIN_X = -136;
+constexpr int DR_CAM_MAX_X = 136;
+constexpr int DR_CAM_MIN_Y = -176;
+constexpr int DR_CAM_MAX_Y = 176;
+// Dressrosa 6-Zone Sprite Spawn Coords (feet = WY + 10, 11x9 BFS verified, >=3 tiles from warps):
+constexpr int DR_Z1_MAIN_WX = -36;
+constexpr int DR_Z1_MAIN_WY = 58;
+constexpr int DR_Z1_NW_WX = -100;
+constexpr int DR_Z1_NW_WY = -198;
+constexpr int DR_Z1_EAST_WX = 180;
+constexpr int DR_Z1_EAST_WY = -110;
+constexpr int DR_Z1_NE_WX = 196;
+constexpr int DR_Z1_NE_WY = -182;
+constexpr int DR_Z2_SOUTH_WX = 164;
+constexpr int DR_Z2_SOUTH_WY = 194;
+constexpr int DR_Z2_NE_WX = 164;
+constexpr int DR_Z2_NE_WY = -174;
+constexpr int DR_Z2_EAST_WX = 180;
+constexpr int DR_Z2_EAST_WY = 50;
+constexpr int DR_Z3_SOUTH_WX = -124;
+constexpr int DR_Z3_SOUTH_WY = 194;
+constexpr int DR_Z3_NW_WX = -180;
+constexpr int DR_Z3_NW_WY = -206;
+constexpr int DR_Z3_NORTH_WX = -116;
+constexpr int DR_Z3_NORTH_WY = -214;
+constexpr int DR_Z4_SOUTH_WX = -156;
+constexpr int DR_Z4_SOUTH_WY = 186;
+constexpr int DR_Z4_EAST_WX = 164;
+constexpr int DR_Z4_EAST_WY = -46;
+constexpr int DR_Z5_SOUTH_WX = -100;
+constexpr int DR_Z5_SOUTH_WY = 194;
+constexpr int DR_Z5_WEST_WX = -204;
+constexpr int DR_Z5_WEST_WY = -62;
+constexpr int DR_Z5_SE_WX = 180;
+constexpr int DR_Z5_SE_WY = 50;
+constexpr int DR_Z6_SW_WX = -148;
+constexpr int DR_Z6_SW_WY = 154;
 
 constexpr int WHISKY_PEAK_SPAWN_WX = -144;
 constexpr int WHISKY_PEAK_SPAWN_WY = 120;

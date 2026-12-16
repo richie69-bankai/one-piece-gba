@@ -1,0 +1,520 @@
+{
+  "map_name": "Dressrosa Zone 3 — Corrida Colosseum & Toy House / SMILE Factory (512x512)",
+  "strict_walkable": true,
+  "strict_water_thresh": 0.3,
+  "spawn": {
+    "tx": 16,
+    "ty": 58
+  },
+  "island_bounds": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0,
+        0,
+        64,
+        64
+      ]
+    }
+  ],
+  "walkable_zones": [
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          4.0,
+          54.0
+        ],
+        [
+          28.0,
+          54.0
+        ],
+        [
+          28.0,
+          64.0
+        ],
+        [
+          4.0,
+          64.0
+        ]
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          24.0,
+          32.0
+        ],
+        [
+          60.0,
+          32.0
+        ],
+        [
+          56.0,
+          38.5
+        ],
+        [
+          24.0,
+          38.5
+        ]
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          25.5,
+          27.5
+        ],
+        [
+          60.0,
+          27.5
+        ],
+        [
+          60.0,
+          32.5
+        ],
+        [
+          25.5,
+          32.5
+        ]
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          45.5,
+          41.0
+        ],
+        [
+          57.5,
+          41.0
+        ],
+        [
+          57.5,
+          48.0
+        ],
+        [
+          45.5,
+          48.0
+        ]
+      ]
+    }
+  ],
+  "force_solid": [
+    {
+      "type": "ellipse",
+      "units": "tile",
+      "center": [
+        43.5,
+        15.5
+      ],
+      "radius": [
+        17.0,
+        12.2
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        6.0,
+        34.0,
+        31.2,
+        55.2
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        32.5,
+        48.5,
+        49.0,
+        60.5
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          40,
+          52
+        ],
+        [
+          64,
+          48
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          38,
+          64
+        ]
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0.0,
+        28.0,
+        16.5,
+        42.0
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        40.0,
+        38.0,
+        47.5,
+        44.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        54.5,
+        36.5,
+        64.0,
+        44.5
+      ]
+    }
+  ],
+  "force_walkable": [
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          15.5,
+          63.0
+        ],
+        [
+          16.0,
+          57.5
+        ],
+        [
+          26.0,
+          57.5
+        ],
+        [
+          32.5,
+          55.5
+        ],
+        [
+          32.8,
+          48.0
+        ],
+        [
+          34.5,
+          42.0
+        ],
+        [
+          37.5,
+          37.5
+        ],
+        [
+          43.5,
+          35.5
+        ]
+      ],
+      "radius": 2.0
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          43.5,
+          35.5
+        ],
+        [
+          43.5,
+          30.0
+        ],
+        [
+          43.5,
+          26.8
+        ]
+      ],
+      "radius": 1.65
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          37.5,
+          37.5
+        ],
+        [
+          28.0,
+          35.0
+        ],
+        [
+          22.0,
+          29.0
+        ],
+        [
+          20.5,
+          20.0
+        ],
+        [
+          21.0,
+          12.0
+        ],
+        [
+          17.0,
+          6.5
+        ],
+        [
+          24.0,
+          1.5
+        ]
+      ],
+      "radius": 1.75
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          21.0,
+          14.5
+        ],
+        [
+          15.0,
+          12.5
+        ],
+        [
+          10.0,
+          16.5
+        ],
+        [
+          7.0,
+          21.5
+        ],
+        [
+          3.5,
+          25.0
+        ]
+      ],
+      "radius": 1.55
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          15.0,
+          10.0
+        ],
+        [
+          9.0,
+          7.5
+        ],
+        [
+          2.5,
+          6.5
+        ]
+      ],
+      "radius": 1.55
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          43.5,
+          35.5
+        ],
+        [
+          49.0,
+          39.5
+        ],
+        [
+          51.0,
+          44.5
+        ]
+      ],
+      "radius": 1.55
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          16.5,
+          33.5
+        ],
+        [
+          27.0,
+          37.5
+        ],
+        [
+          37.5,
+          42.0
+        ],
+        [
+          49.0,
+          47.5
+        ]
+      ],
+      "radius": 1.45
+    }
+  ],
+  "final_solid": [
+    {
+      "type": "ellipse",
+      "units": "tile",
+      "center": [
+        43.5,
+        14.5
+      ],
+      "radius": [
+        16.5,
+        11.2
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        6.5,
+        34.5,
+        29.8,
+        54.0
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        35.5,
+        49.5,
+        49.0,
+        60.5
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          41,
+          52
+        ],
+        [
+          64,
+          48
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          38,
+          64
+        ]
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0.0,
+        29.0,
+        15.5,
+        42.0
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        23.8,
+        4.5,
+        30.5,
+        8.2
+      ]
+    }
+  ],
+  "fg_overhangs": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        40.0,
+        22.5,
+        46.8,
+        25.8
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        19.0,
+        33.5,
+        25.0,
+        37.8
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        32.0,
+        41.5,
+        38.0,
+        44.5
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "name": "SW Road to Acacia (Zone 1)",
+      "tx": 15,
+      "ty": 61
+    },
+    {
+      "name": "Toy House & SMILE Factory",
+      "tx": 16,
+      "ty": 56
+    },
+    {
+      "name": "Corrida Colosseum Gate",
+      "tx": 43,
+      "ty": 28
+    },
+    {
+      "name": "Colosseum South Promenade",
+      "tx": 43,
+      "ty": 35
+    },
+    {
+      "name": "NW Cliff Pass (Zone 5)",
+      "tx": 4,
+      "ty": 7
+    },
+    {
+      "name": "North Bridge to Green Bit (Z6)",
+      "tx": 22,
+      "ty": 2
+    }
+  ]
+}
