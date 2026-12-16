@@ -1,0 +1,587 @@
+{
+  "map_name": "Punk Hazard Zone 2 — Central Lake, Broken Bridges & Ice Coastline (512x512)",
+  "strict_walkable": true,
+  "strict_water_thresh": 0.28,
+  "spawn": {
+    "tx": 8,
+    "ty": 36
+  },
+  "island_bounds": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0,
+        0,
+        64,
+        64
+      ]
+    }
+  ],
+  "walkable_zones": [
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          9.5,
+          0.0
+        ],
+        [
+          11.0,
+          12.0
+        ],
+        [
+          14.5,
+          22.0
+        ],
+        [
+          14.5,
+          42.0
+        ],
+        [
+          11.5,
+          50.0
+        ],
+        [
+          18.5,
+          64.0
+        ],
+        [
+          0.0,
+          64.0
+        ]
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          42.5,
+          0.0
+        ],
+        [
+          54.0,
+          0.0
+        ],
+        [
+          58.0,
+          15.0
+        ],
+        [
+          58.0,
+          38.0
+        ],
+        [
+          56.0,
+          49.0
+        ],
+        [
+          45.5,
+          50.0
+        ],
+        [
+          42.0,
+          38.0
+        ],
+        [
+          44.0,
+          22.0
+        ],
+        [
+          45.0,
+          12.0
+        ]
+      ]
+    }
+  ],
+  "force_solid": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        12.0,
+        0.0,
+        42.5,
+        64.0
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        21.5,
+        14.0,
+        35.5,
+        26.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        55.5,
+        31.8,
+        63.0,
+        43.8
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        38.0,
+        0.0,
+        44.0,
+        8.8
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        42.0,
+        10.0,
+        47.8,
+        17.8
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        45.0,
+        24.5,
+        53.5,
+        33.8
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        57.5,
+        9.0,
+        64.0,
+        20.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        57.0,
+        21.5,
+        64.0,
+        28.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        60.0,
+        40.5,
+        64.0,
+        50.0
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0.0,
+        0.0,
+        4.5,
+        24.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0.0,
+        40.5,
+        4.2,
+        64.0
+      ]
+    }
+  ],
+  "force_walkable": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0.0,
+        26.5,
+        13.5,
+        39.0
+      ]
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          6.5,
+          4.5
+        ],
+        [
+          6.5,
+          13.5
+        ],
+        [
+          7.5,
+          21.0
+        ],
+        [
+          6.5,
+          28.0
+        ],
+        [
+          7.5,
+          36.0
+        ],
+        [
+          6.5,
+          45.0
+        ],
+        [
+          8.0,
+          56.0
+        ],
+        [
+          11.5,
+          60.5
+        ]
+      ],
+      "radius": 1.65
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          9.0,
+          20.0
+        ],
+        [
+          14.5,
+          20.0
+        ]
+      ],
+      "radius": 1.3
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        12.0,
+        34.2,
+        44.0,
+        38.2
+      ]
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          43.0,
+          36.2
+        ],
+        [
+          52.5,
+          36.2
+        ],
+        [
+          54.2,
+          30.0
+        ],
+        [
+          54.2,
+          23.0
+        ],
+        [
+          50.5,
+          18.0
+        ],
+        [
+          52.5,
+          12.0
+        ],
+        [
+          49.0,
+          7.5
+        ],
+        [
+          46.5,
+          1.5
+        ]
+      ],
+      "radius": 1.9
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          43.5,
+          20.2
+        ],
+        [
+          50.0,
+          20.2
+        ]
+      ],
+      "radius": 1.3
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          51.5,
+          37.0
+        ],
+        [
+          53.5,
+          43.0
+        ],
+        [
+          52.0,
+          47.0
+        ],
+        [
+          47.5,
+          48.0
+        ]
+      ],
+      "radius": 1.5
+    }
+  ],
+  "final_solid": [
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          12.5,
+          0
+        ],
+        [
+          42.0,
+          0
+        ],
+        [
+          41.5,
+          33.8
+        ],
+        [
+          13.5,
+          33.8
+        ]
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          13.0,
+          38.6
+        ],
+        [
+          42.5,
+          38.6
+        ],
+        [
+          43.5,
+          64
+        ],
+        [
+          19.0,
+          64
+        ],
+        [
+          12.5,
+          50
+        ]
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        21.0,
+        14.0,
+        36.5,
+        26.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        56.2,
+        32.2,
+        63.2,
+        43.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        38.0,
+        0.0,
+        44.0,
+        8.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        42.0,
+        10.0,
+        47.6,
+        17.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        45.2,
+        24.8,
+        51.8,
+        33.0
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        57.5,
+        9.0,
+        64.0,
+        20.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        57.0,
+        21.5,
+        64.0,
+        28.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        42.0,
+        51.5,
+        64.0,
+        64.0
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        60.2,
+        40.5,
+        64.0,
+        52.0
+      ]
+    }
+  ],
+  "fg_overhangs": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        56.0,
+        31.8,
+        62.5,
+        35.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        38.5,
+        0.5,
+        43.5,
+        5.2
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        42.5,
+        10.2,
+        47.2,
+        14.8
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        45.5,
+        25.0,
+        52.8,
+        29.5
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "name": "West Volcanic Bank (Zone 1)",
+      "tx": 2,
+      "ty": 34
+    },
+    {
+      "name": "Broken Pipe Bridge (West)",
+      "tx": 13,
+      "ty": 20
+    },
+    {
+      "name": "Intact Central Steel Bridge",
+      "tx": 28,
+      "ty": 36
+    },
+    {
+      "name": "Ice Coast Watchtower",
+      "tx": 53,
+      "ty": 36
+    },
+    {
+      "name": "Broken Pipe Bridge (East)",
+      "tx": 44,
+      "ty": 20
+    },
+    {
+      "name": "NE Snowy Trail to Lab (Zone 3)",
+      "tx": 47,
+      "ty": 3
+    },
+    {
+      "name": "SE Ice Cliff Landing",
+      "tx": 49,
+      "ty": 48
+    }
+  ]
+}

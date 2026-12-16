@@ -1,0 +1,502 @@
+{
+  "map_name": "Punk Hazard Zone 3 — Caesar Clown's Research Laboratory Courtyard (512x512)",
+  "strict_walkable": true,
+  "strict_water_thresh": 0.3,
+  "spawn": {
+    "tx": 32,
+    "ty": 46
+  },
+  "island_bounds": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0,
+        0,
+        64,
+        64
+      ]
+    }
+  ],
+  "walkable_zones": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        27.5,
+        47.0,
+        36.5,
+        64.0
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          11.0,
+          39.0
+        ],
+        [
+          51.0,
+          39.0
+        ],
+        [
+          51.0,
+          48.0
+        ],
+        [
+          11.0,
+          48.0
+        ]
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          0.0,
+          23.0
+        ],
+        [
+          10.5,
+          23.0
+        ],
+        [
+          11.5,
+          39.0
+        ],
+        [
+          7.5,
+          39.0
+        ],
+        [
+          6.5,
+          31.0
+        ],
+        [
+          0.0,
+          31.0
+        ]
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          45.5,
+          32.0
+        ],
+        [
+          52.5,
+          32.0
+        ],
+        [
+          52.5,
+          41.0
+        ],
+        [
+          45.5,
+          41.0
+        ]
+      ]
+    }
+  ],
+  "force_solid": [
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          8,
+          22
+        ],
+        [
+          14,
+          9
+        ],
+        [
+          32,
+          3
+        ],
+        [
+          52,
+          9
+        ],
+        [
+          60,
+          21
+        ],
+        [
+          54,
+          28
+        ],
+        [
+          41,
+          38.5
+        ],
+        [
+          22,
+          38.5
+        ],
+        [
+          10,
+          30
+        ]
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0.0,
+        47.2,
+        27.5,
+        58.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        36.5,
+        47.2,
+        64.0,
+        58.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        2.0,
+        31.5,
+        8.2,
+        41.8
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        48.8,
+        44.5,
+        58.5,
+        51.0
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        50.8,
+        37.5,
+        57.5,
+        44.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0.0,
+        0.0,
+        64.0,
+        9.5
+      ]
+    }
+  ],
+  "force_walkable": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        28.2,
+        47.0,
+        35.8,
+        64.0
+      ]
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          16.0,
+          43.0
+        ],
+        [
+          13.5,
+          40.5
+        ],
+        [
+          10.0,
+          37.0
+        ],
+        [
+          9.5,
+          30.0
+        ],
+        [
+          6.0,
+          27.0
+        ],
+        [
+          0.5,
+          27.0
+        ]
+      ],
+      "radius": 1.65
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          9.5,
+          30.0
+        ],
+        [
+          15.0,
+          34.5
+        ],
+        [
+          22.0,
+          39.5
+        ]
+      ],
+      "radius": 1.5
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          44.5,
+          41.5
+        ],
+        [
+          47.5,
+          37.5
+        ],
+        [
+          49.5,
+          34.0
+        ],
+        [
+          52.5,
+          31.0
+        ],
+        [
+          56.5,
+          28.0
+        ],
+        [
+          63.5,
+          24.5
+        ]
+      ],
+      "radius": 1.6
+    }
+  ],
+  "final_solid": [
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          8.5,
+          22
+        ],
+        [
+          14,
+          9
+        ],
+        [
+          32,
+          3
+        ],
+        [
+          52,
+          9
+        ],
+        [
+          59,
+          20.5
+        ],
+        [
+          51,
+          27.5
+        ],
+        [
+          41,
+          38.2
+        ],
+        [
+          22,
+          38.2
+        ],
+        [
+          10.5,
+          30
+        ]
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0.0,
+        47.8,
+        27.8,
+        58.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        36.2,
+        47.8,
+        64.0,
+        58.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        2.2,
+        31.8,
+        7.8,
+        41.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        48.8,
+        44.5,
+        58.5,
+        51.0
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        51.2,
+        37.5,
+        57.5,
+        44.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0.0,
+        17.0,
+        7.0,
+        23.0
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0.0,
+        0.0,
+        64.0,
+        9.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0.0,
+        58.5,
+        26.0,
+        64.0
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        38.0,
+        58.5,
+        64.0,
+        64.0
+      ]
+    }
+  ],
+  "fg_overhangs": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        26.8,
+        47.5,
+        37.2,
+        51.8
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        2.2,
+        31.8,
+        7.8,
+        35.6
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0.0,
+        17.5,
+        6.2,
+        22.5
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "name": "South Open Lab Gate (Zone 2)",
+      "tx": 32,
+      "ty": 60
+    },
+    {
+      "name": "Research Lab Courtyard",
+      "tx": 32,
+      "ty": 44
+    },
+    {
+      "name": "Caesar's Main Lab Wall",
+      "tx": 32,
+      "ty": 40
+    },
+    {
+      "name": "SW Guard Watchtower",
+      "tx": 10,
+      "ty": 36
+    },
+    {
+      "name": "NW Snow Pass to Peaks (Z4)",
+      "tx": 2,
+      "ty": 27
+    },
+    {
+      "name": "East Side-Bridge to G-5 (Z5)",
+      "tx": 60,
+      "ty": 26
+    }
+  ]
+}

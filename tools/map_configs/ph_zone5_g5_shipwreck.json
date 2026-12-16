@@ -1,0 +1,592 @@
+{
+  "map_name": "Punk Hazard Zone 5 — Marine G-5 Frozen Shipwreck Coast & Lab Rear Sea-Gate (512x512)",
+  "strict_walkable": true,
+  "strict_water_thresh": 0.28,
+  "spawn": {
+    "tx": 25,
+    "ty": 21
+  },
+  "island_bounds": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0,
+        0,
+        64,
+        64
+      ]
+    }
+  ],
+  "walkable_zones": [
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          4.5,
+          8.5
+        ],
+        [
+          20.5,
+          8.5
+        ],
+        [
+          20.5,
+          17.5
+        ],
+        [
+          4.5,
+          17.5
+        ]
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          16.5,
+          19.5
+        ],
+        [
+          38.5,
+          19.5
+        ],
+        [
+          38.5,
+          25.5
+        ],
+        [
+          16.5,
+          28.5
+        ]
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          8.5,
+          33.5
+        ],
+        [
+          23.5,
+          33.5
+        ],
+        [
+          23.5,
+          42.5
+        ],
+        [
+          8.5,
+          42.5
+        ]
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          15.5,
+          45.0
+        ],
+        [
+          38.0,
+          45.0
+        ],
+        [
+          38.0,
+          54.5
+        ],
+        [
+          15.5,
+          54.5
+        ]
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          40.0,
+          32.0
+        ],
+        [
+          49.0,
+          35.5
+        ],
+        [
+          56.0,
+          39.5
+        ],
+        [
+          52.0,
+          43.0
+        ],
+        [
+          43.0,
+          39.0
+        ],
+        [
+          39.0,
+          34.5
+        ]
+      ]
+    }
+  ],
+  "force_solid": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0.0,
+        0.0,
+        64.0,
+        7.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        25.0,
+        0.0,
+        41.5,
+        18.8
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          0,
+          17.5
+        ],
+        [
+          17.8,
+          17.5
+        ],
+        [
+          17.8,
+          25.5
+        ],
+        [
+          0,
+          29.0
+        ]
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        9.5,
+        25.0,
+        15.2,
+        29.0
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0.0,
+        29.0,
+        8.8,
+        46.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0.0,
+        47.0,
+        16.5,
+        64.0
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        8.5,
+        56.5,
+        22.0,
+        64.0
+      ]
+    }
+  ],
+  "force_walkable": [
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          7.5,
+          10.5
+        ],
+        [
+          13.5,
+          13.5
+        ],
+        [
+          20.5,
+          17.5
+        ],
+        [
+          25.5,
+          21.5
+        ],
+        [
+          33.5,
+          22.0
+        ]
+      ],
+      "radius": 1.75
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          24.5,
+          22.5
+        ],
+        [
+          19.5,
+          26.8
+        ],
+        [
+          17.8,
+          31.0
+        ],
+        [
+          16.0,
+          36.0
+        ]
+      ],
+      "radius": 1.85
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          14.5,
+          37.5
+        ],
+        [
+          16.5,
+          42.5
+        ],
+        [
+          18.5,
+          47.0
+        ],
+        [
+          23.5,
+          49.5
+        ],
+        [
+          33.5,
+          47.0
+        ]
+      ],
+      "radius": 1.7
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          33.5,
+          46.5
+        ],
+        [
+          39.5,
+          41.8
+        ],
+        [
+          44.8,
+          37.8
+        ],
+        [
+          52.0,
+          40.5
+        ]
+      ],
+      "radius": 1.6
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          44.5,
+          37.8
+        ],
+        [
+          41.5,
+          34.0
+        ]
+      ],
+      "radius": 1.4
+    }
+  ],
+  "final_solid": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0.0,
+        0.0,
+        64.0,
+        7.2
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          25.2,
+          6.0
+        ],
+        [
+          41.5,
+          6.0
+        ],
+        [
+          41.5,
+          18.8
+        ],
+        [
+          24.2,
+          18.8
+        ]
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          0.0,
+          17.8
+        ],
+        [
+          17.5,
+          17.8
+        ],
+        [
+          17.5,
+          25.5
+        ],
+        [
+          0.0,
+          29.0
+        ]
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        9.5,
+        25.2,
+        15.2,
+        28.8
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0.0,
+        29.0,
+        8.5,
+        46.0
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0.0,
+        47.0,
+        16.0,
+        64.0
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        8.5,
+        56.5,
+        22.0,
+        64.0
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          24.5,
+          29.0
+        ],
+        [
+          33.5,
+          28.0
+        ],
+        [
+          35.5,
+          38.0
+        ],
+        [
+          25.0,
+          42.0
+        ]
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          38.0,
+          46.5
+        ],
+        [
+          64.0,
+          45.0
+        ],
+        [
+          64.0,
+          64.0
+        ],
+        [
+          26.0,
+          64.0
+        ],
+        [
+          26.0,
+          56.5
+        ],
+        [
+          39.0,
+          54.0
+        ]
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          41.5,
+          0.0
+        ],
+        [
+          64.0,
+          0.0
+        ],
+        [
+          64.0,
+          36.0
+        ],
+        [
+          50.0,
+          33.5
+        ],
+        [
+          42.0,
+          28.0
+        ]
+      ]
+    }
+  ],
+  "fg_overhangs": [
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          16.0,
+          15.5
+        ],
+        [
+          24.5,
+          11.5
+        ],
+        [
+          25.5,
+          14.2
+        ],
+        [
+          17.0,
+          18.2
+        ]
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        25.5,
+        0.5,
+        30.8,
+        5.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0.5,
+        29.8,
+        8.2,
+        34.8
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "name": "Lab Rear Doorway (Return)",
+      "tx": 8,
+      "ty": 11
+    },
+    {
+      "name": "Open Lab Rear Sea-Gate",
+      "tx": 21,
+      "ty": 18
+    },
+    {
+      "name": "Upper Dock Landing",
+      "tx": 25,
+      "ty": 21
+    },
+    {
+      "name": "Frozen Coastal Stairs",
+      "tx": 17,
+      "ty": 46
+    },
+    {
+      "name": "Wooden Ship Gangplank",
+      "tx": 39,
+      "ty": 42
+    },
+    {
+      "name": "Marine G-5 Frozen Warship",
+      "tx": 49,
+      "ty": 39
+    }
+  ]
+}

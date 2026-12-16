@@ -43,7 +43,7 @@ constexpr IslandNode WORLD_ISLANDS[ISLAND_COUNT] = {
     {"AMAZON LILY", "CALM BELT", "CH.9 BOA HANCOCK", 14900, 1280, 5, 21, false},
     {"IMPEL DOWN", "CALM BELT", "CH.9 GREAT PRISON", 15550, 1320, 0, 22, false},
     {"FISH-MAN ISLAND", "NEW WORLD", "CH.10 RYUGU KINGDOM", 650, 0, 5, 24, true},
-    {"PUNK HAZARD", "NEW WORLD", "POST-SKIP ICE/FIRE", 1550, -280, 5, 0, false},
+    {"PUNK HAZARD", "NEW WORLD", "POST-SKIP ICE/FIRE", 1550, -280, 5, 25, false},
     {"DRESSROSA", "NEW WORLD", "DOFLAMINGO ARC", 2600, 240, 0, 0, false},
     {"ZOU", "NEW WORLD", "MINK TRIBE ISLE", 3700, -340, 5, 0, false},
     {"WHOLE CAKE IS.", "NEW WORLD", "BIG MOM / KATAKURI", 4750, 320, 0, 0, false},
@@ -171,6 +171,31 @@ constexpr int FMI_Z3_WEST_WX = -196;
 constexpr int FMI_Z3_WEST_WY = 10;
 constexpr int FMI_Z4_PORTAL_WX = -44;
 constexpr int FMI_Z4_PORTAL_WY = 74;
+constexpr int PH_CAM_MIN_X = -136;
+constexpr int PH_CAM_MAX_X = 136;
+constexpr int PH_CAM_MIN_Y = -176;
+constexpr int PH_CAM_MAX_Y = 176;
+// Punk Hazard 5-Zone Sprite Spawn Coords (feet = WY + 10, 11x9 BFS verified, >=3 tiles from warps):
+constexpr int PH_Z1_MAIN_WX = -124;
+constexpr int PH_Z1_MAIN_WY = 178;
+constexpr int PH_Z1_EAST_WX = 124;
+constexpr int PH_Z1_EAST_WY = 42;
+constexpr int PH_Z2_WEST_WX = -188;
+constexpr int PH_Z2_WEST_WY = 26;
+constexpr int PH_Z2_NE_WX = 140;
+constexpr int PH_Z2_NE_WY = -198;
+constexpr int PH_Z3_SOUTH_WX = 4;
+constexpr int PH_Z3_SOUTH_WY = 106;
+constexpr int PH_Z3_NW_WX = -188;
+constexpr int PH_Z3_NW_WY = -30;
+constexpr int PH_Z3_EAST_WX = 100;
+constexpr int PH_Z3_EAST_WY = 66;
+constexpr int PH_Z4_SOUTH_WX = 12;
+constexpr int PH_Z4_SOUTH_WY = 186;
+constexpr int PH_Z4_EAST_WX = 140;
+constexpr int PH_Z4_EAST_WY = 138;
+constexpr int PH_Z5_GATE_WX = -52;
+constexpr int PH_Z5_GATE_WY = -94;
 
 constexpr int WHISKY_PEAK_SPAWN_WX = -144;
 constexpr int WHISKY_PEAK_SPAWN_WY = 120;
