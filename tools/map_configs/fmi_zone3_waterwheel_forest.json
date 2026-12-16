@@ -39,14 +39,14 @@
     { "type": "rect", "units": "tile", "bounds": [0.0, 55.5, 42.0, 64.0] }
   ],
   "force_walkable": [
-    { "type": "capsule", "units": "tile", "points": [[0, 34], [6, 34], [10, 32], [10, 29]], "radius": 1.8 },
-    { "type": "capsule", "units": "tile", "points": [[6, 35], [8, 38.5], [10.5, 43.5], [12.5, 48.5], [18, 45], [21.5, 41]], "radius": 1.8 },
-    { "type": "capsule", "units": "tile", "points": [[10, 30], [12.5, 25], [14.5, 21.5], [19.5, 21.5], [20.5, 16.5], [31, 15.8], [39, 18.5]], "radius": 1.55 },
-    { "type": "capsule", "units": "tile", "points": [[20.5, 41], [26.5, 40.8], [32, 40.8]], "radius": 1.45 },
-    { "type": "capsule", "units": "tile", "points": [[13, 49.5], [19, 49.8], [24, 52], [32, 52.5]], "radius": 1.55 },
-    { "type": "capsule", "units": "tile", "points": [[32, 40.8], [32.5, 35.5], [38, 34.2], [46, 33.2], [54, 30.8]], "radius": 1.5 },
-    { "type": "capsule", "units": "tile", "points": [[32, 40.8], [30.5, 46.5], [32, 52.5]], "radius": 1.45 },
-    { "type": "capsule", "units": "tile", "points": [[32, 52.5], [40, 52.5], [48, 50.5], [53.5, 49.5]], "radius": 1.7 }
+    { "type": "capsule", "units": "tile", "points": [[0, 34], [6, 34], [10, 32], [10, 29]], "radius": 2.1 },
+    { "type": "capsule", "units": "tile", "points": [[6, 35], [8, 38.5], [10.5, 43.5], [12.5, 48.5], [18, 45], [21.5, 41]], "radius": 2.0 },
+    { "type": "capsule", "units": "tile", "points": [[10, 30], [12.5, 25], [14.5, 21.5], [19.5, 21.5], [20.5, 16.5], [31, 15.8], [39, 18.5]], "radius": 1.9 },
+    { "type": "capsule", "units": "tile", "points": [[20.5, 41], [26.5, 40.8], [32, 40.8]], "radius": 1.85 },
+    { "type": "capsule", "units": "tile", "points": [[13, 49.5], [19, 49.8], [24, 52], [32, 52.5]], "radius": 1.9 },
+    { "type": "capsule", "units": "tile", "points": [[32, 40.8], [32.5, 35.5], [38, 34.2], [46, 33.2], [54, 30.8]], "radius": 1.85 },
+    { "type": "capsule", "units": "tile", "points": [[32, 40.8], [30.5, 46.5], [32, 52.5]], "radius": 1.85 },
+    { "type": "capsule", "units": "tile", "points": [[32, 52.5], [40, 52.5], [48, 50.5], [53.5, 49.5]], "radius": 2.0 }
   ],
   "fg_overhangs": [
     { "type": "rect", "units": "tile", "bounds": [22.2, 41.2, 30.2, 42.6] },

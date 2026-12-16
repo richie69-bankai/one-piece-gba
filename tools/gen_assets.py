@@ -13561,23 +13561,23 @@ def write_world_registry_header():
         "constexpr int FMI_CAM_MAX_X = 136;",
         "constexpr int FMI_CAM_MIN_Y = -176;",
         "constexpr int FMI_CAM_MAX_Y = 176;",
-        "// Fish-Man Island 4-Zone Sprite Spawn Coords (feet = WY + 10, 11x9 BFS verified):",
+        "// Fish-Man Island 4-Zone Sprite Spawn Coords (feet = WY + 10, 11x9 BFS verified, >=3 tiles from warps):",
         "constexpr int FMI_Z1_MAIN_WX = -4;",
-        "constexpr int FMI_Z1_MAIN_WY = 194;",
-        "constexpr int FMI_Z1_WEST_WX = -212;",
+        "constexpr int FMI_Z1_MAIN_WY = 186;",
+        "constexpr int FMI_Z1_WEST_WX = -196;",
         "constexpr int FMI_Z1_WEST_WY = 26;",
-        "constexpr int FMI_Z1_EAST_WX = 196;",
+        "constexpr int FMI_Z1_EAST_WX = 188;",
         "constexpr int FMI_Z1_EAST_WY = -70;",
-        "constexpr int FMI_Z1_NW_WX = -188;",
-        "constexpr int FMI_Z1_NW_WY = -190;",
-        "constexpr int FMI_Z2_EAST_WX = 212;",
+        "constexpr int FMI_Z1_NW_WX = -132;",
+        "constexpr int FMI_Z1_NW_WY = -174;",
+        "constexpr int FMI_Z2_EAST_WX = 196;",
         "constexpr int FMI_Z2_EAST_WY = 82;",
-        "constexpr int FMI_Z2_TUBE_WX = 28;",
-        "constexpr int FMI_Z2_TUBE_WY = -158;",
-        "constexpr int FMI_Z3_WEST_WX = -212;",
+        "constexpr int FMI_Z2_TUBE_WX = -20;",
+        "constexpr int FMI_Z2_TUBE_WY = -150;",
+        "constexpr int FMI_Z3_WEST_WX = -196;",
         "constexpr int FMI_Z3_WEST_WY = 10;",
-        "constexpr int FMI_Z4_PORTAL_WX = -84;",
-        "constexpr int FMI_Z4_PORTAL_WY = 90;",
+        "constexpr int FMI_Z4_PORTAL_WX = -44;",
+        "constexpr int FMI_Z4_PORTAL_WY = 74;",
         "",
         "#endif",
         "",
@@ -20027,6 +20027,14 @@ def install_hybrid_fishman_4zones():
                 seen.add(min(v0, vh, vv, vhv))
         assert len(seen) <= max_t, f"{fn}: tile overflow {len(seen)} > {max_t}"
         return len(seen)
+
+    # Also install macro full-island 512x512 BG for the Fish-Man Island arrival cutscene
+    for fn in ("bg_fishman_island_512.bmp", "bg_fishman_island_512.json"):
+        full = os.path.join(src_dir, fn)
+        assert os.path.isfile(full), f"Missing Fish-Man Island arrival cutscene asset: {full}"
+        shutil.copy2(full, os.path.join(OUT_DIR, fn))
+    macro_t = _verify_bmp("bg_fishman_island_512.bmp", 960)
+    print(f"[OK]   Installed Fish-Man Island Arrival Cutscene macro BG (bg_fishman_island_512, {macro_t}/960 tiles)")
 
     out_coll = []
     for base, sym, label in zones:

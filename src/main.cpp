@@ -157,6 +157,7 @@
 #include "bn_regular_bg_items_bg_impel_down_fg.h"
 #include "bn_regular_bg_items_bg_marineford.h"
 #include "bn_regular_bg_items_bg_marineford_fg.h"
+#include "bn_regular_bg_items_bg_fishman_island_512.h"
 #include "bn_regular_bg_items_bg_fmi_zone1_gyoncorde.h"
 #include "bn_regular_bg_items_bg_fmi_zone1_gyoncorde_fg.h"
 #include "bn_regular_bg_items_bg_fmi_zone2_coral_mermaid.h"
@@ -234,6 +235,7 @@ namespace
         AMAZON_LILY_EXPLORE,
         IMPEL_DOWN_EXPLORE,
         MARINEFORD_EXPLORE,
+        FMI_ARRIVAL_CUTSCENE,
         FMI_ZONE1_EXPLORE,
         FMI_ZONE2_EXPLORE,
         FMI_ZONE3_EXPLORE,
@@ -296,6 +298,7 @@ namespace
         bool free_roam;
         bool new_world_mode;
         int fmi_entry_slot; // 0=Default/Main, 1=From West(Z2), 2=From East(Z3), 3=From NW/Tube(Z4)
+        int fmi_palace_return_zone; // 1=Zone 1, 2=Zone 2 (tracks where player entered Zone 4 from)
     };
 
     constexpr int WALK_SEQ[4] = {1, 2, 3, 2};
@@ -1432,6 +1435,7 @@ namespace
     GameState run_amazon_lily_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog);
     GameState run_impel_down_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog);
     GameState run_marineford_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog);
+    GameState run_fmi_arrival_cutscene(bn::sprite_text_generator& text_gen, WorldProgress& prog);
     GameState run_fmi_zone_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog, int zone_id);
 
     void set_zoro_walk(bn::sprite_ptr& zoro, Facing dir, int step_f, bool moving)
@@ -2576,11 +2580,12 @@ namespace
                 }
                 else if(isl.town_id == 24)
                 {
-                    set_sea_hud("DOCKING AT FISH-MAN IS.!", "Entering Gyoncorde Plaza...");
+                    set_sea_hud("DOCKING AT FISH-MAN IS.!", "Entering Ryugu Kingdom...");
                     wait_frames(22);
                     prog.fmi_entry_slot = 0;
+                    prog.fmi_palace_return_zone = 1;
                     fade_out();
-                    return GameState::FMI_ZONE1_EXPLORE;
+                    return GameState::FMI_ARRIVAL_CUTSCENE;
                 }
                 else if(isl.town_id == 19)
                 {
@@ -4027,6 +4032,66 @@ namespace
     }
 
     // =========================================================================
+    // FISH-MAN ISLAND ARRIVAL CUTSCENE (FULL MACRO 512x512 OVERVIEW PAN!)
+    // - Displays full quantized Fish-Man Island map (bg_fishman_island_512)
+    // - Smooth vertical pan from Ryugu Palace down to Main Entrance Bubble Arch
+    // - Skippable anytime with [A] or [START], then fades smoothly into Zone 1
+    // =========================================================================
+    GameState run_fmi_arrival_cutscene(bn::sprite_text_generator& text_gen, WorldProgress& prog)
+    {
+        bn::bg_palettes::set_transparent_color(bn::colors::black);
+
+        const bn::fixed start_x(-70);
+        const bn::fixed start_y(-110);
+        const bn::fixed end_x(-40);
+        const bn::fixed end_y(80);
+        bn::camera_ptr cam = bn::camera_ptr::create(start_x, start_y);
+
+        bn::regular_bg_ptr bg = bn::regular_bg_items::bg_fishman_island_512.create_bg(0, 0);
+        bg.set_camera(cam);
+        bg.set_priority(3);
+        AmbientMotes motes(0);
+
+        bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
+        ui_bg.set_priority(0);
+        ui_bg.set_visible(true);
+
+        bn::sprite_ptr portrait = bn::sprite_items::port_luffy.create_sprite(-96, 57, 0);
+        portrait.set_bg_priority(0);
+        portrait.set_z_order(-450);
+
+        bn::vector<bn::sprite_ptr, 64> hud;
+        text_gen.set_left_alignment();
+        text_gen.generate(-74, 50, "FISH-MAN ISLAND!", hud);
+        text_gen.generate(-74, 64, "10,000m deep! [A/START]:Skip", hud);
+
+        fade_in(8);
+        const int pan_frames = 140;
+        const int hold_frames = 55;
+        for(int f = 0; f < pan_frames + hold_frames; ++f)
+        {
+            bn::core::update();
+            motes.update(f);
+
+            int pf = (f < pan_frames) ? f : pan_frames;
+            bn::fixed t = bn::fixed(pf) / bn::fixed(pan_frames);
+            bn::fixed cx = start_x + (end_x - start_x) * t;
+            bn::fixed cy = start_y + (end_y - start_y) * t;
+            cam.set_position(cx, cy);
+
+            if(f >= 12 && (bn::keypad::a_pressed() || bn::keypad::start_pressed()))
+            {
+                break;
+            }
+        }
+
+        prog.fmi_entry_slot = 0;
+        prog.fmi_palace_return_zone = 1;
+        fade_out(8);
+        return GameState::FMI_ZONE1_EXPLORE;
+    }
+
+    // =========================================================================
     // NEW WORLD ISLAND 1: FISH-MAN ISLAND — 4 CONNECTED 512x512 HYBRID ZONES!
     // - Zone 1 (bg_fmi_zone1_gyoncorde):        Gyoncorde Plaza & Main Entrance
     // - Zone 2 (bg_fmi_zone2_coral_mermaid):    Coral Hills & Mermaid Cove
@@ -4201,8 +4266,9 @@ namespace
         const LandmarkInfo* lms = (zone_id == 1) ? lm_z1 : ((zone_id == 2) ? lm_z2 : ((zone_id == 3) ? lm_z3 : lm_z4));
         const int lm_count = (zone_id == 1) ? 8 : ((zone_id == 2) ? 7 : ((zone_id == 3) ? 6 : 7));
 
-        int walk_t = 0, walk_s = 0, tick = 0, dust_t = 0, dialog_cooldown = 0, warp_cooldown = 18;
+        int walk_t = 0, walk_s = 0, tick = 0, dust_t = 0, dialog_cooldown = 0, warp_cooldown = 36;
         bool dialog_open = false;
+        bool warp_armed = false;
 
         // Zone title banner on initial entry to Zone 1 (or quick zone banner on arrival)
         if(zone_id == 1 && prog.fmi_entry_slot == 0)
@@ -4346,9 +4412,43 @@ namespace
             const int feet_y = (py + 10).integer();
 
             // [R] Return to Sea / New World Chart (or bottom Main Entrance arch exit in Zone 1)
-            bool z1_arch_exit = (zone_id == 1 && abs_fx(bn::fixed(feet_x - FMI_Z1_MAIN_WX)) <= 28 &&
-                                 ((feet_y >= 242 && warp_cooldown == 0) || (feet_y >= 196 && bn::keypad::a_pressed())));
-            if(dialog_cooldown == 0 && (bn::keypad::r_pressed() || z1_arch_exit))
+            bool z1_arch_walk = (zone_id == 1 && abs_fx(bn::fixed(feet_x - FMI_Z1_MAIN_WX)) <= 28 && feet_y >= 240);
+            bool z1_arch_btn  = (zone_id == 1 && abs_fx(bn::fixed(feet_x - FMI_Z1_MAIN_WX)) <= 28 && feet_y >= 200 && bn::keypad::a_pressed());
+
+            // Evaluate walk-in warp zones for the current zone so warp_armed only latches
+            // AFTER warp_cooldown expires AND the player is completely outside every warp trigger.
+            bool in_walk_warp = z1_arch_walk;
+            if(zone_id == 1)
+            {
+                in_walk_warp = in_walk_warp ||
+                    (feet_x <= -236 && feet_y >= 12 && feet_y <= 68) ||
+                    (feet_x >= 232 && feet_y >= -84 && feet_y <= -36) ||
+                    (feet_x <= -196 && feet_y <= -166) ||
+                    (feet_x >= -144 && feet_x <= -100 && feet_y <= -224);
+            }
+            else if(zone_id == 2)
+            {
+                in_walk_warp = in_walk_warp ||
+                    (feet_x >= 234 && feet_y >= 16 && feet_y <= 120) ||
+                    (feet_x >= 12 && feet_x <= 48 && feet_y <= -158);
+            }
+            else if(zone_id == 3)
+            {
+                in_walk_warp = in_walk_warp ||
+                    (feet_x <= -234 && feet_y >= -12 && feet_y <= 56);
+            }
+            else if(zone_id == 4)
+            {
+                in_walk_warp = in_walk_warp ||
+                    (feet_x <= -144 && feet_y >= 140) ||
+                    (feet_x >= 80 && feet_x <= 136 && feet_y >= 228);
+            }
+            if(warp_cooldown == 0 && !in_walk_warp)
+            {
+                warp_armed = true;
+            }
+
+            if(dialog_cooldown == 0 && (bn::keypad::r_pressed() || z1_arch_btn || (warp_armed && z1_arch_walk)))
             {
                 show_hud("BOARDING SHIP...",
                          prog.new_world_mode ? "Returning to New World Chart!" : "Sailing from Fish-Man Island!",
@@ -4359,7 +4459,7 @@ namespace
                 return prog.new_world_mode ? GameState::WORLD_SEA_CHART : GameState::EAST_BLUE_SAILING;
             }
 
-            // Inter-Zone Warps (seamless edge walk OR [A] at bubble tubes/portals/stairs)
+            // Inter-Zone Warps (walk-in requires warp_armed; [A] at bubble tubes/portals requires warp_cooldown == 0)
             if(warp_cooldown == 0)
             {
                 auto do_warp = [&](const char* title, const char* subtitle, int entry_slot, GameState target) -> GameState {
@@ -4372,37 +4472,49 @@ namespace
 
                 if(zone_id == 1)
                 {
-                    if(feet_x <= -234 && feet_y >= 12 && feet_y <= 68)
+                    if(warp_armed && feet_x <= -236 && feet_y >= 12 && feet_y <= 68)
                         return do_warp("CORAL HILLS & COVE", "Entering Fish-Man Zone 2...", 0, GameState::FMI_ZONE2_EXPLORE);
-                    if(feet_x >= 232 && feet_y >= -84 && feet_y <= -36)
+                    if(warp_armed && feet_x >= 232 && feet_y >= -84 && feet_y <= -36)
                         return do_warp("WATERWHEEL & FOREST", "Entering Fish-Man Zone 3...", 0, GameState::FMI_ZONE3_EXPLORE);
-                    bool nw_tube = (feet_x <= -204 && feet_y <= -166) ||
+                    bool nw_tube = (warp_armed && feet_x <= -196 && feet_y <= -166) ||
                                    (bn::keypad::a_pressed() && abs_fx(bn::fixed(feet_x - (-204))) <= 24 && abs_fx(bn::fixed(feet_y - (-180))) <= 24);
-                    bool nw_stairs = (feet_x >= -144 && feet_x <= -100 && feet_y <= -224) ||
+                    bool nw_stairs = (warp_armed && feet_x >= -144 && feet_x <= -100 && feet_y <= -224) ||
                                      (bn::keypad::a_pressed() && abs_fx(bn::fixed(feet_x - (-124))) <= 24 && abs_fx(bn::fixed(feet_y - (-212))) <= 24);
                     if(nw_tube || nw_stairs)
+                    {
+                        prog.fmi_palace_return_zone = 1;
                         return do_warp("RYUGU PALACE!", "Ascending bubble tube to Zone 4...", 0, GameState::FMI_ZONE4_EXPLORE);
+                    }
                 }
                 else if(zone_id == 2)
                 {
-                    if(feet_x >= 234 && feet_y >= 16 && feet_y <= 120)
+                    if(warp_armed && feet_x >= 234 && feet_y >= 16 && feet_y <= 120)
                         return do_warp("GYONCORDE PLAZA", "Returning to Fish-Man Zone 1...", 1, GameState::FMI_ZONE1_EXPLORE);
-                    bool top_tube = (feet_x >= 4 && feet_x <= 48 && feet_y <= -160) ||
+                    bool top_tube = (warp_armed && feet_x >= 12 && feet_x <= 48 && feet_y <= -158) ||
                                     (bn::keypad::a_pressed() && abs_fx(bn::fixed(feet_x - 28)) <= 26 && abs_fx(bn::fixed(feet_y - (-156))) <= 22);
                     if(top_tube)
+                    {
+                        prog.fmi_palace_return_zone = 2;
                         return do_warp("RYUGU PALACE!", "Riding bubble tube to Zone 4...", 0, GameState::FMI_ZONE4_EXPLORE);
+                    }
                 }
                 else if(zone_id == 3)
                 {
-                    if(feet_x <= -234 && feet_y >= -12 && feet_y <= 56)
+                    if(warp_armed && feet_x <= -234 && feet_y >= -12 && feet_y <= 56)
                         return do_warp("GYONCORDE PLAZA", "Returning to Fish-Man Zone 1...", 2, GameState::FMI_ZONE1_EXPLORE);
                 }
                 else if(zone_id == 4)
                 {
-                    bool portal_exit = (feet_x <= -140 && feet_y >= 136) ||
-                                       (feet_x >= 80 && feet_x <= 136 && feet_y >= 228) ||
+                    bool portal_exit = (warp_armed && feet_x <= -144 && feet_y >= 140) ||
                                        (bn::keypad::a_pressed() && abs_fx(bn::fixed(feet_x - (-140))) <= 26 && abs_fx(bn::fixed(feet_y - 148)) <= 24);
+                    bool garden_exit = (warp_armed && feet_x >= 80 && feet_x <= 136 && feet_y >= 228);
                     if(portal_exit)
+                    {
+                        if(prog.fmi_palace_return_zone == 2)
+                            return do_warp("CORAL HILLS & COVE", "Descending to Fish-Man Zone 2...", 3, GameState::FMI_ZONE2_EXPLORE);
+                        return do_warp("GYONCORDE PLAZA", "Descending to Fish-Man Zone 1...", 3, GameState::FMI_ZONE1_EXPLORE);
+                    }
+                    if(garden_exit)
                         return do_warp("GYONCORDE PLAZA", "Descending to Fish-Man Zone 1...", 3, GameState::FMI_ZONE1_EXPLORE);
                 }
             }
@@ -4592,11 +4704,12 @@ namespace
                 const IslandNode& isl = WORLD_ISLANDS[sel];
                 if(nw_only && isl.town_id == 24)
                 {
-                    // Direct New World island spawn into Fish-Man Island Zone 1 (Main Entrance)!
+                    // Full-island Fish-Man Island arrival cutscene -> Zone 1 (Main Entrance)!
                     set_sea_spawn_near_island(prog, 23, 165, 64);
                     prog.fmi_entry_slot = 0;
+                    prog.fmi_palace_return_zone = 1;
                     fade_out(6);
-                    return GameState::FMI_ZONE1_EXPLORE;
+                    return GameState::FMI_ARRIVAL_CUTSCENE;
                 }
                 fade_out(6);
                 return GameState::EAST_BLUE_SAILING;
@@ -15824,6 +15937,9 @@ int main()
                 break;
             case GameState::MARINEFORD_EXPLORE:
                 state = run_marineford_explore(text_gen, prog);
+                break;
+            case GameState::FMI_ARRIVAL_CUTSCENE:
+                state = run_fmi_arrival_cutscene(text_gen, prog);
                 break;
             case GameState::FMI_ZONE1_EXPLORE:
                 state = run_fmi_zone_explore(text_gen, prog, 1);
