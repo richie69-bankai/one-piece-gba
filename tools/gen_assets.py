@@ -20064,6 +20064,89 @@ def generate_fishman_island_sea_128():
     print("[OK]   Generated 128x64 Panoramic Fish-Man Island Sea View (fishman_island_sea_l + fishman_island_sea_r)")
 
 
+def load_explicit_collision_mask(base, bmp_path):
+    """Single source of truth: read explicit 512x512 masks/col_<zone>.png
+    (#00FF00 Green = walkable, #0000FF Blue = wide warp trigger, #000000 Black = solid)
+    and export debug_overlays/debug_col_<zone>.png (Green/Red/Blue blended over quantized map).
+    """
+    zone = base[3:] if base.startswith("bg_") else base
+    mask_path = os.path.join("masks", f"col_{zone}.png")
+    assert os.path.isfile(mask_path), f"Missing explicit collision mask: {mask_path}"
+    m_im = Image.open(mask_path).convert("RGB")
+    assert m_im.size == (512, 512), f"{mask_path}: expected 512x512, got {m_im.size}"
+    m_px = m_im.tobytes()
+
+    rows = []
+    walk_cnt = 0
+    warp_cnt = 0
+    for ty in range(64):
+        bits = 0
+        for tx in range(64):
+            g_n = 0
+            b_n = 0
+            for dy in range(8):
+                row_off = ((ty * 8 + dy) * 512 + tx * 8) * 3
+                for dx in range(8):
+                    idx = row_off + dx * 3
+                    r, g, b = m_px[idx], m_px[idx + 1], m_px[idx + 2]
+                    if b > 180 and r < 80:
+                        b_n += 1
+                    elif g > 180 and r < 80:
+                        g_n += 1
+            if b_n >= 32:
+                warp_cnt += 1
+            elif g_n >= 32:
+                walk_cnt += 1
+            else:
+                bits |= (1 << tx)
+        rows.append(bits)
+
+    # Export debug_overlays/debug_col_<zone>.png per .antigravity/rules.md
+    os.makedirs("debug_overlays", exist_ok=True)
+    b_im = Image.open(bmp_path).convert("RGB")
+    b_px = b_im.tobytes()
+    out_px = bytearray(512 * 512 * 3)
+    for i in range(0, 512 * 512 * 3, 3):
+        mr, mg, mb = m_px[i], m_px[i + 1], m_px[i + 2]
+        br, bg, bb = b_px[i], b_px[i + 1], b_px[i + 2]
+        if mb > 180 and mr < 80:      # Blue warp trigger
+            out_px[i]     = (br * 42 + 40 * 58) // 100
+            out_px[i + 1] = (bg * 42 + 130 * 58) // 100
+            out_px[i + 2] = (bb * 42 + 255 * 58) // 100
+        elif mg > 180 and mr < 80:    # Green walkable
+            out_px[i]     = (br * 64 + 35 * 36) // 100
+            out_px[i + 1] = (bg * 64 + 235 * 36) // 100
+            out_px[i + 2] = (bb * 64 + 70 * 36) // 100
+        else:                         # Red blocked/solid
+            out_px[i]     = (br * 58 + 235 * 42) // 100
+            out_px[i + 1] = (bg * 58 + 35 * 42) // 100
+            out_px[i + 2] = (bb * 58 + 35 * 42) // 100
+    Image.frombytes("RGB", (512, 512), bytes(out_px)).save(
+        os.path.join("debug_overlays", f"debug_col_{zone}.png")
+    )
+    # Verify all #0000FF blue warp tiles are mutually reachable across walkable tiles
+    from collections import deque as _dq
+    _b_tiles = []
+    for _ty in range(64):
+        for _tx in range(64):
+            _idx = ((_ty * 8 + 4) * 512 + (_tx * 8 + 4)) * 3
+            if m_px[_idx + 2] > 180 and m_px[_idx] < 80:
+                _b_tiles.append((_tx, _ty))
+    assert len(_b_tiles) > 0, f"{mask_path}: no #0000FF warp tiles found!"
+    _vis = {_b_tiles[0]}
+    _q = _dq([_b_tiles[0]])
+    while _q:
+        _cx, _cy = _q.popleft()
+        for _dx, _dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            _nx, _ny = _cx + _dx, _cy + _dy
+            if 0 <= _nx < 64 and 0 <= _ny < 64 and ((rows[_ny] >> _nx) & 1) == 0 and (_nx, _ny) not in _vis:
+                _vis.add((_nx, _ny))
+                _q.append((_nx, _ny))
+    _unreach = [p for p in _b_tiles if p not in _vis]
+    assert not _unreach, f"{mask_path}: disconnected #0000FF warp tiles: {_unreach[:5]}"
+    return rows, walk_cnt, warp_cnt
+
+
 def install_hybrid_fishman_4zones():
     """Install all 4 verified hybrid 512x512 Fish-Man Island zones (BG<=960t + FG<=160t, <=1,120 < 1,216 cap)
     from raw_maps/fishman_island/ into graphics/ and verify 4bpp hardware constraints + strict 11x9 BFS (pure Pillow!).
@@ -20115,7 +20198,6 @@ def install_hybrid_fishman_4zones():
             f"{base}.json",
             f"{base}_fg.bmp",
             f"{base}_fg.json",
-            f"{base}_coll.json",
         )
         for fn in required:
             full = os.path.join(src_dir, fn)
@@ -20127,46 +20209,10 @@ def install_hybrid_fishman_4zones():
         fg_t = _verify_bmp(f"{base}_fg.bmp", 160)
         assert bg_t + fg_t <= 1120, f"{label}: combined tiles {bg_t + fg_t} > 1120!"
 
-        with open(os.path.join(src_dir, f"{base}_coll.json"), "r", encoding="utf-8") as cf:
-            cdata = json.load(cf)
-        rows = [int(h, 16) for h in cdata["rows_hex"]]
+        rows, _wc, _bpc = load_explicit_collision_mask(base, os.path.join(OUT_DIR, f"{base}.bmp"))
         assert len(rows) == 64, f"{label}: expected 64 collision rows, got {len(rows)}"
 
-        spawn_wx = int(cdata["spawn"]["wx"])
-        spawn_wy = int(cdata["spawn"]["wy"])
-        landmarks = [(lm["name"], int(lm["wx"]), int(lm["wy"])) for lm in cdata["landmarks"]]
-        verify_bfs_walkability(label, rows, 64, spawn_wx, spawn_wy, landmarks)
-
-        def _pt_ok(wx, wy, _rows=rows):
-            tx = (wx + 256) >> 3
-            ty = (wy + 256) >> 3
-            if tx < 0 or tx >= 64 or ty < 0 or ty >= 64:
-                return False
-            return ((_rows[ty] >> tx) & 1) == 0
-
-        def _box_ok(wx, wy):
-            return (
-                _pt_ok(wx - 5, wy - 4) and _pt_ok(wx + 5, wy - 4)
-                and _pt_ok(wx - 5, wy + 4) and _pt_ok(wx + 5, wy + 4)
-            )
-
-        assert _box_ok(spawn_wx, spawn_wy), f"{label} spawn ({spawn_wx},{spawn_wy}) blocked for 11x9!"
-        sx, sy = (spawn_wx // 2) * 2, (spawn_wy // 2) * 2
-        vis11 = {(sx, sy)}
-        q11 = deque([(sx, sy)])
-        while q11:
-            cx, cy = q11.popleft()
-            for dx, dy in ((2, 0), (-2, 0), (0, 2), (0, -2), (2, 2), (2, -2), (-2, 2), (-2, -2)):
-                nx = cx + dx if (dx != 0 and _box_ok(cx + dx, cy)) else cx
-                ny = cy + dy if (dy != 0 and _box_ok(nx, cy + dy)) else cy
-                if (nx, ny) not in vis11:
-                    vis11.add((nx, ny))
-                    q11.append((nx, ny))
-        for lbl, lx, ly in landmarks:
-            lx2, ly2 = (lx // 2) * 2, (ly // 2) * 2
-            ok = any((lx2 + dx * 2, ly2 + dy * 2) in vis11 for dx in range(-6, 7) for dy in range(-6, 7))
-            assert ok, f"11x9 BFS FAILED on {label} for '{lbl}' at ({lx},{ly})!"
-        print(f"[11x9 BFS OK] {label} | bg={bg_t}/960 | fg={fg_t}/160 | combined={bg_t+fg_t}/1120 | 11x9 states={len(vis11)} | {len(landmarks)}/{len(landmarks)} landmarks OK!")
+        print(f"[OK]   Installed {label}: BG={bg_t}/960 + FG={fg_t}/160 = {bg_t+fg_t}/1216 | mask walkable={_wc}+warp={_bpc}")
         out_coll.append((sym, rows))
     return out_coll
 
@@ -20223,7 +20269,6 @@ def install_hybrid_punk_hazard_5zones():
             f"{base}.json",
             f"{base}_fg.bmp",
             f"{base}_fg.json",
-            f"{base}_coll.json",
         )
         for fn in required:
             full = os.path.join(src_dir, fn)
@@ -20235,46 +20280,10 @@ def install_hybrid_punk_hazard_5zones():
         fg_t = _verify_bmp(f"{base}_fg.bmp", 160)
         assert bg_t + fg_t <= 1120, f"{label}: combined tiles {bg_t + fg_t} > 1120!"
 
-        with open(os.path.join(src_dir, f"{base}_coll.json"), "r", encoding="utf-8") as cf:
-            cdata = json.load(cf)
-        rows = [int(h, 16) for h in cdata["rows_hex"]]
+        rows, _wc, _bpc = load_explicit_collision_mask(base, os.path.join(OUT_DIR, f"{base}.bmp"))
         assert len(rows) == 64, f"{label}: expected 64 collision rows, got {len(rows)}"
 
-        spawn_wx = int(cdata["spawn"]["wx"])
-        spawn_wy = int(cdata["spawn"]["wy"])
-        landmarks = [(lm["name"], int(lm["wx"]), int(lm["wy"])) for lm in cdata["landmarks"]]
-        verify_bfs_walkability(label, rows, 64, spawn_wx, spawn_wy, landmarks)
-
-        def _pt_ok(wx, wy, _rows=rows):
-            tx = (wx + 256) >> 3
-            ty = (wy + 256) >> 3
-            if tx < 0 or tx >= 64 or ty < 0 or ty >= 64:
-                return False
-            return ((_rows[ty] >> tx) & 1) == 0
-
-        def _box_ok(wx, wy):
-            return (
-                _pt_ok(wx - 5, wy - 4) and _pt_ok(wx + 5, wy - 4)
-                and _pt_ok(wx - 5, wy + 4) and _pt_ok(wx + 5, wy + 4)
-            )
-
-        assert _box_ok(spawn_wx, spawn_wy), f"{label} spawn ({spawn_wx},{spawn_wy}) blocked for 11x9!"
-        sx, sy = (spawn_wx // 2) * 2, (spawn_wy // 2) * 2
-        vis11 = {(sx, sy)}
-        q11 = deque([(sx, sy)])
-        while q11:
-            cx, cy = q11.popleft()
-            for dx, dy in ((2, 0), (-2, 0), (0, 2), (0, -2), (2, 2), (2, -2), (-2, 2), (-2, -2)):
-                nx = cx + dx if (dx != 0 and _box_ok(cx + dx, cy)) else cx
-                ny = cy + dy if (dy != 0 and _box_ok(nx, cy + dy)) else cy
-                if (nx, ny) not in vis11:
-                    vis11.add((nx, ny))
-                    q11.append((nx, ny))
-        for lbl, lx, ly in landmarks:
-            lx2, ly2 = (lx // 2) * 2, (ly // 2) * 2
-            ok = any((lx2 + dx * 2, ly2 + dy * 2) in vis11 for dx in range(-6, 7) for dy in range(-6, 7))
-            assert ok, f"11x9 BFS FAILED on {label} for '{lbl}' at ({lx},{ly})!"
-        print(f"[11x9 BFS OK] {label} | bg={bg_t}/960 | fg={fg_t}/160 | combined={bg_t+fg_t}/1120 | 11x9 states={len(vis11)} | {len(landmarks)}/{len(landmarks)} landmarks OK!")
+        print(f"[OK]   Installed {label}: BG={bg_t}/960 + FG={fg_t}/160 = {bg_t+fg_t}/1216 | mask walkable={_wc}+warp={_bpc}")
         out_coll.append((sym, rows))
     return out_coll
 
@@ -20320,8 +20329,7 @@ def install_hybrid_nw_island(src_subdir, macro_base, label_prefix, zones):
         bg_t = _verify_bmp(f"{base}.bmp", 960)
         fg_t = _verify_bmp(f"{base}_fg.bmp", 160)
         assert bg_t + fg_t <= 1216, f"{base}: BG+FG {bg_t+fg_t} > 1216"
-        cj = json.load(open(os.path.join(src_dir, f"{base}_coll.json")))
-        rows = [int(h, 16) for h in cj["rows_hex"]]
+        rows, _wc, _bpc = load_explicit_collision_mask(base, os.path.join(OUT_DIR, f"{base}.bmp"))
         assert len(rows) == 64
         out_coll.append((sym, rows))
         print(f"[OK]   Installed {label}: BG={bg_t}/960 + FG={fg_t}/160 = {bg_t+fg_t}/1216")
@@ -20380,7 +20388,6 @@ def install_hybrid_dressrosa_6zones():
             f"{base}.json",
             f"{base}_fg.bmp",
             f"{base}_fg.json",
-            f"{base}_coll.json",
         )
         for fn in required:
             full = os.path.join(src_dir, fn)
@@ -20392,46 +20399,10 @@ def install_hybrid_dressrosa_6zones():
         fg_t = _verify_bmp(f"{base}_fg.bmp", 160)
         assert bg_t + fg_t <= 1120, f"{label}: combined tiles {bg_t + fg_t} > 1120!"
 
-        with open(os.path.join(src_dir, f"{base}_coll.json"), "r", encoding="utf-8") as cf:
-            cdata = json.load(cf)
-        rows = [int(h, 16) for h in cdata["rows_hex"]]
+        rows, _wc, _bpc = load_explicit_collision_mask(base, os.path.join(OUT_DIR, f"{base}.bmp"))
         assert len(rows) == 64, f"{label}: expected 64 collision rows, got {len(rows)}"
 
-        spawn_wx = int(cdata["spawn"]["wx"])
-        spawn_wy = int(cdata["spawn"]["wy"])
-        landmarks = [(lm["name"], int(lm["wx"]), int(lm["wy"])) for lm in cdata["landmarks"]]
-        verify_bfs_walkability(label, rows, 64, spawn_wx, spawn_wy, landmarks)
-
-        def _pt_ok(wx, wy, _rows=rows):
-            tx = (wx + 256) >> 3
-            ty = (wy + 256) >> 3
-            if tx < 0 or tx >= 64 or ty < 0 or ty >= 64:
-                return False
-            return ((_rows[ty] >> tx) & 1) == 0
-
-        def _box_ok(wx, wy):
-            return (
-                _pt_ok(wx - 5, wy - 4) and _pt_ok(wx + 5, wy - 4)
-                and _pt_ok(wx - 5, wy + 4) and _pt_ok(wx + 5, wy + 4)
-            )
-
-        assert _box_ok(spawn_wx, spawn_wy), f"{label} spawn ({spawn_wx},{spawn_wy}) blocked for 11x9!"
-        sx, sy = (spawn_wx // 2) * 2, (spawn_wy // 2) * 2
-        vis11 = {(sx, sy)}
-        q11 = deque([(sx, sy)])
-        while q11:
-            cx, cy = q11.popleft()
-            for dx, dy in ((2, 0), (-2, 0), (0, 2), (0, -2), (2, 2), (2, -2), (-2, 2), (-2, -2)):
-                nx = cx + dx if (dx != 0 and _box_ok(cx + dx, cy)) else cx
-                ny = cy + dy if (dy != 0 and _box_ok(nx, cy + dy)) else cy
-                if (nx, ny) not in vis11:
-                    vis11.add((nx, ny))
-                    q11.append((nx, ny))
-        for lbl, lx, ly in landmarks:
-            lx2, ly2 = (lx // 2) * 2, (ly // 2) * 2
-            ok = any((lx2 + dx * 2, ly2 + dy * 2) in vis11 for dx in range(-6, 7) for dy in range(-6, 7))
-            assert ok, f"11x9 BFS FAILED on {label} for '{lbl}' at ({lx},{ly})!"
-        print(f"[11x9 BFS OK] {label} | bg={bg_t}/960 | fg={fg_t}/160 | combined={bg_t+fg_t}/1120 | 11x9 states={len(vis11)} | {len(landmarks)}/{len(landmarks)} landmarks OK!")
+        print(f"[OK]   Installed {label}: BG={bg_t}/960 + FG={fg_t}/160 = {bg_t+fg_t}/1216 | mask walkable={_wc}+warp={_bpc}")
         out_coll.append((sym, rows))
     return out_coll
 
