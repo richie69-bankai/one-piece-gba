@@ -119,7 +119,9 @@ Before presenting any map preview, Python edit, or C++ change, audit your own ou
 
 ## 8. Mandatory End-to-End Island Integration (Sea View, Docking & Return)
 
-> **Gold-Standard Visual Reference (Locked for All Future Islands Through Elbaf):** The approved 2.5D concentric circular **Impel Down** (`build_impel_down_25d_gba()` in `tools/gen_assets.py`) — with its dark-charcoal weathered stone rings, upper-left cel-shading, crisp dark-ink outlines, Bank-isolated architecture, lossless Priority 1 FG (`565/576`), 2.5D angled ships, and verified `11×9` 8-way walkability — is locked as the gold-standard visual and technical benchmark for every island built through Elbaf.
+> **Gold-Standard Visual References (Locked for All Future Islands Through Elbaf):** Both approved 2.5D builds in `tools/gen_assets.py` are locked as the visual and technical benchmark for every remaining island through Elbaf:
+> - **Impel Down (`build_impel_down_25d_gba()`):** Concentric foreshortened 2.5D circular weathered dark-charcoal stone rings, arched gatehouses, angled 2.5D Marine battleships, lossless Priority 1 FG (`565/576`), and verified `11×9` 8-way walkability.
+> - **Marineford (`build_marineford_25d_gba()`):** True 2.5D *Sword of Mana* × *FFTA* building extrusion (shaded 2:1 side walls, timber beams, shuttered glowing windows, textured overhanging shingle/terracotta/slate roofs, chimneys), weathered limestone ashlar masonry & vertical buttresses, curved-brick cylindrical bastions, multi-faceted craggy rock cliffs with ledge foliage, warm sunlit ivory-to-cool slate-blue color grading, grounded cobblestone cast shadows, 100% lossless Priority 1 FG (`556/576`), and verified `11×9` 8-way walkability.
 
 Whenever an island map is approved and wired into `src/`, it is NOT complete until ALL of the following are implemented and verified:
 1. **Sea-View Horizon Art (`tools/gen_assets.py`):** Generate the matching 128×64 panoramic sea-view pair (`<island>_sea_l` and `<island>_sea_r`) showing the island's canonical silhouette from the ocean.

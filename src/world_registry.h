@@ -39,7 +39,7 @@ constexpr IslandNode WORLD_ISLANDS[ISLAND_COUNT] = {
     {"ENIES LOBBY", "PARADISE", "CH.7 CP9 ROB LUCCI", 14100, 520, 0, 18, false},
     {"THRILLER BARK", "FLORIAN", "CH.8 BROOK & MORIA", 14750, -360, 5, 19, false},
     {"SABAODY ARCH.", "PARADISE", "CH.9 SABAODY GROVES", 15550, 40, 5, 20, false},
-    {"MARINEFORD HQ", "PARADISE", "CH.9 SUMMIT WAR", 15720, 640, 0, 0, false},
+    {"MARINEFORD HQ", "PARADISE", "CH.9 SUMMIT WAR", 15720, 640, 0, 23, false},
     {"AMAZON LILY", "CALM BELT", "CH.9 BOA HANCOCK", 14900, 1280, 5, 21, false},
     {"IMPEL DOWN", "CALM BELT", "CH.9 GREAT PRISON", 15550, 1320, 0, 22, false},
     {"FISH-MAN PORT", "NEW WORLD", "GATE TO PARADISE", 650, 0, 5, 11, true},
@@ -144,6 +144,12 @@ constexpr int IMPEL_DOWN_CAM_MIN_X = -640;
 constexpr int IMPEL_DOWN_CAM_MAX_X = 640;
 constexpr int IMPEL_DOWN_CAM_MIN_Y = -640;
 constexpr int IMPEL_DOWN_CAM_MAX_Y = 640;
+constexpr int MARINEFORD_SPAWN_WX = 0;
+constexpr int MARINEFORD_SPAWN_WY = 152;
+constexpr int MARINEFORD_CAM_MIN_X = -640;
+constexpr int MARINEFORD_CAM_MAX_X = 640;
+constexpr int MARINEFORD_CAM_MIN_Y = -640;
+constexpr int MARINEFORD_CAM_MAX_Y = 640;
 
 constexpr int WHISKY_PEAK_SPAWN_WX = -144;
 constexpr int WHISKY_PEAK_SPAWN_WY = 120;
