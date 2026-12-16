@@ -1,0 +1,79 @@
+{
+  "map_name": "Fish-Man Island Zone 1 — Gyoncorde Plaza & Main Entrance (512x512)",
+  "spawn": { "tx": 31, "ty": 57 },
+  "island_bounds": [
+    { "type": "rect", "units": "tile", "bounds": [0, 0, 64, 64] }
+  ],
+  "walkable_zones": [
+    { "type": "rect", "units": "tile", "bounds": [27.5, 43.0, 36.5, 64.0] },
+    { "type": "polygon", "units": "tile", "points": [[21, 41], [43, 41], [46, 50], [36, 51], [36, 56], [27, 56], [21, 49]] },
+    { "type": "polygon", "units": "tile", "points": [[0, 33], [14, 34], [24, 39], [28, 46], [26, 58], [15, 58], [16, 48], [13, 41], [6, 39], [0, 39]] },
+    { "type": "ellipse", "units": "tile", "center": [31.5, 23.0], "radius": [18.5, 14.2] },
+    { "type": "polygon", "units": "tile", "points": [[1, 7], [19, 1], [23, 5], [19, 15], [15, 26], [0, 26], [0, 15]] },
+    { "type": "polygon", "units": "tile", "points": [[39, 7], [46, 4], [58, 4], [58, 11], [44, 14]] },
+    { "type": "rect", "units": "tile", "bounds": [46.0, 22.8, 64.0, 26.5] },
+    { "type": "polygon", "units": "tile", "points": [[43, 33], [52, 33], [63, 38], [63, 62], [45, 62], [44, 42]] }
+  ],
+  "force_solid": [
+    { "type": "ellipse", "units": "tile", "center": [5.5, 48.5], "radius": [10.0, 8.0] },
+    { "type": "rect", "units": "tile", "bounds": [0, 52, 12, 64] },
+    { "type": "rect", "units": "tile", "bounds": [25.5, 55.5, 28.0, 64.0] },
+    { "type": "rect", "units": "tile", "bounds": [35.5, 55.5, 38.0, 64.0] },
+    { "type": "rect", "units": "tile", "bounds": [19.0, 56.5, 25.5, 64.0] },
+    { "type": "rect", "units": "tile", "bounds": [38.0, 56.5, 44.5, 64.0] },
+    { "type": "ellipse", "units": "tile", "center": [9.5, 31.8], "radius": [3.2, 2.8] },
+    { "type": "rect", "units": "tile", "bounds": [10.5, 33.8, 19.0, 39.2] },
+    { "type": "rect", "units": "tile", "bounds": [2.2, 0.0, 7.8, 7.2] },
+    { "type": "ellipse", "units": "tile", "center": [12.0, 7.2], "radius": [3.0, 3.0] },
+    { "type": "rect", "units": "tile", "bounds": [3.5, 10.5, 13.0, 16.5] },
+    { "type": "rect", "units": "tile", "bounds": [0.8, 18.0, 9.0, 24.8] },
+    { "type": "rect", "units": "tile", "bounds": [0.0, 25.5, 9.8, 31.0] },
+    { "type": "polygon", "units": "tile", "points": [[19, 4], [38, 0], [42, 10], [21, 11]] },
+    { "type": "ellipse", "units": "tile", "center": [31.5, 22.8], "radius": [5.8, 4.8] },
+    { "type": "polygon", "units": "tile", "points": [[15, 26], [23, 31], [22, 35], [14, 29]] },
+    { "type": "polygon", "units": "tile", "points": [[28, 32], [42, 29], [43, 34], [28, 36]] },
+    { "type": "polygon", "units": "tile", "points": [[22, 9], [37, 9], [37, 13], [22, 13]] },
+    { "type": "polygon", "units": "tile", "points": [[25, 39], [47, 36], [51, 39], [46, 43], [26, 44]] },
+    { "type": "rect", "units": "tile", "bounds": [49.0, 14.0, 64.0, 36.5] },
+    { "type": "rect", "units": "tile", "bounds": [40.5, 0.0, 47.5, 4.8] },
+    { "type": "rect", "units": "tile", "bounds": [49.0, 1.0, 60.0, 7.8] },
+    { "type": "rect", "units": "tile", "bounds": [56.5, 5.5, 64.0, 18.0] },
+    { "type": "polygon", "units": "tile", "points": [[49, 40], [64, 40], [64, 46], [51, 46]] },
+    { "type": "ellipse", "units": "tile", "center": [53.2, 54.0], "radius": [3.4, 2.5] },
+    { "type": "rect", "units": "tile", "bounds": [42.0, 47.5, 48.0, 53.5] },
+    { "type": "rect", "units": "tile", "bounds": [41.5, 53.0, 47.2, 59.5] },
+    { "type": "rect", "units": "tile", "bounds": [52.2, 43.5, 57.5, 49.5] },
+    { "type": "rect", "units": "tile", "bounds": [57.2, 45.8, 63.5, 52.2] },
+    { "type": "rect", "units": "tile", "bounds": [56.2, 56.0, 63.5, 63.8] },
+    { "type": "rect", "units": "tile", "bounds": [50.8, 58.2, 56.2, 63.8] }
+  ],
+  "force_walkable": [
+    { "type": "rect", "units": "tile", "bounds": [28.5, 43.0, 35.5, 64.0] },
+    { "type": "capsule", "units": "tile", "points": [[29, 48], [22, 46], [18, 41], [10, 38], [0, 36.5]], "radius": 1.8 },
+    { "type": "capsule", "units": "tile", "points": [[23, 42], [22.5, 38], [24.5, 34], [25.2, 29.5]], "radius": 1.7 },
+    { "type": "capsule", "units": "tile", "points": [[25, 29], [20, 25], [20, 19], [26, 15], [37, 15], [43, 20], [43, 26], [37, 29.5], [25, 29]], "radius": 1.8 },
+    { "type": "capsule", "units": "tile", "points": [[20, 20], [16, 17], [15, 11], [17, 4]], "radius": 1.5 },
+    { "type": "capsule", "units": "tile", "points": [[15, 11], [10, 10], [5.5, 8.8]], "radius": 1.5 },
+    { "type": "capsule", "units": "tile", "points": [[39, 15], [42, 10.5], [45, 7.5], [52, 8.5]], "radius": 1.5 },
+    { "type": "capsule", "units": "tile", "points": [[43, 24.5], [52, 24.5], [64, 24.5]], "radius": 1.45 },
+    { "type": "capsule", "units": "tile", "points": [[42, 31], [47, 35.5], [51, 39], [48, 43], [48.8, 49.5], [52, 50.2], [57, 53.5], [50, 57.5], [48.5, 53]], "radius": 1.45 },
+    { "type": "capsule", "units": "tile", "points": [[35, 45], [41, 45], [45, 41], [48, 40]], "radius": 1.45 }
+  ],
+  "fg_overhangs": [
+    { "type": "polygon", "units": "tile", "points": [[26.0, 56.0], [27.0, 51.5], [31.5, 50.0], [36.5, 51.5], [37.5, 56.0], [35.5, 56.0], [34.5, 53.0], [31.5, 52.0], [28.5, 53.0], [27.5, 56.0]] },
+    { "type": "rect", "units": "tile", "bounds": [22.2, 28.5, 28.0, 31.8] },
+    { "type": "rect", "units": "tile", "bounds": [2.5, 5.5, 7.5, 7.8] },
+    { "type": "rect", "units": "tile", "bounds": [51.0, 25.5, 59.0, 26.8] },
+    { "type": "polygon", "units": "tile", "points": [[45.0, 36.5], [52.0, 39.5], [51.5, 41.0], [44.5, 38.0]] }
+  ],
+  "landmarks": [
+    { "name": "Main Entrance Arch", "tx": 31, "ty": 57 },
+    { "name": "West Path to Coral Hills", "tx": 2, "ty": 36 },
+    { "name": "Gyoncorde Plaza Fountain", "tx": 31, "ty": 29 },
+    { "name": "NW Bubble Tube Portal", "tx": 6, "ty": 9 },
+    { "name": "NW Coral Stairs", "tx": 16, "ty": 5 },
+    { "name": "NE Candy Stalls Terrace", "tx": 48, "ty": 8 },
+    { "name": "East Bridge to Waterwheel Town", "tx": 61, "ty": 25 },
+    { "name": "Fish-Man District Canyon", "tx": 50, "ty": 51 }
+  ]
+}

@@ -591,13 +591,16 @@ def dedup_and_merge_tiles(
     max_tiles: int = 960,
     lloyd_iters: int = 8,
     border_weight: float = 0.70,
+    variance_weight: float = 1.50,
 ) -> Tuple[np.ndarray, np.ndarray, Dict[str, float]]:
     """Deduplicate 8x8 tiles (H/V/HV flips) and optimize to <= max_tiles.
 
     Exploits true GBA 4bpp hardware tile sharing (4-bit tile patterns shared
     across luminance-ordered palette banks with H/V/HV screenblock flips):
       1. Exact H/V/HV-flip deduplication on 4-bit tile shapes.
-      2. Iterative lowest-MSE Ward pairwise merging until active shapes <= max_tiles.
+      2. Iterative lowest-MSE Ward pairwise merging weighted by per-tile color
+         variance & edge detail (merging flat water/sand/pavement first so
+         buildings, stairs, waterwheels, and palace roofs stay crisp).
       3. Exact discrete 4-flip Cross-Bank Lloyd + Utility-Swap (LBG) refinement:
          - Reassigns every map tile to its globally optimal (codebook shape, flip, bank)
            against the original 15-bit-snapped target RGB.
@@ -631,13 +634,29 @@ def dedup_and_merge_tiles(
     T_flat = orig_pts.reshape(n_tiles, 192)
     T_norm = np.sum(T_flat ** 2, axis=1)
 
-    # Mild generic outer-margin weight (outer ocean corners compress harder so
-    # central island landmarks retain maximum crispness on any island map).
+    # Spatial border weight + variance/edge-detail weight:
+    # Low-variance flat water/sand/pavement tiles get lower importance so they
+    # cluster first, preserving dedicated tiles for high-detail roofs, stairs,
+    # waterwheels, and architectural linework.
     ys, xs = np.indices((gh, gw))
     nx = (xs - (gw - 1) * 0.5) / max(1.0, gw * 0.5)
     ny = (ys - (gh - 1) * 0.5) / max(1.0, gh * 0.5)
     rad = np.hypot(nx, ny).reshape(-1)
-    tile_importance = np.where(rad <= 0.86, 1.0, float(border_weight)).astype(np.float64)
+    spatial_w = np.where(rad <= 0.88, 1.0, float(border_weight)).astype(np.float64)
+
+    if variance_weight > 0.0:
+        t8 = orig_pts.reshape(n_tiles, 8, 8, 3)
+        tile_std = np.sqrt(np.mean(np.var(orig_pts, axis=1), axis=1))
+        dx_e = np.mean(np.abs(t8[:, :, 1:, :] - t8[:, :, :-1, :]), axis=(1, 2, 3))
+        dy_e = np.mean(np.abs(t8[:, 1:, :, :] - t8[:, :-1, :, :]), axis=(1, 2, 3))
+        detail = 0.55 * tile_std + 0.45 * (dx_e + dy_e)
+        med = float(np.median(detail)) + 1e-5
+        norm_det = np.clip(detail / med, 0.0, 2.5)
+        # Flat tiles (norm_det ~ 0..0.3) -> ~0.30..0.55; high-detail tiles -> ~1.4..2.4
+        detail_w = 0.30 + (0.70 * float(variance_weight)) * np.power(norm_det, 0.85)
+        tile_importance = (spatial_w * detail_w).astype(np.float64)
+    else:
+        tile_importance = spatial_w
 
     # 1. Exact H/V/HV-flip deduplication on 4-bit canonical patterns
     canon_map: Dict[bytes, int] = {}
@@ -1002,6 +1021,7 @@ def run_phase1(args: argparse.Namespace) -> Dict[str, object]:
         max_tiles=args.max_tiles,
         lloyd_iters=args.lloyd_iters,
         border_weight=args.border_weight,
+        variance_weight=args.variance_weight,
     )
 
     verified_tiles = verify_gba_4bpp_bmp(
@@ -1994,6 +2014,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
         type=float,
         default=0.70,
         help="Relative tile-budget weight for outer ocean border margin (default: 0.70; 1.0 = uniform).",
+    )
+    p.add_argument(
+        "--variance-weight",
+        type=float,
+        default=1.50,
+        help="Variance/edge-detail weighting so flat water/sand/pavement tiles merge first (default: 1.50; 0 = off).",
     )
     p.add_argument("--seed", type=int, default=42, help="Deterministic RNG seed.")
     p.add_argument(

@@ -13018,7 +13018,7 @@ def build_iso_thriller_bark_1536(_legacy_pal=None):
     return rows
 
 
-def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, whisky_192, little_garden_192, drum_192, alabasta_192, jaya_192, skypiea_1536, water_7_1536, enies_lobby_1536, thriller_bark_1536, alvida_hold_64, alvida_galley_64, alvida_deck_64, shells_arena_64, marine_floor_64, morgan_chamber_64, sabaody_1536_coll=None, amazon_lily_1536_coll=None, impel_down_1536_coll=None, marineford_1536_coll=None, fishman_512_coll=None):
+def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, whisky_192, little_garden_192, drum_192, alabasta_192, jaya_192, skypiea_1536, water_7_1536, enies_lobby_1536, thriller_bark_1536, alvida_hold_64, alvida_galley_64, alvida_deck_64, shells_arena_64, marine_floor_64, morgan_chamber_64, sabaody_1536_coll=None, amazon_lily_1536_coll=None, impel_down_1536_coll=None, marineford_1536_coll=None, fmi_zones_coll=None):
     os.makedirs(SRC_DIR, exist_ok=True)
     path = os.path.join(SRC_DIR, "world_maps.h")
 
@@ -13076,7 +13076,10 @@ def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, ba
         (fmt192("COLL_AMAZON_LILY_1536", amazon_lily_1536_coll) if amazon_lily_1536_coll is not None else ""),
         (fmt192("COLL_IMPEL_DOWN_1536", impel_down_1536_coll) if impel_down_1536_coll is not None else ""),
         (fmt192("COLL_MARINEFORD_1536", marineford_1536_coll) if marineford_1536_coll is not None else ""),
-        (fmt64("COLL_FISHMAN_ISLAND_512", fishman_512_coll) if fishman_512_coll is not None else ""),
+        (
+            "\n\n".join(fmt64(sym, rows) for sym, rows in fmi_zones_coll)
+            if fmi_zones_coll is not None else ""
+        ),
         "",
         fmt64("COLL_ALVIDA_HOLD", alvida_hold_64),
         "",
@@ -13554,16 +13557,27 @@ def write_world_registry_header():
         "constexpr int MARINEFORD_CAM_MAX_X = 640;",
         "constexpr int MARINEFORD_CAM_MIN_Y = -640;",
         "constexpr int MARINEFORD_CAM_MAX_Y = 640;",
-        "constexpr int FISHMAN_ISLAND_SPAWN_WX = -44;",
-        "constexpr int FISHMAN_ISLAND_SPAWN_WY = 90;",
-        "constexpr int FISHMAN_ISLAND_CAM_MIN_X = -136;",
-        "constexpr int FISHMAN_ISLAND_CAM_MAX_X = 136;",
-        "constexpr int FISHMAN_ISLAND_CAM_MIN_Y = -176;",
-        "constexpr int FISHMAN_ISLAND_CAM_MAX_Y = 176;",
-        "constexpr int FISHMAN_TUBE_BOT_WX = -76;",
-        "constexpr int FISHMAN_TUBE_BOT_WY = -4;",
-        "constexpr int FISHMAN_TUBE_TOP_WX = -84;",
-        "constexpr int FISHMAN_TUBE_TOP_WY = -100;",
+        "constexpr int FMI_CAM_MIN_X = -136;",
+        "constexpr int FMI_CAM_MAX_X = 136;",
+        "constexpr int FMI_CAM_MIN_Y = -176;",
+        "constexpr int FMI_CAM_MAX_Y = 176;",
+        "// Fish-Man Island 4-Zone Sprite Spawn Coords (feet = WY + 10, 11x9 BFS verified):",
+        "constexpr int FMI_Z1_MAIN_WX = -4;",
+        "constexpr int FMI_Z1_MAIN_WY = 194;",
+        "constexpr int FMI_Z1_WEST_WX = -212;",
+        "constexpr int FMI_Z1_WEST_WY = 26;",
+        "constexpr int FMI_Z1_EAST_WX = 196;",
+        "constexpr int FMI_Z1_EAST_WY = -70;",
+        "constexpr int FMI_Z1_NW_WX = -188;",
+        "constexpr int FMI_Z1_NW_WY = -190;",
+        "constexpr int FMI_Z2_EAST_WX = 212;",
+        "constexpr int FMI_Z2_EAST_WY = 82;",
+        "constexpr int FMI_Z2_TUBE_WX = 28;",
+        "constexpr int FMI_Z2_TUBE_WY = -158;",
+        "constexpr int FMI_Z3_WEST_WX = -212;",
+        "constexpr int FMI_Z3_WEST_WY = 10;",
+        "constexpr int FMI_Z4_PORTAL_WX = -84;",
+        "constexpr int FMI_Z4_PORTAL_WY = 90;",
         "",
         "#endif",
         "",
@@ -19978,27 +19992,19 @@ def generate_fishman_island_sea_128():
     print("[OK]   Generated 128x64 Panoramic Fish-Man Island Sea View (fishman_island_sea_l + fishman_island_sea_r)")
 
 
-def install_hybrid_fishman_island_512():
-    """Install verified hybrid 512x512 Fish-Man Island BG (960t) + FG (104t) assets from raw_maps/fishman_island/
-    into graphics/ and verify 4bpp hardware constraints + strict 11x9 BFS walkability (zero numpy needed in CI!).
+def install_hybrid_fishman_4zones():
+    """Install all 4 verified hybrid 512x512 Fish-Man Island zones (BG<=960t + FG<=160t, <=1,120 < 1,216 cap)
+    from raw_maps/fishman_island/ into graphics/ and verify 4bpp hardware constraints + strict 11x9 BFS (pure Pillow!).
     """
     import shutil
     src_dir = os.path.join("raw_maps", "fishman_island")
-    required = (
-        "bg_fishman_island_512.bmp",
-        "bg_fishman_island_512.json",
-        "bg_fishman_island_512_fg.bmp",
-        "bg_fishman_island_512_fg.json",
-        "bg_fishman_island_512_coll.json",
+    zones = (
+        ("bg_fmi_zone1_gyoncorde", "COLL_FMI_ZONE1", "FMI Zone 1 (Gyoncorde)"),
+        ("bg_fmi_zone2_coral_mermaid", "COLL_FMI_ZONE2", "FMI Zone 2 (Coral/Mermaid)"),
+        ("bg_fmi_zone3_waterwheel_forest", "COLL_FMI_ZONE3", "FMI Zone 3 (Waterwheel/Forest)"),
+        ("bg_fmi_zone4_ryugu_palace", "COLL_FMI_ZONE4", "FMI Zone 4 (Ryugu Palace)"),
     )
-    for fn in required:
-        full = os.path.join(src_dir, fn)
-        assert os.path.isfile(full), f"Missing staged Fish-Man Island hybrid asset: {full}"
 
-    for fn in required[:4]:
-        shutil.copy2(os.path.join(src_dir, fn), os.path.join(OUT_DIR, fn))
-
-    # Pure-Pillow 4bpp canonical tile count verification (BG <= 960, FG <= 256, combined <= 1216)
     def _verify_bmp(fn, max_t):
         im = Image.open(os.path.join(OUT_DIR, fn))
         w, h = im.size
@@ -20022,52 +20028,67 @@ def install_hybrid_fishman_island_512():
         assert len(seen) <= max_t, f"{fn}: tile overflow {len(seen)} > {max_t}"
         return len(seen)
 
-    bg_t = _verify_bmp("bg_fishman_island_512.bmp", 960)
-    fg_t = _verify_bmp("bg_fishman_island_512_fg.bmp", 256)
-    assert bg_t + fg_t <= 1216, f"Fish-Man Island combined tiles {bg_t + fg_t} > 1216!"
-
-    with open(os.path.join(src_dir, "bg_fishman_island_512_coll.json"), "r", encoding="utf-8") as cf:
-        cdata = json.load(cf)
-    rows = [int(h, 16) for h in cdata["coll_rows_hex"]]
-    assert len(rows) == 64, f"Expected 64 collision rows, got {len(rows)}"
-
-    spawn_wx = int(cdata["spawn"]["wx"])
-    spawn_wy = int(cdata["spawn"]["wy"])
-    landmarks = [(lm["name"], int(lm["wx"]), int(lm["wy"])) for lm in cdata["landmarks"]]
-    verify_bfs_walkability("Fish-Man Island 512", rows, 64, spawn_wx, spawn_wy, landmarks)
-
-    # Strict 11x9 sliding hitbox BFS verification matching map_box_walkable(grid, wx, wy, 5, 4)
-    def _pt_ok(wx, wy):
-        tx = (wx + 256) >> 3
-        ty = (wy + 256) >> 3
-        if tx < 0 or tx >= 64 or ty < 0 or ty >= 64:
-            return False
-        return ((rows[ty] >> tx) & 1) == 0
-
-    def _box_ok(wx, wy):
-        return (
-            _pt_ok(wx - 5, wy - 4) and _pt_ok(wx + 5, wy - 4)
-            and _pt_ok(wx - 5, wy + 4) and _pt_ok(wx + 5, wy + 4)
+    out_coll = []
+    for base, sym, label in zones:
+        required = (
+            f"{base}.bmp",
+            f"{base}.json",
+            f"{base}_fg.bmp",
+            f"{base}_fg.json",
+            f"{base}_coll.json",
         )
+        for fn in required:
+            full = os.path.join(src_dir, fn)
+            assert os.path.isfile(full), f"Missing staged Fish-Man Island hybrid asset: {full}"
+        for fn in required[:4]:
+            shutil.copy2(os.path.join(src_dir, fn), os.path.join(OUT_DIR, fn))
 
-    assert _box_ok(spawn_wx, spawn_wy), f"Fish-Man Island 512 spawn ({spawn_wx},{spawn_wy}) blocked for 11x9!"
-    sx, sy = (spawn_wx // 2) * 2, (spawn_wy // 2) * 2
-    vis11 = {(sx, sy)}
-    q11 = deque([(sx, sy)])
-    while q11:
-        cx, cy = q11.popleft()
-        for dx, dy in ((2, 0), (-2, 0), (0, 2), (0, -2), (2, 2), (2, -2), (-2, 2), (-2, -2)):
-            nx = cx + dx if (dx != 0 and _box_ok(cx + dx, cy)) else cx
-            ny = cy + dy if (dy != 0 and _box_ok(nx, cy + dy)) else cy
-            if (nx, ny) not in vis11:
-                vis11.add((nx, ny))
-                q11.append((nx, ny))
-    for lbl, lx, ly in landmarks:
-        lx2, ly2 = (lx // 2) * 2, (ly // 2) * 2
-        ok = any((lx2 + dx * 2, ly2 + dy * 2) in vis11 for dx in range(-6, 7) for dy in range(-6, 7))
-        assert ok, f"11x9 BFS FAILED on Fish-Man Island 512 for '{lbl}' at ({lx},{ly})!"
-    print(f"[11x9 BFS OK] Fish-Man Island 512 | bg_tiles={bg_t}/960 | fg_tiles={fg_t}/256 | combined={bg_t+fg_t}/1216 | 11x9 states={len(vis11)} | {len(landmarks)}/{len(landmarks)} landmarks verified!")
-    return rows
+        bg_t = _verify_bmp(f"{base}.bmp", 960)
+        fg_t = _verify_bmp(f"{base}_fg.bmp", 160)
+        assert bg_t + fg_t <= 1120, f"{label}: combined tiles {bg_t + fg_t} > 1120!"
+
+        with open(os.path.join(src_dir, f"{base}_coll.json"), "r", encoding="utf-8") as cf:
+            cdata = json.load(cf)
+        rows = [int(h, 16) for h in cdata["rows_hex"]]
+        assert len(rows) == 64, f"{label}: expected 64 collision rows, got {len(rows)}"
+
+        spawn_wx = int(cdata["spawn"]["wx"])
+        spawn_wy = int(cdata["spawn"]["wy"])
+        landmarks = [(lm["name"], int(lm["wx"]), int(lm["wy"])) for lm in cdata["landmarks"]]
+        verify_bfs_walkability(label, rows, 64, spawn_wx, spawn_wy, landmarks)
+
+        def _pt_ok(wx, wy, _rows=rows):
+            tx = (wx + 256) >> 3
+            ty = (wy + 256) >> 3
+            if tx < 0 or tx >= 64 or ty < 0 or ty >= 64:
+                return False
+            return ((_rows[ty] >> tx) & 1) == 0
+
+        def _box_ok(wx, wy):
+            return (
+                _pt_ok(wx - 5, wy - 4) and _pt_ok(wx + 5, wy - 4)
+                and _pt_ok(wx - 5, wy + 4) and _pt_ok(wx + 5, wy + 4)
+            )
+
+        assert _box_ok(spawn_wx, spawn_wy), f"{label} spawn ({spawn_wx},{spawn_wy}) blocked for 11x9!"
+        sx, sy = (spawn_wx // 2) * 2, (spawn_wy // 2) * 2
+        vis11 = {(sx, sy)}
+        q11 = deque([(sx, sy)])
+        while q11:
+            cx, cy = q11.popleft()
+            for dx, dy in ((2, 0), (-2, 0), (0, 2), (0, -2), (2, 2), (2, -2), (-2, 2), (-2, -2)):
+                nx = cx + dx if (dx != 0 and _box_ok(cx + dx, cy)) else cx
+                ny = cy + dy if (dy != 0 and _box_ok(nx, cy + dy)) else cy
+                if (nx, ny) not in vis11:
+                    vis11.add((nx, ny))
+                    q11.append((nx, ny))
+        for lbl, lx, ly in landmarks:
+            lx2, ly2 = (lx // 2) * 2, (ly // 2) * 2
+            ok = any((lx2 + dx * 2, ly2 + dy * 2) in vis11 for dx in range(-6, 7) for dy in range(-6, 7))
+            assert ok, f"11x9 BFS FAILED on {label} for '{lbl}' at ({lx},{ly})!"
+        print(f"[11x9 BFS OK] {label} | bg={bg_t}/960 | fg={fg_t}/160 | combined={bg_t+fg_t}/1120 | 11x9 states={len(vis11)} | {len(landmarks)}/{len(landmarks)} landmarks OK!")
+        out_coll.append((sym, rows))
+    return out_coll
 
 
 def main():
@@ -20353,7 +20374,7 @@ def main():
     generate_impel_down_sea_128()
     marineford_1536_coll = build_marineford_25d_gba()
     generate_marineford_sea_128()
-    fishman_512_coll = install_hybrid_fishman_island_512()
+    fmi_zones_coll = install_hybrid_fishman_4zones()
     generate_fishman_island_sea_128()
     generate_sabaody_sea_128()
     generate_sabaody_bubble_sheet()
@@ -20366,7 +20387,7 @@ foosha_coll, shells_town_coll,
         amazon_lily_1536_coll=amazon_lily_1536_coll,
         impel_down_1536_coll=impel_down_1536_coll,
         marineford_1536_coll=marineford_1536_coll,
-        fishman_512_coll=fishman_512_coll
+        fmi_zones_coll=fmi_zones_coll
     )
     build_tps_sailing_bgs(iso_pal)
     build_world_sea_chart_bg(iso_pal)

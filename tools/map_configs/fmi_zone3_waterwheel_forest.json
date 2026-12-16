@@ -1,0 +1,66 @@
+{
+  "map_name": "Fish-Man Island Zone 3 — Waterwheel Town, Candy Factory & Sea Forest (512x512)",
+  "spawn": { "tx": 4, "ty": 34 },
+  "island_bounds": [
+    { "type": "rect", "units": "tile", "bounds": [0, 0, 64, 64] }
+  ],
+  "walkable_zones": [
+    { "type": "polygon", "units": "tile", "points": [[0, 29], [16, 26], [23, 35], [22, 48], [13, 53], [0, 52]] },
+    { "type": "polygon", "units": "tile", "points": [[9, 14], [43, 14], [43, 22], [11, 24]] },
+    { "type": "polygon", "units": "tile", "points": [[9, 22], [17, 22], [15, 31], [8, 30]] },
+    { "type": "polygon", "units": "tile", "points": [[30, 25], [60, 21], [60, 33], [30, 38]] },
+    { "type": "polygon", "units": "tile", "points": [[21, 47], [38, 47], [46, 46], [58, 46], [58, 54], [41, 56], [21, 56]] },
+    { "type": "polygon", "units": "tile", "points": [[28, 37], [37, 37], [37, 50], [28, 50]] }
+  ],
+  "force_solid": [
+    { "type": "rect", "units": "tile", "bounds": [0, 0, 12, 22] },
+    { "type": "rect", "units": "tile", "bounds": [12.0, 6.5, 19.2, 18.8] },
+    { "type": "rect", "units": "tile", "bounds": [22.0, 4.0, 35.0, 15.0] },
+    { "type": "rect", "units": "tile", "bounds": [32.5, 8.0, 40.5, 16.5] },
+    { "type": "rect", "units": "tile", "bounds": [21.0, 16.5, 33.0, 22.8] },
+    { "type": "polygon", "units": "tile", "points": [[16, 23], [32, 21], [31, 31], [18, 31]] },
+    { "type": "polygon", "units": "tile", "points": [[12, 32], [48, 18], [52, 22], [16, 36]] },
+    { "type": "ellipse", "units": "tile", "center": [15.5, 32.5], "radius": [3.0, 3.0] },
+    { "type": "ellipse", "units": "tile", "center": [33.0, 24.5], "radius": [3.8, 4.2] },
+    { "type": "ellipse", "units": "tile", "center": [48.2, 16.5], "radius": [4.5, 5.2] },
+    { "type": "polygon", "units": "tile", "points": [[21, 31], [31, 31], [29, 51], [17, 54], [0, 56], [0, 52], [14, 50], [22, 43]] },
+    { "type": "rect", "units": "tile", "bounds": [0.0, 23.5, 8.0, 30.8] },
+    { "type": "rect", "units": "tile", "bounds": [15.2, 32.2, 20.8, 38.8] },
+    { "type": "rect", "units": "tile", "bounds": [12.0, 37.8, 18.2, 43.8] },
+    { "type": "rect", "units": "tile", "bounds": [0.0, 40.8, 9.2, 47.8] },
+    { "type": "rect", "units": "tile", "bounds": [34.2, 26.2, 41.2, 33.2] },
+    { "type": "rect", "units": "tile", "bounds": [42.5, 26.0, 48.5, 32.0] },
+    { "type": "rect", "units": "tile", "bounds": [47.2, 20.5, 56.8, 29.8] },
+    { "type": "rect", "units": "tile", "bounds": [51.8, 17.0, 58.2, 22.0] },
+    { "type": "rect", "units": "tile", "bounds": [30.0, 38.0, 43.0, 46.5] },
+    { "type": "rect", "units": "tile", "bounds": [42.0, 33.5, 64.0, 45.5] },
+    { "type": "rect", "units": "tile", "bounds": [51.5, 40.0, 58.5, 48.5] },
+    { "type": "rect", "units": "tile", "bounds": [41.5, 54.5, 64.0, 64.0] },
+    { "type": "rect", "units": "tile", "bounds": [0.0, 55.5, 42.0, 64.0] }
+  ],
+  "force_walkable": [
+    { "type": "capsule", "units": "tile", "points": [[0, 34], [6, 34], [10, 32], [10, 29]], "radius": 1.8 },
+    { "type": "capsule", "units": "tile", "points": [[6, 35], [8, 38.5], [10.5, 43.5], [12.5, 48.5], [18, 45], [21.5, 41]], "radius": 1.8 },
+    { "type": "capsule", "units": "tile", "points": [[10, 30], [12.5, 25], [14.5, 21.5], [19.5, 21.5], [20.5, 16.5], [31, 15.8], [39, 18.5]], "radius": 1.55 },
+    { "type": "capsule", "units": "tile", "points": [[20.5, 41], [26.5, 40.8], [32, 40.8]], "radius": 1.45 },
+    { "type": "capsule", "units": "tile", "points": [[13, 49.5], [19, 49.8], [24, 52], [32, 52.5]], "radius": 1.55 },
+    { "type": "capsule", "units": "tile", "points": [[32, 40.8], [32.5, 35.5], [38, 34.2], [46, 33.2], [54, 30.8]], "radius": 1.5 },
+    { "type": "capsule", "units": "tile", "points": [[32, 40.8], [30.5, 46.5], [32, 52.5]], "radius": 1.45 },
+    { "type": "capsule", "units": "tile", "points": [[32, 52.5], [40, 52.5], [48, 50.5], [53.5, 49.5]], "radius": 1.7 }
+  ],
+  "fg_overhangs": [
+    { "type": "rect", "units": "tile", "bounds": [22.2, 41.2, 30.2, 42.6] },
+    { "type": "polygon", "units": "tile", "points": [[14.5, 50.0], [22.5, 53.5], [22.0, 54.8], [14.0, 51.2]] },
+    { "type": "rect", "units": "tile", "bounds": [20.8, 15.2, 33.0, 18.5] },
+    { "type": "rect", "units": "tile", "bounds": [30.0, 20.0, 36.5, 23.0] },
+    { "type": "rect", "units": "tile", "bounds": [51.5, 40.0, 58.2, 43.2] }
+  ],
+  "landmarks": [
+    { "name": "West Bridge to Gyoncorde Plaza", "tx": 3, "ty": 34 },
+    { "name": "Candy Factory Promenade", "tx": 27, "ty": 16 },
+    { "name": "Waterwheel Viewing Deck", "tx": 39, "ty": 18 },
+    { "name": "Waterwheel Hillside Cottages", "tx": 45, "ty": 33 },
+    { "name": "Central Wooden Bridge", "tx": 26, "ty": 41 },
+    { "name": "Sea Forest Poneglyph", "tx": 52, "ty": 50 }
+  ]
+}
