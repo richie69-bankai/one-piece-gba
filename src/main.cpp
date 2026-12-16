@@ -5183,7 +5183,7 @@ namespace
             {
                 in_walk_warp = in_walk_warp ||
                     (feet_x >= -36 && feet_x <= 72 && feet_y >= 220) ||
-                    (feet_x >= 168 && feet_y >= 76 && feet_y <= 148);
+                    (feet_x >= 144 && feet_y >= 68 && feet_y <= 160);
             }
             else if(zone_id == 5)
             {
@@ -5244,7 +5244,7 @@ namespace
                 {
                     if(warp_armed && feet_x >= -36 && feet_x <= 72 && feet_y >= 220)
                         return do_warp("CAESAR'S LAB", "Returning to Punk Hazard Zone 3...", 1, GameState::PH_ZONE3_EXPLORE);
-                    bool east_cave = (warp_armed && feet_x >= 168 && feet_y >= 76 && feet_y <= 148) ||
+                    bool east_cave = (warp_armed && feet_x >= 144 && feet_y >= 68 && feet_y <= 160) ||
                                      (bn::keypad::a_pressed() && abs_fx(bn::fixed(feet_x - 184)) <= 24 && abs_fx(bn::fixed(feet_y - 112)) <= 24);
                     if(east_cave)
                     {
