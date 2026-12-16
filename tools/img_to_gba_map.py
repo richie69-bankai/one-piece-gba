@@ -1302,16 +1302,30 @@ def classify_walkability_auto(
                     border_vis[ny, nx] = True
                     border_q.append((nx, ny))
 
-    # 3) Apply optional declarative per-island config overrides (force_walkable / force_solid)
+    # 3) Apply optional declarative per-island config overrides
     if isinstance(cfg, dict):
-        # Order: if a walkable base zone is defined, apply walkable zones first,
-        # then force_solid (buildings/fountains/canyon rims), then force_walkable_final
-        # (bridges/stairs/elevators that must stay open!).
+        strict_mode = bool(cfg.get("strict_walkable", False))
+        if strict_mode:
+            # Start completely solid (retaining auto reason codes where already solid,
+            # otherwise reason 4 = terrain/cliff wall) so ONLY explicitly audited plazas,
+            # ground paths, stairs, and bridges become walkable.
+            was_walk = ~solid
+            solid[:, :] = True
+            reason[was_walk] = 4
+
         if cfg.get("walkable_zones"):
             wz_px = _rasterize_shape_mask(cfg["walkable_zones"], size=w_px, tile_space=True)
             wz_tile = wz_px.reshape(gh, 8, gw, 8).mean(axis=(1, 3)) >= 0.35
             solid[wz_tile] = False
             reason[wz_tile] = 0
+
+        if strict_mode and cfg.get("auto_block_water", True):
+            # Re-block cyan/turquoise water tiles nicked by walkable_zones edges
+            # (bridges in force_walkable below intentionally carve over water).
+            wt_strict = float(cfg.get("strict_water_thresh", 0.32))
+            m_w_strict = (water_frac >= wt_strict) | outer_solid
+            solid[m_w_strict] = True
+            reason[m_w_strict] = 2
 
         if cfg.get("force_solid"):
             fs_px = _rasterize_shape_mask(cfg["force_solid"], size=w_px, tile_space=True)
