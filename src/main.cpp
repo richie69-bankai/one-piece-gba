@@ -1728,7 +1728,7 @@ namespace
         static constexpr int OFF_Y[5] = {-10, -8, 12, 12, 16};
         int ox = OFF_X[slot % 5];
         int oy = OFF_Y[slot % 5];
-        if(map_box_walkable(coll, (lx + ox).integer(), (ly + oy + 10).integer(), 5, 4))
+        if(map_box_walkable(coll, (lx + ox).integer(), (ly + oy + 11).integer(), 5, 3))
         {
             x = lx + ox; y = ly + oy; return;
         }
@@ -1737,7 +1737,7 @@ namespace
         for(int i = 0; i < 8; ++i)
         {
             int idx = (i + slot) & 7;
-            if(map_box_walkable(coll, (lx + FALL_X[idx]).integer(), (ly + FALL_Y[idx] + 10).integer(), 5, 4))
+            if(map_box_walkable(coll, (lx + FALL_X[idx]).integer(), (ly + FALL_Y[idx] + 11).integer(), 5, 3))
             {
                 x = lx + FALL_X[idx]; y = ly + FALL_Y[idx]; return;
             }
@@ -1761,11 +1761,11 @@ namespace
         bn::fixed tx = lead_x + FLANK_X[slot] + wx_off;
         bn::fixed ty = lead_y + FLANK_Y[slot] + wy_off;
 
-        if(!map_box_walkable(coll, tx.integer(), (ty + 10).integer(), 5, 4))
+        if(!map_box_walkable(coll, tx.integer(), (ty + 11).integer(), 5, 3))
         {
             bn::fixed mx = (lead_x + tx) / 2;
             bn::fixed my = (lead_y + ty) / 2;
-            if(map_box_walkable(coll, mx.integer(), (my + 10).integer(), 5, 4)) { tx = mx; ty = my; }
+            if(map_box_walkable(coll, mx.integer(), (my + 11).integer(), 5, 3)) { tx = mx; ty = my; }
             else { tx = lead_x; ty = lead_y; }
         }
 
@@ -1779,7 +1779,7 @@ namespace
             {
                 bn::fixed px_s = tx + ((sdx >= 0) ? bn::fixed(8) : bn::fixed(-8));
                 bn::fixed py_s = ty + ((sdy >= 0) ? bn::fixed(8) : bn::fixed(-8));
-                if(map_box_walkable(coll, px_s.integer(), (py_s + 10).integer(), 5, 4))
+                if(map_box_walkable(coll, px_s.integer(), (py_s + 11).integer(), 5, 3))
                 {
                     tx = px_s; ty = py_s;
                 }
@@ -1791,7 +1791,7 @@ namespace
         bn::fixed adx = abs_fx(dx);
         bn::fixed ady = abs_fx(dy);
 
-        if(!map_box_walkable(coll, x.integer(), (y + 10).integer(), 5, 4) ||
+        if(!map_box_walkable(coll, x.integer(), (y + 11).integer(), 5, 3) ||
            abs_fx(lead_x - x) > 96 || abs_fx(lead_y - y) > 96)
         {
             place_crew_safe_64(coll, lead_x, lead_y, x, y, slot);
@@ -1805,15 +1805,15 @@ namespace
             bn::fixed spd = (abs_fx(lead_x - x) > 48 || abs_fx(lead_y - y) > 48) ? bn::fixed(1.6) : bn::fixed(1.2);
             bn::fixed vx = (adx > 3) ? ((dx > 0) ? spd : -spd) : bn::fixed(0);
             bn::fixed vy = (ady > 3) ? ((dy > 0) ? spd : -spd) : bn::fixed(0);
-            if(map_box_walkable(coll, (x + vx).integer(), (y + vy + 10).integer(), 5, 4))
+            if(map_box_walkable(coll, (x + vx).integer(), (y + vy + 11).integer(), 5, 3))
             {
                 x += vx; y += vy; mvx = vx; mvy = vy; moved = true;
             }
-            else if(vx != 0 && map_box_walkable(coll, (x + vx).integer(), (y + 10).integer(), 5, 4))
+            else if(vx != 0 && map_box_walkable(coll, (x + vx).integer(), (y + 11).integer(), 5, 3))
             {
                 x += vx; mvx = vx; moved = true;
             }
-            else if(vy != 0 && map_box_walkable(coll, x.integer(), (y + vy + 10).integer(), 5, 4))
+            else if(vy != 0 && map_box_walkable(coll, x.integer(), (y + vy + 11).integer(), 5, 3))
             {
                 y += vy; mvy = vy; moved = true;
             }
@@ -1822,11 +1822,11 @@ namespace
                 bn::fixed side = (((tick >> 6) + slot) & 1) ? bn::fixed(1) : bn::fixed(-1);
                 bn::fixed tx1 = -vy * side, ty1 = vx * side;
                 if(tx1 == 0 && ty1 == 0) { tx1 = spd * side; ty1 = 0; }
-                if(map_box_walkable(coll, (x + tx1).integer(), (y + ty1 + 10).integer(), 5, 4))
+                if(map_box_walkable(coll, (x + tx1).integer(), (y + ty1 + 11).integer(), 5, 3))
                 {
                     x += tx1; y += ty1; mvx = tx1; mvy = ty1; moved = true;
                 }
-                else if(map_box_walkable(coll, (x - tx1).integer(), (y - ty1 + 10).integer(), 5, 4))
+                else if(map_box_walkable(coll, (x - tx1).integer(), (y - ty1 + 11).integer(), 5, 3))
                 {
                     x -= tx1; y -= ty1; mvx = -tx1; mvy = -ty1; moved = true;
                 }
@@ -4161,6 +4161,45 @@ namespace
     // - Zone 4 (bg_fmi_zone4_ryugu_palace):     Ryugu Palace Courtyard
     // - Every zone: 960 BG + <=160 FG <= 1,120/1,216 cap, 9 banks (144c), 11x9 BFS
     // =========================================================================
+    struct ExitPinDef
+    {
+        int x;
+        int y;
+        bool is_sea;
+    };
+
+    struct ExitSignifiers
+    {
+        bn::vector<bn::sprite_ptr, 6> sprites;
+        bn::vector<int, 6> base_y;
+
+        void init(const ExitPinDef* defs, int count, const bn::camera_ptr& cam)
+        {
+            for(int i = 0; i < count && i < 6; ++i)
+            {
+                bn::sprite_ptr sp = bn::sprite_items::ui_fx.create_sprite(
+                    defs[i].x, defs[i].y, defs[i].is_sea ? UI_PIN_CYAN : UI_PIN_GOLD);
+                sp.set_camera(cam);
+                sp.set_bg_priority(2);
+                sp.set_z_order(195);
+                sprites.push_back(bn::move(sp));
+                base_y.push_back(defs[i].y);
+            }
+        }
+
+        void update(int tick)
+        {
+            int phase = (tick >> 3) & 7;
+            int bob = (phase < 4) ? (phase - 2) : (6 - phase - 2);
+            bn::fixed sc = (phase == 2 || phase == 3) ? bn::fixed(1.12) : bn::fixed(0.96);
+            for(int i = 0; i < sprites.size(); ++i)
+            {
+                sprites[i].set_y(base_y[i] + bob);
+                sprites[i].set_scale(sc, sc);
+            }
+        }
+    };
+
     GameState run_fmi_zone_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog, int zone_id)
     {
         bn::bg_palettes::set_transparent_color(bn::colors::black);
@@ -4226,6 +4265,20 @@ namespace
         bg_fg.set_camera(cam);
         bg_fg.set_priority(1);
         AmbientMotes motes(0);
+        ExitSignifiers exit_pins;
+        {
+            static constexpr ExitPinDef Z1_PINS[] = {
+                {FMI_Z1_MAIN_WX, 224, true}, {-234, 40, false}, {232, -60, false},
+                {-200, -180, false}, {-124, -224, false}
+            };
+            static constexpr ExitPinDef Z2_PINS[] = { {234, 48, false}, {32, -162, false} };
+            static constexpr ExitPinDef Z3_PINS[] = { {-234, 22, false} };
+            static constexpr ExitPinDef Z4_PINS[] = { {-148, 148, false}, {108, 224, false} };
+            if(zone_id == 1) exit_pins.init(Z1_PINS, 5, cam);
+            else if(zone_id == 2) exit_pins.init(Z2_PINS, 2, cam);
+            else if(zone_id == 3) exit_pins.init(Z3_PINS, 1, cam);
+            else exit_pins.init(Z4_PINS, 2, cam);
+        }
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
         ui_bg.set_priority(0);
@@ -4347,6 +4400,7 @@ namespace
             bn::core::update();
             ++tick;
             motes.update(tick);
+            exit_pins.update(tick);
             if(dialog_cooldown > 0) --dialog_cooldown;
             if(warp_cooldown > 0) --warp_cooldown;
 
@@ -4435,8 +4489,8 @@ namespace
             {
                 bn::fixed nx = clamp_fx(px + dx, bn::fixed(-248), bn::fixed(248));
                 bn::fixed ny = clamp_fx(py + dy, bn::fixed(-248), bn::fixed(248));
-                if(map_box_walkable(coll, nx.integer(), (py + 10).integer(), 5, 4)) px = nx;
-                if(map_box_walkable(coll, px.integer(), (ny + 10).integer(), 5, 4)) py = ny;
+                if(map_box_walkable(coll, nx.integer(), (py + 11).integer(), 5, 3)) px = nx;
+                if(map_box_walkable(coll, px.integer(), (ny + 11).integer(), 5, 3)) py = ny;
                 if(++walk_t >= TICKS_PER_WALK_FRAME)
                 {
                     walk_t = 0;
@@ -4471,11 +4525,11 @@ namespace
             if(prog.sanji_joined) sanji.set_position(sx_p, sy_p);
 
             const int feet_x = px.integer();
-            const int feet_y = (py + 10).integer();
+            const int feet_y = (py + 11).integer();
 
             // [R] Return to Sea / New World Chart (or strictly bottom edge of southern Main Entrance tunnel y >= 225)
-            bool z1_arch_walk = (zone_id == 1 && abs_fx(bn::fixed(feet_x - FMI_Z1_MAIN_WX)) <= 28 && feet_y >= 225);
-            bool z1_arch_btn  = (zone_id == 1 && abs_fx(bn::fixed(feet_x - FMI_Z1_MAIN_WX)) <= 28 && feet_y >= 225 && bn::keypad::a_pressed());
+            bool z1_arch_walk = (zone_id == 1 && abs_fx(bn::fixed(feet_x - FMI_Z1_MAIN_WX)) <= 36 && feet_y >= 220);
+            bool z1_arch_btn  = (z1_arch_walk && bn::keypad::a_pressed());
 
             // Evaluate walk-in warp zones for the current zone so warp_armed only latches
             // AFTER warp_cooldown expires AND the player is completely outside every warp trigger.
@@ -4483,27 +4537,27 @@ namespace
             if(zone_id == 1)
             {
                 in_walk_warp = in_walk_warp ||
-                    (feet_x <= -236 && feet_y >= 12 && feet_y <= 68) ||
-                    (feet_x >= 232 && feet_y >= -84 && feet_y <= -36) ||
-                    (feet_x <= -192 && feet_y >= -204 && feet_y <= -160) ||
-                    (feet_x >= -144 && feet_x <= -100 && feet_y <= -224);
+                    (feet_x <= -224 && feet_y >= 0 && feet_y <= 80) ||
+                    (feet_x >= 220 && feet_y >= -96 && feet_y <= -24) ||
+                    (feet_x <= -184 && feet_y >= -212 && feet_y <= -148) ||
+                    (feet_x >= -156 && feet_x <= -88 && feet_y <= -218);
             }
             else if(zone_id == 2)
             {
                 in_walk_warp = in_walk_warp ||
-                    (feet_x >= 234 && feet_y >= 16 && feet_y <= 80) ||
-                    (feet_x >= 12 && feet_x <= 48 && feet_y <= -158);
+                    (feet_x >= 224 && feet_y >= 4 && feet_y <= 92) ||
+                    (feet_x >= 0 && feet_x <= 64 && feet_y <= -152);
             }
             else if(zone_id == 3)
             {
                 in_walk_warp = in_walk_warp ||
-                    (feet_x <= -234 && feet_y >= -12 && feet_y <= 56);
+                    (feet_x <= -224 && feet_y >= -24 && feet_y <= 68);
             }
             else if(zone_id == 4)
             {
                 in_walk_warp = in_walk_warp ||
-                    (feet_x <= -144 && feet_y >= 140) ||
-                    (feet_x >= 80 && feet_x <= 136 && feet_y >= 228);
+                    (feet_x <= -136 && feet_y >= 132) ||
+                    (feet_x >= 68 && feet_x <= 148 && feet_y >= 220);
             }
             if(warp_cooldown == 0 && !in_walk_warp)
             {
@@ -4534,13 +4588,13 @@ namespace
 
                 if(zone_id == 1)
                 {
-                    if(warp_armed && feet_x <= -236 && feet_y >= 12 && feet_y <= 68)
+                    if(warp_armed && feet_x <= -224 && feet_y >= 0 && feet_y <= 80)
                         return do_warp("CORAL HILLS & COVE", "Entering Fish-Man Zone 2...", 0, GameState::FMI_ZONE2_EXPLORE);
-                    if(warp_armed && feet_x >= 232 && feet_y >= -84 && feet_y <= -36)
+                    if(warp_armed && feet_x >= 220 && feet_y >= -96 && feet_y <= -24)
                         return do_warp("WATERWHEEL & FOREST", "Entering Fish-Man Zone 3...", 0, GameState::FMI_ZONE3_EXPLORE);
-                    bool nw_tube = (warp_armed && feet_x <= -192 && feet_y >= -204 && feet_y <= -160) ||
+                    bool nw_tube = (warp_armed && feet_x <= -184 && feet_y >= -212 && feet_y <= -148) ||
                                    (bn::keypad::a_pressed() && abs_fx(bn::fixed(feet_x - (-204))) <= 24 && abs_fx(bn::fixed(feet_y - (-180))) <= 24);
-                    bool nw_stairs = (warp_armed && feet_x >= -144 && feet_x <= -100 && feet_y <= -224) ||
+                    bool nw_stairs = (warp_armed && feet_x >= -156 && feet_x <= -88 && feet_y <= -218) ||
                                      (bn::keypad::a_pressed() && abs_fx(bn::fixed(feet_x - (-124))) <= 24 && abs_fx(bn::fixed(feet_y - (-212))) <= 24);
                     if(nw_tube || nw_stairs)
                     {
@@ -4550,9 +4604,9 @@ namespace
                 }
                 else if(zone_id == 2)
                 {
-                    if(warp_armed && feet_x >= 234 && feet_y >= 16 && feet_y <= 80)
+                    if(warp_armed && feet_x >= 224 && feet_y >= 4 && feet_y <= 92)
                         return do_warp("GYONCORDE PLAZA", "Returning to Fish-Man Zone 1...", 1, GameState::FMI_ZONE1_EXPLORE);
-                    bool top_tube = (warp_armed && feet_x >= 12 && feet_x <= 48 && feet_y <= -158) ||
+                    bool top_tube = (warp_armed && feet_x >= 0 && feet_x <= 64 && feet_y <= -152) ||
                                     (bn::keypad::a_pressed() && abs_fx(bn::fixed(feet_x - 28)) <= 26 && abs_fx(bn::fixed(feet_y - (-156))) <= 22);
                     if(top_tube)
                     {
@@ -4562,14 +4616,14 @@ namespace
                 }
                 else if(zone_id == 3)
                 {
-                    if(warp_armed && feet_x <= -234 && feet_y >= -12 && feet_y <= 56)
+                    if(warp_armed && feet_x <= -224 && feet_y >= -24 && feet_y <= 68)
                         return do_warp("GYONCORDE PLAZA", "Returning to Fish-Man Zone 1...", 2, GameState::FMI_ZONE1_EXPLORE);
                 }
                 else if(zone_id == 4)
                 {
-                    bool portal_exit = (warp_armed && feet_x <= -144 && feet_y >= 140) ||
+                    bool portal_exit = (warp_armed && feet_x <= -136 && feet_y >= 132) ||
                                        (bn::keypad::a_pressed() && abs_fx(bn::fixed(feet_x - (-140))) <= 26 && abs_fx(bn::fixed(feet_y - 148)) <= 24);
-                    bool garden_exit = (warp_armed && feet_x >= 80 && feet_x <= 136 && feet_y >= 228);
+                    bool garden_exit = (warp_armed && feet_x >= 68 && feet_x <= 148 && feet_y >= 220);
                     if(portal_exit)
                     {
                         if(prog.fmi_palace_return_zone == 2)
@@ -4750,6 +4804,19 @@ namespace
         bg_fg.set_camera(cam);
         bg_fg.set_priority(1);
         AmbientMotes motes(0);
+        ExitSignifiers exit_pins;
+        {
+            static constexpr ExitPinDef Z1_PINS[] = { {-168, 224, true}, {228, -62, false} };
+            static constexpr ExitPinDef Z2_PINS[] = { {-232, 6, false}, {128, -228, false} };
+            static constexpr ExitPinDef Z3_PINS[] = { {0, 224, false}, {-232, -34, false}, {228, -50, false} };
+            static constexpr ExitPinDef Z4_PINS[] = { {18, 224, false}, {184, 112, false} };
+            static constexpr ExitPinDef Z5_PINS[] = { {-180, -152, false} };
+            if(zone_id == 1) exit_pins.init(Z1_PINS, 2, cam);
+            else if(zone_id == 2) exit_pins.init(Z2_PINS, 2, cam);
+            else if(zone_id == 3) exit_pins.init(Z3_PINS, 3, cam);
+            else if(zone_id == 4) exit_pins.init(Z4_PINS, 2, cam);
+            else exit_pins.init(Z5_PINS, 1, cam);
+        }
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
         ui_bg.set_priority(0);
@@ -4880,6 +4947,7 @@ namespace
             bn::core::update();
             ++tick;
             motes.update(tick);
+            exit_pins.update(tick);
             if(dialog_cooldown > 0) --dialog_cooldown;
             if(warp_cooldown > 0) --warp_cooldown;
 
@@ -4968,8 +5036,8 @@ namespace
             {
                 bn::fixed nx = clamp_fx(px + dx, bn::fixed(-248), bn::fixed(248));
                 bn::fixed ny = clamp_fx(py + dy, bn::fixed(-248), bn::fixed(248));
-                if(map_box_walkable(coll, nx.integer(), (py + 10).integer(), 5, 4)) px = nx;
-                if(map_box_walkable(coll, px.integer(), (ny + 10).integer(), 5, 4)) py = ny;
+                if(map_box_walkable(coll, nx.integer(), (py + 11).integer(), 5, 3)) px = nx;
+                if(map_box_walkable(coll, px.integer(), (ny + 11).integer(), 5, 3)) py = ny;
                 if(++walk_t >= TICKS_PER_WALK_FRAME)
                 {
                     walk_t = 0;
@@ -5004,41 +5072,41 @@ namespace
             if(prog.sanji_joined) sanji.set_position(sx_p, sy_p);
 
             const int feet_x = px.integer();
-            const int feet_y = (py + 10).integer();
+            const int feet_y = (py + 11).integer();
 
             // [R] Return to Sea / New World Chart (or Zone 1 South Entry Edge y >= 225)
-            bool z1_south_walk = (zone_id == 1 && feet_y >= 225 && feet_x >= -232 && feet_x <= -104);
+            bool z1_south_walk = (zone_id == 1 && feet_y >= 220 && feet_x >= -240 && feet_x <= -96);
             bool z1_south_btn  = (z1_south_walk && bn::keypad::a_pressed());
 
             bool in_walk_warp = z1_south_walk;
             if(zone_id == 1)
             {
                 in_walk_warp = in_walk_warp ||
-                    (feet_x >= 224 && feet_y >= -88 && feet_y <= -36);
+                    (feet_x >= 216 && feet_y >= -100 && feet_y <= -24);
             }
             else if(zone_id == 2)
             {
                 in_walk_warp = in_walk_warp ||
-                    (feet_x <= -232 && feet_y >= -48 && feet_y <= 60) ||
-                    (feet_x >= 92 && feet_x <= 164 && feet_y <= -228);
+                    (feet_x <= -224 && feet_y >= -60 && feet_y <= 72) ||
+                    (feet_x >= 80 && feet_x <= 176 && feet_y <= -220);
             }
             else if(zone_id == 3)
             {
                 in_walk_warp = in_walk_warp ||
-                    (feet_x >= -44 && feet_x <= 44 && feet_y >= 225) ||
-                    (feet_x <= -232 && feet_y >= -68 && feet_y <= 0) ||
-                    (feet_x >= 228 && feet_y >= -76 && feet_y <= -24);
+                    (feet_x >= -56 && feet_x <= 56 && feet_y >= 220) ||
+                    (feet_x <= -224 && feet_y >= -80 && feet_y <= 12) ||
+                    (feet_x >= 220 && feet_y >= -88 && feet_y <= -12);
             }
             else if(zone_id == 4)
             {
                 in_walk_warp = in_walk_warp ||
-                    (feet_x >= -24 && feet_x <= 60 && feet_y >= 225) ||
-                    (feet_x >= 176 && feet_y >= 88 && feet_y <= 136);
+                    (feet_x >= -36 && feet_x <= 72 && feet_y >= 220) ||
+                    (feet_x >= 168 && feet_y >= 76 && feet_y <= 148);
             }
             else if(zone_id == 5)
             {
                 in_walk_warp = in_walk_warp ||
-                    (feet_x <= -164 && feet_y <= -144);
+                    (feet_x <= -156 && feet_y <= -136);
             }
             if(warp_cooldown == 0 && !in_walk_warp)
             {
@@ -5068,23 +5136,23 @@ namespace
 
                 if(zone_id == 1)
                 {
-                    if(warp_armed && feet_x >= 224 && feet_y >= -88 && feet_y <= -36)
+                    if(warp_armed && feet_x >= 216 && feet_y >= -100 && feet_y <= -24)
                         return do_warp("CENTRAL LAKE", "Crossing to Punk Hazard Zone 2...", 0, GameState::PH_ZONE2_EXPLORE);
                 }
                 else if(zone_id == 2)
                 {
-                    if(warp_armed && feet_x <= -232 && feet_y >= -48 && feet_y <= 60)
+                    if(warp_armed && feet_x <= -224 && feet_y >= -60 && feet_y <= 72)
                         return do_warp("BURNING FACTORY", "Returning to Punk Hazard Zone 1...", 1, GameState::PH_ZONE1_EXPLORE);
-                    if(warp_armed && feet_x >= 92 && feet_x <= 164 && feet_y <= -228)
+                    if(warp_armed && feet_x >= 80 && feet_x <= 176 && feet_y <= -220)
                         return do_warp("CAESAR'S LAB", "Approaching Punk Hazard Zone 3...", 0, GameState::PH_ZONE3_EXPLORE);
                 }
                 else if(zone_id == 3)
                 {
-                    if(warp_armed && feet_x >= -44 && feet_x <= 44 && feet_y >= 225)
+                    if(warp_armed && feet_x >= -56 && feet_x <= 56 && feet_y >= 220)
                         return do_warp("CENTRAL LAKE", "Returning to Punk Hazard Zone 2...", 1, GameState::PH_ZONE2_EXPLORE);
-                    if(warp_armed && feet_x <= -232 && feet_y >= -68 && feet_y <= 0)
+                    if(warp_armed && feet_x <= -224 && feet_y >= -80 && feet_y <= 12)
                         return do_warp("FROZEN PEAKS", "Entering Shinokuni Zone 4...", 0, GameState::PH_ZONE4_EXPLORE);
-                    if(warp_armed && feet_x >= 228 && feet_y >= -76 && feet_y <= -24)
+                    if(warp_armed && feet_x >= 220 && feet_y >= -88 && feet_y <= -12)
                     {
                         prog.ph_g5_return_zone = 3;
                         return do_warp("G-5 SHIPWRECK COAST", "Heading to Rear Sea-Gate (Z5)...", 0, GameState::PH_ZONE5_EXPLORE);
@@ -5092,9 +5160,9 @@ namespace
                 }
                 else if(zone_id == 4)
                 {
-                    if(warp_armed && feet_x >= -24 && feet_x <= 60 && feet_y >= 225)
+                    if(warp_armed && feet_x >= -36 && feet_x <= 72 && feet_y >= 220)
                         return do_warp("CAESAR'S LAB", "Returning to Punk Hazard Zone 3...", 1, GameState::PH_ZONE3_EXPLORE);
-                    bool east_cave = (warp_armed && feet_x >= 176 && feet_y >= 88 && feet_y <= 136) ||
+                    bool east_cave = (warp_armed && feet_x >= 168 && feet_y >= 76 && feet_y <= 148) ||
                                      (bn::keypad::a_pressed() && abs_fx(bn::fixed(feet_x - 184)) <= 24 && abs_fx(bn::fixed(feet_y - 112)) <= 24);
                     if(east_cave)
                     {
@@ -5104,7 +5172,7 @@ namespace
                 }
                 else if(zone_id == 5)
                 {
-                    bool rear_gate = (warp_armed && feet_x <= -164 && feet_y <= -144) ||
+                    bool rear_gate = (warp_armed && feet_x <= -156 && feet_y <= -136) ||
                                      (bn::keypad::a_pressed() && abs_fx(bn::fixed(feet_x - (-188))) <= 28 && abs_fx(bn::fixed(feet_y - (-164))) <= 24);
                     if(rear_gate)
                     {
@@ -5296,6 +5364,24 @@ namespace
         bg_fg.set_camera(cam);
         bg_fg.set_priority(1);
         AmbientMotes motes(0);
+        ExitSignifiers exit_pins;
+        {
+            static constexpr ExitPinDef Z1_PINS[] = {
+                {-140, 148, true}, {0, 204, true},
+                {-120, -226, false}, {230, -28, false}, {168, -226, false}
+            };
+            static constexpr ExitPinDef Z2_PINS[] = { {156, 224, false}, {216, -210, false}, {230, 94, false} };
+            static constexpr ExitPinDef Z3_PINS[] = { {-96, 224, false}, {-230, -180, false}, {-74, -228, false} };
+            static constexpr ExitPinDef Z4_PINS[] = { {-108, 224, false}, {230, -50, false}, {212, 224, false} };
+            static constexpr ExitPinDef Z5_PINS[] = { {-112, 224, false}, {-230, -110, false}, {230, 128, false} };
+            static constexpr ExitPinDef Z6_PINS[] = { {-112, 224, false} };
+            if(zone_id == 1) exit_pins.init(Z1_PINS, 5, cam);
+            else if(zone_id == 2) exit_pins.init(Z2_PINS, 3, cam);
+            else if(zone_id == 3) exit_pins.init(Z3_PINS, 3, cam);
+            else if(zone_id == 4) exit_pins.init(Z4_PINS, 3, cam);
+            else if(zone_id == 5) exit_pins.init(Z5_PINS, 3, cam);
+            else exit_pins.init(Z6_PINS, 1, cam);
+        }
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
         ui_bg.set_priority(0);
@@ -5435,6 +5521,7 @@ namespace
             bn::core::update();
             ++tick;
             motes.update(tick);
+            exit_pins.update(tick);
             if(dialog_cooldown > 0) --dialog_cooldown;
             if(warp_cooldown > 0) --warp_cooldown;
 
@@ -5523,8 +5610,8 @@ namespace
             {
                 bn::fixed nx = clamp_fx(px + dx, bn::fixed(-248), bn::fixed(248));
                 bn::fixed ny = clamp_fx(py + dy, bn::fixed(-248), bn::fixed(248));
-                if(map_box_walkable(coll, nx.integer(), (py + 10).integer(), 5, 4)) px = nx;
-                if(map_box_walkable(coll, px.integer(), (ny + 10).integer(), 5, 4)) py = ny;
+                if(map_box_walkable(coll, nx.integer(), (py + 11).integer(), 5, 3)) px = nx;
+                if(map_box_walkable(coll, px.integer(), (ny + 11).integer(), 5, 3)) py = ny;
                 if(++walk_t >= TICKS_PER_WALK_FRAME)
                 {
                     walk_t = 0;
@@ -5559,54 +5646,54 @@ namespace
             if(prog.sanji_joined) sanji.set_position(sx_p, sy_p);
 
             const int feet_x = px.integer();
-            const int feet_y = (py + 10).integer();
+            const int feet_y = (py + 11).integer();
 
             // [R] Return to Sea / New World Chart (or Zone 1 Sebio Harbor Pier/Jetty Tips)
             bool z1_pier_walk = (zone_id == 1 && (
-                (feet_x >= -164 && feet_x <= -116 && feet_y >= 142) ||
-                (feet_x >= -24 && feet_x <= 24 && feet_y >= 198)));
+                (feet_x >= -172 && feet_x <= -108 && feet_y >= 136) ||
+                (feet_x >= -36 && feet_x <= 36 && feet_y >= 192)));
             bool z1_pier_btn  = (z1_pier_walk && bn::keypad::a_pressed());
 
             bool in_walk_warp = z1_pier_walk;
             if(zone_id == 1)
             {
                 in_walk_warp = in_walk_warp ||
-                    (feet_x <= -80 && feet_y <= -224) ||
-                    (feet_x >= 228 && feet_y >= -108 && feet_y <= 52) ||
-                    (feet_x >= 116 && feet_x <= 220 && feet_y <= -224);
+                    (feet_x <= -68 && feet_y <= -218) ||
+                    (feet_x >= 220 && feet_y >= -116 && feet_y <= 64) ||
+                    (feet_x >= 104 && feet_x <= 228 && feet_y <= -218);
             }
             else if(zone_id == 2)
             {
                 in_walk_warp = in_walk_warp ||
-                    (feet_x >= 112 && feet_y >= 225) ||
-                    (feet_x >= 196 && feet_y <= -204) ||
-                    (feet_x >= 224 && feet_y >= 40 && feet_y <= 148);
+                    (feet_x >= 100 && feet_y >= 218) ||
+                    (feet_x >= 184 && feet_y <= -196) ||
+                    (feet_x >= 216 && feet_y >= 28 && feet_y <= 160);
             }
             else if(zone_id == 3)
             {
                 in_walk_warp = in_walk_warp ||
-                    (feet_x <= -48 && feet_y >= 225) ||
-                    (feet_x <= -224 && feet_y <= -160) ||
-                    (feet_x >= -116 && feet_x <= -32 && feet_y <= -228);
+                    (feet_x <= -36 && feet_y >= 218) ||
+                    (feet_x <= -216 && feet_y <= -144) ||
+                    (feet_x >= -128 && feet_x <= -20 && feet_y <= -220);
             }
             else if(zone_id == 4)
             {
                 in_walk_warp = in_walk_warp ||
-                    (feet_x <= -64 && feet_y >= 225) ||
-                    (feet_x >= 224 && feet_y >= -80 && feet_y <= -20) ||
-                    (feet_x >= 188 && feet_y >= 225);
+                    (feet_x <= -52 && feet_y >= 218) ||
+                    (feet_x >= 216 && feet_y >= -92 && feet_y <= -8) ||
+                    (feet_x >= 176 && feet_y >= 218);
             }
             else if(zone_id == 5)
             {
                 in_walk_warp = in_walk_warp ||
-                    (feet_x >= -156 && feet_x <= -68 && feet_y >= 225) ||
-                    (feet_x <= -228 && feet_y >= -140 && feet_y <= -80) ||
-                    (feet_x >= 224 && feet_y >= 88 && feet_y <= 168);
+                    (feet_x >= -168 && feet_x <= -56 && feet_y >= 218) ||
+                    (feet_x <= -220 && feet_y >= -152 && feet_y <= -68) ||
+                    (feet_x >= 216 && feet_y >= 76 && feet_y <= 180);
             }
             else if(zone_id == 6)
             {
                 in_walk_warp = in_walk_warp ||
-                    (feet_x <= -60 && feet_y >= 225);
+                    (feet_x <= -48 && feet_y >= 218);
             }
             if(warp_cooldown == 0 && !in_walk_warp)
             {
@@ -5636,50 +5723,50 @@ namespace
 
                 if(zone_id == 1)
                 {
-                    if(warp_armed && feet_x <= -80 && feet_y <= -224)
+                    if(warp_armed && feet_x <= -68 && feet_y <= -218)
                         return do_warp("CARTA & PRIMULA", "Entering Canal District (Z2)...", 0, GameState::DR_ZONE2_EXPLORE);
-                    if(warp_armed && feet_x >= 228 && feet_y >= -108 && feet_y <= 52)
+                    if(warp_armed && feet_x >= 220 && feet_y >= -116 && feet_y <= 64)
                         return do_warp("CORRIDA COLOSSEUM", "Entering Toy/SMILE Quarter (Z3)...", 0, GameState::DR_ZONE3_EXPLORE);
-                    if(warp_armed && feet_x >= 116 && feet_x <= 220 && feet_y <= -224)
+                    if(warp_armed && feet_x >= 104 && feet_x <= 228 && feet_y <= -218)
                         return do_warp("KING'S PLATEAU", "Climbing to Royal Palace (Z5)...", 0, GameState::DR_ZONE5_EXPLORE);
                 }
                 else if(zone_id == 2)
                 {
-                    if(warp_armed && feet_x >= 112 && feet_y >= 225)
+                    if(warp_armed && feet_x >= 100 && feet_y >= 218)
                         return do_warp("SEBIO & ACACIA", "Returning to Dressrosa Zone 1...", 1, GameState::DR_ZONE1_EXPLORE);
-                    if(warp_armed && feet_x >= 196 && feet_y <= -204)
+                    if(warp_armed && feet_x >= 184 && feet_y <= -196)
                         return do_warp("FLOWER HILL", "Ascending to Sunflower Ridge (Z4)...", 0, GameState::DR_ZONE4_EXPLORE);
-                    if(warp_armed && feet_x >= 224 && feet_y >= 40 && feet_y <= 148)
+                    if(warp_armed && feet_x >= 216 && feet_y >= 28 && feet_y <= 160)
                         return do_warp("KING'S PLATEAU", "Climbing to Royal Palace (Z5)...", 0, GameState::DR_ZONE5_EXPLORE);
                 }
                 else if(zone_id == 3)
                 {
-                    if(warp_armed && feet_x <= -48 && feet_y >= 225)
+                    if(warp_armed && feet_x <= -36 && feet_y >= 218)
                         return do_warp("SEBIO & ACACIA", "Returning to Dressrosa Zone 1...", 2, GameState::DR_ZONE1_EXPLORE);
-                    if(warp_armed && feet_x <= -224 && feet_y <= -160)
+                    if(warp_armed && feet_x <= -216 && feet_y <= -144)
                         return do_warp("KING'S PLATEAU", "Entering Royal Palace (Z5)...", 2, GameState::DR_ZONE5_EXPLORE);
-                    if(warp_armed && feet_x >= -116 && feet_x <= -32 && feet_y <= -228)
+                    if(warp_armed && feet_x >= -128 && feet_x <= -20 && feet_y <= -220)
                         return do_warp("IRON BRIDGE & GREEN BIT", "Crossing Sea Channel (Z6)...", 0, GameState::DR_ZONE6_EXPLORE);
                 }
                 else if(zone_id == 4)
                 {
-                    if(warp_armed && feet_x <= -64 && feet_y >= 225)
+                    if(warp_armed && feet_x <= -52 && feet_y >= 218)
                         return do_warp("CARTA & PRIMULA", "Descending to Canal District (Z2)...", 1, GameState::DR_ZONE2_EXPLORE);
-                    if(warp_armed && ((feet_x >= 224 && feet_y >= -80 && feet_y <= -20) || (feet_x >= 188 && feet_y >= 225)))
+                    if(warp_armed && ((feet_x >= 216 && feet_y >= -92 && feet_y <= -8) || (feet_x >= 176 && feet_y >= 218)))
                         return do_warp("KING'S PLATEAU", "Crossing to Royal Palace (Z5)...", 1, GameState::DR_ZONE5_EXPLORE);
                 }
                 else if(zone_id == 5)
                 {
-                    if(warp_armed && feet_x >= -156 && feet_x <= -68 && feet_y >= 225)
+                    if(warp_armed && feet_x >= -168 && feet_x <= -56 && feet_y >= 218)
                         return do_warp("SEBIO & ACACIA", "Descending to Acacia Town (Z1)...", 3, GameState::DR_ZONE1_EXPLORE);
-                    if(warp_armed && feet_x <= -228 && feet_y >= -140 && feet_y <= -80)
+                    if(warp_armed && feet_x <= -220 && feet_y >= -152 && feet_y <= -68)
                         return do_warp("FLOWER HILL", "Crossing to Sunflower Ridge (Z4)...", 1, GameState::DR_ZONE4_EXPLORE);
-                    if(warp_armed && feet_x >= 224 && feet_y >= 88 && feet_y <= 168)
+                    if(warp_armed && feet_x >= 216 && feet_y >= 76 && feet_y <= 180)
                         return do_warp("CORRIDA COLOSSEUM", "Descending to Colosseum (Z3)...", 1, GameState::DR_ZONE3_EXPLORE);
                 }
                 else if(zone_id == 6)
                 {
-                    if(warp_armed && feet_x <= -60 && feet_y >= 225)
+                    if(warp_armed && feet_x <= -48 && feet_y >= 218)
                         return do_warp("CORRIDA COLOSSEUM", "Returning to Dressrosa (Z3)...", 2, GameState::DR_ZONE3_EXPLORE);
                 }
             }

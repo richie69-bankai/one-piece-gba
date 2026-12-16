@@ -11,8 +11,8 @@
     "tx": 52,
     "ty": 58
   },
-  "total_walkable_tiles": 1090,
-  "reachable_11x9_tiles": 1090,
+  "total_walkable_tiles": 1097,
+  "reachable_11x9_tiles": 1097,
   "landmarks": [
     {
       "name": "South Acacia Plaza (Zone 1)",
@@ -91,9 +91,9 @@
     "0xFFE0C01FFE003FFF",
     "0xFFE0007FFE003FFF",
     "0xFFE001FFFE003FFF",
-    "0xFFE003FFFE3C3FFF",
-    "0xFFF003FFFE3E0FFF",
-    "0xFFFE01FFFE3C0FFF",
+    "0xFFE003FFFE003FFF",
+    "0xFFF003FFFE1C0FFF",
+    "0xFFFE01FFFE1C0FFF",
     "0xFFFF01FFFE0807FF",
     "0xFFFFFFFFFE0807FF",
     "0xFFFFFFFFFFFF07FF",

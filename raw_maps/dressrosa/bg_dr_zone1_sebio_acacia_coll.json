@@ -11,8 +11,8 @@
     "tx": 27,
     "ty": 40
   },
-  "total_walkable_tiles": 754,
-  "reachable_11x9_tiles": 754,
+  "total_walkable_tiles": 760,
+  "reachable_11x9_tiles": 760,
   "landmarks": [
     {
       "name": "Sebio Harbor Wooden Pier",
@@ -107,9 +107,9 @@
     "0xFFFC003FFFFFFFFF",
     "0xFFFC007FFFFFFFFF",
     "0xFFFC003FFFFFFFFF",
+    "0xFFFC001FFFFFFFFF",
     "0xFFFC041FFFFFFFFF",
-    "0xFFFC1F1FFFFFFFFF",
-    "0xFFFFFF1FFFFFFFFF",
+    "0xFFFFFE1FFFFFFFFF",
     "0xFFFFFF0FFFFFFFFF",
     "0xFFFFFE0FFFFFFFFF",
     "0xFFFFF00FFFFFFFFF",
