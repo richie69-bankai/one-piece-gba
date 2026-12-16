@@ -5455,7 +5455,7 @@ namespace
             static constexpr ExitPinDef Z2_PINS[] = { {156, 224, false}, {216, -210, false}, {230, 94, false} };
             static constexpr ExitPinDef Z3_PINS[] = { {-96, 224, false}, {-230, -180, false}, {-74, -228, false} };
             static constexpr ExitPinDef Z4_PINS[] = { {-108, 224, false}, {230, -50, false}, {212, 224, false} };
-            static constexpr ExitPinDef Z5_PINS[] = { {-112, 224, false}, {-230, -110, false}, {230, 128, false} };
+            static constexpr ExitPinDef Z5_PINS[] = { {-112, 224, false}, {-230, -110, false}, {230, 88, false} };
             static constexpr ExitPinDef Z6_PINS[] = { {-112, 224, false} };
             if(zone_id == 1) exit_pins.init(Z1_PINS, 5, cam);
             else if(zone_id == 2) exit_pins.init(Z2_PINS, 3, cam);
@@ -5770,7 +5770,7 @@ namespace
                 in_walk_warp = in_walk_warp ||
                     (feet_x >= -168 && feet_x <= -56 && feet_y >= 218) ||
                     (feet_x <= -220 && feet_y >= -152 && feet_y <= -68) ||
-                    (feet_x >= 216 && feet_y >= 76 && feet_y <= 180);
+                    (feet_x >= 216 && feet_y >= 40 && feet_y <= 140);
             }
             else if(zone_id == 6)
             {
@@ -5843,7 +5843,7 @@ namespace
                         return do_warp("SEBIO & ACACIA", "Descending to Acacia Town (Z1)...", 3, GameState::DR_ZONE1_EXPLORE);
                     if(warp_armed && feet_x <= -220 && feet_y >= -152 && feet_y <= -68)
                         return do_warp("FLOWER HILL", "Crossing to Sunflower Ridge (Z4)...", 1, GameState::DR_ZONE4_EXPLORE);
-                    if(warp_armed && feet_x >= 216 && feet_y >= 76 && feet_y <= 180)
+                    if(warp_armed && feet_x >= 216 && feet_y >= 40 && feet_y <= 140)
                         return do_warp("CORRIDA COLOSSEUM", "Descending to Colosseum (Z3)...", 1, GameState::DR_ZONE3_EXPLORE);
                 }
                 else if(zone_id == 6)

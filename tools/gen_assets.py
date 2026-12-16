@@ -13645,7 +13645,7 @@ def write_world_registry_header():
         "constexpr int DR_Z5_SOUTH_WX = -100;",
         "constexpr int DR_Z5_SOUTH_WY = 194;",
         "constexpr int DR_Z5_WEST_WX = -204;",
-        "constexpr int DR_Z5_WEST_WY = -62;",
+        "constexpr int DR_Z5_WEST_WY = -16;",
         "constexpr int DR_Z5_SE_WX = 180;",
         "constexpr int DR_Z5_SE_WY = 50;",
         "constexpr int DR_Z6_SW_WX = -148;",
