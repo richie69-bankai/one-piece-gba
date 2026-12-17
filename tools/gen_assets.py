@@ -13018,7 +13018,7 @@ def build_iso_thriller_bark_1536(_legacy_pal=None):
     return rows
 
 
-def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, whisky_192, little_garden_192, drum_192, alabasta_192, jaya_192, skypiea_1536, water_7_1536, enies_lobby_1536, thriller_bark_1536, alvida_hold_64, alvida_galley_64, alvida_deck_64, shells_arena_64, marine_floor_64, morgan_chamber_64, sabaody_1536_coll=None, amazon_lily_1536_coll=None, impel_down_1536_coll=None, marineford_1536_coll=None, fmi_zones_coll=None, ph_zones_coll=None, dr_zones_coll=None, zou_zones_coll=None, wci_zones_coll=None, wano_zones_coll=None):
+def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, whisky_192, little_garden_192, drum_192, alabasta_192, jaya_192, skypiea_1536, water_7_1536, enies_lobby_1536, thriller_bark_1536, alvida_hold_64, alvida_galley_64, alvida_deck_64, shells_arena_64, marine_floor_64, morgan_chamber_64, sabaody_1536_coll=None, amazon_lily_1536_coll=None, impel_down_1536_coll=None, marineford_1536_coll=None, fmi_zones_coll=None, ph_zones_coll=None, dr_zones_coll=None, zou_zones_coll=None, wci_zones_coll=None, wano_zones_coll=None, egghead_zones_coll=None):
     os.makedirs(SRC_DIR, exist_ok=True)
     path = os.path.join(SRC_DIR, "world_maps.h")
 
@@ -13086,9 +13086,9 @@ def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, ba
         ),
         (
             "\n\n".join(fmt64(sym, rows) for sym, rows in (
-                (dr_zones_coll or []) + (zou_zones_coll or []) + (wci_zones_coll or []) + (wano_zones_coll or [])
+                (dr_zones_coll or []) + (zou_zones_coll or []) + (wci_zones_coll or []) + (wano_zones_coll or []) + (egghead_zones_coll or [])
             ))
-            if (dr_zones_coll or zou_zones_coll or wci_zones_coll or wano_zones_coll) else ""
+            if (dr_zones_coll or zou_zones_coll or wci_zones_coll or wano_zones_coll or egghead_zones_coll) else ""
         ),
         "",
         fmt64("COLL_ALVIDA_HOLD", alvida_hold_64),
@@ -20088,6 +20088,7 @@ def load_explicit_collision_mask(base, bmp_path):
         or zone.startswith("zou_zone")
         or zone.startswith("wci_zone")
         or zone.startswith("wano_zone")
+        or zone.startswith("eh_zone")
     ):
         import numpy as np
         from scipy.ndimage import binary_closing, distance_transform_edt
@@ -20748,6 +20749,14 @@ def main():
         ("bg_wano_zone7_onigashima_entrance",  "COLL_WANO_ZONE7", "Wano Zone 7 (Onigashima Ent)"),
         ("bg_wano_zone8_onigashima_roof",      "COLL_WANO_ZONE8", "Wano Zone 8 (Onigashima Roof)"),
     ))
+    egghead_zones_coll = install_hybrid_nw_island("egghead", "bg_egghead_512", "Egghead Island", (
+        ("bg_eh_zone1_harbor",        "COLL_EH_ZONE1", "Egghead Zone 1 (Harbor)"),
+        ("bg_eh_zone2_fabiriophase",  "COLL_EH_ZONE2", "Egghead Zone 2 (Fabiriophase)"),
+        ("bg_eh_zone3_scrapyard",     "COLL_EH_ZONE3", "Egghead Zone 3 (Scrapyard)"),
+        ("bg_eh_zone4_frontier_dome", "COLL_EH_ZONE4", "Egghead Zone 4 (Frontier Dome)"),
+        ("bg_eh_zone5_labophase",     "COLL_EH_ZONE5", "Egghead Zone 5 (Labophase)"),
+        ("bg_eh_zone6_punk_records",  "COLL_EH_ZONE6", "Egghead Zone 6 (Punk Records)"),
+    ))
     generate_fishman_island_sea_128()
     generate_sabaody_sea_128()
     generate_sabaody_bubble_sheet()
@@ -20765,7 +20774,8 @@ foosha_coll, shells_town_coll,
         dr_zones_coll=dr_zones_coll,
         zou_zones_coll=zou_zones_coll,
         wci_zones_coll=wci_zones_coll,
-        wano_zones_coll=wano_zones_coll
+        wano_zones_coll=wano_zones_coll,
+        egghead_zones_coll=egghead_zones_coll
     )
     build_tps_sailing_bgs(iso_pal)
     build_world_sea_chart_bg(iso_pal)
