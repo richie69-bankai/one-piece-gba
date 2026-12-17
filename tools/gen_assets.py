@@ -1,3 +1,4 @@
+import colorsys
 import json
 import math
 import os
@@ -20328,6 +20329,38 @@ def install_hybrid_nw_island(src_subdir, macro_base, label_prefix, zones):
     (BG<=960t + FG<=160t, <=1,120 < 1,216 cap) from raw_maps/<src_subdir>/ into graphics/."""
     import json, shutil
     src_dir = os.path.join("raw_maps", src_subdir)
+
+    def soften_egghead_highlights(path):
+        """Clamp saturated blue/green highlights in Egghead's indexed 4bpp maps."""
+        image = Image.open(path)
+        assert image.mode == "P", f"{path}: expected indexed BMP, got {image.mode}"
+        palette = image.getpalette()
+        assert palette is not None, f"{path}: missing indexed palette"
+        for i in range(0, min(len(palette), 768), 3):
+            r, g, b = palette[i:i + 3]
+            hue, lightness, saturation = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
+            blue_highlight = 0.52 <= hue <= 0.72 and saturation >= 0.45 and (
+                lightness >= 0.55 or (b - r >= 120 and b >= 200)
+            )
+            green_highlight = 0.23 <= hue <= 0.43 and saturation >= 0.35 and (
+                lightness >= 0.55 or (g >= 220 and r <= 32)
+            )
+            if blue_highlight:
+                softened = colorsys.hls_to_rgb(hue, max(lightness, 0.64), 0.28)
+            elif green_highlight:
+                softened = colorsys.hls_to_rgb(hue, max(lightness, 0.60), 0.25)
+            else:
+                continue
+            palette[i:i + 3] = [round(channel * 255) for channel in softened]
+        image.putpalette(palette)
+        image.save(path, format="BMP")
+
+    def copy_map_asset(filename):
+        dst = os.path.join(OUT_DIR, filename)
+        shutil.copy2(os.path.join(src_dir, filename), dst)
+        if src_subdir == "egghead" and filename.endswith(".bmp"):
+            soften_egghead_highlights(dst)
+
     def _verify_bmp(fn, max_t):
         im = Image.open(os.path.join(OUT_DIR, fn))
         w, h = im.size
@@ -20352,14 +20385,14 @@ def install_hybrid_nw_island(src_subdir, macro_base, label_prefix, zones):
         return len(seen)
 
     for fn in (f"{macro_base}.bmp", f"{macro_base}.json"):
-        shutil.copy2(os.path.join(src_dir, fn), os.path.join(OUT_DIR, fn))
+        copy_map_asset(fn)
     mt = _verify_bmp(f"{macro_base}.bmp", 960)
     print(f"[OK]   Installed {label_prefix} Arrival macro BG ({macro_base}, {mt}/960 tiles)")
 
     out_coll = []
     for base, sym, label in zones:
         for fn in (f"{base}.bmp", f"{base}.json", f"{base}_fg.bmp", f"{base}_fg.json"):
-            shutil.copy2(os.path.join(src_dir, fn), os.path.join(OUT_DIR, fn))
+            copy_map_asset(fn)
         bg_t = _verify_bmp(f"{base}.bmp", 960)
         fg_t = _verify_bmp(f"{base}_fg.bmp", 160)
         assert bg_t + fg_t <= 1216, f"{base}: BG+FG {bg_t+fg_t} > 1216"
