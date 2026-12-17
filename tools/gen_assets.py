@@ -20083,16 +20083,19 @@ def load_explicit_collision_mask(base, bmp_path):
     }
     if zone.startswith("fmi_zone") or zone.startswith("ph_zone") or zone in _dr_closing_zones:
         import numpy as np
-        from scipy.ndimage import binary_closing
+        from scipy.ndimage import binary_closing, distance_transform_edt
         m_arr = np.array(m_im)
         g_mask = m_arr[:, :, 1] > 128
         b_mask = (m_arr[:, :, 2] > 180) & (m_arr[:, :, 0] < 80)
+        solid = (~g_mask) & (~b_mask)
+        thick_solid = distance_transform_edt(solid) >= 3.0
         if zone == "fmi_zone1_gyoncorde" or zone.startswith("ph_zone") or zone in _dr_closing_zones:
             closed_g = binary_closing(g_mask, structure=np.ones((5, 5), dtype=bool), iterations=2)
         else:
             closed_g = binary_closing(g_mask, structure=np.ones((3, 3), dtype=bool))
+        guarded_g = g_mask | (closed_g & (~thick_solid))
         m_arr[:, :, :] = 0
-        m_arr[closed_g & (~b_mask)] = (0, 255, 0)
+        m_arr[guarded_g & (~b_mask)] = (0, 255, 0)
         m_arr[b_mask] = (0, 0, 255)
         m_px = m_arr.tobytes()
     else:
