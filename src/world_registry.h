@@ -4,7 +4,7 @@
 constexpr int WORLD_W = 16384;
 constexpr int WORLD_Z_MIN = -3950;
 constexpr int WORLD_Z_MAX = 3950;
-constexpr int ISLAND_COUNT = 33;
+constexpr int ISLAND_COUNT = 34;
 
 struct IslandNode
 {
@@ -48,6 +48,7 @@ constexpr IslandNode WORLD_ISLANDS[ISLAND_COUNT] = {
     {"ZOU", "NEW WORLD", "MINK TRIBE ISLE", 3700, -340, 5, 27, false},
     {"WHOLE CAKE IS.", "NEW WORLD", "BIG MOM / KATAKURI", 4750, 320, 0, 28, false},
     {"WANO COUNTRY", "NEW WORLD", "KAIDO (ONIGASHIMA)", 5850, -160, 4, 29, false},
+    {"EGGHEAD ISLAND", "NEW WORLD", "FUTURE ISLAND", 6400, 40, 5, 30, false},
     {"ELBAF", "NEW WORLD", "WARLAND OF GIANTS", 6950, 220, 5, 0, false},
     {"LVNEEL KINGDOM", "NORTH BLUE", "NOLAND'S HOMELAND", 3800, -2800, 2, 0, false},
     {"OHARA RUINS", "WEST BLUE", "ROBIN'S HOMELAND", 3950, 2850, 5, 0, false},

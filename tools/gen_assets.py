@@ -13249,7 +13249,7 @@ def make_mana_chart_palette():
 def build_world_sea_chart_bg(pal=None):
     """Sword of Mana Antique Brass & Nautical Cartographer's World Sea Chart (256x256, 4bpp).
     Preserves exact canonical map frame [20..236, 74..182] and HUD plates [10..245, 49..70] / [185..206]
-    so all 32 WORLD_ISLANDS sprite pins and cursor align pixel-perfectly!
+    so all 34 WORLD_ISLANDS sprite pins and cursor align pixel-perfectly!
     """
     cpal = make_mana_chart_palette()
     img = Image.new("RGB", (256, 256), cpal[5])
@@ -13418,7 +13418,7 @@ def write_world_registry_header():
     path = os.path.join(SRC_DIR, "world_registry.h")
     sin_vals = [int(round(math.sin(i * 2.0 * math.pi / 256.0) * 256.0)) for i in range(256)]
 
-    # town_id: 1=Foosha, 2=Shells, 3=Orange, 4=Syrup, 5=Baratie, 6=Arlong Park, 10=ReverseMtn, 11=FishMan
+    # town_id 11 is the Sabaody/Fish-Man passage; Fish-Man Island is 24.
     islands = [
         ("FOOSHA VILLAGE",  "EAST BLUE",  "CH.1 ROMANCE DAWN",  14850, -3350, 2,  1, 0),
         ("ALVIDA'S SHIP",   "EAST BLUE",  "CH.1 COBY RESCUE",   13950, -3100, 5,  8, 0),
@@ -13449,6 +13449,7 @@ def write_world_registry_header():
         ("ZOU",             "NEW WORLD",  "MINK TRIBE ISLE",     3700,  -340, 5, 27, 0),
         ("WHOLE CAKE IS.",  "NEW WORLD",  "BIG MOM / KATAKURI",  4750,   320, 0, 28, 0),
         ("WANO COUNTRY",    "NEW WORLD",  "KAIDO (ONIGASHIMA)",  5850,  -160, 4, 29, 0),
+        ("EGGHEAD ISLAND",  "NEW WORLD",  "FUTURE ISLAND",       6400,    40, 5, 30, 0),
         ("ELBAF",           "NEW WORLD",  "WARLAND OF GIANTS",   6950,   220, 5,  0, 0),
         ("LVNEEL KINGDOM",  "NORTH BLUE", "NOLAND'S HOMELAND",   3800, -2800, 2,  0, 0),
         ("OHARA RUINS",     "WEST BLUE",  "ROBIN'S HOMELAND",    3950,  2850, 5,  0, 0),

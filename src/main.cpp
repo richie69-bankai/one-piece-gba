@@ -227,6 +227,19 @@
 #include "bn_regular_bg_items_bg_wano_zone7_onigashima_entrance_fg.h"
 #include "bn_regular_bg_items_bg_wano_zone8_onigashima_roof.h"
 #include "bn_regular_bg_items_bg_wano_zone8_onigashima_roof_fg.h"
+#include "bn_regular_bg_items_bg_egghead_512.h"
+#include "bn_regular_bg_items_bg_eh_zone1_harbor.h"
+#include "bn_regular_bg_items_bg_eh_zone1_harbor_fg.h"
+#include "bn_regular_bg_items_bg_eh_zone2_fabiriophase.h"
+#include "bn_regular_bg_items_bg_eh_zone2_fabiriophase_fg.h"
+#include "bn_regular_bg_items_bg_eh_zone3_scrapyard.h"
+#include "bn_regular_bg_items_bg_eh_zone3_scrapyard_fg.h"
+#include "bn_regular_bg_items_bg_eh_zone4_frontier_dome.h"
+#include "bn_regular_bg_items_bg_eh_zone4_frontier_dome_fg.h"
+#include "bn_regular_bg_items_bg_eh_zone5_labophase.h"
+#include "bn_regular_bg_items_bg_eh_zone5_labophase_fg.h"
+#include "bn_regular_bg_items_bg_eh_zone6_punk_records.h"
+#include "bn_regular_bg_items_bg_eh_zone6_punk_records_fg.h"
 #include "bn_regular_bg_items_bg_alvida_hold.h"
 #include "bn_regular_bg_items_bg_alvida_galley.h"
 #include "bn_regular_bg_items_bg_alvida_deck.h"
@@ -334,6 +347,13 @@ namespace
         WANO_ZONE6_EXPLORE,
         WANO_ZONE7_EXPLORE,
         WANO_ZONE8_EXPLORE,
+        EGGHEAD_ARRIVAL_CUTSCENE,
+        EGGHEAD_ZONE1_EXPLORE,
+        EGGHEAD_ZONE2_EXPLORE,
+        EGGHEAD_ZONE3_EXPLORE,
+        EGGHEAD_ZONE4_EXPLORE,
+        EGGHEAD_ZONE5_EXPLORE,
+        EGGHEAD_ZONE6_EXPLORE,
         VICTORY_SCREEN
     };
 
@@ -2730,6 +2750,14 @@ namespace
                     prog.nw_entry_slot = 0;
                     fade_out();
                     return GameState::WANO_ARRIVAL_CUTSCENE;
+                }
+                else if(isl.town_id == 30)
+                {
+                    set_sea_hud("DOCKING AT EGGHEAD!", "Future Island Harbor...");
+                    wait_frames(22);
+                    prog.nw_entry_slot = 0;
+                    fade_out();
+                    return GameState::EGGHEAD_ARRIVAL_CUTSCENE;
                 }
                 else if(isl.town_id == 19)
                 {
@@ -5883,7 +5911,7 @@ namespace
 
 
     // =========================================================================
-    // SHARED NEW WORLD ARRIVAL CUTSCENE (ZOU / WHOLE CAKE ISLAND / WANO)
+    // SHARED NEW WORLD ARRIVAL CUTSCENE (ZOU / WHOLE CAKE ISLAND / WANO / EGGHEAD)
     // =========================================================================
     GameState run_nw_arrival_cutscene(bn::sprite_text_generator& text_gen, WorldProgress& prog, int island_id)
     {
@@ -5894,19 +5922,21 @@ namespace
         const bn::regular_bg_item& bg_item =
             (island_id == 27) ? bn::regular_bg_items::bg_zou_512 :
             ((island_id == 28) ? bn::regular_bg_items::bg_wci_512 :
-                                 bn::regular_bg_items::bg_wano_512);
+            ((island_id == 29) ? bn::regular_bg_items::bg_wano_512 :
+                                 bn::regular_bg_items::bg_egghead_512));
         const char* title =
             (island_id == 27) ? "MOKOMO DUKEDOM - ZOU!" :
             ((island_id == 28) ? "WHOLE CAKE ISLAND!" :
-                                 "WANO COUNTRY!");
+            ((island_id == 29) ? "WANO COUNTRY!" : "EGGHEAD ISLAND!"));
         const char* sub =
             (island_id == 27) ? "Atop Zunesha - Land of Minks" :
             ((island_id == 28) ? "Totto Land - Big Mom's Kingdom" :
-                                 "Land of Samurai & Onigashima");
+            ((island_id == 29) ? "Land of Samurai & Onigashima" : "Future Island - Egghead"));
         const GameState target =
             (island_id == 27) ? GameState::ZOU_ZONE1_EXPLORE :
             ((island_id == 28) ? GameState::WCI_ZONE1_EXPLORE :
-                                 GameState::WANO_ZONE1_EXPLORE);
+            ((island_id == 29) ? GameState::WANO_ZONE1_EXPLORE :
+                                 GameState::EGGHEAD_ZONE1_EXPLORE));
 
         bn::camera_ptr cam = bn::camera_ptr::create(0, 72);
         bn::regular_bg_ptr bg = bg_item.create_bg(0, 0);
@@ -6102,7 +6132,7 @@ namespace
                 lms.push_back({0, -60, "WHOLE CAKE CHATEAU", "Big Mom's Throne Room (Phase 1B)!"});
             }
         }
-        else // WANO COUNTRY (8 ZONES)
+        else if(island_id == 29) // WANO COUNTRY (8 ZONES)
         {
             sea_island_idx = 28;
             if(zone_id == 1)
@@ -6207,6 +6237,80 @@ namespace
                 warps.push_back({-192, 218, -64, 256, -128, 224, false, 1, GameState::WANO_ZONE7_EXPLORE, "SKULL ENTRANCE", "Descending to Skull Entrance (Z7)..."});
                 lms.push_back({-12, -4, "ROOFTOP BATTLEGROUND", "Site of the Raid on Onigashima climax!"});
                 lms.push_back({68, -116, "KAIDO'S PAVILION", "Performance Floor interior (Phase 1B)!"});
+            }
+        }
+        else // EGGHEAD (6 ZONES)
+        {
+            sea_island_idx = 29;
+            if(zone_id == 1)
+            {
+                coll = COLL_EH_ZONE1;
+                bg_item = &bn::regular_bg_items::bg_eh_zone1_harbor;
+                fg_item = &bn::regular_bg_items::bg_eh_zone1_harbor_fg;
+                banner_title = "EGGHEAD Z1: HARBOR";
+                spawn_wx = 0; spawn_wy = 0; dir = Facing::UP;
+                if(prog.nw_entry_slot == 1) { spawn_wx = 0; spawn_wy = -96; dir = Facing::DOWN; }
+                warps.push_back({-16, 128, 16, 160, 0, 144, true, 0, GameState::WORLD_SEA_CHART, "BOARDING SHIP...", "Leaving Egghead Island!"});
+                warps.push_back({-16, -160, 16, -128, 0, -144, false, 0, GameState::EGGHEAD_ZONE2_EXPLORE, "FABIRIOPHASE", "Entering Egghead Zone 2..."});
+                lms.push_back({0, 48, "EGGHEAD HARBOR", "The island's futuristic sea gate!"});
+            }
+            else if(zone_id == 2)
+            {
+                coll = COLL_EH_ZONE2;
+                bg_item = &bn::regular_bg_items::bg_eh_zone2_fabiriophase;
+                fg_item = &bn::regular_bg_items::bg_eh_zone2_fabiriophase_fg;
+                banner_title = "EGGHEAD Z2: FABIRIOPHASE";
+                spawn_wx = 0; spawn_wy = 96; dir = Facing::UP;
+                if(prog.nw_entry_slot == 1) { spawn_wx = 0; spawn_wy = -96; dir = Facing::DOWN; }
+                warps.push_back({-16, 128, 16, 160, 0, 144, false, 1, GameState::EGGHEAD_ZONE1_EXPLORE, "HARBOR", "Returning to Egghead Harbor..."});
+                warps.push_back({-16, -160, 16, -128, 0, -144, false, 0, GameState::EGGHEAD_ZONE3_EXPLORE, "SCRAPYARD", "Crossing to Egghead Zone 3..."});
+                lms.push_back({0, 32, "FABIRIOPHASE", "The lower research and manufacturing district!"});
+            }
+            else if(zone_id == 3)
+            {
+                coll = COLL_EH_ZONE3;
+                bg_item = &bn::regular_bg_items::bg_eh_zone3_scrapyard;
+                fg_item = &bn::regular_bg_items::bg_eh_zone3_scrapyard_fg;
+                banner_title = "EGGHEAD Z3: SCRAPYARD";
+                spawn_wx = 0; spawn_wy = 96; dir = Facing::UP;
+                if(prog.nw_entry_slot == 1) { spawn_wx = 0; spawn_wy = -96; dir = Facing::DOWN; }
+                warps.push_back({-16, 128, 16, 160, 0, 144, false, 1, GameState::EGGHEAD_ZONE2_EXPLORE, "FABIRIOPHASE", "Returning to Egghead Zone 2..."});
+                warps.push_back({-16, -160, 16, -128, 0, -144, false, 0, GameState::EGGHEAD_ZONE4_EXPLORE, "FRONTIER DOME", "Entering Egghead Zone 4..."});
+                lms.push_back({0, 32, "SCRAPYARD", "Abandoned inventions of the old laboratory!"});
+            }
+            else if(zone_id == 4)
+            {
+                coll = COLL_EH_ZONE4;
+                bg_item = &bn::regular_bg_items::bg_eh_zone4_frontier_dome;
+                fg_item = &bn::regular_bg_items::bg_eh_zone4_frontier_dome_fg;
+                banner_title = "EGGHEAD Z4: FRONTIER DOME";
+                spawn_wx = 0; spawn_wy = 96; dir = Facing::UP;
+                if(prog.nw_entry_slot == 1) { spawn_wx = 0; spawn_wy = -96; dir = Facing::DOWN; }
+                warps.push_back({-16, 128, 16, 160, 0, 144, false, 1, GameState::EGGHEAD_ZONE3_EXPLORE, "SCRAPYARD", "Returning to Egghead Zone 3..."});
+                warps.push_back({-16, -160, 16, -128, 0, -144, false, 0, GameState::EGGHEAD_ZONE5_EXPLORE, "LABOPHASE", "Entering Egghead Zone 5..."});
+                lms.push_back({0, 32, "FRONTIER DOME", "The laboratory's protective energy barrier!"});
+            }
+            else if(zone_id == 5)
+            {
+                coll = COLL_EH_ZONE5;
+                bg_item = &bn::regular_bg_items::bg_eh_zone5_labophase;
+                fg_item = &bn::regular_bg_items::bg_eh_zone5_labophase_fg;
+                banner_title = "EGGHEAD Z5: LABOPHASE";
+                spawn_wx = 0; spawn_wy = 96; dir = Facing::UP;
+                if(prog.nw_entry_slot == 1) { spawn_wx = 0; spawn_wy = -96; dir = Facing::DOWN; }
+                warps.push_back({-16, 128, 16, 160, 0, 144, false, 1, GameState::EGGHEAD_ZONE4_EXPLORE, "FRONTIER DOME", "Returning to Egghead Zone 4..."});
+                warps.push_back({-16, -160, 16, -128, 0, -144, false, 0, GameState::EGGHEAD_ZONE6_EXPLORE, "PUNK RECORDS", "Ascending to Egghead Zone 6..."});
+                lms.push_back({0, 32, "LABOPHASE", "The upper research and development district!"});
+            }
+            else
+            {
+                coll = COLL_EH_ZONE6;
+                bg_item = &bn::regular_bg_items::bg_eh_zone6_punk_records;
+                fg_item = &bn::regular_bg_items::bg_eh_zone6_punk_records_fg;
+                banner_title = "EGGHEAD Z6: PUNK RECORDS";
+                spawn_wx = 0; spawn_wy = 96; dir = Facing::UP;
+                warps.push_back({-16, 128, 16, 160, 0, 144, false, 1, GameState::EGGHEAD_ZONE5_EXPLORE, "LABOPHASE", "Returning to Egghead Zone 5..."});
+                lms.push_back({0, 32, "PUNK RECORDS", "The island's vast repository of knowledge!"});
             }
         }
 
@@ -6506,7 +6610,7 @@ namespace
         auto to_map_y = [](int wz) -> int { return (wz * 52) >> 12; };
 
         constexpr int NW_MIN_IDX = 23; // FISH-MAN ISLAND (start of New World)
-        constexpr int NW_MAX_IDX = 29; // ELBAF (through end of New World)
+        constexpr int NW_MAX_IDX = 30; // ELBAF (through end of New World)
         const bool nw_only = prog.new_world_mode;
 
         bn::vector<bn::sprite_ptr, ISLAND_COUNT> pins;
@@ -6560,7 +6664,7 @@ namespace
             append_str(top_l, p, ")");
 
             char bot_l[48];
-            bool is_live_nw = (isl.town_id >= 24 && isl.town_id <= 29);
+            bool is_live_nw = (isl.town_id >= 24 && isl.town_id <= 30);
             if(nw_only)
             {
                 if(is_live_nw)
@@ -6696,6 +6800,13 @@ namespace
                     prog.nw_entry_slot = 0;
                     fade_out(6);
                     return GameState::WANO_ARRIVAL_CUTSCENE;
+                }
+                if(nw_only && isl.town_id == 30)
+                {
+                    set_sea_spawn_near_island(prog, 29, 165, 64);
+                    prog.nw_entry_slot = 0;
+                    fade_out(6);
+                    return GameState::EGGHEAD_ARRIVAL_CUTSCENE;
                 }
                 fade_out(6);
                 return GameState::EAST_BLUE_SAILING;
@@ -16165,7 +16276,7 @@ namespace
                     {
                         // NEW WORLD EXPLORATION: launch straight into the New World Sea Chart / Island Selector!
                         prog.new_world_mode = true;
-                        prog.log_pose_idx   = 23; // Fish-Man Port (start of New World: 23..29)
+                        prog.log_pose_idx   = 23; // Fish-Man Port (start of New World: 23..30)
                         set_sea_spawn_near_island(prog, 23, 165, 64);
                         return GameState::WORLD_SEA_CHART;
                     }
@@ -18037,6 +18148,27 @@ int main()
                 break;
             case GameState::WANO_ZONE8_EXPLORE:
                 state = run_nw_zone_explore(text_gen, prog, 29, 8);
+                break;
+            case GameState::EGGHEAD_ARRIVAL_CUTSCENE:
+                state = run_nw_arrival_cutscene(text_gen, prog, 30);
+                break;
+            case GameState::EGGHEAD_ZONE1_EXPLORE:
+                state = run_nw_zone_explore(text_gen, prog, 30, 1);
+                break;
+            case GameState::EGGHEAD_ZONE2_EXPLORE:
+                state = run_nw_zone_explore(text_gen, prog, 30, 2);
+                break;
+            case GameState::EGGHEAD_ZONE3_EXPLORE:
+                state = run_nw_zone_explore(text_gen, prog, 30, 3);
+                break;
+            case GameState::EGGHEAD_ZONE4_EXPLORE:
+                state = run_nw_zone_explore(text_gen, prog, 30, 4);
+                break;
+            case GameState::EGGHEAD_ZONE5_EXPLORE:
+                state = run_nw_zone_explore(text_gen, prog, 30, 5);
+                break;
+            case GameState::EGGHEAD_ZONE6_EXPLORE:
+                state = run_nw_zone_explore(text_gen, prog, 30, 6);
                 break;
             case GameState::VICTORY_SCREEN:
                 state = run_victory_screen(text_gen, stats, prog);
