@@ -13595,7 +13595,7 @@ def write_world_registry_header():
         "// Punk Hazard 5-Zone Sprite Spawn Coords (feet = WY + 10, 11x9 BFS verified, >=3 tiles from warps):",
         "constexpr int PH_Z1_MAIN_WX = -124;",
         "constexpr int PH_Z1_MAIN_WY = 178;",
-        "constexpr int PH_Z1_EAST_WX = 124;",
+        "constexpr int PH_Z1_EAST_WX = 112;",
         "constexpr int PH_Z1_EAST_WY = 42;",
         "constexpr int PH_Z2_WEST_WX = -188;",
         "constexpr int PH_Z2_WEST_WY = 26;",
@@ -13603,8 +13603,8 @@ def write_world_registry_header():
         "constexpr int PH_Z2_NE_WY = -198;",
         "constexpr int PH_Z3_SOUTH_WX = 4;",
         "constexpr int PH_Z3_SOUTH_WY = 106;",
-        "constexpr int PH_Z3_NW_WX = -188;",
-        "constexpr int PH_Z3_NW_WY = -30;",
+        "constexpr int PH_Z3_NW_WX = -196;",
+        "constexpr int PH_Z3_NW_WY = -16;",
         "constexpr int PH_Z3_EAST_WX = 100;",
         "constexpr int PH_Z3_EAST_WY = 66;",
         "constexpr int PH_Z4_SOUTH_WX = 12;",
@@ -13618,7 +13618,7 @@ def write_world_registry_header():
         "constexpr int DR_CAM_MIN_Y = -176;",
         "constexpr int DR_CAM_MAX_Y = 176;",
         "// Dressrosa 6-Zone Sprite Spawn Coords (feet = WY + 10, 11x9 BFS verified, >=3 tiles from warps):",
-        "constexpr int DR_Z1_MAIN_WX = -36;",
+        "constexpr int DR_Z1_MAIN_WX = 0;",
         "constexpr int DR_Z1_MAIN_WY = 58;",
         "constexpr int DR_Z1_NW_WX = -100;",
         "constexpr int DR_Z1_NW_WY = -198;",
@@ -13638,18 +13638,18 @@ def write_world_registry_header():
         "constexpr int DR_Z3_NW_WY = -206;",
         "constexpr int DR_Z3_NORTH_WX = -116;",
         "constexpr int DR_Z3_NORTH_WY = -214;",
-        "constexpr int DR_Z4_SOUTH_WX = -156;",
+        "constexpr int DR_Z4_SOUTH_WX = -140;",
         "constexpr int DR_Z4_SOUTH_WY = 186;",
-        "constexpr int DR_Z4_EAST_WX = 164;",
-        "constexpr int DR_Z4_EAST_WY = -46;",
-        "constexpr int DR_Z5_SOUTH_WX = -100;",
+        "constexpr int DR_Z4_EAST_WX = 156;",
+        "constexpr int DR_Z4_EAST_WY = -26;",
+        "constexpr int DR_Z5_SOUTH_WX = -84;",
         "constexpr int DR_Z5_SOUTH_WY = 194;",
         "constexpr int DR_Z5_WEST_WX = -204;",
         "constexpr int DR_Z5_WEST_WY = -16;",
         "constexpr int DR_Z5_SE_WX = 180;",
         "constexpr int DR_Z5_SE_WY = 50;",
-        "constexpr int DR_Z6_SW_WX = -148;",
-        "constexpr int DR_Z6_SW_WY = 154;",
+        "constexpr int DR_Z6_SW_WX = -164;",
+        "constexpr int DR_Z6_SW_WY = 166;",
         "",
         "#endif",
         "",
@@ -20074,13 +20074,20 @@ def load_explicit_collision_mask(base, bmp_path):
     assert os.path.isfile(mask_path), f"Missing explicit collision mask: {mask_path}"
     m_im = Image.open(mask_path).convert("RGB")
     assert m_im.size == (512, 512), f"{mask_path}: expected 512x512, got {m_im.size}"
-    if zone.startswith("fmi_zone"):
+    _dr_closing_zones = {
+        "dr_zone1_sebio_acacia",
+        "dr_zone3_colosseum_smile",
+        "dr_zone4_flower_hill",
+        "dr_zone5_kings_plateau",
+        "dr_zone6_green_bit",
+    }
+    if zone.startswith("fmi_zone") or zone.startswith("ph_zone") or zone in _dr_closing_zones:
         import numpy as np
         from scipy.ndimage import binary_closing
         m_arr = np.array(m_im)
         g_mask = m_arr[:, :, 1] > 128
         b_mask = (m_arr[:, :, 2] > 180) & (m_arr[:, :, 0] < 80)
-        if zone == "fmi_zone1_gyoncorde":
+        if zone == "fmi_zone1_gyoncorde" or zone.startswith("ph_zone") or zone in _dr_closing_zones:
             closed_g = binary_closing(g_mask, structure=np.ones((5, 5), dtype=bool), iterations=2)
         else:
             closed_g = binary_closing(g_mask, structure=np.ones((3, 3), dtype=bool))
