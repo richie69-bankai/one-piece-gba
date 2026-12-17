@@ -1,0 +1,695 @@
+{
+  "map_name": "Punk Hazard Zone 1 — Burning Lands Entry & Ruined Factory (512x512)",
+  "strict_walkable": true,
+  "auto_block_water": false,
+  "spawn": {
+    "tx": 16,
+    "ty": 55
+  },
+  "island_bounds": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0,
+        0,
+        64,
+        64
+      ]
+    }
+  ],
+  "walkable_zones": [
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          4.5,
+          55.0
+        ],
+        [
+          18.0,
+          53.0
+        ],
+        [
+          18.5,
+          64.0
+        ],
+        [
+          4.5,
+          64.0
+        ]
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          16.0,
+          44.0
+        ],
+        [
+          29.0,
+          44.0
+        ],
+        [
+          29.5,
+          53.5
+        ],
+        [
+          16.5,
+          53.5
+        ]
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          11.0,
+          35.0
+        ],
+        [
+          20.0,
+          31.0
+        ],
+        [
+          36.5,
+          24.5
+        ],
+        [
+          38.0,
+          31.5
+        ],
+        [
+          27.0,
+          35.0
+        ],
+        [
+          14.0,
+          40.5
+        ]
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          39.0,
+          34.5
+        ],
+        [
+          51.5,
+          33.5
+        ],
+        [
+          52.0,
+          44.5
+        ],
+        [
+          39.5,
+          44.5
+        ]
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          46.5,
+          45.0
+        ],
+        [
+          56.5,
+          47.0
+        ],
+        [
+          56.0,
+          56.5
+        ],
+        [
+          47.5,
+          54.0
+        ]
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          44.5,
+          13.0
+        ],
+        [
+          54.5,
+          11.5
+        ],
+        [
+          54.5,
+          19.5
+        ],
+        [
+          45.0,
+          20.5
+        ]
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          42.5,
+          4.0
+        ],
+        [
+          54.5,
+          4.0
+        ],
+        [
+          54.5,
+          10.5
+        ],
+        [
+          43.0,
+          10.5
+        ]
+      ]
+    }
+  ],
+  "force_solid": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0.0,
+        0.0,
+        16.5,
+        35.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        14.0,
+        5.5,
+        33.2,
+        26.2
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        16.5,
+        31.5,
+        26.0,
+        37.2
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        28.0,
+        51.8,
+        35.5,
+        58.2
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        54.5,
+        7.5,
+        64.0,
+        21.5
+      ]
+    }
+  ],
+  "force_walkable": [
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          10.5,
+          63.0
+        ],
+        [
+          12.5,
+          57.5
+        ],
+        [
+          16.5,
+          54.5
+        ],
+        [
+          20.5,
+          50.5
+        ],
+        [
+          22.5,
+          46.5
+        ]
+      ],
+      "radius": 1.65
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          21.5,
+          46.5
+        ],
+        [
+          18.5,
+          42.0
+        ],
+        [
+          15.0,
+          38.0
+        ],
+        [
+          16.5,
+          34.5
+        ]
+      ],
+      "radius": 1.55
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          16.5,
+          34.5
+        ],
+        [
+          22.5,
+          30.2
+        ],
+        [
+          29.5,
+          29.0
+        ],
+        [
+          36.0,
+          26.8
+        ]
+      ],
+      "radius": 1.6
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          29.0,
+          47.0
+        ],
+        [
+          34.5,
+          44.5
+        ],
+        [
+          40.5,
+          42.0
+        ]
+      ],
+      "radius": 1.45
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          30.5,
+          31.5
+        ],
+        [
+          35.5,
+          34.5
+        ],
+        [
+          41.0,
+          37.5
+        ]
+      ],
+      "radius": 1.45
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          35.5,
+          26.5
+        ],
+        [
+          39.5,
+          22.8
+        ],
+        [
+          44.0,
+          19.5
+        ],
+        [
+          48.5,
+          16.5
+        ]
+      ],
+      "radius": 1.45
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          48.5,
+          16.5
+        ],
+        [
+          49.5,
+          11.5
+        ],
+        [
+          50.5,
+          6.5
+        ],
+        [
+          52.5,
+          1.5
+        ]
+      ],
+      "radius": 1.5
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          44.5,
+          37.5
+        ],
+        [
+          48.5,
+          35.0
+        ],
+        [
+          54.5,
+          29.8
+        ],
+        [
+          63.5,
+          23.5
+        ]
+      ],
+      "radius": 1.7
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          46.0,
+          42.5
+        ],
+        [
+          49.0,
+          46.5
+        ],
+        [
+          52.5,
+          51.5
+        ]
+      ],
+      "radius": 1.45
+    }
+  ],
+  "final_solid": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0.0,
+        0.0,
+        16.0,
+        35.0
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        14.0,
+        5.5,
+        33.0,
+        25.8
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        17.0,
+        32.0,
+        25.5,
+        37.0
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        28.0,
+        52.0,
+        35.5,
+        58.0
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          31,
+          0
+        ],
+        [
+          42,
+          0
+        ],
+        [
+          38,
+          12
+        ],
+        [
+          43,
+          17
+        ],
+        [
+          37,
+          20
+        ],
+        [
+          32,
+          13
+        ]
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          44,
+          21
+        ],
+        [
+          52,
+          24
+        ],
+        [
+          48,
+          31
+        ],
+        [
+          40,
+          33
+        ],
+        [
+          38,
+          28
+        ]
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          24,
+          37
+        ],
+        [
+          34,
+          36
+        ],
+        [
+          36,
+          41
+        ],
+        [
+          27,
+          44
+        ],
+        [
+          24,
+          41
+        ]
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          36,
+          46
+        ],
+        [
+          46,
+          49
+        ],
+        [
+          52,
+          64
+        ],
+        [
+          42,
+          64
+        ],
+        [
+          35,
+          50
+        ]
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          56,
+          33
+        ],
+        [
+          64,
+          30
+        ],
+        [
+          64,
+          64
+        ],
+        [
+          55,
+          64
+        ],
+        [
+          56,
+          45
+        ]
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        54.8,
+        7.5,
+        64.0,
+        21.0
+      ]
+    }
+  ],
+  "fg_overhangs": [
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          32.0,
+          14.0
+        ],
+        [
+          44.5,
+          9.0
+        ],
+        [
+          45.8,
+          11.8
+        ],
+        [
+          33.2,
+          16.8
+        ]
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        54.8,
+        8.0,
+        63.2,
+        13.5
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "name": "Burning Lands South Entry",
+      "tx": 11,
+      "ty": 60
+    },
+    {
+      "name": "Basalt Entry Stairs",
+      "tx": 16,
+      "ty": 55
+    },
+    {
+      "name": "Ruined Factory Courtyard",
+      "tx": 24,
+      "ty": 29
+    },
+    {
+      "name": "Upper Magma Pipe Bridge",
+      "tx": 43,
+      "ty": 20
+    },
+    {
+      "name": "NE Volcanic Ridge",
+      "tx": 50,
+      "ty": 7
+    },
+    {
+      "name": "East Steel Bridge to Lake",
+      "tx": 60,
+      "ty": 26
+    },
+    {
+      "name": "SE Magma Overlook",
+      "tx": 51,
+      "ty": 51
+    }
+  ]
+}

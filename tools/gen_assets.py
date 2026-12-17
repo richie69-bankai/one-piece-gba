@@ -13018,7 +13018,7 @@ def build_iso_thriller_bark_1536(_legacy_pal=None):
     return rows
 
 
-def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, whisky_192, little_garden_192, drum_192, alabasta_192, jaya_192, skypiea_1536, water_7_1536, enies_lobby_1536, thriller_bark_1536, alvida_hold_64, alvida_galley_64, alvida_deck_64, shells_arena_64, marine_floor_64, morgan_chamber_64, sabaody_1536_coll=None, amazon_lily_1536_coll=None):
+def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, whisky_192, little_garden_192, drum_192, alabasta_192, jaya_192, skypiea_1536, water_7_1536, enies_lobby_1536, thriller_bark_1536, alvida_hold_64, alvida_galley_64, alvida_deck_64, shells_arena_64, marine_floor_64, morgan_chamber_64, sabaody_1536_coll=None, amazon_lily_1536_coll=None, impel_down_1536_coll=None, marineford_1536_coll=None, fmi_zones_coll=None, ph_zones_coll=None, dr_zones_coll=None, zou_zones_coll=None, wci_zones_coll=None, wano_zones_coll=None, egghead_zones_coll=None):
     os.makedirs(SRC_DIR, exist_ok=True)
     path = os.path.join(SRC_DIR, "world_maps.h")
 
@@ -13074,6 +13074,22 @@ def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, ba
         fmt192("COLL_THRILLER_BARK_1536", thriller_bark_1536),
         (fmt192("COLL_SABAODY_1536", sabaody_1536_coll) if sabaody_1536_coll is not None else ""),
         (fmt192("COLL_AMAZON_LILY_1536", amazon_lily_1536_coll) if amazon_lily_1536_coll is not None else ""),
+        (fmt192("COLL_IMPEL_DOWN_1536", impel_down_1536_coll) if impel_down_1536_coll is not None else ""),
+        (fmt192("COLL_MARINEFORD_1536", marineford_1536_coll) if marineford_1536_coll is not None else ""),
+        (
+            "\n\n".join(fmt64(sym, rows) for sym, rows in fmi_zones_coll)
+            if fmi_zones_coll is not None else ""
+        ),
+        (
+            "\n\n".join(fmt64(sym, rows) for sym, rows in ph_zones_coll)
+            if ph_zones_coll is not None else ""
+        ),
+        (
+            "\n\n".join(fmt64(sym, rows) for sym, rows in (
+                (dr_zones_coll or []) + (zou_zones_coll or []) + (wci_zones_coll or []) + (wano_zones_coll or []) + (egghead_zones_coll or [])
+            ))
+            if (dr_zones_coll or zou_zones_coll or wci_zones_coll or wano_zones_coll or egghead_zones_coll) else ""
+        ),
         "",
         fmt64("COLL_ALVIDA_HOLD", alvida_hold_64),
         "",
@@ -13424,15 +13440,15 @@ def write_world_registry_header():
         ("ENIES LOBBY",     "PARADISE",   "CH.7 CP9 ROB LUCCI", 14100,   520, 0, 18, 0),
         ("THRILLER BARK",   "FLORIAN",    "CH.8 BROOK & MORIA", 14750,  -360, 5, 19, 0),
         ("SABAODY ARCH.",   "PARADISE",   "CH.9 SABAODY GROVES",15550,    40, 5, 20, 0),
-        ("MARINEFORD HQ",   "PARADISE",   "CH.9 SUMMIT WAR",    15720,   640, 0,  0, 0),
+        ("MARINEFORD HQ",   "PARADISE",   "CH.9 SUMMIT WAR",    15720,   640, 0, 23, 0),
         ("AMAZON LILY",     "CALM BELT",  "CH.9 BOA HANCOCK",   14900,  1280, 5, 21, 0),
-        ("IMPEL DOWN",      "CALM BELT",  "CH.9 GREAT PRISON",  15550,  1320, 0,  0, 0),
-        ("FISH-MAN PORT",   "NEW WORLD",  "GATE TO PARADISE",     650,     0, 5, 11, 1),
-        ("PUNK HAZARD",     "NEW WORLD",  "POST-SKIP ICE/FIRE",  1550,  -280, 5,  0, 0),
-        ("DRESSROSA",       "NEW WORLD",  "DOFLAMINGO ARC",      2600,   240, 0,  0, 0),
-        ("ZOU",             "NEW WORLD",  "MINK TRIBE ISLE",     3700,  -340, 5,  0, 0),
-        ("WHOLE CAKE IS.",  "NEW WORLD",  "BIG MOM / KATAKURI",  4750,   320, 0,  0, 0),
-        ("WANO COUNTRY",    "NEW WORLD",  "KAIDO (ONIGASHIMA)",  5850,  -160, 4,  0, 0),
+        ("IMPEL DOWN",      "CALM BELT",  "CH.9 GREAT PRISON",  15550,  1320, 0, 22, 0),
+        ("FISH-MAN ISLAND", "NEW WORLD",  "CH.10 RYUGU KINGDOM",  650,     0, 5, 24, 1),
+        ("PUNK HAZARD",     "NEW WORLD",  "POST-SKIP ICE/FIRE",  1550,  -280, 5, 25, 0),
+        ("DRESSROSA",       "NEW WORLD",  "DOFLAMINGO ARC",      2600,   240, 0, 26, 0),
+        ("ZOU",             "NEW WORLD",  "MINK TRIBE ISLE",     3700,  -340, 5, 27, 0),
+        ("WHOLE CAKE IS.",  "NEW WORLD",  "BIG MOM / KATAKURI",  4750,   320, 0, 28, 0),
+        ("WANO COUNTRY",    "NEW WORLD",  "KAIDO (ONIGASHIMA)",  5850,  -160, 4, 29, 0),
         ("ELBAF",           "NEW WORLD",  "WARLAND OF GIANTS",   6950,   220, 5,  0, 0),
         ("LVNEEL KINGDOM",  "NORTH BLUE", "NOLAND'S HOMELAND",   3800, -2800, 2,  0, 0),
         ("OHARA RUINS",     "WEST BLUE",  "ROBIN'S HOMELAND",    3950,  2850, 5,  0, 0),
@@ -13456,7 +13472,7 @@ def write_world_registry_header():
         "    int x;",
         "    int z;",
         "    int landmark_frame;",
-        "    int town_id;        // 1=Foosha, 2=Shells, 3=Orange, 4=Syrup, 5=Baratie, 6=Arlong, 10=RevMtn, 11=FishMan",
+        "    int town_id;        // 1=Foosha..23=Marineford, 24=Fish-Man Island",
         "    bool is_passage;",
         "};",
         "",
@@ -13539,6 +13555,101 @@ def write_world_registry_header():
         "constexpr int AMAZON_LILY_CAM_MAX_X = 640;",
         "constexpr int AMAZON_LILY_CAM_MIN_Y = -640;",
         "constexpr int AMAZON_LILY_CAM_MAX_Y = 640;",
+        "constexpr int IMPEL_DOWN_SPAWN_WX = 0;",
+        "constexpr int IMPEL_DOWN_SPAWN_WY = 408;",
+        "constexpr int IMPEL_DOWN_CAM_MIN_X = -640;",
+        "constexpr int IMPEL_DOWN_CAM_MAX_X = 640;",
+        "constexpr int IMPEL_DOWN_CAM_MIN_Y = -640;",
+        "constexpr int IMPEL_DOWN_CAM_MAX_Y = 640;",
+        "constexpr int MARINEFORD_SPAWN_WX = 0;",
+        "constexpr int MARINEFORD_SPAWN_WY = 152;",
+        "constexpr int MARINEFORD_CAM_MIN_X = -640;",
+        "constexpr int MARINEFORD_CAM_MAX_X = 640;",
+        "constexpr int MARINEFORD_CAM_MIN_Y = -640;",
+        "constexpr int MARINEFORD_CAM_MAX_Y = 640;",
+        "constexpr int FMI_CAM_MIN_X = -136;",
+        "constexpr int FMI_CAM_MAX_X = 136;",
+        "constexpr int FMI_CAM_MIN_Y = -176;",
+        "constexpr int FMI_CAM_MAX_Y = 176;",
+        "// Fish-Man Island 4-Zone Sprite Spawn Coords (feet = WY + 10, 11x9 BFS verified, >=3 tiles from warps):",
+        "constexpr int FMI_Z1_MAIN_WX = -4;",
+        "constexpr int FMI_Z1_MAIN_WY = 186;",
+        "constexpr int FMI_Z1_WEST_WX = -196;",
+        "constexpr int FMI_Z1_WEST_WY = 34;",
+        "constexpr int FMI_Z1_EAST_WX = 188;",
+        "constexpr int FMI_Z1_EAST_WY = -70;",
+        "constexpr int FMI_Z1_NW_WX = -112;",
+        "constexpr int FMI_Z1_NW_WY = -174;",
+        "constexpr int FMI_Z2_EAST_WX = 212;",
+        "constexpr int FMI_Z2_EAST_WY = 34;",
+        "constexpr int FMI_Z2_TUBE_WX = -36;",
+        "constexpr int FMI_Z2_TUBE_WY = -162;",
+        "constexpr int FMI_Z3_WEST_WX = -196;",
+        "constexpr int FMI_Z3_WEST_WY = -8;",
+        "constexpr int FMI_Z4_PORTAL_WX = -44;",
+        "constexpr int FMI_Z4_PORTAL_WY = 74;",
+        "constexpr int PH_CAM_MIN_X = -136;",
+        "constexpr int PH_CAM_MAX_X = 136;",
+        "constexpr int PH_CAM_MIN_Y = -176;",
+        "constexpr int PH_CAM_MAX_Y = 176;",
+        "// Punk Hazard 5-Zone Sprite Spawn Coords (feet = WY + 10, 11x9 BFS verified, >=3 tiles from warps):",
+        "constexpr int PH_Z1_MAIN_WX = -124;",
+        "constexpr int PH_Z1_MAIN_WY = 178;",
+        "constexpr int PH_Z1_EAST_WX = 112;",
+        "constexpr int PH_Z1_EAST_WY = 42;",
+        "constexpr int PH_Z2_WEST_WX = -188;",
+        "constexpr int PH_Z2_WEST_WY = 26;",
+        "constexpr int PH_Z2_NE_WX = 140;",
+        "constexpr int PH_Z2_NE_WY = -198;",
+        "constexpr int PH_Z3_SOUTH_WX = 4;",
+        "constexpr int PH_Z3_SOUTH_WY = 106;",
+        "constexpr int PH_Z3_NW_WX = -196;",
+        "constexpr int PH_Z3_NW_WY = -16;",
+        "constexpr int PH_Z3_EAST_WX = 100;",
+        "constexpr int PH_Z3_EAST_WY = 66;",
+        "constexpr int PH_Z4_SOUTH_WX = 12;",
+        "constexpr int PH_Z4_SOUTH_WY = 186;",
+        "constexpr int PH_Z4_EAST_WX = 140;",
+        "constexpr int PH_Z4_EAST_WY = 138;",
+        "constexpr int PH_Z5_GATE_WX = -52;",
+        "constexpr int PH_Z5_GATE_WY = -94;",
+        "constexpr int DR_CAM_MIN_X = -136;",
+        "constexpr int DR_CAM_MAX_X = 136;",
+        "constexpr int DR_CAM_MIN_Y = -176;",
+        "constexpr int DR_CAM_MAX_Y = 176;",
+        "// Dressrosa 6-Zone Sprite Spawn Coords (feet = WY + 10, 11x9 BFS verified, >=3 tiles from warps):",
+        "constexpr int DR_Z1_MAIN_WX = 0;",
+        "constexpr int DR_Z1_MAIN_WY = 58;",
+        "constexpr int DR_Z1_NW_WX = -100;",
+        "constexpr int DR_Z1_NW_WY = -198;",
+        "constexpr int DR_Z1_EAST_WX = 180;",
+        "constexpr int DR_Z1_EAST_WY = -110;",
+        "constexpr int DR_Z1_NE_WX = 196;",
+        "constexpr int DR_Z1_NE_WY = -182;",
+        "constexpr int DR_Z2_SOUTH_WX = 164;",
+        "constexpr int DR_Z2_SOUTH_WY = 194;",
+        "constexpr int DR_Z2_NE_WX = 164;",
+        "constexpr int DR_Z2_NE_WY = -174;",
+        "constexpr int DR_Z2_EAST_WX = 180;",
+        "constexpr int DR_Z2_EAST_WY = 50;",
+        "constexpr int DR_Z3_SOUTH_WX = -124;",
+        "constexpr int DR_Z3_SOUTH_WY = 194;",
+        "constexpr int DR_Z3_NW_WX = -180;",
+        "constexpr int DR_Z3_NW_WY = -206;",
+        "constexpr int DR_Z3_NORTH_WX = -116;",
+        "constexpr int DR_Z3_NORTH_WY = -214;",
+        "constexpr int DR_Z4_SOUTH_WX = -140;",
+        "constexpr int DR_Z4_SOUTH_WY = 186;",
+        "constexpr int DR_Z4_EAST_WX = 156;",
+        "constexpr int DR_Z4_EAST_WY = -26;",
+        "constexpr int DR_Z5_SOUTH_WX = -84;",
+        "constexpr int DR_Z5_SOUTH_WY = 194;",
+        "constexpr int DR_Z5_WEST_WX = -204;",
+        "constexpr int DR_Z5_WEST_WY = -16;",
+        "constexpr int DR_Z5_SE_WX = 180;",
+        "constexpr int DR_Z5_SE_WY = 50;",
+        "constexpr int DR_Z6_SW_WX = -164;",
+        "constexpr int DR_Z6_SW_WY = 166;",
         "",
         "#endif",
         "",
@@ -15680,6 +15791,4655 @@ def generate_amazon_lily_sea_128():
     print("[OK]   Generated 128x64 Panoramic Amazon Lily Sea View (amazon_lily_sea_l + amazon_lily_sea_r)")
 
 
+# ==============================================================================
+# GRAND LINE / CALM BELT SET-PIECE: IMPEL DOWN (1536x1536 Canon 2.5D Concentric Fortress)
+# ==============================================================================
+def build_impel_down_25d_gba():
+    """Canon Straight-2.5D GBA-legal (bpp_4_manual) Impel Down Great Prison (1536x1536):
+    Matches the canonical Impel Down architecture & existing Sword of Mana 2.5D pipeline:
+    - Two foreshortened 2.5D concentric circular white-marble fortress walls (oval in 2.5D
+      perspective with visible thick top parapet ring, tall extruded outer south wall faces,
+      visible concave inner north wall faces, directional upper-left cel-shading & panel seams)
+    - Turquoise Calm Belt water moat ring between outer and inner walls with concentric ripples
+    - Front double twin-towered 3/4-extruded gatehouse (outer + inner pyramidal-roofed towers)
+      with overhanging walk-under arches on Priority 1 FG, stone/timber moat bridge & docking pier
+    - Lush inner green courtyard using Sword of Mana 16x8 grass, golden entrance plaza, SE sand
+      cove, sculpted 2.5D oak/hero_oak foliage stamps (Bank 6), and the 3/4-extruded Central
+      Impel Down Prison Fortress (4 corner crenellated turrets + dark slate-navy 2.5D hip roof)
+    - 8 angled 2.5D Marine Battleships stationed in a blockade ring around the outer Calm Belt
+    - Strict 9-bank 144-color 4bpp palette preserving animated Bank 1 ocean & Bank 5 lanterns
+    - Verified with both tile-level BFS and strict 11x9 8-way sliding hitbox BFS
+    """
+    os.makedirs(OUT_DIR, exist_ok=True)
+    W, H = 1536, 1536
+    CX = 768        # Exact symmetry axis (96 tiles * 8px)
+    CY_GND = 768    # Ground & sea-level center of concentric circular fortress
+
+    def _s8(rgb):
+        return (
+            min(248, (rgb[0] // 8) * 8),
+            min(248, (rgb[1] // 8) * 8),
+            min(248, (rgb[2] // 8) * 8),
+        )
+
+    # Reuse approved Sword of Mana island palette ("shells") for 100% cohesion across ocean,
+    # meadow grass, golden sand/cobble, weathered pier wood, animated lanterns & sculpted trees!
+    pal = make_mana_island_palette("shells")
+
+    # Customize Bank 4 (64..79, lock=5) EXCLUSIVELY for the two Concentric Circular Dark-Charcoal
+    # Weathered Stone Fortress Walls (zero geometry/collision changes; exact Bank 1 ocean/moat matches!)
+    pal[64:80] = [
+        TRANS_KEY,
+        _s8((16, 16, 24)),    # 65 deep charcoal-indigo ink outline
+        _s8((32, 32, 40)),    # 66 deep charcoal vertical panel seam
+        _s8((40, 44, 52)),    # 67 deep greyish-black shaded stone (right face & concave left shadow)
+        _s8((56, 60, 68)),    # 68 dark charcoal mid-shaded weathered stone & parapet seams
+        _s8((76, 80, 88)),    # 69 weathered slate-charcoal lit wall face & shaded parapet top
+        _s8((104, 108, 116)), # 70 upper-left key-lit charcoal parapet top & weathered stone highlight
+        _s8((56, 160, 208)),  # 71 exact Bank 1 turquoise moat/ocean edge match
+        _s8((24, 112, 168)),  # 72 exact Bank 1 deep ocean edge match
+        _s8((160, 224, 240)), # 73 exact Bank 1 surf foam edge match
+        _s8((240, 248, 248)), # 74 exact Bank 1 bright breaker white match
+        _s8((32, 36, 44)),    # 75 dark charcoal shadow transition
+        _s8((48, 128, 184)),  # 76 mid ocean waterline transition
+        _s8((88, 92, 100)),   # 77 mid-light weathered charcoal transition
+        _s8((64, 68, 76)),    # 78 soft charcoal stone bevel transition
+        _s8((24, 28, 36)),    # 79 wet waterline dark stone shadow
+    ]
+
+    # Customize Bank 8 (128..143, lock=9) EXCLUSIVELY for the Central Prison Fortress, Twin-Towered
+    # Gatehouses, Moat Bridge & 2.5D Marine Battleships (ZERO grass green -> impossible to bleed into arches!)
+    pal[128:144] = [
+        TRANS_KEY,
+        _s8((32, 24, 48)),    # 129 deep plum-indigo ink outline
+        _s8((88, 96, 120)),   # 130 deep shaded slate-marble
+        _s8((136, 144, 168)), # 131 shaded cool blue-grey stone (right 2:1 wall)
+        _s8((184, 192, 208)), # 132 mid cool marble stone (bridge / trim)
+        _s8((216, 224, 232)), # 133 sunlit white-marble wall (front face)
+        _s8((240, 248, 248)), # 134 bright sunlit parapet / white Marine sails
+        _s8((40, 56, 88)),    # 135 deep navy-slate roof shadow / dark arch depth
+        _s8((64, 96, 144)),   # 136 mid Marine navy-slate roof / warship stripe
+        _s8((104, 144, 192)), # 137 sunlit slate-blue roof ridge / sail emblem
+        _s8((184, 48, 56)),   # 138 crimson Marine pennant / fortress crest
+        _s8((240, 200, 72)),  # 139 antique gold turret/prow trim & lit window
+        _s8((168, 120, 72)),  # 140 warm oak warship deck timber
+        _s8((120, 72, 48)),   # 141 dark oak ship mast / railing timber
+        _s8((56, 160, 208)),  # 142 exact Bank 1 ocean turquoise match
+        _s8((64, 80, 104)),   # 143 grounded cool cast shadow
+    ]
+    assert len(pal) == 144
+
+    # 1. Animated Sword of Mana Calm Belt Ocean Base (Bank 1, lock=2 -> 2 base tiles!)
+    bg = fill_mana_ocean_bg(W, H, pal)
+    fg = Image.new("RGB", (W, H), TRANS_KEY)
+    lock_bg = Image.new("L", (W, H), 2)   # Bank 1 (ocean)
+    lock_fg = Image.new("L", (W, H), 0)
+    solid = Image.new("L", (W, H), 255)   # Default solid (water/walls)
+
+    d = ImageDraw.Draw(bg)
+    dfg = ImageDraw.Draw(fg)
+    dl_bg = ImageDraw.Draw(lock_bg)
+    dl_fg = ImageDraw.Draw(lock_fg)
+    cd = ImageDraw.Draw(solid)
+    bpx = bg.load()
+    lb_px = lock_bg.load()
+
+    def lock_rect(dl, x0, y0, x1, y1, val):
+        ax0 = max(0, (int(x0) // 8) * 8)
+        ay0 = max(0, (int(y0) // 8) * 8)
+        ax1 = min(W, ((int(x1) + 7) // 8) * 8)
+        ay1 = min(H, ((int(y1) + 7) // 8) * 8)
+        if ax1 > ax0 and ay1 > ay0:
+            dl.rectangle([ax0, ay0, ax1 - 1, ay1 - 1], fill=val)
+
+    # ------------------------------------------------------------------
+    # GEOMETRIC PARAMETERS FOR CONCENTRIC 2.5D IMPEL DOWN RINGS
+    # ------------------------------------------------------------------
+    RX_OUT, RY_OUT = 536, 300          # Outer circular wall exterior radius
+    RX_OUT_IN, RY_OUT_IN = 488, 272    # Outer circular wall interior radius (48px thick parapet!)
+    H_OUT = 96                         # Tall extruded outer wall height (px)
+
+    RX_IN, RY_IN = 360, 200            # Inner circular wall exterior radius (128px wide water moat!)
+    RX_IN_IN, RY_IN_IN = 324, 180      # Inner circular wall interior radius (36px thick parapet!)
+    H_IN = 80                          # Tall extruded inner wall height (px)
+
+    N_FACETS = 48
+
+    def ring_pt(cx, cy, rx, ry, deg):
+        rad = math.radians(deg)
+        return (int(round(cx + rx * math.cos(rad))), int(round(cy + ry * math.sin(rad))))
+
+    def draw_ring_back_half(rx_o, ry_o, rx_i, ry_i, h_wall, cy_base):
+        """Draw the northern (back) half of a 2.5D concentric circular white stone wall (Bank 4, lock=5)."""
+        cy_top = cy_base - h_wall
+        step = 360.0 / N_FACETS
+        for k in range(N_FACETS // 2, N_FACETS):
+            a0 = k * step
+            a1 = (k + 1) * step
+            am = 0.5 * (a0 + a1)
+            # Inner concave upper-left lighting: left concave shaded -> right concave sunlit!
+            c_face = pal[67] if am < 240 else (pal[68] if am < 275 else (pal[69] if am < 325 else pal[70]))
+            p0t = ring_pt(CX, cy_top, rx_i, ry_i, a0)
+            p1t = ring_pt(CX, cy_top, rx_i, ry_i, a1)
+            p1b = (p1t[0], p1t[1] + h_wall)
+            p0b = (p0t[0], p0t[1] + h_wall)
+            d.polygon([p0t, p1t, p1b, p0b], fill=c_face)
+            dl_bg.polygon([p0t, p1t, p1b, p0b], fill=5)
+            d.line([p0b, p1b], fill=pal[65], width=2)
+            if int(round(a0)) % 30 == 0:
+                d.line([p0t, p0b], fill=pal[66], width=2)
+
+        for k in range(N_FACETS // 2, N_FACETS):
+            a0 = k * step
+            a1 = (k + 1) * step
+            am = 0.5 * (a0 + a1)
+            po0 = ring_pt(CX, cy_top, rx_o, ry_o, a0)
+            po1 = ring_pt(CX, cy_top, rx_o, ry_o, a1)
+            pi1 = ring_pt(CX, cy_top, rx_i, ry_i, a1)
+            pi0 = ring_pt(CX, cy_top, rx_i, ry_i, a0)
+            d.polygon([po0, po1, pi1, pi0], fill=pal[70] if am < 305 else pal[69])
+            dl_bg.polygon([po0, po1, pi1, pi0], fill=5)
+            if int(round(a0)) % 30 == 0:
+                d.line([po0, pi0], fill=pal[68], width=1)
+            d.line([po0, po1], fill=pal[65], width=2)
+            d.line([pi0, pi1], fill=pal[65], width=2)
+
+    def draw_ring_front_half(target_d, target_l, rx_o, ry_o, rx_i, ry_i, h_wall, cy_base, gate_gap_deg=11.0,
+                             draw_wall_face=True, draw_top_parapet=True):
+        """Draw the southern (front) half of a 2.5D concentric circular white stone wall (Bank 4, lock=5)."""
+        cy_top = cy_base - h_wall
+        step = 360.0 / N_FACETS
+        for k in range(0, N_FACETS // 2):
+            a0 = k * step
+            a1 = (k + 1) * step
+            am = 0.5 * (a0 + a1)
+            if abs(am - 90.0) < gate_gap_deg:
+                continue
+            if draw_wall_face:
+                c_face = pal[70] if am >= 132 else (pal[69] if am >= 82 else (pal[68] if am >= 38 else pal[67]))
+                p0t = ring_pt(CX, cy_top, rx_o, ry_o, a0)
+                p1t = ring_pt(CX, cy_top, rx_o, ry_o, a1)
+                p1b = (p1t[0], p1t[1] + h_wall)
+                p0b = (p0t[0], p0t[1] + h_wall)
+                target_d.polygon([p0t, p1t, p1b, p0b], fill=c_face)
+                target_l.polygon([p0t, p1t, p1b, p0b], fill=5)
+                target_d.line([(p0b[0], p0b[1] - 4), (p1b[0], p1b[1] - 4)], fill=pal[79], width=3)
+                target_d.line([p0b, p1b], fill=pal[65], width=2)
+                if int(round(a0)) % 30 == 0:
+                    target_d.line([p0t, p0b], fill=pal[66], width=2)
+            if draw_top_parapet:
+                po0 = ring_pt(CX, cy_top, rx_o, ry_o, a0)
+                po1 = ring_pt(CX, cy_top, rx_o, ry_o, a1)
+                pi1 = ring_pt(CX, cy_top, rx_i, ry_i, a1)
+                pi0 = ring_pt(CX, cy_top, rx_i, ry_i, a0)
+                target_d.polygon([po0, po1, pi1, pi0], fill=pal[70] if am >= 55 else pal[69])
+                target_l.polygon([po0, po1, pi1, pi0], fill=5)
+                if int(round(a0)) % 30 == 0:
+                    target_d.line([po0, pi0], fill=pal[68], width=1)
+                target_d.line([po0, po1], fill=pal[65], width=2)
+                target_d.line([pi0, pi1], fill=pal[65], width=2)
+
+    # ------------------------------------------------------------------
+    # 2. OUTER WATERLINE SURF FOAM & OUTER RING BACK HALF (Painter's Order!)
+    # ------------------------------------------------------------------
+    d.ellipse([CX - RX_OUT - 12, CY_GND - RY_OUT - 6, CX + RX_OUT + 12, CY_GND + RY_OUT + 8],
+              outline=pal[23], width=5)
+    d.ellipse([CX - RX_OUT - 6, CY_GND - RY_OUT - 3, CX + RX_OUT + 6, CY_GND + RY_OUT + 4],
+              outline=pal[24], width=3)
+
+    draw_ring_back_half(RX_OUT, RY_OUT, RX_OUT_IN, RY_OUT_IN, H_OUT, CY_GND)
+
+    # ------------------------------------------------------------------
+    # 3. TURQUOISE WATER MOAT RING (Between Outer Wall & Inner Wall, Bank 1!)
+    # ------------------------------------------------------------------
+    d.ellipse([CX - RX_OUT_IN, CY_GND - RY_OUT_IN, CX + RX_OUT_IN, CY_GND + RY_OUT_IN], fill=pal[20])
+    dl_bg.ellipse([CX - RX_OUT_IN, CY_GND - RY_OUT_IN, CX + RX_OUT_IN, CY_GND + RY_OUT_IN], fill=2)
+    # Clean concentric moat water-current highlight & surf foam collar (low tile count, crisp read!)
+    d.ellipse([CX - int(RX_OUT_IN * 0.89), CY_GND - int(RY_OUT_IN * 0.89),
+               CX + int(RX_OUT_IN * 0.89), CY_GND + int(RY_OUT_IN * 0.89)],
+              outline=pal[23], width=2)
+    d.ellipse([CX - RX_IN - 8, CY_GND - RY_IN - 4, CX + RX_IN + 8, CY_GND + RY_IN + 6],
+              outline=pal[24], width=4)
+
+    # ------------------------------------------------------------------
+    # 4. INNER RING BACK HALF + LUSH INNER GREEN COURTYARD (Bank 0 / Bank 2!)
+    # ------------------------------------------------------------------
+    draw_ring_back_half(RX_IN, RY_IN, RX_IN_IN, RY_IN_IN, H_IN, CY_GND)
+
+    court_mask = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(court_mask).ellipse(
+        [CX - RX_IN_IN, CY_GND - RY_IN_IN, CX + RX_IN_IN, CY_GND + RY_IN_IN], fill=255
+    )
+    cm_px = court_mask.load()
+    grass_sw, _ = _make_mana_terrain_16x8("grass", pal, "shells")
+    gsp = grass_sw.load()
+    grass_tbl = [[gsp[x, y] for x in range(16)] for y in range(8)]
+
+    for yy in range(CY_GND - RY_IN_IN, CY_GND + RY_IN_IN + 1):
+        ym = yy & 7
+        row_g = grass_tbl[ym]
+        for xx in range(CX - RX_IN_IN, CX + RX_IN_IN + 1):
+            if cm_px[xx, yy]:
+                bpx[xx, yy] = row_g[xx & 15]
+                lb_px[xx, yy] = 1  # Bank 0!
+
+    d.arc([CX - RX_IN_IN + 2, CY_GND - RY_IN_IN + 2, CX + RX_IN_IN - 2, CY_GND + RY_IN_IN - 2],
+          start=185, end=355, fill=pal[7], width=8)
+    cd.ellipse([CX - RX_IN_IN + 18, CY_GND - RY_IN_IN + 18, CX + RX_IN_IN - 18, CY_GND + RY_IN_IN - 18], fill=0)
+
+    for gy in range(CY_GND - 160, CY_GND + 152, 32):
+        for gx in range(CX - 304, CX + 304, 48):
+            if cm_px[gx + 4, gy + 4]:
+                hsh = (gx * 7 + gy * 13) % 9
+                if hsh == 0:
+                    d.point([(gx + 2, gy + 2), (gx + 4, gy + 2), (gx + 3, gy + 1), (gx + 3, gy + 3)], fill=pal[10])
+                    d.point([(gx + 3, gy + 2)], fill=pal[11])
+                elif hsh == 4:
+                    d.rectangle([gx + 10, gy + 2, gx + 11, gy + 3], fill=pal[12])
+                    d.point([(gx + 10, gy + 2)], fill=pal[10])
+
+    sand_sw, _ = _make_mana_terrain_16x8("sand", pal, "shells")
+    ssp = sand_sw.load()
+    sand_tbl = [[ssp[x, y] for x in range(16)] for y in range(8)]
+    cob_sw, _ = _make_mana_terrain_16x8("cobble", pal, "shells")
+    csp = cob_sw.load()
+    cob_tbl = [[csp[x, y] for x in range(16)] for y in range(8)]
+
+    plaza_mask = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(plaza_mask).rectangle([688, 760, 847, 944], fill=255)
+    se_sand_mask = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(se_sand_mask).ellipse([880, 800, 1072, 912], fill=255)
+    pm_px = plaza_mask.load()
+    ss_px = se_sand_mask.load()
+
+    for yy in range(CY_GND - RY_IN_IN, CY_GND + RY_IN_IN + 1):
+        ym = yy & 7
+        row_s = sand_tbl[ym]
+        row_c = cob_tbl[ym]
+        for xx in range(CX - RX_IN_IN, CX + RX_IN_IN + 1):
+            if not cm_px[xx, yy]:
+                continue
+            if pm_px[xx, yy]:
+                bpx[xx, yy] = row_c[xx & 15] if (712 <= xx <= 824 and yy <= 848) else row_s[xx & 15]
+                lb_px[xx, yy] = 3  # Bank 2 (exact grass seam pal[39..41]!)
+            elif ss_px[xx, yy]:
+                bpx[xx, yy] = row_s[xx & 15]
+                lb_px[xx, yy] = 3
+    d.line([(688, 760), (688, 920)], fill=pal[42], width=2)
+    d.line([(847, 760), (847, 920)], fill=pal[42], width=2)
+
+    # ------------------------------------------------------------------
+    # 5. TRUE 2.5D 3/4-EXTRUDED ARCHITECTURAL HELPERS (BANK 8 -> ZERO GREEN BLEED!)
+    # ------------------------------------------------------------------
+    def draw_25d_square_tower(cx, y_base, w, wall_h, side_dx=14, spire_h=30, roof_style="pyramid",
+                              to_fg_top=True, solid_base=True):
+        """True 2.5D 3/4-projected white-marble fortress tower (Bank 8)."""
+        cx = (int(cx) // 8) * 8
+        y_base = (int(y_base) // 8) * 8
+        hw = max(12, (int(w) // 16) * 8)
+        wh = max(24, (int(wall_h) // 8) * 8)
+        sdx = max(8, (int(side_dx) // 4) * 4)
+        sdy = sdx // 2
+        y_top = y_base - wh
+
+        # Grounded SE cast shadow
+        d.polygon([(cx + hw, y_base), (cx + hw + sdx + 8, y_base - sdy + 4),
+                   (cx + hw + sdx + 8, y_base - sdy - 8), (cx + hw, y_base - 8)], fill=pal[143])
+        # Front white-marble wall (sunlit upper-left)
+        d.rectangle([cx - hw, y_top, cx + hw, y_base], fill=pal[133], outline=pal[129], width=2)
+        d.line([(cx - hw + 2, y_top + 2), (cx - hw + 2, y_base - 2)], fill=pal[134], width=2)
+        # Shaded 2:1 right-side wall face
+        d.polygon([(cx + hw, y_base), (cx + hw + sdx, y_base - sdy),
+                   (cx + hw + sdx, y_top - sdy), (cx + hw, y_top)],
+                  fill=pal[131], outline=pal[129])
+        for m_off in (8, wh // 2, wh - 8):
+            my = y_base - m_off
+            d.line([(cx - hw + 1, my), (cx + hw - 1, my)], fill=pal[132], width=1)
+            d.line([(cx + hw + 1, my), (cx + hw + sdx - 1, my - sdy)], fill=pal[130], width=1)
+        for wy_off in (wh // 4, (wh * 3) // 5):
+            wy = y_base - wy_off
+            d.rectangle([cx - 4, wy - 7, cx + 4, wy + 5], fill=pal[135], outline=pal[129])
+            d.line([(cx, wy - 6), (cx, wy + 4)], fill=pal[132], width=1)
+        swx = cx + hw + sdx // 2
+        swy = y_base - sdy // 2 - (wh * 3) // 5
+        d.polygon([(swx - 2, swy - 5), (swx + 2, swy - 7), (swx + 2, swy + 3), (swx - 2, swy + 5)],
+                  fill=pal[129])
+        # Tight lock to exact tower silhouette (zero spill onto ocean/grass outside!)
+        dl_bg.rectangle([cx - hw, y_top, cx + hw, y_base], fill=9)
+        dl_bg.polygon([(cx + hw, y_base), (cx + hw + sdx, y_base - sdy),
+                       (cx + hw + sdx, y_top - sdy), (cx + hw, y_top)], fill=9)
+
+        if solid_base:
+            cd.rectangle([cx - hw - 2, y_base - 20, cx + hw + sdx, y_base + 4], fill=255)
+
+        rtgt = dfg if to_fg_top else d
+        rlock = dl_fg if to_fg_top else dl_bg
+        if roof_style == "pyramid":
+            rtgt.rectangle([cx - hw - 3, y_top - 4, cx + hw + 3, y_top + 2], fill=pal[134], outline=pal[129])
+            rtgt.polygon([(cx + hw + 3, y_top + 2), (cx + hw + sdx + 3, y_top - sdy + 2),
+                          (cx + hw + sdx + 3, y_top - sdy - 4), (cx + hw + 3, y_top - 4)],
+                         fill=pal[131], outline=pal[129])
+            apex = (cx + sdx // 2, y_top - spire_h)
+            fl = (cx - hw - 3, y_top - 4)
+            fr = (cx + hw + 3, y_top - 4)
+            br = (cx + hw + sdx + 3, y_top - sdy - 4)
+            rtgt.polygon([fl, fr, apex], fill=pal[134], outline=pal[129])
+            rtgt.polygon([fr, br, apex], fill=pal[131], outline=pal[129])
+            rtgt.line([fl, apex], fill=pal[134], width=1)
+            rtgt.line([fr, apex], fill=pal[129], width=2)
+            rtgt.rectangle([apex[0] - 1, apex[1] - 5, apex[0] + 1, apex[1]], fill=pal[139], outline=pal[129])
+            lock_rect(rlock, cx - hw - 6, y_top - spire_h - 8, cx + hw + sdx + 8, y_top + 6, 9)
+        else:
+            rtgt.rectangle([cx - hw - 4, y_top - 10, cx + hw + 4, y_top + 2], fill=pal[134], outline=pal[129], width=2)
+            rtgt.polygon([(cx + hw + 4, y_top + 2), (cx + hw + sdx + 4, y_top - sdy + 2),
+                          (cx + hw + sdx + 4, y_top - sdy - 10), (cx + hw + 4, y_top - 10)],
+                         fill=pal[131], outline=pal[129])
+            for mx_c in range(cx - hw - 4, cx + hw + 2, 10):
+                rtgt.rectangle([mx_c, y_top - 16, mx_c + 5, y_top - 9], fill=pal[134], outline=pal[129])
+            apex = (cx + sdx // 2, y_top - 24)
+            rtgt.polygon([(cx - hw, y_top - 10), (cx + hw, y_top - 10), apex], fill=pal[136], outline=pal[129])
+            rtgt.polygon([(cx + hw, y_top - 10), (cx + hw + sdx, y_top - sdy - 10), apex],
+                         fill=pal[135], outline=pal[129])
+            lock_rect(rlock, cx - hw - 8, y_top - 28, cx + hw + sdx + 8, y_top + 6, 9)
+
+    # ------------------------------------------------------------------
+    # 6. CENTRAL IMPEL DOWN PRISON FORTRESS (True 2.5D 3/4 Extruded Keep!)
+    # ------------------------------------------------------------------
+    draw_25d_square_tower(664, 712, w=32, wall_h=64, side_dx=12, roof_style="crenel", to_fg_top=True, solid_base=True)
+    draw_25d_square_tower(872, 712, w=32, wall_h=64, side_dx=12, roof_style="crenel", to_fg_top=True, solid_base=True)
+
+    fh_cx, fh_by = CX, 760
+    fh_hw, fh_wh = 96, 56
+    fh_sdx, fh_sdy = 28, 14
+    fh_yt = fh_by - fh_wh
+
+    d.polygon([(fh_cx - fh_hw + 12, fh_by + 10), (fh_cx + fh_hw + fh_sdx + 14, fh_by - fh_sdy + 10),
+               (fh_cx + fh_hw + fh_sdx + 14, fh_by - fh_sdy - 6), (fh_cx - fh_hw + 12, fh_by - 6)],
+              fill=pal[143])
+    d.rectangle([fh_cx - fh_hw - 3, fh_by - 8, fh_cx + fh_hw + 3, fh_by + 4], fill=pal[132], outline=pal[129], width=2)
+    d.polygon([(fh_cx + fh_hw + 3, fh_by + 4), (fh_cx + fh_hw + fh_sdx + 3, fh_by - fh_sdy + 4),
+               (fh_cx + fh_hw + fh_sdx + 3, fh_by - fh_sdy - 8), (fh_cx + fh_hw + 3, fh_by - 8)],
+              fill=pal[130], outline=pal[129])
+    d.rectangle([fh_cx - fh_hw, fh_yt, fh_cx + fh_hw, fh_by - 6], fill=pal[133], outline=pal[129], width=2)
+    d.line([(fh_cx - fh_hw + 2, fh_yt + 2), (fh_cx + fh_hw - 2, fh_yt + 2)], fill=pal[134], width=2)
+    d.polygon([(fh_cx + fh_hw, fh_by - 6), (fh_cx + fh_hw + fh_sdx, fh_by - fh_sdy - 6),
+               (fh_cx + fh_hw + fh_sdx, fh_yt - fh_sdy), (fh_cx + fh_hw, fh_yt)],
+              fill=pal[131], outline=pal[129])
+    d.line([(fh_cx - fh_hw + 1, fh_yt + 16), (fh_cx + fh_hw - 1, fh_yt + 16)], fill=pal[132], width=2)
+    d.line([(fh_cx + fh_hw + 1, fh_yt + 16), (fh_cx + fh_hw + fh_sdx - 1, fh_yt + 16 - fh_sdy)], fill=pal[130], width=2)
+
+    # Grand Recessed Dark Arched Central Prison Entrance Portal (strictly Bank 8 -> ZERO green bleed!)
+    d.rectangle([fh_cx - 22, fh_by - 36, fh_cx + 22, fh_by - 5], fill=pal[135], outline=pal[129], width=2)
+    d.chord([fh_cx - 22, fh_by - 50, fh_cx + 22, fh_by - 20], start=180, end=360, fill=pal[135], outline=pal[129], width=2)
+    d.rectangle([fh_cx - 18, fh_by - 34, fh_cx + 18, fh_by - 5], fill=pal[129])
+    d.chord([fh_cx - 18, fh_by - 46, fh_cx + 18, fh_by - 20], start=180, end=360, fill=pal[129])
+    for bx_p in range(fh_cx - 12, fh_cx + 14, 6):
+        d.line([(bx_p, fh_by - 42), (bx_p, fh_by - 6)], fill=pal[131], width=1)
+    d.rectangle([fh_cx - 10, fh_yt + 4, fh_cx + 10, fh_yt + 12], fill=pal[139], outline=pal[129])
+
+    for wx_f in (fh_cx - 58, fh_cx + 58):
+        d.rectangle([wx_f - 10, fh_by - 28, wx_f + 10, fh_by - 12], fill=pal[135], outline=pal[129], width=2)
+        d.chord([wx_f - 10, fh_by - 36, wx_f + 10, fh_by - 18], start=180, end=360, fill=pal[135], outline=pal[129], width=2)
+        d.line([(wx_f, fh_by - 34), (wx_f, fh_by - 13)], fill=pal[132], width=1)
+        d.line([(wx_f - 9, fh_by - 22), (wx_f + 9, fh_by - 22)], fill=pal[132], width=1)
+    swx_f = fh_cx + fh_hw + fh_sdx // 2
+    swy_f = fh_by - fh_sdy // 2 - 22
+    d.polygon([(swx_f - 5, swy_f - 6), (swx_f + 5, swy_f - 11), (swx_f + 5, swy_f + 3), (swx_f - 5, swy_f + 8)],
+              fill=pal[129], outline=pal[130])
+    lock_rect(dl_bg, fh_cx - fh_hw, fh_yt, fh_cx + fh_hw + fh_sdx + 8, fh_by + 8, 9)
+    cd.rectangle([fh_cx - fh_hw - 16, fh_yt + 12, fh_cx + fh_hw + fh_sdx + 8, fh_by + 4], fill=255)
+
+    # True 2.5D Dark Slate-Navy Hipped Roof on Priority 1 FG (Bank 8)
+    rh_main = 34
+    rl = (fh_cx - fh_hw + 22, fh_yt - rh_main)
+    rr = (fh_cx + fh_hw - 10, fh_yt - rh_main)
+    fl = (fh_cx - fh_hw - 6, fh_yt + 2)
+    fr = (fh_cx + fh_hw + 4, fh_yt + 2)
+    br = (fh_cx + fh_hw + fh_sdx + 6, fh_yt - fh_sdy + 2)
+    dfg.polygon([fl, fr, rr, rl], fill=pal[136], outline=pal[129])
+    dfg.polygon([fr, br, rr], fill=pal[135], outline=pal[129])
+    for ri in range(1, 7):
+        tf = ri / 7.0
+        rx_t = int(rl[0] + (rr[0] - rl[0]) * tf)
+        rx_b = int(fl[0] + (fr[0] - fl[0]) * tf)
+        dfg.line([(rx_t, rl[1] + 2), (rx_b, fl[1] - 2)], fill=pal[135], width=1)
+    dfg.line([rl, rr], fill=pal[137], width=2)
+    dfg.line([fl, fr, br], fill=pal[134], width=2)
+    dfg.line([(fh_cx, rl[1]), (fh_cx, rl[1] - 22)], fill=pal[139], width=2)
+    dfg.polygon([(fh_cx + 1, rl[1] - 22), (fh_cx + 21, rl[1] - 17), (fh_cx + 1, rl[1] - 12)],
+                fill=pal[138], outline=pal[129])
+    lock_rect(dl_fg, fh_cx - fh_hw - 8, rl[1] - 26, fh_cx + fh_hw + fh_sdx + 10, fh_yt + 8, 9)
+
+    draw_25d_square_tower(664, 764, w=32, wall_h=68, side_dx=12, roof_style="crenel", to_fg_top=True, solid_base=True)
+    draw_25d_square_tower(872, 764, w=32, wall_h=68, side_dx=12, roof_style="crenel", to_fg_top=True, solid_base=True)
+
+    # ------------------------------------------------------------------
+    # 7. LUSH 2.5D SCULPTED SWORD OF MANA TREES IN INNER COURTYARD (Bank 6!)
+    # ------------------------------------------------------------------
+    def draw_courtyard_tree(tx, ty, hero=True, flip_x=False):
+        kind = "hero_oak" if hero else "oak"
+        st = _get_mana_foliage_stamps()[kind]
+        x0 = int(round((tx - st["trunk_cx"]) / 16.0)) * 16
+        y0 = int(round((ty - st["trunk_cy"]) / 8.0)) * 8
+        base_col = 6 * 16  # Bank 6
+        lock_val = 7
+        fg_px = fg.load()
+        lf_px = lock_fg.load()
+
+        def blit_mat(mat, dst_px, dst_lpx, off_y, do_flip):
+            mh = len(mat)
+            mw = len(mat[0])
+            touched = set()
+            for ry in range(mh):
+                yy = y0 + off_y + ry
+                if yy < 0 or yy >= H:
+                    continue
+                row = mat[ry]
+                for rx in range(mw):
+                    val = row[mw - 1 - rx] if do_flip else row[rx]
+                    if val == 0:
+                        continue
+                    xx = x0 + rx
+                    if xx < 0 or xx >= W:
+                        continue
+                    dst_px[xx, yy] = pal[base_col + val]
+                    touched.add((xx >> 3, yy >> 3))
+            for ttx, tty in touched:
+                tx0, ty0 = ttx << 3, tty << 3
+                for ddy in range(8):
+                    for ddx in range(8):
+                        dst_lpx[tx0 + ddx, ty0 + ddy] = lock_val
+
+        blit_mat(st["bg"], bpx, lb_px, st["bg_dy"], False)
+        blit_mat(st["fg"], fg_px, lf_px, st["fg_dy"], flip_x)
+        tcx = x0 + st["trunk_cx"]
+        tcy = y0 + st["trunk_cy"]
+        cd.ellipse([tcx - st["coll_rx"], tcy - st["coll_ry"], tcx + st["coll_rx"], tcy + st["coll_ry"]], fill=255)
+
+    courtyard_trees = [
+        (536, 704, True,  False),
+        (592, 680, False, True),
+        (496, 768, True,  False),
+        (576, 808, False, True),
+        (616, 744, False, False),
+        (1000, 704, True,  True),
+        (944, 680, False, False),
+        (1040, 768, True,  True),
+        (960, 808, False, False),
+        (920, 744, False, True),
+    ]
+    for tx_t, ty_t, is_hero, flp in sorted(courtyard_trees, key=lambda q: q[1]):
+        draw_courtyard_tree(tx_t, ty_t, hero=is_hero, flip_x=flp)
+
+    # ------------------------------------------------------------------
+    # 8. INNER RING FRONT WALL (Bank 4: Outer Face on BG + Walk-Behind Parapet on FG!)
+    # ------------------------------------------------------------------
+    draw_ring_front_half(d, dl_bg, RX_IN, RY_IN, RX_IN_IN, RY_IN_IN, H_IN, CY_GND,
+                         gate_gap_deg=12.0, draw_wall_face=True, draw_top_parapet=False)
+    draw_ring_front_half(dfg, dl_fg, RX_IN, RY_IN, RX_IN_IN, RY_IN_IN, H_IN, CY_GND,
+                         gate_gap_deg=13.5, draw_wall_face=False, draw_top_parapet=True)
+
+    # ------------------------------------------------------------------
+    # 9. MOAT BRIDGE & INNER TWIN-TOWERED GATEHOUSE (South Axis, cx=768!)
+    # ------------------------------------------------------------------
+    d.rectangle([724, 944, 811, 1072], fill=pal[131], outline=pal[129], width=2)
+    d.rectangle([732, 944, 803, 1072], fill=pal[132], outline=pal[129])
+    for by_br in range(952, 1072, 12):
+        d.line([(734, by_br), (801, by_br)], fill=pal[131], width=1)
+    d.rectangle([724, 944, 731, 1072], fill=pal[134], outline=pal[129])
+    d.rectangle([804, 944, 811, 1072], fill=pal[131], outline=pal[129])
+    lock_rect(dl_bg, 720, 944, 816, 1072, 9)
+
+    draw_25d_square_tower(704, 960, w=38, wall_h=104, side_dx=14, spire_h=34, roof_style="pyramid",
+                          to_fg_top=True, solid_base=True)
+    draw_25d_square_tower(832, 960, w=38, wall_h=104, side_dx=14, spire_h=34, roof_style="pyramid",
+                          to_fg_top=True, solid_base=True)
+    dfg.rectangle([720, 880, 815, 922], fill=pal[133], outline=pal[129], width=2)
+    dfg.polygon([(720, 880), (815, 880), (815, 872), (732, 872)], fill=pal[136], outline=pal[129])
+    dfg.line([(722, 882), (813, 882)], fill=pal[134], width=2)
+    dfg.chord([740, 896, 796, 948], start=180, end=360, fill=pal[135], outline=pal[129], width=2)
+    lock_rect(dl_fg, 720, 872, 816, 928, 9)
+
+    # ------------------------------------------------------------------
+    # 10. OUTER RING FRONT WALL (Bank 4: Tall Extruded Cylindrical White Stone Wall!)
+    # ------------------------------------------------------------------
+    draw_ring_front_half(d, dl_bg, RX_OUT, RY_OUT, RX_OUT_IN, RY_OUT_IN, H_OUT, CY_GND,
+                         gate_gap_deg=9.0, draw_wall_face=True, draw_top_parapet=True)
+
+    # ------------------------------------------------------------------
+    # 11. FRONT OUTER TWIN-TOWERED GATEHOUSE & 2.5D DOCKING PIER!
+    # ------------------------------------------------------------------
+    # Surf foam collar hugging pier base in Calm Belt sea (Bank 1)
+    d.rectangle([720, 1232, 818, 1255], fill=pal[23])
+    d.line([(724, 1246), (814, 1246)], fill=pal[24], width=3)
+    lock_rect(dl_bg, 712, 1224, 824, 1256, 2)
+
+    # Pier starts cleanly at y=1080 (exact 8px boundary below Outer Gatehouse threshold -> ZERO bank overlap!)
+    d.rectangle([728, 1224, 807, 1242], fill=pal[50], outline=pal[49])
+    for pil_x in range(734, 806, 18):
+        d.rectangle([pil_x - 3, 1224, pil_x + 3, 1242], fill=pal[51], outline=pal[49])
+    d.polygon([(807, 1080), (815, 1076), (815, 1220), (807, 1226)], fill=pal[51], outline=pal[49])
+    d.rectangle([728, 1080, 807, 1226], fill=pal[52], outline=pal[49], width=2)
+    for py_p in range(1088, 1224, 8):
+        d.line([(730, py_p), (805, py_p)], fill=pal[50], width=1)
+        d.line([(730, py_p + 1), (805, py_p + 1)], fill=pal[53], width=1)
+    for by_b in (1104, 1144, 1184, 1216):
+        d.rectangle([728, by_b, 735, by_b + 7], fill=pal[62], outline=pal[49])
+        d.rectangle([800, by_b, 807, by_b + 7], fill=pal[62], outline=pal[49])
+    lock_rect(dl_bg, 728, 1080, 816, 1244, 4)
+
+    # Stone threshold bridge apron joining Outer Gatehouse (y=1064..1080) cleanly to pier (Bank 8)
+    d.rectangle([728, 1064, 807, 1079], fill=pal[132], outline=pal[129])
+    lock_rect(dl_bg, 728, 1064, 808, 1080, 9)
+
+    draw_25d_square_tower(692, 1080, w=44, wall_h=120, side_dx=16, spire_h=38, roof_style="pyramid",
+                          to_fg_top=True, solid_base=True)
+    draw_25d_square_tower(844, 1080, w=44, wall_h=120, side_dx=16, spire_h=38, roof_style="pyramid",
+                          to_fg_top=True, solid_base=True)
+
+    dfg.rectangle([712, 984, 824, 1036], fill=pal[133], outline=pal[129], width=2)
+    dfg.polygon([(712, 984), (824, 984), (838, 974), (726, 974)], fill=pal[136], outline=pal[129])
+    dfg.line([(714, 986), (822, 986)], fill=pal[134], width=2)
+    dfg.rectangle([752, 992, 784, 1004], fill=pal[138], outline=pal[129])
+    dfg.rectangle([756, 995, 780, 1001], fill=pal[139])
+    dfg.chord([736, 1008, 800, 1064], start=180, end=360, fill=pal[135], outline=pal[129], width=2)
+    lock_rect(dl_fg, 712, 968, 840, 1044, 9)
+
+    # Animated Warm Courtyard Lanterns (cleanly flanking the cobblestone plaza, well north of Inner Gate towers!)
+    def draw_impel_lantern(lx, ly):
+        lx = (int(lx) // 16) * 16 + 8
+        ly = (int(ly) // 8) * 8
+        d.rectangle([lx - 3, ly - 4, lx + 2, ly + 5], fill=pal[82], outline=pal[81])
+        d.rectangle([lx - 5, ly + 2, lx + 4, ly + 6], fill=pal[83], outline=pal[81])
+        lock_rect(dl_bg, lx - 8, ly - 8, lx + 8, ly + 8, 6)
+        cd.rectangle([lx - 4, ly - 2, lx + 4, ly + 6], fill=255)
+        dfg.rectangle([lx - 5, ly - 15, lx + 4, ly - 5], fill=pal[91], outline=pal[81])
+        dfg.rectangle([lx - 3, ly - 13, lx + 2, ly - 7], fill=pal[93])
+        dfg.point([(lx - 1, ly - 10), (lx, ly - 10)], fill=pal[94])
+        dfg.polygon([(lx - 6, ly - 15), (lx, ly - 21), (lx + 5, ly - 15)], fill=pal[81])
+        lock_rect(dl_fg, lx - 8, ly - 24, lx + 8, ly - 4, 6)
+
+    for lx_l, ly_l in ((688, 792), (848, 792), (688, 832), (848, 832)):
+        draw_impel_lantern(lx_l, ly_l)
+
+    # ------------------------------------------------------------------
+    # 12. RING OF 8 ANGLED 2.5D MARINE BATTLESHIPS IN THE CALM BELT!
+    # ------------------------------------------------------------------
+    # Exact 8px-aligned 128x88 local templates + FLIP_LEFT_RIGHT guarantee 0-cost GBA H-flip tile reuse!
+    _ship_templates = {}
+
+    def _get_marine_ship_template(bow_up=False):
+        if bow_up in _ship_templates:
+            return _ship_templates[bow_up]
+        SW, SH = 128, 88
+        sim = Image.new("RGB", (SW, SH), TRANS_KEY)
+        sd = ImageDraw.Draw(sim)
+        cx_l, cy_l = 64, 56
+        dy_b = -12 if bow_up else 12
+
+        st_x, st_y = cx_l - 36, cy_l - dy_b // 2
+        bw_x, bw_y = cx_l + 44, cy_l + dy_b
+        hull_side = [
+            (st_x, st_y), (cx_l + 26, cy_l + dy_b - 2), (bw_x, bw_y - 6),
+            (bw_x - 6, bw_y + 10), (cx_l + 22, cy_l + dy_b + 14),
+            (st_x + 4, st_y + 14),
+        ]
+        sd.polygon(hull_side, fill=pal[132], outline=pal[129])
+        sd.line([(st_x + 4, st_y + 7), (cx_l + 24, cy_l + dy_b + 6), (bw_x - 5, bw_y + 2)],
+                fill=pal[136], width=4)
+        deck_poly = [
+            (st_x, st_y), (st_x + 10, st_y - 12),
+            (cx_l + 30, cy_l + dy_b - 12), (bw_x, bw_y - 6),
+            (cx_l + 26, cy_l + dy_b - 2),
+        ]
+        sd.polygon(deck_poly, fill=pal[140], outline=pal[129])
+        # Crisp raised stern quarterdeck cabin with navy roof cap & gold windows
+        cab = [
+            (st_x - 2, st_y - 2), (st_x + 18, st_y - 4),
+            (st_x + 18, st_y - 16), (st_x - 2, st_y - 14),
+        ]
+        sd.polygon(cab, fill=pal[133], outline=pal[129])
+        sd.polygon([(st_x - 3, st_y - 14), (st_x + 19, st_y - 16),
+                    (st_x + 16, st_y - 20), (st_x - 1, st_y - 18)],
+                   fill=pal[136], outline=pal[129])
+        sd.rectangle([st_x + 3, st_y - 11, st_x + 7, st_y - 7], fill=pal[139], outline=pal[129])
+        sd.rectangle([st_x + 10, st_y - 12, st_x + 14, st_y - 8], fill=pal[139], outline=pal[129])
+        sd.line([(bw_x, bw_y - 6), (bw_x + 12, bw_y - 10)], fill=pal[139], width=2)
+
+        # Three 2.5D Billowing Marine Sails angled along the deck
+        for off_m, sw_m, sh_m in ((-8, 12, 30), (10, 16, 38), (24, 11, 26)):
+            mx_m = cx_l + off_m
+            my_m = cy_l + int((off_m / 40.0) * dy_b) - 4
+            sd.line([(mx_m, my_m), (mx_m, my_m - sh_m)], fill=pal[129], width=2)
+            sy_t = my_m - sh_m + 5
+            sy_b = my_m - 6
+            sail_poly = [
+                (mx_m - sw_m, sy_t), (mx_m + sw_m, sy_t - 2),
+                (mx_m + sw_m + 3, (sy_t + sy_b) // 2),
+                (mx_m + sw_m, sy_b - 2), (mx_m - sw_m, sy_b),
+                (mx_m - sw_m + 2, (sy_t + sy_b) // 2),
+            ]
+            sd.polygon(sail_poly, fill=pal[134], outline=pal[129])
+            sd.line([(mx_m - sw_m + 2, sy_t + 3), (mx_m + sw_m - 2, sy_t + 2)], fill=pal[136], width=2)
+            sd.line([(mx_m - sw_m + 2, sy_b - 3), (mx_m + sw_m - 2, sy_b - 4)], fill=pal[135], width=2)
+            sm_y = (sy_t + sy_b) // 2
+            sd.line([(mx_m - 5, sm_y - 2), (mx_m, sm_y + 2), (mx_m + 5, sm_y - 2)], fill=pal[136], width=2)
+            if sw_m == 16:
+                sd.polygon([(mx_m, my_m - sh_m), (mx_m + 12, my_m - sh_m + 3), (mx_m, my_m - sh_m + 6)],
+                           fill=pal[138], outline=pal[129])
+
+        _ship_templates[bow_up] = sim
+        return sim
+
+    def draw_25d_marine_battleship(cx_s, cy_s, facing=1, bow_up=False):
+        cx_s = (int(cx_s) // 8) * 8
+        cy_s = (int(cy_s) // 8) * 8
+        f = facing
+        dy_b = -12 if bow_up else 12
+
+        # Contoured white surf wake on wavy Calm Belt sea (BG Bank 1)
+        wake_pts = [
+            (cx_s - 46 * f, cy_s + 14 - dy_b // 2),
+            (cx_s + 46 * f, cy_s + 14 + dy_b),
+            (cx_s + 36 * f, cy_s + 22 + dy_b),
+            (cx_s - 38 * f, cy_s + 22 - dy_b // 2),
+        ]
+        d.polygon(wake_pts, fill=pal[23])
+        d.line([wake_pts[0], wake_pts[1]], fill=pal[24], width=2)
+
+        # Blit 8px-aligned ship template (exact H-mirror for facing=-1 -> 0 extra tiles!)
+        tmpl = _get_marine_ship_template(bow_up=bow_up)
+        if f < 0:
+            tmpl = tmpl.transpose(Image.FLIP_LEFT_RIGHT)
+        fg_px = fg.load()
+        t_px = tmpl.load()
+        ox_s, oy_s = cx_s - 64, cy_s - 56
+        for ry in range(tmpl.height):
+            yy = oy_s + ry
+            if yy < 0 or yy >= H:
+                continue
+            for rx in range(tmpl.width):
+                col = t_px[rx, ry]
+                if col != TRANS_KEY:
+                    xx = ox_s + rx
+                    if 0 <= xx < W:
+                        fg_px[xx, yy] = col
+        lock_rect(dl_fg, ox_s, oy_s, ox_s + tmpl.width, oy_s + tmpl.height, 9)
+
+    ship_ring = [
+        (560, 1176,  1, False),
+        (976, 1176, -1, False),
+        (288, 1056,  1, False),
+        (1248, 1056, -1, False),
+        (144,  768,  1, True),
+        (1392, 768, -1, True),
+        (296,  432,  1, True),
+        (1240, 432, -1, True),
+    ]
+    for sx_b, sy_b, s_fac, s_up in ship_ring:
+        draw_25d_marine_battleship(sx_b, sy_b, facing=s_fac, bow_up=s_up)
+
+    # ------------------------------------------------------------------
+    # 13. FINAL WALKABILITY SAFETY PASS (ZERO 1-TILE PINCHES!)
+    # ------------------------------------------------------------------
+    # Wide unobstructed central approach: Docking Pier -> Outer Gate -> Moat Bridge -> Inner Gate -> Plaza
+    cd.rectangle([740, 764, 795, 1219], fill=0)
+    # Wide unobstructed inner courtyard loop around the Central Prison Fortress (N/S/W/E)
+    cd.rectangle([636, 764, 900, 868], fill=0)    # Southern courtyard entrance plaza
+    cd.rectangle([636, 616, 900, 668], fill=0)    # Northern rear courtyard walkway behind fortress
+    cd.rectangle([488, 660, 648, 840], fill=0)    # West courtyard grove avenue
+    cd.rectangle([896, 660, 1048, 840], fill=0)   # East courtyard grove avenue
+    # Re-assert crisp solid collision on the 10 courtyard tree trunks & fortress core
+    cd.rectangle([fh_cx - fh_hw - 12, fh_yt + 16, fh_cx + fh_hw + fh_sdx + 4, fh_by + 2], fill=255)
+    for tx_t, ty_t, is_hero, _ in courtyard_trees:
+        st = _get_mana_foliage_stamps()["hero_oak" if is_hero else "oak"]
+        x0 = int(round((tx_t - st["trunk_cx"]) / 16.0)) * 16
+        y0 = int(round((ty_t - st["trunk_cy"]) / 8.0)) * 8
+        tcx, tcy = x0 + st["trunk_cx"], y0 + st["trunk_cy"]
+        cd.ellipse([tcx - st["coll_rx"], tcy - st["coll_ry"], tcx + st["coll_rx"], tcy + st["coll_ry"]], fill=255)
+    # Re-assert outer & inner twin gatehouse tower footprints while keeping 56px archways wide open!
+    cd.rectangle([668, 1052, 730, 1084], fill=255)
+    cd.rectangle([806, 1052, 868, 1084], fill=255)
+    cd.rectangle([680, 936, 730, 964], fill=255)
+    cd.rectangle([806, 936, 856, 964], fill=255)
+
+    # ------------------------------------------------------------------
+    # 14. ENCODE 4BPP MULTI-BANK BG + FG (VRAM CAP: 640 BG / 576 FG = 1216)
+    # ------------------------------------------------------------------
+    bg_tiles = save_bg_4bpp_multibank("bg_impel_down", bg, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=640)
+    fg_tiles = save_bg_4bpp_multibank("bg_impel_down_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=576)
+
+    # ------------------------------------------------------------------
+    # 15. COLLISION BITMASK PACKING + AUTOMATED 11x9 8-WAY HITBOX BFS
+    # ------------------------------------------------------------------
+    coll_192 = downsample_solid_mask(solid, 192, 192, threshold=10)
+    rows = pack_coll_192(coll_192)
+
+    SPAWN_WX = 0     # px = 768 (center of Naval Docking Pier)
+    SPAWN_WY = 408   # px = 1176
+
+    landmarks = [
+        ("Docking Pier Spawn",            0,  408),
+        ("Docking Pier Tip",              0,  436),
+        ("Outer Twin-Towered Gate",       0,  296),
+        ("Water Moat Bridge",             0,  224),
+        ("Inner Twin-Towered Gate",       0,  152),
+        ("Courtyard Entrance Plaza",      0,   64),
+        ("Central Prison Portal",         0,    8),
+        ("West Courtyard Grove",       -208,   16),
+        ("East Courtyard Grove",        208,   16),
+        ("SE Sand Cove",                168,   96),
+        ("NW Inner Wall Overlook",     -176,  -84),
+        ("NE Inner Wall Overlook",      176,  -84),
+        ("North Rear Fortress Path",      0, -120),
+    ]
+
+    verify_bfs_walkability("Impel Down 1536", rows, 192, SPAWN_WX, SPAWN_WY, landmarks)
+
+    # Strict 11x9 Player Hitbox 8-Way Sliding BFS Proof (ZERO 1-tile pinches!)
+    def is_pt_walk(wx, wy):
+        tx = (wx + 768) >> 3
+        ty = (wy + 768) >> 3
+        if tx < 0 or tx >= 192 or ty < 0 or ty >= 192:
+            return False
+        return ((rows[ty][tx >> 6] >> (tx & 63)) & 1) == 0
+
+    def is_box_walk(wx, wy):
+        fy = wy + 10
+        for dx in (-5, 0, 5):
+            for dy in (-4, 0, 4):
+                if not is_pt_walk(wx + dx, fy + dy):
+                    return False
+        return True
+
+    assert is_box_walk(SPAWN_WX, SPAWN_WY), f"[11x9 BFS FAIL] Impel Down spawn ({SPAWN_WX},{SPAWN_WY}) blocked!"
+    vis = {(SPAWN_WX, SPAWN_WY)}
+    q = deque([(SPAWN_WX, SPAWN_WY)])
+    step = 4
+    while q:
+        cx_b, cy_b = q.popleft()
+        for dx in (-step, 0, step):
+            for dy in (-step, 0, step):
+                if dx == 0 and dy == 0:
+                    continue
+                nx, ny = cx_b + dx, cy_b + dy
+                if (nx, ny) not in vis and -756 <= nx <= 756 and -756 <= ny <= 756:
+                    if dx != 0 and dy != 0:
+                        if not (is_box_walk(cx_b + dx, cy_b) and is_box_walk(cx_b, cy_b + dy)):
+                            continue
+                    if is_box_walk(nx, ny):
+                        vis.add((nx, ny))
+                        q.append((nx, ny))
+
+    for label, twx, twy in landmarks:
+        ok = any(
+            (twx + ox_t, twy + oy_t) in vis
+            for ox_t in range(-20, 24, 4)
+            for oy_t in range(-20, 24, 4)
+        )
+        assert ok, f"[11x9 BFS FAIL] Impel Down cannot reach '{label}' at ({twx},{twy})!"
+
+    print(f"[11x9 BFS OK] Impel Down 1536 | bg_tiles={bg_tiles}/640 | fg_tiles={fg_tiles}/576 | 11x9 states={len(vis)} | {len(landmarks)}/{len(landmarks)} landmarks verified!")
+    return rows
+
+
+def generate_impel_down_sea_128():
+    """128x64 Panoramic Sea Silhouette for Impel Down (Dark-Charcoal Concentric Rings + Central Prison Keep + Twin Gatehouses + Marine Battleships)."""
+    W, H = 128, 64
+    pal = [
+        TRANS_KEY,
+        (16, 16, 24),     # 1  deep charcoal-indigo ink outline
+        (40, 44, 52),     # 2  deep greyish-black shaded wall face
+        (64, 68, 76),     # 3  mid-dark charcoal weathered stone
+        (104, 108, 116),  # 4  upper-left sunlit charcoal parapet top
+        (136, 144, 168),  # 5  shaded marble right wall (gatehouses & fortress)
+        (216, 224, 232),  # 6  sunlit white-marble front wall
+        (240, 248, 248),  # 7  bright white highlight / Marine sails
+        (48, 72, 112),    # 8  dark navy-slate hipped roof / arch depth
+        (80, 120, 168),   # 9  mid Marine slate-blue roof ridge / hull stripe
+        (184, 48, 56),    # 10 crimson fortress flag & Marine pennants
+        (240, 200, 72),   # 11 antique gold gate plaque & trim
+        (80, 152, 64),    # 12 green courtyard treetops peeking over inner wall
+        (176, 232, 248),  # 13 bright Calm Belt surf foam waterline
+        (32, 96, 144),    # 14 ocean waterline reflection shadow
+        (152, 104, 64),   # 15 weathered oak docking pier & ship deck
+    ]
+    im = Image.new("RGB", (W, H), TRANS_KEY)
+    d = ImageDraw.Draw(im)
+
+    # 1. Inner Concentric Dark-Charcoal Ring (rising behind the outer wall)
+    d.polygon([(28, 42), (32, 30), (96, 30), (100, 42)], fill=pal[3], outline=pal[1])
+    d.polygon([(66, 30), (96, 30), (100, 42), (66, 42)], fill=pal[2])
+    d.line([(32, 30), (96, 30)], fill=pal[4], width=2)
+    d.line([(32, 29), (96, 29)], fill=pal[1], width=1)
+    # Lush courtyard treetops peeking above inner dark stone rim
+    for tx_s in (35, 42, 85, 92):
+        d.ellipse([tx_s - 4, 25, tx_s + 4, 31], fill=pal[12], outline=pal[1])
+
+    # 2. Central White-Marble Impel Down Prison Fortress Keep (4 turrets + navy hipped roof + crimson flag)
+    d.rectangle([48, 17, 80, 32], fill=pal[6], outline=pal[1])
+    d.rectangle([76, 17, 80, 32], fill=pal[5], outline=pal[1])
+    # Dark slate-navy 2.5D hipped roof & crimson pennant
+    d.polygon([(46, 18), (52, 11), (76, 11), (82, 18)], fill=pal[8], outline=pal[1])
+    d.line([(52, 12), (76, 12)], fill=pal[9], width=1)
+    d.line([(64, 5), (64, 11)], fill=pal[11], width=1)
+    d.polygon([(65, 5), (72, 7), (65, 9)], fill=pal[10], outline=pal[1])
+    # Central dark prison portal & gold crest
+    d.rectangle([60, 23, 68, 31], fill=pal[8], outline=pal[1])
+    d.rectangle([62, 20, 66, 22], fill=pal[11])
+    # Corner crenellated turrets flanking the central keep
+    for tcx in (48, 80):
+        d.rectangle([tcx - 4, 14, tcx + 4, 32], fill=pal[6], outline=pal[1])
+        d.rectangle([tcx + 2, 14, tcx + 4, 32], fill=pal[5])
+        d.polygon([(tcx - 5, 14), (tcx, 10), (tcx + 5, 14)], fill=pal[8], outline=pal[1])
+
+    # 3. Outer Concentric Dark-Charcoal Weathered Stone Wall (sweeping across horizon)
+    d.polygon([(14, 56), (16, 40), (112, 40), (114, 56)], fill=pal[3], outline=pal[1])
+    d.polygon([(68, 40), (112, 40), (114, 56), (68, 56)], fill=pal[2])
+    # Upper-left sunlit parapet top bevel & vertical panel seams
+    d.line([(16, 40), (112, 40)], fill=pal[4], width=2)
+    d.line([(16, 39), (112, 39)], fill=pal[1], width=1)
+    for sx_w in (28, 42, 86, 100):
+        d.line([(sx_w, 41), (sx_w, 55)], fill=pal[1], width=1)
+
+    # 4. Front White-Marble Twin-Towered Gatehouse + Arched Portal + Timber Pier
+    d.rectangle([57, 42, 71, 56], fill=pal[6], outline=pal[1])
+    d.line([(57, 42), (71, 42)], fill=pal[8], width=2)
+    d.rectangle([61, 44, 67, 46], fill=pal[10])
+    d.line([(62, 45), (66, 45)], fill=pal[11], width=1)
+    d.chord([59, 47, 69, 57], start=180, end=360, fill=pal[8], outline=pal[1])
+    for gtx in (55, 73):
+        d.rectangle([gtx - 4, 36, gtx + 4, 56], fill=pal[6], outline=pal[1])
+        d.rectangle([gtx + 2, 36, gtx + 4, 56], fill=pal[5])
+        d.polygon([(gtx - 5, 36), (gtx, 29), (gtx + 5, 36)], fill=pal[7], outline=pal[1])
+        d.polygon([(gtx, 29), (gtx + 5, 36), (gtx + 2, 36)], fill=pal[5], outline=pal[1])
+        d.point([(gtx, 28)], fill=pal[11])
+        d.rectangle([gtx - 1, 41, gtx, 44], fill=pal[8])
+        d.rectangle([gtx - 1, 49, gtx, 52], fill=pal[8])
+    # Weathered oak docking pier extending to the Calm Belt waterline
+    d.rectangle([60, 54, 68, 57], fill=pal[15], outline=pal[1])
+
+    # 5. Flanking 2.5D Marine Blockade Battleships (Left & Right on the Calm Belt)
+    for sx_b, f_b in ((10, 1), (118, -1)):
+        # Hull & navy stripe
+        d.polygon([(sx_b - 7 * f_b, 53), (sx_b + 7 * f_b, 54), (sx_b + 5 * f_b, 57), (sx_b - 5 * f_b, 57)],
+                  fill=pal[6], outline=pal[1])
+        d.line([(sx_b - 5 * f_b, 55), (sx_b + 5 * f_b, 55)], fill=pal[9], width=1)
+        # Billowing white sails & crimson Marine pennant
+        d.line([(sx_b, 44), (sx_b, 53)], fill=pal[1], width=1)
+        d.rectangle([sx_b - 3, 46, sx_b + 3, 52], fill=pal[7], outline=pal[1])
+        d.line([(sx_b - 2, 47), (sx_b + 2, 47)], fill=pal[9], width=1)
+        d.polygon([(sx_b, 43), (sx_b + 4 * f_b, 44), (sx_b, 45)], fill=pal[10])
+
+    # 6. Calm Belt Waterline Surf Foam & Reflection Shadow (exact anchor y=57..59!)
+    d.line([(4, 57), (124, 57)], fill=pal[13], width=2)
+    d.line([(8, 59), (120, 59)], fill=pal[14], width=2)
+
+    _save_sea_pano_pair("impel_down_sea", im, pal)
+    print("[OK]   Generated 128x64 Panoramic Impel Down Sea View (impel_down_sea_l + impel_down_sea_r)")
+
+
+# ==============================================================================
+# MARINEFORD HQ (1536x1536 Canon 2.5D Crescent Harbor, Dense Town & Pagoda HQ)
+# ==============================================================================
+def build_marineford_25d_gba():
+    """Canon Straight-2.5D GBA-legal (bpp_4_manual) Marineford HQ (1536x1536):
+    Sword of Mana x FFTA 2.5D Detail, Texture & Color-Grading Edition:
+    - Exact canon crescent harbor layout, inner-bay pier, 16 angled 2.5D battleships & 11x9 walkability.
+    - Warm sunlit ivory/limestone key lighting transitioning into cool slate-blue shadows (no blinding #FFFFFF).
+    - Marine HQ fortress wall with weathered 16x8 stone-block ashlar masonry, 6 sculpted 2.5D vertical
+      buttress columns, beveled 2:1 shadow side-wall return, recessed cannon embrasures, deep under-battlement
+      cast shadows, crisp '海 [Seagull] 軍' calligraphy, and 4-tier curved-eave Japanese pagoda with ribbed
+      tiled roofs & eave shadows on crimson galleries.
+    - Dense 26-building Marineford town built from rich 2.5D Sword of Mana x FFTA templates (warm ivory
+      plaster, exposed timber trim, stone plinths, shaded 2:1 walls, textured terracotta/slate/ochre shingle
+      roofs with overhanging eave shadows, shuttered windows, chimneys, and grounded cobblestone shadows) +
+      4 cylindrical stone bastions with curved brick courses & shadowed gun-wells.
+    - Four jagged multi-faceted 2.5D craggy rock spires (sunlit ochre/limestone facets, deep crevice shadows,
+      layered rock ridges, and cliffside bush tufts) crowned with crimson-and-dark Marine watchtowers.
+    """
+    os.makedirs(OUT_DIR, exist_ok=True)
+    W, H = 1536, 1536
+    CX = 768
+
+    def _s8(rgb):
+        return (
+            min(248, (rgb[0] // 8) * 8),
+            min(248, (rgb[1] // 8) * 8),
+            min(248, (rgb[2] // 8) * 8),
+        )
+
+    pal = make_mana_island_palette("shells")
+
+    # Bank 0 (0..15, lock=1): UNIFIED Walkable Ground — Warm Weathered Limestone Oris Plaza + Town Cobble + Emerald Grass!
+    # Color-graded Sword of Mana x FFTA: warm sunlit ivory/limestone -> cool slate-blue mortar & grounded ambient shadows!
+    pal[0:16] = [
+        TRANS_KEY,
+        _s8((32, 32, 56)),     # 1  plum-indigo ink
+        _s8((120, 128, 152)),  # 2  cool slate-blue flagstone mortar / worn seam
+        _s8((168, 168, 176)),  # 3  weathered cool-warm mid limestone
+        _s8((200, 192, 176)),  # 4  warm limestone Oris Plaza base
+        _s8((224, 216, 192)),  # 5  sunlit warm ivory flagstone highlight
+        _s8((240, 232, 208)),  # 6  warm cream-ivory bevel highlight (NO harsh pure white!)
+        _s8((184, 168, 144)),  # 7  warm weathered town cobblestone lit
+        _s8((144, 136, 128)),  # 8  shaded town cobblestone mid
+        _s8((32, 72, 56)),     # 9  deep coastal emerald grass shadow
+        _s8((56, 112, 64)),    # 10 mid coastal emerald grass
+        _s8((96, 152, 80)),    # 11 sunlit emerald grass tuft
+        _s8((144, 192, 96)),   # 12 bright warm-lit grass highlight
+        _s8((88, 96, 128)),    # 13 grounded cool slate-blue ambient/cast shadow
+        _s8((112, 120, 148)),  # 14 soft penumbra ambient shadow transition
+        _s8((64, 72, 104)),    # 15 deep building-base & alley shadow
+    ]
+
+    # Bank 2 (32..47, lock=3): Four Faceted Craggy 2.5D Rocky Cliffs (Layered Ochre/Grey Rock + Deep Crevices + Bushes!)
+    pal[32:48] = [
+        TRANS_KEY,
+        _s8((32, 24, 44)),     # 33 deep plum-charcoal cliff outline & fissure ink
+        _s8((56, 48, 64)),     # 34 deep cool-plum crevice & ravine shadow
+        _s8((88, 72, 76)),     # 35 shaded right-slope slate-brown crag face
+        _s8((120, 100, 88)),   # 36 mid weathered brown-grey cliff rock
+        _s8((160, 136, 104)),  # 37 sunlit warm ochre-sandstone cliff facet
+        _s8((208, 184, 144)),  # 38 bright sunlit warm limestone-ochre ridge edge
+        _s8((128, 136, 156)),  # 39 cool weathered grey-slate rock plane
+        _s8((176, 176, 184)),  # 40 pale limestone upper crag highlight
+        _s8((32, 80, 56)),     # 41 cliffside bush/moss shadow
+        _s8((64, 128, 72)),    # 42 cliffside bush mid emerald
+        _s8((112, 168, 88)),   # 43 cliffside sunlit foliage highlight
+        _s8((56, 160, 208)),   # 44 exact Bank 1 ocean turquoise match
+        _s8((24, 112, 168)),   # 45 exact Bank 1 deep ocean match
+        _s8((160, 224, 240)),  # 46 exact Bank 1 surf foam match
+        _s8((104, 88, 84)),    # 47 mid-dark crag ledge transition
+    ]
+
+    # Bank 4 (64..79, lock=5): Warm Ivory-Limestone Crescent Seawalls, Slate-Blue Shadows & Dark Iron Cannons!
+    pal[64:80] = [
+        TRANS_KEY,
+        _s8((32, 32, 52)),     # 65 plum-navy masonry ink
+        _s8((80, 92, 120)),    # 66 deep cool slate-blue seawall shadow (east/concave)
+        _s8((120, 132, 160)),  # 67 mid cool slate-blue seawall & ashlar seams
+        _s8((168, 172, 184)),  # 68 weathered neutral limestone seawall
+        _s8((208, 204, 192)),  # 69 sunlit warm limestone seawall face
+        _s8((240, 232, 216)),  # 70 warm sunlit ivory top parapet coping
+        _s8((56, 160, 208)),   # 71 exact Bank 1 ocean turquoise match
+        _s8((24, 112, 168)),   # 72 exact Bank 1 deep ocean match
+        _s8((160, 224, 240)),  # 73 exact Bank 1 surf foam match
+        _s8((240, 248, 248)),  # 74 exact Bank 1 breaker white match
+        _s8((48, 56, 76)),     # 75 dark iron cannon turret body
+        _s8((88, 100, 124)),   # 76 lit iron cannon dome highlight
+        _s8((16, 20, 32)),     # 77 black cannon muzzle bore
+        _s8((56, 72, 104)),    # 78 wet waterline seawall shadow
+        _s8((144, 152, 176)),  # 79 parapet bevel transition
+    ]
+
+    # Bank 7 (112..127, lock=8): Sword of Mana x FFTA Dense Town District
+    # (Warm Ivory Plaster, Cool Slate-Blue 2:1 Shadows, Exposed Timber, Shingled Terracotta/Slate/Ochre Roofs!)
+    pal[112:128] = [
+        TRANS_KEY,
+        _s8((32, 24, 48)),     # 113 deep plum-indigo ink outline
+        _s8((112, 120, 152)),  # 114 cool slate-blue shaded 2:1 east wall & under-eave shadow
+        _s8((176, 176, 184)),  # 115 weathered stone plinth / mid trim
+        _s8((224, 216, 196)),  # 116 warm sunlit ivory-cream plaster front wall
+        _s8((248, 240, 216)),  # 117 warm ivory upper-left wall highlight
+        _s8((120, 40, 48)),    # 118 shaded burgundy-terracotta roof & shingle shadow
+        _s8((184, 64, 56)),    # 119 rich sunlit terracotta shingle roof
+        _s8((224, 120, 72)),   # 120 warm coral-terracotta sunlit roof ridge highlight
+        _s8((48, 64, 96)),     # 121 deep marine-slate roof shadow / dark shutters
+        _s8((88, 112, 152)),   # 122 sunlit periwinkle-slate roof shingles
+        _s8((168, 128, 72)),   # 123 warm ochre-amber shingle roof / exposed oak timber
+        _s8((104, 68, 48)),    # 124 dark timber cross-beams, shutters & roof eaves
+        _s8((40, 44, 72)),     # 125 deep recessed doorway/window interior
+        _s8((248, 208, 96)),   # 126 warm glowing sunlit window panes & awning trim
+        _s8((72, 80, 112)),    # 127 grounded cool slate-blue cast shadow on cobbles
+    ]
+
+    # Bank 8 (128..143, lock=9): Marine HQ Weathered Limestone Fortress, 4-Tier Ribbed Japanese Pagoda,
+    # Curved-Brick Cylindrical Bastions, Peak Watchtowers + Flags, and 16 Angled 2.5D Marine Battleships!
+    pal[128:144] = [
+        TRANS_KEY,
+        _s8((24, 24, 44)),     # 129 deep plum-navy ink ('海軍' calligraphy & dark outlines!)
+        _s8((80, 92, 124)),    # 130 deep cool slate-blue shadow (under-battlement shadow & east shade)
+        _s8((128, 140, 168)),  # 131 shaded cool slate-blue 2:1 fortress side return & mortar
+        _s8((184, 184, 184)),  # 132 weathered cool-warm limestone masonry course / shadow face
+        _s8((224, 216, 200)),  # 133 warm sunlit ivory-limestone fortress stone block
+        _s8((248, 240, 224)),  # 134 bright sunlit warm ivory bevel / white sails & flags
+        _s8((40, 48, 72)),     # 135 deep midnight-slate pagoda roof shadow & shaded 2:1 hip
+        _s8((68, 84, 116)),    # 136 mid Japanese roof slate tile / warship navy stripe
+        _s8((116, 136, 168)),  # 137 sunlit periwinkle-slate roof tile rib & upturned eave trim
+        _s8((184, 44, 48)),    # 138 vivid lacquered crimson pagoda railings & watchtower timber
+        _s8((120, 28, 40)),    # 139 shaded crimson gallery under overhanging eaves
+        _s8((240, 196, 72)),   # 140 antique gold pagoda shachihoko finials & warship trim
+        _s8((168, 120, 72)),   # 141 warm oak warship deck & execution scaffold planks
+        _s8((56, 160, 208)),   # 142 exact Bank 1 ocean turquoise match
+        _s8((64, 76, 108)),    # 143 grounded cool slate-blue ambient shadow
+    ]
+
+    bg = fill_mana_ocean_bg(W, H, pal)
+    fg = Image.new("RGB", (W, H), TRANS_KEY)
+    lock_bg = Image.new("L", (W, H), 2)   # Bank 1 (animated ocean)
+    lock_fg = Image.new("L", (W, H), 0)
+    solid = Image.new("L", (W, H), 255)   # Default solid (ocean & cliffs)
+
+    d = ImageDraw.Draw(bg)
+    dfg = ImageDraw.Draw(fg)
+    dl_bg = ImageDraw.Draw(lock_bg)
+    dl_fg = ImageDraw.Draw(lock_fg)
+    cd = ImageDraw.Draw(solid)
+    bpx = bg.load()
+    lb_px = lock_bg.load()
+    fg_px = fg.load()
+    lf_px = lock_fg.load()
+
+    def lock_rect(dl, x0, y0, x1, y1, val):
+        ax0 = max(0, (int(x0) // 8) * 8)
+        ay0 = max(0, (int(y0) // 8) * 8)
+        ax1 = min(W, ((int(x1) + 7) // 8) * 8)
+        ay1 = min(H, ((int(y1) + 7) // 8) * 8)
+        if ax1 > ax0 and ay1 > ay0:
+            dl.rectangle([ax0, ay0, ax1 - 1, ay1 - 1], fill=val)
+
+    def blit_8px_template(tmpl, dst_px, dst_lpx, ox, oy, lock_val):
+        """Blit an exact 8px-aligned RGB template onto BG or FG, locking only touched 8x8 tiles."""
+        ox = (int(ox) // 8) * 8
+        oy = (int(oy) // 8) * 8
+        t_px = tmpl.load()
+        tw, th = tmpl.size
+        touched = set()
+        for ry in range(th):
+            yy = oy + ry
+            if yy < 0 or yy >= H:
+                continue
+            for rx in range(tw):
+                c = t_px[rx, ry]
+                if c != TRANS_KEY:
+                    xx = ox + rx
+                    if 0 <= xx < W:
+                        dst_px[xx, yy] = c
+                        touched.add((xx >> 3, yy >> 3))
+        for ttx, tty in touched:
+            tx0, ty0 = ttx << 3, tty << 3
+            for ddy in range(8):
+                for ddx in range(8):
+                    dst_lpx[tx0 + ddx, ty0 + ddy] = lock_val
+
+    def ring_pt(cx, cy, rx, ry, deg):
+        rad = math.radians(deg)
+        return (int(round(cx + rx * math.cos(rad))), int(round(cy + ry * math.sin(rad))))
+
+    # ==================================================================
+    # 1. ICONIC CRESCENT / HORSESHOE ISLAND LANDMASK + HARBOR BAY CUTOUT (UNCHANGED!)
+    # ==================================================================
+    CY_OUT = 904
+    RX_OUT, RY_OUT = 468, 368
+    CY_BAY = 1044
+    RX_BAY, RY_BAY = 256, 224
+    MOUTH_HALF_W = 128
+
+    land_mask = Image.new("L", (W, H), 0)
+    lmd = ImageDraw.Draw(land_mask)
+    lmd.ellipse([CX - RX_OUT, CY_OUT - RY_OUT, CX + RX_OUT, CY_OUT + RY_OUT], fill=255)
+    lmd.polygon([
+        (296, 840), (288, 704), (344, 520), (456, 360),
+        (1080, 360), (1192, 520), (1248, 704), (1240, 840),
+    ], fill=255)
+    lmd.ellipse([CX - RX_BAY, CY_BAY - RY_BAY, CX + RX_BAY, CY_BAY + RY_BAY], fill=0)
+    lmd.rectangle([CX - MOUTH_HALF_W, CY_BAY + 64, CX + MOUTH_HALF_W, H - 1], fill=0)
+    lm_px = land_mask.load()
+
+    d.arc([CX - RX_OUT - 12, CY_OUT - RY_OUT - 6, CX + RX_OUT + 12, CY_OUT + RY_OUT + 58],
+          start=114, end=66, fill=pal[23], width=6)
+    d.arc([CX - RX_OUT - 6, CY_OUT - RY_OUT - 3, CX + RX_OUT + 6, CY_OUT + RY_OUT + 54],
+          start=114, end=66, fill=pal[24], width=3)
+
+    # ==================================================================
+    # 2. UNIFIED BANK 0 GROUND: WEATHERED WARM-LIMESTONE PLAZA + TOWN COBBLE + COASTAL GRASS
+    # ==================================================================
+    # Two subtly alternating 16x8 weathered limestone swatches (adds organic Sword of Mana paving variation!)
+    plaza_tbl_a, plaza_tbl_b = [], []
+    for ym in range(8):
+        ra, rb = [], []
+        for xm in range(16):
+            if ym == 0:
+                ca, cb = pal[2], pal[2]
+            elif ym == 1:
+                ca, cb = pal[5], pal[6] if xm < 8 else pal[5]
+            elif (ym < 4 and xm == 0) or (ym >= 4 and xm == 8):
+                ca, cb = pal[2], pal[2]
+            elif ym == 4:
+                ca, cb = pal[2], pal[3]
+            elif ym == 5:
+                ca, cb = pal[5], pal[4]
+            else:
+                ca = pal[4] if ((xm + ym) & 7) != 2 else pal[3]
+                cb = pal[3] if xm >= 8 else pal[4]
+            ra.append(ca)
+            rb.append(cb)
+        plaza_tbl_a.append(ra)
+        plaza_tbl_b.append(rb)
+
+    # Rich weathered warm town cobblestone (16x8 tile-periodic)
+    cob_tbl = []
+    for ym in range(8):
+        row = []
+        for xm in range(16):
+            if ym in (0, 4):
+                c = pal[14]
+            elif (ym < 4 and xm in (0, 8)) or (ym >= 4 and xm in (4, 12)):
+                c = pal[2]
+            elif ym in (1, 5):
+                c = pal[7] if (xm & 3) != 0 else pal[5]
+            elif ((xm + ym) & 3) == 1:
+                c = pal[8]
+            else:
+                c = pal[3]
+            row.append(c)
+        cob_tbl.append(row)
+
+    grass_tbl = []
+    for ym in range(8):
+        row = []
+        for xm in range(16):
+            if ((xm * 3 + ym * 5) % 13) == 0:
+                c = pal[12]
+            elif ((xm + ym * 2) % 7) == 0:
+                c = pal[9]
+            elif ((xm + ym) & 3) == 0:
+                c = pal[11]
+            else:
+                c = pal[10]
+            row.append(c)
+        grass_tbl.append(row)
+
+    town_ground_mask = Image.new("L", (W, H), 0)
+    tgd = ImageDraw.Draw(town_ground_mask)
+    tgd.polygon([(336, 752), (368, 520), (1168, 520), (1200, 752), (920, 752), (880, 728), (656, 728), (616, 752)], fill=255)
+    tg_px = town_ground_mask.load()
+
+    grass_mask = Image.new("L", (W, H), 0)
+    gmd = ImageDraw.Draw(grass_mask)
+    for gx_e, gy_e, grx, gry in (
+        (368, 808, 56, 48), (404, 868, 36, 26), (344, 712, 68, 60),
+        (1168, 808, 56, 48), (1132, 868, 36, 26), (1192, 712, 68, 60),
+        (432, 528, 72, 48), (1104, 528, 72, 48),
+        (512, 424, 60, 36), (1024, 424, 60, 36),
+    ):
+        gmd.ellipse([gx_e - grx, gy_e - gry, gx_e + grx, gy_e + gry], fill=255)
+    gmd.ellipse([CX - RX_BAY - 36, CY_BAY - RY_BAY - 32, CX + RX_BAY + 36, CY_BAY + RY_BAY + 32], fill=0)
+    gm_px = grass_mask.load()
+
+    for yy in range(360, 1280):
+        ym = yy & 7
+        ty_g = yy >> 4
+        rpa = plaza_tbl_a[ym]
+        rpb = plaza_tbl_b[ym]
+        rc = cob_tbl[ym]
+        rg = grass_tbl[ym]
+        for xx in range(288, 1252):
+            if lm_px[xx, yy]:
+                if gm_px[xx, yy]:
+                    bpx[xx, yy] = rg[xx & 15]
+                elif tg_px[xx, yy]:
+                    bpx[xx, yy] = rc[xx & 15]
+                else:
+                    # Subtle large-block weathered paving variation (8px-tile aligned!)
+                    use_b = (((xx >> 5) + ty_g) % 5) == 0
+                    bpx[xx, yy] = (rpb if use_b else rpa)[xx & 15]
+                lb_px[xx, yy] = 1  # Unified Bank 0!
+
+    # Grounded ambient plaza curbing & subtle shadow band separating cobblestone town from Oris Plaza!
+    d.line([(368, 752), (616, 752), (656, 728), (880, 728), (920, 752), (1168, 752)], fill=pal[14], width=3)
+    d.line([(368, 754), (616, 754), (656, 730), (880, 730), (920, 754), (1168, 754)], fill=pal[6], width=1)
+
+    walk_mask = Image.new("L", (W, H), 255)
+    wmd = ImageDraw.Draw(walk_mask)
+    wmd.ellipse([CX - RX_OUT + 28, CY_OUT - RY_OUT + 28, CX + RX_OUT - 28, CY_OUT + RY_OUT - 28], fill=0)
+    wmd.rectangle([384, 540, 1152, 784], fill=0)
+    wmd.ellipse([CX - RX_BAY - 22, CY_BAY - RY_BAY - 22, CX + RX_BAY + 22, CY_BAY + RY_BAY + 22], fill=255)
+    wmd.rectangle([CX - MOUTH_HALF_W - 22, CY_BAY + 48, CX + MOUTH_HALF_W + 22, H - 1], fill=255)
+    solid.paste(walk_mask)
+
+    # ==================================================================
+    # 3. 2.5D EXTRUDED WARM-LIMESTONE CRESCENT SEAWALLS & NAVAL CANNONS (Bank 4!)
+    # ==================================================================
+    H_SEA = 52
+    for xx in range(298, 1239):
+        yy = 1276
+        while yy > 700:
+            if lm_px[xx, yy] and not lm_px[xx, yy + 1]:
+                dx_b = (xx - CX) / float(RX_BAY + 8)
+                dy_b = (yy - CY_BAY) / float(RY_BAY + 8)
+                is_inner_bay = (dx_b * dx_b + dy_b * dy_b <= 1.06) and (yy < CY_BAY + 120)
+                if not is_inner_bay:
+                    for d_off in range(1, H_SEA + 1):
+                        cy_c = yy + d_off
+                        if cy_c >= H or lm_px[xx, cy_c]:
+                            break
+                        if d_off >= H_SEA - 2:
+                            col = pal[65]
+                        elif d_off >= H_SEA - 7:
+                            col = pal[78]
+                        elif d_off <= 6:
+                            col = pal[70] if xx < CX + 120 else pal[69]
+                        elif d_off in (7, 8):
+                            col = pal[65]
+                        elif d_off == 26:
+                            col = pal[67]
+                        elif (xx % 32) == 0:
+                            col = pal[67]
+                        elif xx < CX - 80:
+                            col = pal[69]
+                        elif xx < CX + 120:
+                            col = pal[68]
+                        else:
+                            col = pal[66]
+                        bpx[xx, cy_c] = col
+                        lb_px[xx, cy_c] = 5
+                    break
+            yy -= 1
+
+    H_BAY = 48
+    N_ARC = 48
+    bay_start, bay_end = 148.0, 392.0
+    step_b = (bay_end - bay_start) / N_ARC
+    d.arc([CX - RX_BAY + 2, CY_BAY - RY_BAY + H_BAY - 4, CX + RX_BAY - 2, CY_BAY + RY_BAY + H_BAY - 4],
+          start=152, end=388, fill=pal[23], width=4)
+
+    for k in range(N_ARC):
+        a0 = bay_start + k * step_b
+        a1 = bay_start + (k + 1) * step_b
+        am = 0.5 * (a0 + a1)
+        c_wall = pal[66] if am < 228 else (pal[67] if am < 268 else (pal[68] if am < 318 else pal[69]))
+        p0t = ring_pt(CX, CY_BAY, RX_BAY, RY_BAY, a0)
+        p1t = ring_pt(CX, CY_BAY, RX_BAY, RY_BAY, a1)
+        p1b = (p1t[0], p1t[1] + H_BAY)
+        p0b = (p0t[0], p0t[1] + H_BAY)
+        if abs(am - 270.0) > 6.5:
+            d.polygon([p0t, p1t, p1b, p0b], fill=c_wall)
+            dl_bg.polygon([p0t, p1t, p1b, p0b], fill=5)
+            d.line([(p0b[0], p0b[1] - 4), (p1b[0], p1b[1] - 4)], fill=pal[78], width=3)
+            d.line([p0b, p1b], fill=pal[65], width=2)
+            if (k % 4) == 0:
+                d.line([p0t, p0b], fill=pal[67], width=2)
+        po0 = ring_pt(CX, CY_BAY, RX_BAY + 20, RY_BAY + 16, a0)
+        po1 = ring_pt(CX, CY_BAY, RX_BAY + 20, RY_BAY + 16, a1)
+        if abs(am - 270.0) > 6.8:
+            d.polygon([po0, po1, p1t, p0t], fill=pal[70] if am > 240 else pal[69])
+            dl_bg.polygon([po0, po1, p1t, p0t], fill=5)
+            d.line([po0, po1], fill=pal[65], width=2)
+            d.line([p0t, p1t], fill=pal[65], width=2)
+
+    for s_deg, e_deg in ((114.0, 198.0), (-18.0, 66.0)):
+        n_seg = 20
+        st_o = (e_deg - s_deg) / n_seg
+        for k in range(n_seg):
+            a0 = s_deg + k * st_o
+            a1 = s_deg + (k + 1) * st_o
+            po0 = ring_pt(CX, CY_OUT, RX_OUT, RY_OUT, a0)
+            po1 = ring_pt(CX, CY_OUT, RX_OUT, RY_OUT, a1)
+            pi0 = ring_pt(CX, CY_OUT, RX_OUT - 18, RY_OUT - 16, a0)
+            pi1 = ring_pt(CX, CY_OUT, RX_OUT - 18, RY_OUT - 16, a1)
+            d.polygon([po0, po1, pi1, pi0], fill=pal[70] if (a0 > 100) else pal[69])
+            dl_bg.polygon([po0, po1, pi1, pi0], fill=5)
+            d.line([po0, po1], fill=pal[65], width=2)
+            d.line([pi0, pi1], fill=pal[65], width=2)
+
+    for end_x, is_west in ((632, True), (896, False)):
+        x_a = end_x - 8 if is_west else end_x
+        d.rectangle([x_a, 1216, x_a + 16, 1264], fill=pal[70] if is_west else pal[69], outline=pal[65], width=2)
+        d.rectangle([x_a, 1264, x_a + 16, 1314], fill=pal[68] if is_west else pal[66], outline=pal[65], width=2)
+        d.line([(x_a + 2, 1308), (x_a + 14, 1308)], fill=pal[78], width=3)
+        lock_rect(dl_bg, x_a, 1216, x_a + 16, 1316, 5)
+
+    cannon_tmpl = Image.new("RGB", (24, 24), TRANS_KEY)
+    ctd = ImageDraw.Draw(cannon_tmpl)
+    ctd.ellipse([2, 4, 22, 20], fill=pal[75], outline=pal[65], width=2)
+    ctd.arc([4, 5, 20, 17], start=190, end=340, fill=pal[76], width=2)
+    ctd.ellipse([6, 10, 11, 15], fill=pal[77], outline=pal[76])
+    ctd.ellipse([13, 10, 18, 15], fill=pal[77], outline=pal[76])
+
+    def place_naval_cannon(cx_c, cy_c):
+        ox = ((int(cx_c) - 12) // 8) * 8
+        oy = ((int(cy_c) - 12) // 8) * 8
+        blit_8px_template(cannon_tmpl, bpx, lb_px, ox, oy, 5)
+        cd.ellipse([ox + 2, oy + 4, ox + 22, oy + 20], fill=255)
+
+    for c_deg in (162, 186, 210, 232, 252, 288, 308, 330, 354, 378):
+        px_c, py_c = ring_pt(CX, CY_BAY, RX_BAY + 10, RY_BAY + 8, c_deg)
+        place_naval_cannon(px_c, py_c)
+    for c_deg in (126, 152, 178, 2, 28, 54):
+        px_c, py_c = ring_pt(CX, CY_OUT, RX_OUT - 10, RY_OUT - 8, c_deg)
+        place_naval_cannon(px_c, py_c)
+
+    # ==================================================================
+    # 4. PROTECTED INNER-BAY DOCKING PIER (UNCHANGED GEOMETRY & SPAWN!)
+    # ==================================================================
+    pier_x0, pier_x1 = 736, 799
+    pier_y0, pier_y1 = 816, 984
+    d.rectangle([pier_x0 - 8, pier_y1 - 8, pier_x1 + 12, pier_y1 + 14], fill=pal[23])
+    d.line([(pier_x0 - 4, pier_y1 + 6), (pier_x1 + 8, pier_y1 + 6)], fill=pal[24], width=3)
+    lock_rect(dl_bg, pier_x0 - 8, pier_y1 - 8, pier_x1 + 16, pier_y1 + 16, 2)
+    d.rectangle([pier_x0, pier_y1 - 16, pier_x1, pier_y1 + 4], fill=pal[50], outline=pal[49])
+    for pil_x in range(pier_x0 + 6, pier_x1 - 2, 18):
+        d.rectangle([pil_x - 3, pier_y1 - 16, pil_x + 3, pier_y1 + 4], fill=pal[51], outline=pal[49])
+    d.polygon([(pier_x1, pier_y0), (pier_x1 + 8, pier_y0 - 4), (pier_x1 + 8, pier_y1 - 16), (pier_x1, pier_y1 - 12)],
+              fill=pal[51], outline=pal[49])
+    d.rectangle([pier_x0, pier_y0, pier_x1, pier_y1 - 12], fill=pal[52], outline=pal[49], width=2)
+    for py_p in range(pier_y0 + 8, pier_y1 - 14, 8):
+        d.line([(pier_x0 + 2, py_p), (pier_x1 - 2, py_p)], fill=pal[50], width=1)
+        d.line([(pier_x0 + 2, py_p + 1), (pier_x1 - 2, py_p + 1)], fill=pal[53], width=1)
+    for by_b in (pier_y0 + 24, pier_y0 + 64, pier_y0 + 104, pier_y1 - 24):
+        d.rectangle([pier_x0, by_b, pier_x0 + 7, by_b + 7], fill=pal[62], outline=pal[49])
+        d.rectangle([pier_x1 - 7, by_b, pier_x1, by_b + 7], fill=pal[62], outline=pal[49])
+    lock_rect(dl_bg, pier_x0, pier_y0, pier_x1 + 8, pier_y1 + 4, 4)
+    d.rectangle([pier_x0 - 4, pier_y0 - 16, pier_x1 + 4, pier_y0], fill=pal[69], outline=pal[65], width=2)
+    for sty in (pier_y0 - 12, pier_y0 - 6):
+        d.line([(pier_x0 - 2, sty), (pier_x1 + 2, sty)], fill=pal[67], width=1)
+    lock_rect(dl_bg, pier_x0 - 8, pier_y0 - 16, pier_x1 + 8, pier_y0, 5)
+
+    # ==================================================================
+    # 5. FOUR FACETED, CRAGGY 2.5D CLIFF SPIRES + RICH 2.5D WATCHTOWERS!
+    # ==================================================================
+    # Upgraded 8px-aligned reusable Marine Peak Watchtower Template (with eave shadow & ribbed curved roof!)
+    wt_tmpl = Image.new("RGB", (96, 112), TRANS_KEY)
+    wtd = ImageDraw.Draw(wt_tmpl)
+    wcx, wyb = 40, 104
+    whw, wwh, wsdx, wsdy = 22, 26, 12, 6
+    wyt = wyb - wwh
+    # Beveled stone summit pedestal with shaded 2:1 east return
+    wtd.rectangle([wcx - whw - 4, wyb - 6, wcx + whw + 2, wyb + 4], fill=pal[133], outline=pal[129], width=2)
+    wtd.polygon([(wcx + whw + 2, wyb + 4), (wcx + whw + wsdx + 2, wyb - wsdy + 4),
+                 (wcx + whw + wsdx + 2, wyb - wsdy - 6), (wcx + whw + 2, wyb - 6)],
+                fill=pal[131], outline=pal[129])
+    # Vivid crimson timber watchtower gallery + deep shaded 2:1 right face
+    wtd.rectangle([wcx - whw, wyt, wcx + whw, wyb - 5], fill=pal[138], outline=pal[129], width=2)
+    wtd.polygon([(wcx + whw, wyb - 5), (wcx + whw + wsdx, wyb - wsdy - 5),
+                 (wcx + whw + wsdx, wyt - wsdy), (wcx + whw, wyt)],
+                fill=pal[139], outline=pal[129])
+    # Dark eave cast shadow across upper gallery + observation windows + crimson railing spindles
+    wtd.rectangle([wcx - whw + 2, wyt + 1, wcx + whw - 2, wyt + 6], fill=pal[139])
+    wtd.rectangle([wcx - whw + 4, wyt + 6, wcx + whw - 4, wyt + 13], fill=pal[135], outline=pal[129])
+    for px_g in range(wcx - whw + 6, wcx + whw - 2, 7):
+        wtd.line([(px_g, wyt + 13), (px_g, wyb - 6)], fill=pal[129], width=1)
+    # Curved upturned dark-slate Japanese tiled watchtower roof with sunlit tile ribs & golden ridge
+    wry = wyt - 18
+    wtd.polygon([(wcx - whw - 10, wyt + 1), (wcx - whw - 4, wyt + 5), (wcx + whw + 4, wyt + 5),
+                 (wcx + whw + 8, wyt + 1), (wcx + whw // 2 + 2, wry), (wcx - whw // 2, wry)],
+                fill=pal[136], outline=pal[129])
+    for ri_w in range(-14, 16, 7):
+        wtd.line([(wcx + ri_w // 2, wry + 2), (wcx + ri_w, wyt + 3)], fill=pal[135], width=1)
+    wtd.polygon([(wcx + whw + 4, wyt + 5), (wcx + whw + 8, wyt + 1),
+                 (wcx + whw + wsdx + 8, wyt - wsdy - 1), (wcx + whw // 2 + 2, wry)],
+                fill=pal[135], outline=pal[129])
+    wtd.line([(wcx - whw - 8, wyt + 2), (wcx + whw + 6, wyt + 2)], fill=pal[137], width=2)
+    wtd.line([(wcx - whw // 2 - 2, wry), (wcx + whw // 2 + 4, wry)], fill=pal[140], width=2)
+    # Tall flagpole + billowing warm-ivory Marine Seagull Flag!
+    fpx = wcx + 2
+    wtd.line([(fpx, wry), (fpx, wry - 46)], fill=pal[129], width=2)
+    wtd.polygon([(fpx + 1, wry - 44), (fpx + 22, wry - 41), (fpx + 42, wry - 43),
+                 (fpx + 38, wry - 28), (fpx + 20, wry - 25), (fpx + 1, wry - 27)],
+                fill=pal[134], outline=pal[129])
+    wtd.line([(fpx + 2, wry - 28), (fpx + 36, wry - 29)], fill=pal[132], width=2)
+    wtd.line([(fpx + 11, wry - 36), (fpx + 19, wry - 32), (fpx + 27, wry - 36)], fill=pal[136], width=2)
+
+    def draw_faceted_crag_spire(poly, ridge_main, facets, bushes, tower_cx, tower_y, flip_flag=False):
+        """Multi-faceted, jagged 2.5D craggy cliff spire (layered ridges, deep crevice shadows, sunlit left planes & ledge bushes!)."""
+        xs = [x for x, _ in poly]
+        ys = [y for _, y in poly]
+        x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+        rx_top = ridge_main[0][0]
+        # Base weathered rocky brown fill
+        d.polygon(poly, fill=pal[36], outline=pal[33])
+        # Primary left sunlit / right shaded split along jagged spine
+        left_side = [q for q in poly if q[0] <= rx_top + 18]
+        lit_poly = left_side + list(reversed(ridge_main))
+        if len(lit_poly) >= 3:
+            d.polygon(lit_poly, fill=pal[37])
+        right_side = [q for q in poly if q[0] >= rx_top - 4]
+        sh_poly = list(ridge_main) + list(reversed(right_side))
+        if len(sh_poly) >= 3:
+            d.polygon(sh_poly, fill=pal[35])
+
+        # Draw 6+ interlocking sculpted 3D rocky facets & deep vertical ravines
+        for f_poly, f_col, f_edge in facets:
+            d.polygon(f_poly, fill=f_col)
+            if f_edge:
+                d.line(f_edge, fill=pal[33], width=2)
+
+        # Layered craggy strata ledges & fractured rock shading (8x8 tile-periodic for lean BG tiles!)
+        mw, mh = x1 - x0 + 1, y1 - y0 + 1
+        cmask = Image.new("L", (mw, mh), 0)
+        ImageDraw.Draw(cmask).polygon([(x - x0, y - y0) for x, y in poly], fill=255)
+        mpx = cmask.load()
+        for yy in range(y0 + 4, y1 - 3):
+            ym = yy & 7
+            for xx in range(x0 + 2, x1 - 2):
+                if not mpx[xx - x0, yy - y0]:
+                    continue
+                xm = xx & 7
+                cur = bpx[xx, yy]
+                if cur == pal[37]:
+                    if ym == 0 and xm in (1, 2, 3, 4):
+                        bpx[xx, yy] = pal[38]
+                    elif (xm == 6 and ym in (1, 2, 3)) or (ym == 4 and xm in (5, 6, 7)):
+                        bpx[xx, yy] = pal[36]
+                elif cur == pal[38]:
+                    if ym == 6 and xm in (2, 3, 4):
+                        bpx[xx, yy] = pal[37]
+                elif cur == pal[36]:
+                    if ym == 0 and xm in (0, 1, 2):
+                        bpx[xx, yy] = pal[37]
+                    elif xm == 7 and ym in (3, 4, 5):
+                        bpx[xx, yy] = pal[47]
+                elif cur == pal[35]:
+                    if (ym == 2 and xm in (3, 4, 5)) or (xm == 2 and ym in (2, 3, 4)):
+                        bpx[xx, yy] = pal[34]
+                    elif ym == 0 and xm in (0, 1):
+                        bpx[xx, yy] = pal[39]
+                elif cur == pal[34]:
+                    if xm == 5 and ym in (1, 2):
+                        bpx[xx, yy] = pal[33]
+                elif cur == pal[40]:
+                    if ym == 3 and xm in (4, 5, 6):
+                        bpx[xx, yy] = pal[39]
+
+        # Bold jagged main ridge crease & outer dark-ink cliff silhouette
+        d.line(ridge_main, fill=pal[33], width=2)
+        d.line(poly + [poly[0]], fill=pal[33], width=2)
+
+        # Sculpted 2.5D cliffside emerald bush & grass tufts clinging naturally to rocky ledges!
+        for bx_c, by_c, brx, bry in bushes:
+            d.ellipse([bx_c - brx, by_c - bry + 2, bx_c + brx, by_c + bry + 3], fill=pal[34])
+            d.ellipse([bx_c - brx, by_c - bry, bx_c + brx, by_c + bry], fill=pal[41], outline=pal[33])
+            d.ellipse([bx_c - brx + 2, by_c - bry + 1, bx_c + brx - 3, by_c + bry - 2], fill=pal[42])
+            d.ellipse([bx_c - brx + 4, by_c - bry + 1, bx_c, by_c], fill=pal[43])
+
+        dl_bg.polygon(poly, fill=3)
+        cd.polygon([(x, max(y, int(y0 + (y1 - y0) * 0.48))) for x, y in poly], fill=255)
+
+        wt_use = wt_tmpl.transpose(Image.FLIP_LEFT_RIGHT) if flip_flag else wt_tmpl
+        ox_w = ((int(tower_cx) - (56 if flip_flag else 40)) // 8) * 8
+        oy_w = ((int(tower_y) - 104) // 8) * 8
+        blit_8px_template(wt_use, fg_px, lf_px, ox_w, oy_w, 9)
+
+    # Rear Flanking Craggy Spires (jagged broken rocky silhouettes matching images_(2).jpeg!)
+    draw_faceted_crag_spire(
+        [(364, 520), (376, 440), (396, 384), (404, 320), (424, 280), (436, 240), (476, 240),
+         (488, 288), (508, 328), (520, 392), (544, 448), (552, 512)],
+        [(456, 240), (444, 304), (464, 376), (448, 448), (460, 512)],
+        [
+            ([(436, 240), (456, 240), (444, 304), (404, 320), (424, 280)], pal[40], [(404, 320), (444, 304)]),
+            ([(396, 384), (404, 320), (444, 304), (428, 392)], pal[38], [(428, 392), (444, 304)]),
+            ([(428, 392), (444, 304), (464, 376), (448, 448)], pal[36], [(428, 392), (464, 376)]),
+            ([(456, 240), (476, 240), (488, 288), (464, 376), (444, 304)], pal[34], [(464, 376), (488, 288)]),
+            ([(464, 376), (508, 328), (520, 392), (492, 464), (448, 448)], pal[35], [(492, 464), (520, 392)]),
+            ([(492, 464), (520, 392), (544, 448), (552, 512), (460, 512)], pal[34], None),
+            ([(376, 440), (396, 384), (428, 392), (416, 488), (364, 520)], pal[37], [(416, 488), (428, 392)]),
+        ],
+        [(412, 322, 14, 6), (496, 390, 14, 6), (394, 448, 16, 7), (474, 456, 12, 5)],
+        tower_cx=456, tower_y=248, flip_flag=False,
+    )
+    draw_faceted_crag_spire(
+        [(984, 512), (992, 448), (1016, 392), (1028, 328), (1048, 288), (1060, 240), (1100, 240),
+         (1112, 280), (1132, 320), (1140, 384), (1160, 440), (1172, 520)],
+        [(1080, 240), (1072, 304), (1092, 376), (1076, 448), (1088, 512)],
+        [
+            ([(1060, 240), (1080, 240), (1072, 304), (1028, 328), (1048, 288)], pal[40], [(1028, 328), (1072, 304)]),
+            ([(1016, 392), (1028, 328), (1072, 304), (1052, 392)], pal[38], [(1052, 392), (1072, 304)]),
+            ([(1052, 392), (1072, 304), (1092, 376), (1076, 448)], pal[36], [(1052, 392), (1092, 376)]),
+            ([(1080, 240), (1100, 240), (1112, 280), (1132, 320), (1092, 376), (1072, 304)], pal[34], [(1092, 376), (1112, 280)]),
+            ([(1092, 376), (1132, 320), (1140, 384), (1120, 464), (1076, 448)], pal[35], [(1120, 464), (1140, 384)]),
+            ([(1120, 464), (1140, 384), (1160, 440), (1172, 520), (1088, 512)], pal[34], None),
+            ([(992, 448), (1016, 392), (1052, 392), (1040, 488), (984, 512)], pal[37], [(1040, 488), (1052, 392)]),
+        ],
+        [(1038, 328, 14, 6), (1118, 390, 14, 6), (1020, 450, 16, 7), (1098, 456, 12, 5)],
+        tower_cx=1080, tower_y=248, flip_flag=True,
+    )
+
+    # ==================================================================
+    # 6. MARINE HQ FORTRESS: WEATHERED MASONRY + BUTTRESSES + RIBBED 4-TIER PAGODA!
+    # ==================================================================
+    # 16x8 Tile-Periodic Weathered Limestone Ashlar Block Swatch (Bank 8 — warm ivory stone -> cool slate mortar!)
+    hq_stone_tbl = []
+    for ym in range(8):
+        row = []
+        for xm in range(16):
+            if ym == 0:
+                c = pal[131]       # cool slate horizontal mortar seam
+            elif ym == 1:
+                c = pal[134]       # sunlit warm ivory top stone lip
+            elif (ym < 4 and xm == 0) or (ym >= 4 and xm == 8):
+                c = pal[131]       # staggered vertical stone joint
+            elif (ym < 4 and xm == 1) or (ym >= 4 and xm == 9):
+                c = pal[134]       # sunlit left bevel on each stone block
+            elif ym == 7:
+                c = pal[132]       # subtle bottom stone bevel shade
+            else:
+                c = pal[133]       # warm ivory-limestone block face
+            row.append(c)
+        hq_stone_tbl.append(row)
+
+    # Stepped Crenellated Flanking Fortress Wing Ramparts (Weathered Limestone Masonry + Shaded Side Returns!)
+    for wx0, wx1, is_l in ((496, 592, True), (944, 1040, False)):
+        # Fill rampart wall with weathered masonry blocks
+        for yy in range(392, 528):
+            ym = yy & 7
+            rs = hq_stone_tbl[ym]
+            for xx in range(wx0, wx1):
+                c = rs[xx & 15]
+                if not is_l and c == pal[133]:
+                    c = pal[132]
+                elif not is_l and c == pal[134]:
+                    c = pal[133]
+                bpx[xx, yy] = c
+                lb_px[xx, yy] = 9
+        d.rectangle([wx0, 392, wx1, 528], outline=pal[129], width=2)
+        # Deep cast shadow directly under the overhanging top battlement cornice!
+        d.rectangle([wx0 + 2, 394, wx1 - 2, 402], fill=pal[130])
+        d.rectangle([wx0 + 2, 402, wx1 - 2, 405], fill=pal[131])
+        # Grounded base ambient shadow along rampart foot
+        d.rectangle([wx0 + 2, 522, wx1 - 2, 528], fill=pal[130])
+        # Sunlit top stone battlement walkway + 2.5D merlons with shaded right sides!
+        d.rectangle([wx0, 384, wx1, 394], fill=pal[134] if is_l else pal[133], outline=pal[129], width=2)
+        for mx_m in range(wx0 + 8, wx1 - 8, 16):
+            d.rectangle([mx_m, 376, mx_m + 9, 386], fill=pal[134] if is_l else pal[133], outline=pal[129])
+            d.rectangle([mx_m + 7, 377, mx_m + 9, 385], fill=pal[131])
+        # Recessed dark arrow embrasures with cool bevel reveals
+        for sx_a in range(wx0 + 20, wx1 - 12, 28):
+            for sy_a in (412, 466):
+                d.rectangle([sx_a - 4, sy_a - 1, sx_a + 4, sy_a + 14], fill=pal[131])
+                d.rectangle([sx_a - 3, sy_a, sx_a + 3, sy_a + 13], fill=pal[135], outline=pal[129])
+        # Crimson Marine wing banner with cast shadow
+        bx_w = (wx0 + wx1) // 2
+        d.rectangle([bx_w - 4, 434, bx_w + 9, 461], fill=pal[130])
+        d.rectangle([bx_w - 6, 432, bx_w + 6, 458], fill=pal[138], outline=pal[129])
+        d.line([(bx_w, 436), (bx_w, 452)], fill=pal[140], width=2)
+        lock_rect(dl_bg, wx0, 376, wx1, 532, 9)
+    cd.rectangle([496, 360, 1040, 536], fill=255)
+
+    # MAIN MASSIVE MARINE HQ '海軍' FORTRESS WALL (x=592..944, y=352..544) — WEATHERED MASONRY + 6 BUTTRESSES!
+    hq_x0, hq_x1 = 592, 944
+    hq_yt, hq_yb = 352, 544
+    hq_sdx, hq_sdy = 28, 14
+    hq_front = [(hq_x0 + 8, hq_yt), (hq_x1 - 8, hq_yt), (hq_x1, hq_yb), (hq_x0, hq_yb)]
+    hq_side = [(hq_x1, hq_yb), (hq_x1 + hq_sdx, hq_yb - hq_sdy),
+               (hq_x1 - 8 + hq_sdx, hq_yt - hq_sdy), (hq_x1 - 8, hq_yt)]
+    hq_top = [(hq_x0 + 8, hq_yt), (hq_x0 + 8 + hq_sdx, hq_yt - hq_sdy),
+              (hq_x1 - 8 + hq_sdx, hq_yt - hq_sdy), (hq_x1 - 8, hq_yt)]
+
+    # 1) Fill battered front facade with weathered 16x8 warm-ivory limestone ashlar masonry!
+    hq_mask = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(hq_mask).polygon(hq_front, fill=255)
+    hqm_px = hq_mask.load()
+    for yy in range(hq_yt, hq_yb + 1):
+        ym = yy & 7
+        rs = hq_stone_tbl[ym]
+        ty_w = yy >> 3
+        for xx in range(hq_x0, hq_x1 + 1):
+            if hqm_px[xx, yy]:
+                c = rs[xx & 15]
+                # Subtle weathered block patina (periodic on 16px blocks -> minimal unique tiles!)
+                if c == pal[133] and (((xx >> 4) * 3 + ty_w * 5) % 11) == 0:
+                    c = pal[132]
+                bpx[xx, yy] = c
+                lb_px[xx, yy] = 9
+
+    # 2) Beveled 2.5D Shaded Side-Wall Return in Cool Slate-Blue Shadow + Masonry Courses!
+    d.polygon(hq_side, fill=pal[131], outline=pal[129])
+    d.polygon([(hq_x1 + hq_sdx // 2, hq_yb - hq_sdy // 2), (hq_x1 + hq_sdx, hq_yb - hq_sdy),
+               (hq_x1 - 8 + hq_sdx, hq_yt - hq_sdy), (hq_x1 - 4 + hq_sdx // 2, hq_yt - hq_sdy // 2)],
+              fill=pal[130])
+    for my_s in range(hq_yt + 16, hq_yb, 16):
+        d.line([(hq_x1 - 2, my_s), (hq_x1 + hq_sdx - 4, my_s - hq_sdy)], fill=pal[129], width=1)
+    d.polygon(hq_side, outline=pal[129])
+    d.polygon(hq_top, fill=pal[134], outline=pal[129])
+    d.line(hq_front + [hq_front[0]], fill=pal[129], width=2)
+    d.line([(hq_x0 + 10, hq_yt + 2), (hq_x0 + 3, hq_yb - 2)], fill=pal[134], width=3)
+
+    # 3) Deep Cast Shadow Band underneath Upper Battlements & Cornice Molding (y=352..386)!
+    d.rectangle([hq_x0 + 8, hq_yt, hq_x1 - 8, hq_yt + 20], fill=pal[132], outline=pal[129], width=2)
+    d.line([(hq_x0 + 10, hq_yt + 2), (hq_x1 - 10, hq_yt + 2)], fill=pal[134], width=2)
+    # Recessed 2.5D Naval Cannon Embrasures with dark iron gun muzzles & deep shaded reveals!
+    for bx_g in range(hq_x0 + 24, hq_x1 - 16, 24):
+        d.rectangle([bx_g - 5, hq_yt + 4, bx_g + 5, hq_yt + 15], fill=pal[130], outline=pal[129])
+        d.rectangle([bx_g - 4, hq_yt + 6, bx_g + 4, hq_yt + 14], fill=pal[135])
+        d.ellipse([bx_g - 2, hq_yt + 8, bx_g + 2, hq_yt + 12], fill=pal[129])
+    # Bold graded slate-blue cast shadow falling from overhanging parapet onto the stone wall below!
+    d.rectangle([hq_x0 + 8, hq_yt + 20, hq_x1 - 8, hq_yt + 27], fill=pal[130])
+    d.rectangle([hq_x0 + 8, hq_yt + 27, hq_x1 - 8, hq_yt + 31], fill=pal[131])
+
+    # 4) Six Sculpted 2.5D Vertical Stone Buttress Columns framing '海', Seagull, and '軍' (8px-snapped!)
+    # Gives strong vertical 3D relief & architectural depth across the massive Marine HQ facade!
+    for bcx_f in (608, 704, 832, 928):
+        # Cast shadow to the right of each vertical buttress
+        d.rectangle([bcx_f + 8, hq_yt + 22, bcx_f + 14, hq_yb - 2], fill=pal[130])
+        # Sunlit warm-ivory front face + cool slate-blue 2:1 shaded east return
+        d.rectangle([bcx_f - 8, hq_yt + 20, bcx_f + 4, hq_yb], fill=pal[133], outline=pal[129], width=2)
+        d.line([(bcx_f - 6, hq_yt + 22), (bcx_f - 6, hq_yb - 2)], fill=pal[134], width=2)
+        d.rectangle([bcx_f + 4, hq_yt + 20, bcx_f + 9, hq_yb], fill=pal[131], outline=pal[129])
+        # Sculpted stone belt-course caps at top, mid & base plinth of each buttress
+        for cap_y in (hq_yt + 22, 464, hq_yb - 10):
+            d.rectangle([bcx_f - 10, cap_y, bcx_f + 10, cap_y + 8], fill=pal[134], outline=pal[129])
+            d.rectangle([bcx_f + 4, cap_y + 1, bcx_f + 9, cap_y + 7], fill=pal[130])
+
+    # 5) Grounded Ambient Occlusion Shadow along bottom plinth of Marine HQ Fortress Wall!
+    d.rectangle([hq_x0 + 2, hq_yb - 8, hq_x1 - 2, hq_yb], fill=pal[131])
+    d.rectangle([hq_x0, hq_yb, hq_x1 + hq_sdx, hq_yb + 5], fill=pal[143])
+
+    # Upper Crimson Gun-Battery Railing Gallery crowning the '海軍' wall (solid gallery on BG, corner turret peaks over ocean on FG!)
+    d.rectangle([hq_x0 + 12, hq_yt - 16, hq_x1 - 12, hq_yt + 2], fill=pal[133], outline=pal[129], width=2)
+    d.rectangle([hq_x0 + 12, hq_yt - 16, hq_x1 - 12, hq_yt - 8], fill=pal[138], outline=pal[129])
+    for rx_r in range(hq_x0 + 16, hq_x1 - 12, 16):
+        d.line([(rx_r, hq_yt - 16), (rx_r, hq_yt)], fill=pal[138], width=2)
+    lock_rect(dl_bg, hq_x0 + 8, hq_yt - 16, hq_x1 - 8, hq_yt + 4, 9)
+    for tcx_u in (hq_x0 + 12, hq_x1 - 12):
+        dfg.rectangle([tcx_u - 12, hq_yt - 36, tcx_u + 12, hq_yt + 4], fill=pal[133], outline=pal[129], width=2)
+        dfg.rectangle([tcx_u + 6, hq_yt - 35, tcx_u + 12, hq_yt + 3], fill=pal[131])
+        dfg.rectangle([tcx_u - 10, hq_yt - 34, tcx_u + 10, hq_yt - 28], fill=pal[138])
+        dfg.polygon([(tcx_u - 16, hq_yt - 36), (tcx_u + 16, hq_yt - 36), (tcx_u, hq_yt - 48)],
+                    fill=pal[136], outline=pal[129])
+        dfg.polygon([(tcx_u, hq_yt - 48), (tcx_u + 16, hq_yt - 36), (tcx_u + 4, hq_yt - 36)],
+                    fill=pal[135], outline=pal[129])
+        lock_rect(dl_fg, tcx_u - 16, hq_yt - 52, tcx_u + 16, hq_yt + 8, 9)
+
+    # RAZOR-SHARP '海  [Marine Seagull]  軍' CALLIGRAPHY ON 100% LOSSLESS PRIORITY 1 FG!
+    ink_k = pal[129]
+    # 1) LEFT KANJI: '海' (x=626..688, y=392..472)
+    dfg.rectangle([628, 400, 636, 410], fill=ink_k)
+    dfg.rectangle([624, 424, 634, 434], fill=ink_k)
+    dfg.line([(626, 468), (638, 446)], fill=ink_k, width=6)
+    dfg.line([(654, 392), (644, 416)], fill=ink_k, width=6)
+    dfg.rectangle([648, 404, 686, 410], fill=ink_k)
+    dfg.rectangle([646, 420, 652, 458], fill=ink_k)
+    dfg.rectangle([646, 420, 680, 426], fill=ink_k)
+    dfg.rectangle([674, 420, 680, 470], fill=ink_k)
+    dfg.rectangle([664, 464, 680, 470], fill=ink_k)
+    dfg.rectangle([640, 436, 688, 442], fill=ink_k)
+    dfg.rectangle([644, 452, 686, 458], fill=ink_k)
+    dfg.rectangle([660, 424, 666, 454], fill=ink_k)
+    # 2) CENTER MARINE SEAGULL EMBLEM (x=726..810, y=400..456)
+    dfg.arc([726, 404, 770, 450], start=185, end=355, fill=ink_k, width=6)
+    dfg.arc([766, 404, 810, 450], start=185, end=355, fill=ink_k, width=6)
+    dfg.rectangle([765, 422, 771, 446], fill=ink_k)
+    dfg.line([(756, 442), (768, 430), (780, 442)], fill=ink_k, width=5)
+    # 3) RIGHT KANJI: '軍' (x=848..910, y=392..472)
+    dfg.rectangle([848, 398, 910, 404], fill=ink_k)
+    dfg.rectangle([848, 398, 854, 412], fill=ink_k)
+    dfg.rectangle([904, 398, 910, 412], fill=ink_k)
+    dfg.rectangle([856, 414, 902, 420], fill=ink_k)
+    dfg.rectangle([856, 426, 902, 450], outline=ink_k, width=5)
+    dfg.rectangle([856, 436, 902, 441], fill=ink_k)
+    dfg.rectangle([848, 458, 910, 464], fill=ink_k)
+    dfg.rectangle([876, 402, 882, 472], fill=ink_k)
+    lock_rect(dl_fg, 616, 384, 920, 480, 9)
+
+    # GRAND CENTRAL ARCHED MARINE HQ MAIN GATE WITH DEEP RECESSED ARCH SHADOW (Phase 1B Doorway at cx=768, y=544!)
+    d.rectangle([730, 484, 812, 544], fill=pal[130])
+    d.rectangle([728, 484, 807, 544], fill=pal[133], outline=pal[129], width=2)
+    d.line([(730, 486), (805, 486)], fill=pal[134], width=2)
+    d.rectangle([799, 486, 807, 544], fill=pal[131])
+    d.rectangle([742, 502, 793, 544], fill=pal[130], outline=pal[129], width=2)
+    d.chord([742, 490, 793, 524], start=180, end=360, fill=pal[129], outline=pal[129], width=2)
+    d.rectangle([746, 508, 789, 544], fill=pal[135], outline=pal[129], width=2)
+    d.chord([746, 496, 789, 524], start=180, end=360, fill=pal[129])
+    d.line([(768, 502), (768, 544)], fill=pal[129], width=2)
+    for dy_g in (518, 532):
+        d.line([(748, dy_g), (787, dy_g)], fill=pal[136], width=1)
+    d.rectangle([750, 476, 785, 486], fill=pal[138], outline=pal[129], width=2)
+    d.rectangle([756, 479, 779, 483], fill=pal[140])
+    lock_rect(dl_bg, hq_x0, hq_yt - hq_sdy, hq_x1 + hq_sdx + 4, hq_yb + 8, 9)
+
+    # Grand White-Stone Ceremonial Stairway with Shaded Side Wall & Grounded Cast Shadow (y=544..632)
+    d.polygon([(807, 632), (831, 624), (831, 548), (807, 548)], fill=pal[143])
+    d.rectangle([728, 544, 807, 632], fill=pal[133], outline=pal[129], width=2)
+    d.polygon([(807, 632), (823, 624), (823, 544), (807, 544)], fill=pal[131], outline=pal[129])
+    for sty_h in range(552, 628, 8):
+        d.line([(734, sty_h), (801, sty_h)], fill=pal[130], width=2)
+        d.line([(734, sty_h + 2), (801, sty_h + 2)], fill=pal[134], width=1)
+    d.rectangle([728, 544, 735, 632], fill=pal[134], outline=pal[129])
+    d.rectangle([800, 544, 807, 632], fill=pal[132], outline=pal[129])
+    d.rectangle([728, 632, 815, 636], fill=pal[143])
+    lock_rect(dl_bg, 728, 544, 832, 640, 9)
+
+    # 8px-SNAPPED 4-TIER CURVED-EAVE JAPANESE CASTLE PAGODA ON PRIORITY 1 FG (UNIFIED sdx=16 -> 100% LOSSLESS!)
+    def draw_curved_pagoda_roof_fg(cx_r, y_eave, hw, rh, sdx=16):
+        y_eave = (int(y_eave) // 8) * 8
+        rh = max(16, (int(rh) // 8) * 8)
+        sdy = sdx // 2
+        ry = y_eave - rh
+        rw = max(16, (int(hw * 0.56) // 8) * 8)
+        fl_tip = (cx_r - hw - 16, y_eave - 6)
+        fl_mid = (cx_r - hw - 2,  y_eave + 4)
+        fl_in  = (cx_r - hw + 8,  y_eave + 6)
+        fr_in  = (cx_r + hw - 8,  y_eave + 6)
+        fr_mid = (cx_r + hw + 2,  y_eave + 4)
+        fr_tip = (cx_r + hw + 14, y_eave - 6)
+        br_tip = (cx_r + hw + sdx + 10, y_eave - sdy - 8)
+        rl = (cx_r - rw, ry)
+        rr = (cx_r + rw, ry)
+        dfg.polygon([fl_mid, fl_in, fr_in, fr_mid,
+                     (fr_mid[0], fr_mid[1] + 6), (fl_mid[0], fl_mid[1] + 6)], fill=pal[129])
+        front_poly = [fl_tip, fl_mid, fl_in, fr_in, fr_mid, fr_tip, rr, rl]
+        dfg.polygon(front_poly, fill=pal[136], outline=pal[129])
+        x_min_r = cx_r - hw - 16
+        x_max_r = cx_r + hw + 14
+        rmask = Image.new("L", (x_max_r - x_min_r + 1, y_eave - ry + 10), 0)
+        ImageDraw.Draw(rmask).polygon([(x - x_min_r, y - ry) for x, y in front_poly], fill=255)
+        rm_px = rmask.load()
+        for yy_r in range(ry + 2, y_eave + 5):
+            ym_r = yy_r & 7
+            for xx_r in range(x_min_r + 2, x_max_r - 2):
+                if rm_px[xx_r - x_min_r, yy_r - ry]:
+                    xm_r = xx_r & 7
+                    if xm_r == 0:
+                        fg_px[xx_r, yy_r] = pal[135]
+                    elif xm_r == 1:
+                        fg_px[xx_r, yy_r] = pal[137]
+                    elif ym_r == 7:
+                        fg_px[xx_r, yy_r] = pal[135]
+        dfg.polygon([fr_in, fr_mid, fr_tip, br_tip, rr], fill=pal[135], outline=pal[129])
+        dfg.line([fl_tip, fl_mid, fl_in, fr_in, fr_mid, fr_tip], fill=pal[137], width=2)
+        dfg.line([rl, fl_tip], fill=pal[137], width=2)
+        dfg.line([rr, fr_in], fill=pal[137], width=2)
+        dfg.line([rr, br_tip], fill=pal[136], width=2)
+        dfg.line([(rl[0] - 4, ry - 1), (rr[0] + 4, ry - 1)], fill=pal[129], width=5)
+        dfg.line([(rl[0] - 3, ry - 1), (rr[0] + 3, ry - 1)], fill=pal[134], width=2)
+        dfg.rectangle([rl[0] - 6, ry - 7, rl[0] - 1, ry], fill=pal[140], outline=pal[129])
+        dfg.rectangle([rr[0] + 1, ry - 7, rr[0] + 6, ry], fill=pal[140], outline=pal[129])
+        lock_rect(dl_fg, cx_r - hw - 16, ry - 8, cx_r + hw + sdx + 12, y_eave + 14, 9)
+
+    # All 4 pagoda stories share exact 8px height (24px) & exact sdx=16 for massive tile sharing!
+    pagoda_tiers = [
+        (112, 24, 24, 16),  # Tier 1: broad base keep
+        (88,  24, 24, 16),  # Tier 2: mid keep
+        (64,  24, 16, 16),  # Tier 3: upper keep
+        (40,  24, 16, 16),  # Tier 4: summit tenshu
+    ]
+    cur_py = 336
+    for idx_t, (phw, pwh, prh, psdx) in enumerate(pagoda_tiers):
+        psdy = psdx // 2
+        py_top = cur_py - pwh
+        dfg.rectangle([CX - phw, py_top, CX + phw, cur_py], fill=pal[133], outline=pal[129], width=2)
+        dfg.polygon([(CX + phw, cur_py), (CX + phw + psdx, cur_py - psdy),
+                     (CX + phw + psdx, py_top - psdy), (CX + phw, py_top)],
+                    fill=pal[131], outline=pal[129])
+        dfg.rectangle([CX - phw + 2, py_top + 1, CX + phw - 2, py_top + 6], fill=pal[130])
+        dfg.rectangle([CX - phw - 2, cur_py - 8, CX + phw + 2, cur_py - 1], fill=pal[138], outline=pal[129])
+        dfg.polygon([(CX + phw + 2, cur_py - 1), (CX + phw + psdx + 1, cur_py - psdy - 1),
+                     (CX + phw + psdx + 1, cur_py - psdy - 8), (CX + phw + 2, cur_py - 8)],
+                    fill=pal[139], outline=pal[129])
+        for px_c in range(CX - phw + 8, CX + phw - 4, 16):
+            dfg.line([(px_c, py_top + 2), (px_c, cur_py - 8)], fill=pal[138], width=2)
+            dfg.rectangle([px_c + 4, py_top + 6, px_c + 10, cur_py - 10], fill=pal[135], outline=pal[129])
+        if idx_t >= 1:
+            dfg.rectangle([CX - 14, py_top + 5, CX + 14, cur_py - 8], fill=pal[140], outline=pal[129], width=2)
+            dfg.rectangle([CX - 8, py_top + 7, CX + 8, cur_py - 10], fill=pal[135])
+        lock_rect(dl_fg, CX - phw - 4, py_top - psdy - 4, CX + phw + psdx + 6, cur_py + 4, 9)
+        draw_curved_pagoda_roof_fg(CX, py_top, phw + 8, prh, sdx=psdx)
+        cur_py = py_top - prh
+    dfg.rectangle([CX - 3, cur_py - 18, CX + 3, cur_py + 2], fill=pal[140], outline=pal[129])
+    dfg.ellipse([CX - 6, cur_py - 22, CX + 6, cur_py - 12], fill=pal[140], outline=pal[129])
+    lock_rect(dl_fg, CX - 12, cur_py - 26, CX + 12, cur_py + 4, 9)
+
+    # ==================================================================
+    # 7. FOUR CYLINDRICAL STONE BASTIONS WITH CURVED BRICKWORK & SHADOWED RIM DEPTH!
+    # ==================================================================
+    def _make_bastion_template(rx=36, h_cyl=56):
+        tw, th = 104, 104
+        bim = Image.new("RGB", (tw, th), TRANS_KEY)
+        bd = ImageDraw.Draw(bim)
+        bcx, byb = 48, 80
+        ry = max(14, int(rx * 0.46))
+        byt = byb - h_cyl
+        # Grounded cool slate-blue cast & ambient shadow hugging bastion base!
+        bd.ellipse([bcx - rx + 6, byb - ry + 4, bcx + rx + 18, byb + ry + 8], fill=pal[143])
+        bd.ellipse([bcx - rx - 2, byb - ry + 2, bcx + rx + 6, byb + ry + 4], fill=pal[130])
+        # Smooth 12-facet cylindrical barrel shading (warm ivory left -> cool slate-blue deep east shadow!)
+        n_f = 12
+        for fi in range(n_f):
+            a0 = 180.0 - fi * (180.0 / n_f)
+            a1 = 180.0 - (fi + 1) * (180.0 / n_f)
+            p0t = ring_pt(bcx, byt, rx, ry, a0)
+            p1t = ring_pt(bcx, byt, rx, ry, a1)
+            p1b = (p1t[0], p1t[1] + h_cyl)
+            p0b = (p0t[0], p0t[1] + h_cyl)
+            if fi < 2:
+                c_sh = pal[134]
+            elif fi < 5:
+                c_sh = pal[133]
+            elif fi < 8:
+                c_sh = pal[132]
+            elif fi < 10:
+                c_sh = pal[131]
+            else:
+                c_sh = pal[130]
+            bd.polygon([p0t, p1t, p1b, p0b], fill=c_sh)
+            bd.line([p0b, p1b], fill=pal[129], width=2)
+        bd.line([(bcx - rx, byt), (bcx - rx, byb)], fill=pal[129], width=2)
+        bd.line([(bcx + rx, byt), (bcx + rx, byb)], fill=pal[129], width=2)
+        # Curved stone-brick horizontal masonry courses + staggered vertical mortar joints wrapping the cylinder!
+        for c_idx, c_y in enumerate(range(byt + 12, byb - 4, 10)):
+            bd.arc([bcx - rx, c_y - ry, bcx + rx, c_y + ry], start=4, end=176, fill=pal[131], width=1)
+            bd.arc([bcx - rx + 2, c_y + 1 - ry, bcx + rx - 2, c_y + 1 + ry], start=110, end=172, fill=pal[134], width=1)
+            for j_deg in range(20 + (c_idx % 2) * 18, 165, 36):
+                jp0 = ring_pt(bcx, c_y, rx, ry, j_deg)
+                jp1 = (jp0[0], min(byb + ry - 2, jp0[1] + 9))
+                bd.line([jp0, jp1], fill=pal[130], width=1)
+        # Protruding corbelled stone parapet lip casting a deep slate shadow onto the cylinder below!
+        bd.arc([bcx - rx, byt + 5 - ry, bcx + rx, byt + 5 + ry], start=4, end=176, fill=pal[130], width=4)
+        bd.ellipse([bcx - rx - 3, byt - ry - 2, bcx + rx + 3, byt + ry + 2], fill=pal[134], outline=pal[129], width=2)
+        bd.arc([bcx - rx - 3, byt - ry - 2, bcx + rx + 3, byt + ry + 2], start=0, end=85, fill=pal[131], width=3)
+        # Deep shadowed recessed circular gun-deck well with visible concave inner stone wall!
+        irx, iry = int(rx * 0.56), int(ry * 0.56)
+        bd.ellipse([bcx - irx, byt - iry, bcx + irx, byt + iry], fill=pal[130], outline=pal[129], width=2)
+        bd.chord([bcx - irx + 2, byt - iry + 3, bcx + irx - 2, byt + iry + 2], start=0, end=180, fill=pal[135])
+        bd.arc([bcx - irx + 1, byt - iry + 1, bcx + irx - 1, byt + iry - 1], start=210, end=330, fill=pal[133], width=2)
+        return bim, bcx, byb, ry
+
+    bast_upper, bu_cx, bu_yb, bu_ry = _make_bastion_template(rx=32, h_cyl=52)
+    bast_lower, bl_cx, bl_yb, bl_ry = _make_bastion_template(rx=36, h_cyl=56)
+
+    for bx_u, by_u in ((488, 592), (1048, 592)):
+        blit_8px_template(bast_upper, bpx, lb_px, bx_u - bu_cx, by_u - bu_yb, 9)
+        cd.ellipse([bx_u - 32, by_u - bu_ry - 6, bx_u + 32, by_u + bu_ry + 2], fill=255)
+    for bx_l, by_l in ((568, 672), (968, 672)):
+        blit_8px_template(bast_lower, bpx, lb_px, bx_l - bl_cx, by_l - bl_yb, 9)
+        cd.ellipse([bx_l - 36, by_l - bl_ry - 6, bx_l + 36, by_l + bl_ry + 2], fill=255)
+
+    # ==================================================================
+    # 8. TRUE 2.5D SWORD OF MANA x FFTA TOWN BUILDINGS (26 RICHLY DETAILED HOUSES!)
+    # ==================================================================
+    def _make_mana_town_templates(w, wall_h, roof_h, roof_col, roof_style, doorway, chimney=True):
+        """True 2.5D Sword of Mana x FFTA town building templates:
+        - Warm ivory plaster walls + weathered stone foundation plinth + exposed dark timber beams
+        - Shaded cool slate-blue 2:1 right-side wall with side windows & cast shadow on cobblestones
+        - Shuttered paned windows, recessed arched/timber doorway + stone entry step
+        - Textured shingle/terracotta overhanging roof with eave cast shadows & chimney on Priority 1 FG!
+        """
+        tw, th = 104, 88
+        w_im = Image.new("RGB", (tw, th), TRANS_KEY)
+        r_im = Image.new("RGB", (tw, th), TRANS_KEY)
+        wd = ImageDraw.Draw(w_im)
+        rd = ImageDraw.Draw(r_im)
+        hcx, hyb = 40, 76
+        hw = max(16, (int(w) // 16) * 8)
+        wh = max(24, (int(wall_h) // 4) * 4)
+        sdx = max(12, min(18, ((hw // 2) // 2) * 2))
+        sdy = sdx // 2
+        yt = hyb - wh
+
+        # 1) Grounded Cool Slate-Blue Cast Shadow & Ambient Occlusion onto Cobblestones!
+        wd.polygon([(hcx - hw + 6, hyb + 5), (hcx + hw + sdx + 10, hyb - sdy + 5),
+                    (hcx + hw + sdx + 10, hyb - sdy - 3), (hcx + hw, hyb - 3)], fill=pal[127])
+        wd.line([(hcx - hw, hyb + 2), (hcx + hw + 2, hyb + 2)], fill=pal[127], width=3)
+
+        # 2) Weathered Stone Foundation Plinth (front + 2:1 shaded east face)
+        wd.rectangle([hcx - hw - 1, hyb - 6, hcx + hw + 1, hyb + 1], fill=pal[115], outline=pal[113], width=2)
+        wd.polygon([(hcx + hw + 1, hyb + 1), (hcx + hw + sdx + 1, hyb - sdy + 1),
+                    (hcx + hw + sdx + 1, hyb - sdy - 6), (hcx + hw + 1, hyb - 6)],
+                   fill=pal[114], outline=pal[113])
+
+        # 3) Warm Sunlit Ivory Plaster Front Wall + Cool Slate-Blue 2:1 Shaded East Wall!
+        wd.rectangle([hcx - hw, yt, hcx + hw, hyb - 5], fill=pal[116], outline=pal[113], width=2)
+        wd.line([(hcx - hw + 2, yt + 4), (hcx - hw + 2, hyb - 7)], fill=pal[117], width=2)
+        wd.polygon([(hcx + hw, hyb - 5), (hcx + hw + sdx, hyb - sdy - 5),
+                    (hcx + hw + sdx, yt - sdy), (hcx + hw, yt)],
+                   fill=pal[114], outline=pal[113])
+
+        # 4) Deep Overhanging Eave Cast Shadow across top of front & east walls!
+        wd.rectangle([hcx - hw + 2, yt + 1, hcx + hw - 2, yt + 5], fill=pal[114])
+        wd.polygon([(hcx + hw + 1, yt + 5), (hcx + hw + sdx - 1, yt - sdy + 5),
+                    (hcx + hw + sdx - 1, yt - sdy + 1), (hcx + hw + 1, yt + 1)], fill=pal[127])
+
+        # 5) Exposed Half-Timber Corner Posts & Horizontal Story Beam!
+        mid_y = yt + wh // 2
+        wd.line([(hcx - hw + 2, mid_y), (hcx + hw - 2, mid_y)], fill=pal[124], width=2)
+        wd.line([(hcx + hw + 1, mid_y), (hcx + hw + sdx - 1, mid_y - sdy)], fill=pal[121], width=2)
+        for tx_p in (hcx - hw + 3, hcx + hw - 3):
+            wd.line([(tx_p, yt + 2), (tx_p, hyb - 6)], fill=pal[124], width=2)
+
+        # 6) Recessed Timber Doorway + Warm Awning + Stone Step (Phase 1B Enterable Buildings!)
+        if doorway:
+            dw = max(7, min(10, hw // 3))
+            dh = max(13, int(wh * 0.54))
+            wd.rectangle([hcx - dw - 2, hyb - dh - 2, hcx + dw + 2, hyb - 2], fill=pal[124], outline=pal[113])
+            wd.rectangle([hcx - dw, hyb - dh, hcx + dw, hyb - 2], fill=pal[125], outline=pal[113])
+            # Striped red/gold shop/barracks awning over door + stone threshold step!
+            wd.rectangle([hcx - dw - 3, hyb - dh - 5, hcx + dw + 3, hyb - dh - 1], fill=pal[119], outline=pal[113])
+            wd.line([(hcx - dw - 1, hyb - dh - 3), (hcx + dw + 1, hyb - dh - 3)], fill=pal[126], width=1)
+            wd.rectangle([hcx - dw - 2, hyb - 2, hcx + dw + 2, hyb + 2], fill=pal[117], outline=pal[113])
+
+        # 7) Shuttered Windows (dark timber shutters flanking warm sunlit/lit panes + stone sill!)
+        win_ys = [yt + max(9, wh // 3)]
+        if hw >= 24:
+            for wx_f in (-0.56, 0.56):
+                wx_c = int(hcx + hw * wx_f)
+                wy_c = win_ys[0]
+                # Flanking timber shutters
+                wd.rectangle([wx_c - 6, wy_c - 4, wx_c - 4, wy_c + 4], fill=pal[124])
+                wd.rectangle([wx_c + 4, wy_c - 4, wx_c + 6, wy_c + 4], fill=pal[124])
+                # Window frame & warm glowing cross-paned glass + sill
+                wd.rectangle([wx_c - 4, wy_c - 4, wx_c + 4, wy_c + 4], fill=pal[125], outline=pal[113])
+                wd.rectangle([wx_c - 3, wy_c - 3, wx_c + 2, wy_c + 2], fill=pal[126])
+                wd.line([(wx_c, wy_c - 3), (wx_c, wy_c + 3)], fill=pal[113], width=1)
+                wd.line([(wx_c - 3, wy_c), (wx_c + 3, wy_c)], fill=pal[113], width=1)
+                wd.line([(wx_c - 5, wy_c + 5), (wx_c + 5, wy_c + 5)], fill=pal[117], width=1)
+        else:
+            wy_c = win_ys[0]
+            wd.rectangle([hcx - 6, wy_c - 4, hcx - 4, wy_c + 4], fill=pal[124])
+            wd.rectangle([hcx + 4, wy_c - 4, hcx + 6, wy_c + 4], fill=pal[124])
+            wd.rectangle([hcx - 4, wy_c - 4, hcx + 4, wy_c + 4], fill=pal[126], outline=pal[113])
+            wd.line([(hcx, wy_c - 3), (hcx, wy_c + 3)], fill=pal[113], width=1)
+        # Side-wall 2:1 shaded window on the east wall!
+        swx = hcx + hw + sdx // 2
+        swy = yt + wh // 3 - sdy // 2
+        wd.polygon([(swx - 3, swy - 3), (swx + 3, swy - 5), (swx + 3, swy + 2), (swx - 3, swy + 4)],
+                   fill=pal[125], outline=pal[113])
+
+        # 8) TEXTURED SHINGLE / TERRACOTTA OVERHANGING 2.5D ROOF ON PRIORITY 1 FG!
+        if roof_col == "red":
+            r_md, r_dk, r_hi = pal[119], pal[118], pal[120]
+        elif roof_col == "slate":
+            r_md, r_dk, r_hi = pal[122], pal[121], pal[117]
+        else:
+            r_md, r_dk, r_hi = pal[123], pal[118], pal[126]
+        ry = yt - roof_h
+        r_px = r_im.load()
+        if roof_style == "gable":
+            front_r = [(hcx - hw - 5, yt + 3), (hcx + hw + 5, yt + 3), (hcx, ry)]
+            side_r  = [(hcx, ry), (hcx + hw + 5, yt + 3), (hcx + hw + sdx + 5, yt - sdy + 1), (hcx + sdx, ry - sdy)]
+            rd.polygon(front_r, fill=r_md, outline=pal[113])
+            # Textured shingle courses across gable front!
+            for sy_r in range(ry + 5, yt + 2, 5):
+                frac = (sy_r - ry) / float(max(1, yt + 3 - ry))
+                lx_g = int(hcx - (hw + 4) * frac) + 2
+                rx_g = int(hcx + (hw + 4) * frac) - 2
+                if rx_g > lx_g:
+                    rd.line([(lx_g, sy_r), (rx_g, sy_r)], fill=r_dk, width=1)
+                    for sx_t in range(lx_g + (sy_r % 6), rx_g, 6):
+                        r_px[sx_t, max(0, sy_r - 2)] = r_hi
+            rd.polygon(side_r, fill=r_dk, outline=pal[113])
+            # Shingle ribs on shaded 2:1 east slope
+            for t_s in (0.33, 0.66):
+                p0 = (int(hcx + sdx * t_s), int(ry - sdy * t_s))
+                p1 = (int(hcx + hw + 4 + sdx * t_s), int(yt + 2 - sdy * t_s))
+                rd.line([p0, p1], fill=pal[113], width=1)
+            rd.line([(hcx - hw - 5, yt + 3), (hcx + hw + 5, yt + 3)], fill=pal[113], width=2)
+            rd.line([(hcx, ry), (hcx + sdx, ry - sdy)], fill=r_hi, width=2)
+        else:
+            rw = max(10, hw // 2)
+            front_r = [(hcx - hw - 5, yt + 3), (hcx + hw + 5, yt + 3), (hcx + rw, ry), (hcx - rw, ry)]
+            side_r  = [(hcx + hw + 5, yt + 3), (hcx + hw + sdx + 5, yt - sdy + 1),
+                       (hcx + rw + sdx, ry - sdy), (hcx + rw, ry)]
+            rd.polygon(front_r, fill=r_md, outline=pal[113])
+            # Scalloped horizontal shingle tile rows + warm sunlit shingle highlights!
+            for sy_r in range(ry + 4, yt + 2, 4):
+                frac = (sy_r - ry) / float(max(1, yt + 3 - ry))
+                lx_h = int((hcx - rw) + (-hw - 5 + rw) * frac) + 2
+                rx_h = int((hcx + rw) + (hw + 5 - rw) * frac) - 2
+                if rx_h > lx_h:
+                    rd.line([(lx_h, sy_r), (rx_h, sy_r)], fill=r_dk, width=1)
+                    for sx_t in range(lx_h + ((sy_r // 4) % 2) * 3, rx_h, 6):
+                        r_px[sx_t, max(0, sy_r - 2)] = r_hi
+            rd.polygon(side_r, fill=r_dk, outline=pal[113])
+            rd.line([(hcx - hw - 5, yt + 3), (hcx + hw + 5, yt + 3)], fill=pal[113], width=2)
+            rd.line([(hcx - rw, ry), (hcx + rw, ry)], fill=r_hi, width=2)
+            rd.line([(hcx + rw, ry), (hcx + hw + 5, yt + 3)], fill=r_hi, width=1)
+        # Optional brick/stone chimney rising from roof slope!
+        if chimney:
+            ch_x = hcx - max(6, hw // 3)
+            rd.rectangle([ch_x - 3, ry - 7, ch_x + 3, ry + 2], fill=pal[116], outline=pal[113])
+            rd.rectangle([ch_x + 1, ry - 6, ch_x + 3, ry + 1], fill=pal[114])
+            rd.rectangle([ch_x - 4, ry - 8, ch_x + 4, ry - 6], fill=pal[118], outline=pal[113])
+        return w_im, r_im, hw, wh, sdx
+
+    town_tmpls = {
+        "barracks_red":   _make_mana_town_templates(64, 32, 18, "red",   "hip",   True,  chimney=True),
+        "garrison_slate": _make_mana_town_templates(64, 32, 18, "slate", "hip",   True,  chimney=True),
+        "shop_ochre":     _make_mana_town_templates(48, 28, 16, "ochre", "gable", True,  chimney=False),
+        "house_red":      _make_mana_town_templates(48, 28, 16, "red",   "gable", False, chimney=True),
+        "house_slate":    _make_mana_town_templates(48, 28, 16, "slate", "hip",   False, chimney=False),
+    }
+
+    # Exact same 26 Marineford Town Placements (preserving exact layout & walkable alleys!)
+    town_placements = [
+        (560, 560, "house_red"),      (648, 584, "barracks_red"),
+        (888, 584, "garrison_slate"), (976, 560, "house_slate"),
+        (560, 608, "shop_ochre"),     (976, 608, "house_red"),
+        (456, 632, "house_red"),      (648, 648, "house_slate"),
+        (448, 696, "barracks_red"),   (504, 736, "shop_ochre"),
+        (632, 728, "barracks_red"),   (392, 744, "house_slate"),
+        (448, 792, "house_red"),      (568, 736, "house_slate"),
+        (488, 648, "house_red"),
+        (1080, 632, "house_slate"),   (888, 648, "house_red"),
+        (1088, 696, "garrison_slate"),(1032, 736, "house_slate"),
+        (904, 728, "shop_ochre"),     (1144, 744, "house_red"),
+        (1088, 792, "garrison_slate"),(968, 736, "house_red"),
+        (1048, 648, "shop_ochre"),
+        (400, 824, "shop_ochre"),     (1136, 824, "house_red"),
+    ]
+    for hcx, hyb, tkey in sorted(town_placements, key=lambda q: q[1]):
+        w_im, r_im, hw, wh, sdx = town_tmpls[tkey]
+        ox_h = ((int(hcx) - 40) // 8) * 8
+        oy_h = ((int(hyb) - 76) // 8) * 8
+        blit_8px_template(w_im, bpx, lb_px, ox_h, oy_h, 8)
+        blit_8px_template(r_im, fg_px, lf_px, ox_h, oy_h, 8)
+        cd.rectangle([ox_h + 40 - hw - 2, oy_h + 76 - wh // 2, ox_h + 40 + hw + sdx, oy_h + 76 + 2], fill=255)
+
+    # Foreground Flanking Craggy Spires (jagged faceted rocky cliffs + clinging cliffside bushes!)
+    draw_faceted_crag_spire(
+        [(284, 712), (288, 632), (304, 560), (312, 488), (328, 444), (336, 408), (376, 408),
+         (392, 464), (412, 520), (428, 592), (440, 688), (368, 728)],
+        [(356, 408), (344, 488), (364, 568), (348, 648), (360, 722)],
+        [
+            ([(336, 408), (356, 408), (344, 488), (312, 488), (328, 444)], pal[40], [(312, 488), (344, 488)]),
+            ([(304, 560), (312, 488), (344, 488), (332, 576)], pal[38], [(332, 576), (344, 488)]),
+            ([(332, 576), (344, 488), (364, 568), (348, 648)], pal[36], [(332, 576), (364, 568)]),
+            ([(356, 408), (376, 408), (392, 464), (364, 568), (344, 488)], pal[34], [(364, 568), (392, 464)]),
+            ([(364, 568), (392, 464), (412, 520), (404, 624), (348, 648)], pal[35], [(404, 624), (412, 520)]),
+            ([(404, 624), (412, 520), (428, 592), (440, 688), (360, 722), (348, 648)], pal[34], None),
+            ([(288, 632), (304, 560), (332, 576), (320, 688), (284, 712)], pal[37], [(320, 688), (332, 576)]),
+        ],
+        [(318, 492, 14, 6), (392, 568, 16, 7), (312, 628, 18, 7), (374, 668, 14, 6)],
+        tower_cx=356, tower_y=416, flip_flag=False,
+    )
+    draw_faceted_crag_spire(
+        [(1096, 688), (1108, 592), (1124, 520), (1144, 464), (1160, 408), (1200, 408),
+         (1208, 444), (1224, 488), (1232, 560), (1248, 632), (1252, 712), (1168, 728)],
+        [(1180, 408), (1172, 488), (1192, 568), (1176, 648), (1188, 722)],
+        [
+            ([(1160, 408), (1180, 408), (1172, 488), (1144, 464)], pal[40], [(1144, 464), (1172, 488)]),
+            ([(1124, 520), (1144, 464), (1172, 488), (1156, 576)], pal[38], [(1156, 576), (1172, 488)]),
+            ([(1156, 576), (1172, 488), (1192, 568), (1176, 648)], pal[36], [(1156, 576), (1192, 568)]),
+            ([(1180, 408), (1200, 408), (1208, 444), (1224, 488), (1192, 568), (1172, 488)], pal[34], [(1192, 568), (1224, 488)]),
+            ([(1192, 568), (1224, 488), (1232, 560), (1216, 636), (1176, 648)], pal[35], [(1216, 636), (1232, 560)]),
+            ([(1216, 636), (1232, 560), (1248, 632), (1252, 712), (1188, 722), (1176, 648)], pal[34], None),
+            ([(1108, 592), (1124, 520), (1156, 576), (1144, 680), (1096, 688)], pal[37], [(1144, 680), (1156, 576)]),
+        ],
+        [(1158, 496, 13, 6), (1216, 568, 16, 7), (1146, 628, 16, 7), (1202, 668, 14, 6)],
+        tower_cx=1180, tower_y=416, flip_flag=True,
+    )
+
+    # ==================================================================
+    # 9. RAISED EXECUTION SCAFFOLD PLATFORM WITH WEATHERED STONE & AMBIENT SHADOWS!
+    # ==================================================================
+    sc_cx, sc_yb = CX, 736
+    sc_hw, sc_wh = 56, 36
+    sc_sdx, sc_sdy = 16, 8
+    sc_yt = sc_yb - sc_wh
+    # Grounded cool slate-blue cast & ambient shadow onto Oris Plaza flagstones!
+    d.polygon([(sc_cx - sc_hw + 6, sc_yb + 8), (sc_cx + sc_hw + sc_sdx + 12, sc_yb - sc_sdy + 8),
+               (sc_cx + sc_hw + sc_sdx + 12, sc_yb - sc_sdy - 4), (sc_cx + sc_hw, sc_yb - 4)], fill=pal[143])
+    d.rectangle([sc_cx - sc_hw - 6, sc_yb, sc_cx + sc_hw + 8, sc_yb + 5], fill=pal[143])
+    # Weathered warm-ivory limestone fortress base + shaded 2:1 right face + sunlit deck!
+    d.rectangle([sc_cx - sc_hw, sc_yt, sc_cx + sc_hw, sc_yb], fill=pal[133], outline=pal[129], width=2)
+    for sy_sc in (sc_yt + 12, sc_yt + 24):
+        d.line([(sc_cx - sc_hw + 2, sy_sc), (sc_cx + sc_hw - 2, sy_sc)], fill=pal[131], width=1)
+        d.line([(sc_cx - sc_hw + 2, sy_sc + 1), (sc_cx + sc_hw - 2, sy_sc + 1)], fill=pal[134], width=1)
+    d.rectangle([sc_cx - sc_hw + 2, sc_yt + 1, sc_cx + sc_hw - 2, sc_yt + 5], fill=pal[130])  # Under-coping shadow!
+    d.polygon([(sc_cx + sc_hw, sc_yb), (sc_cx + sc_hw + sc_sdx, sc_yb - sc_sdy),
+               (sc_cx + sc_hw + sc_sdx, sc_yt - sc_sdy), (sc_cx + sc_hw, sc_yt)],
+              fill=pal[131], outline=pal[129])
+    d.polygon([(sc_cx - sc_hw, sc_yt), (sc_cx - sc_hw + sc_sdx, sc_yt - sc_sdy),
+               (sc_cx + sc_hw + sc_sdx, sc_yt - sc_sdy), (sc_cx + sc_hw, sc_yt)],
+              fill=pal[134], outline=pal[129])
+    # Sculpted 2.5D rounded corner pilasters with sunlit left & shaded slate-blue right curves
+    for px_s in (sc_cx - sc_hw, sc_cx + sc_hw):
+        d.rectangle([px_s - 8, sc_yt - 6, px_s + 8, sc_yb + 2], fill=pal[133], outline=pal[129], width=2)
+        d.rectangle([px_s - 6, sc_yt - 5, px_s - 2, sc_yb + 1], fill=pal[134])
+        d.rectangle([px_s + 3, sc_yt - 5, px_s + 7, sc_yb + 1], fill=pal[131])
+        d.ellipse([px_s - 8, sc_yt - 10, px_s + 8, sc_yt - 2], fill=pal[134], outline=pal[129], width=2)
+    # Deep recessed 8px-snapped Arched Under-Gate (Phase 1B Doorway!)
+    d.rectangle([752, 712, 783, 736], fill=pal[135], outline=pal[129], width=2)
+    d.chord([752, 704, 783, 724], start=180, end=360, fill=pal[129], outline=pal[129], width=2)
+    lock_rect(dl_bg, sc_cx - sc_hw - 8, sc_yt - sc_sdy - 8, sc_cx + sc_hw + sc_sdx + 12, sc_yb + 10, 9)
+    cd.rectangle([sc_cx - sc_hw - 6, sc_yt, sc_cx + sc_hw + sc_sdx, sc_yb + 2], fill=255)
+
+    # Planked Wooden Execution Scaffold Stage, Spindled Railing, Posts & Crimson Marine Banner on Priority 1 FG!
+    dfg.rectangle([sc_cx - 32, sc_yt - 18, sc_cx + 32, sc_yt - 2], fill=pal[141], outline=pal[129], width=2)
+    dfg.line([(sc_cx - 30, sc_yt - 14), (sc_cx + 30, sc_yt - 14)], fill=pal[129], width=1)
+    for sp_x in range(sc_cx - 24, sc_cx + 26, 8):
+        dfg.line([(sp_x, sc_yt - 14), (sp_x, sc_yt - 3)], fill=pal[129], width=1)
+    for post_x in (sc_cx - 28, sc_cx + 28):
+        dfg.rectangle([post_x - 3, sc_yt - 42, post_x + 3, sc_yt - 16], fill=pal[141], outline=pal[129])
+    dfg.rectangle([sc_cx - 36, sc_yt - 46, sc_cx + 36, sc_yt - 38], fill=pal[136], outline=pal[129], width=2)
+    dfg.line([(sc_cx - 34, sc_yt - 45), (sc_cx + 34, sc_yt - 45)], fill=pal[137], width=1)
+    dfg.rectangle([sc_cx - 16, sc_yt - 38, sc_cx + 16, sc_yt - 28], fill=pal[138], outline=pal[129])
+    dfg.line([(sc_cx - 8, sc_yt - 33), (sc_cx + 8, sc_yt - 33)], fill=pal[140], width=2)
+    lock_rect(dl_fg, sc_cx - 40, sc_yt - 52, sc_cx + 40, sc_yt, 9)
+
+    # ==================================================================
+    # 10. SCULPTED SWORD OF MANA COASTAL TREES (Bank 6) & ANIMATED LANTERNS (Bank 5)
+    # ==================================================================
+    foliage_stamps = _get_mana_foliage_stamps()
+
+    def blit_coastal_tree(tx, ty, hero=False, flip_x=False):
+        st = foliage_stamps["hero_oak" if hero else "oak"]
+        tx = (int(tx) // 8) * 8
+        ty = (int(ty) // 8) * 8
+        x0 = tx - st["w"] // 2
+        y0 = ty - st["h"]
+
+        def blit_mat(mat, dst_px, dst_lpx, dy_off, do_flip):
+            touched = set()
+            mw = len(mat[0])
+            for ry, row in enumerate(mat):
+                yy = y0 + dy_off + ry
+                if yy < 0 or yy >= H:
+                    continue
+                for rx, val in enumerate(row):
+                    if val == 0:
+                        continue
+                    sx = (mw - 1 - rx) if do_flip else rx
+                    xx = x0 + sx
+                    if 0 <= xx < W:
+                        dst_px[xx, yy] = pal[96 + val]
+                        touched.add((xx >> 3, yy >> 3))
+            for ttx, tty in touched:
+                tx0, ty0 = ttx << 3, tty << 3
+                for ddy in range(8):
+                    for ddx in range(8):
+                        dst_lpx[tx0 + ddx, ty0 + ddy] = 7
+
+        blit_mat(st["bg"], bpx, lb_px, st["bg_dy"], False)
+        blit_mat(st["fg"], fg_px, lf_px, st["fg_dy"], flip_x)
+        tcx = x0 + st["trunk_cx"]
+        tcy = y0 + st["trunk_cy"]
+        cd.ellipse([tcx - st["coll_rx"], tcy - st["coll_ry"], tcx + st["coll_rx"], tcy + st["coll_ry"]], fill=255)
+
+    coastal_trees = [
+        (352, 816, False, False), (400, 864, False, True),  (336, 744, False, False),
+        (1184, 816, False, True), (1136, 864, False, False),(1200, 744, False, True),
+        (424, 896, False, False), (1112, 896, False, True),
+    ]
+    for tx_t, ty_t, is_h, flp in sorted(coastal_trees, key=lambda q: q[1]):
+        blit_coastal_tree(tx_t, ty_t, hero=is_h, flip_x=flp)
+
+    def draw_plaza_lantern(lx, ly):
+        lx = (int(lx) // 16) * 16 + 8
+        ly = (int(ly) // 8) * 8
+        d.rectangle([lx - 3, ly - 4, lx + 2, ly + 5], fill=pal[82], outline=pal[81])
+        d.rectangle([lx - 5, ly + 2, lx + 4, ly + 6], fill=pal[83], outline=pal[81])
+        lock_rect(dl_bg, lx - 8, ly - 8, lx + 8, ly + 8, 6)
+        cd.rectangle([lx - 4, ly - 2, lx + 4, ly + 6], fill=255)
+        dfg.rectangle([lx - 5, ly - 15, lx + 4, ly - 5], fill=pal[91], outline=pal[81])
+        dfg.rectangle([lx - 3, ly - 13, lx + 2, ly - 7], fill=pal[93])
+        dfg.point([(lx - 1, ly - 10), (lx, ly - 10)], fill=pal[94])
+        dfg.polygon([(lx - 6, ly - 15), (lx, ly - 21), (lx + 5, ly - 15)], fill=pal[81])
+        lock_rect(dl_fg, lx - 8, ly - 24, lx + 8, ly - 4, 6)
+
+    for lx_l, ly_l in ((704, 792), (832, 792), (624, 792), (912, 792)):
+        draw_plaza_lantern(lx_l, ly_l)
+
+    # ==================================================================
+    # 11. OUTER MARINE FLEET: 16 ANGLED 2.5D MARINE BATTLESHIPS (UNCHANGED!)
+    # ==================================================================
+    _mf_ship_templates = {}
+
+    def _get_mf_ship_template(bow_up=True):
+        if bow_up in _mf_ship_templates:
+            return _mf_ship_templates[bow_up]
+        sim = Image.new("RGB", (128, 88), TRANS_KEY)
+        sd = ImageDraw.Draw(sim)
+        cx_l, cy_l = 64, 56
+        dy_b = -12 if bow_up else 12
+        st_x, st_y = cx_l - 36, cy_l - dy_b // 2
+        bw_x, bw_y = cx_l + 44, cy_l + dy_b
+        hull_side = [
+            (st_x, st_y), (cx_l + 26, cy_l + dy_b - 2), (bw_x, bw_y - 6),
+            (bw_x - 6, bw_y + 10), (cx_l + 22, cy_l + dy_b + 14),
+            (st_x + 4, st_y + 14),
+        ]
+        sd.polygon(hull_side, fill=pal[132], outline=pal[129])
+        sd.line([(st_x + 4, st_y + 7), (cx_l + 24, cy_l + dy_b + 6), (bw_x - 5, bw_y + 2)], fill=pal[136], width=4)
+        deck_poly = [
+            (st_x, st_y), (st_x + 10, st_y - 12),
+            (cx_l + 30, cy_l + dy_b - 12), (bw_x, bw_y - 6),
+            (cx_l + 26, cy_l + dy_b - 2),
+        ]
+        sd.polygon(deck_poly, fill=pal[141], outline=pal[129])
+        cab = [(st_x - 2, st_y - 2), (st_x + 18, st_y - 4), (st_x + 18, st_y - 16), (st_x - 2, st_y - 14)]
+        sd.polygon(cab, fill=pal[133], outline=pal[129])
+        sd.polygon([(st_x - 3, st_y - 14), (st_x + 19, st_y - 16), (st_x + 16, st_y - 20), (st_x - 1, st_y - 18)],
+                   fill=pal[136], outline=pal[129])
+        sd.rectangle([st_x + 3, st_y - 11, st_x + 7, st_y - 7], fill=pal[140], outline=pal[129])
+        sd.rectangle([st_x + 10, st_y - 12, st_x + 14, st_y - 8], fill=pal[140], outline=pal[129])
+        sd.line([(bw_x, bw_y - 6), (bw_x + 12, bw_y - 10)], fill=pal[140], width=2)
+        for off_m, sw_m, sh_m in ((-8, 12, 30), (10, 16, 38), (24, 11, 26)):
+            mx_m = cx_l + off_m
+            my_m = cy_l + int((off_m / 40.0) * dy_b) - 4
+            sd.line([(mx_m, my_m), (mx_m, my_m - sh_m)], fill=pal[129], width=2)
+            sy_t = my_m - sh_m + 5
+            sy_b = my_m - 6
+            sail_poly = [
+                (mx_m - sw_m, sy_t), (mx_m + sw_m, sy_t - 2),
+                (mx_m + sw_m + 3, (sy_t + sy_b) // 2),
+                (mx_m + sw_m, sy_b - 2), (mx_m - sw_m, sy_b),
+                (mx_m - sw_m + 2, (sy_t + sy_b) // 2),
+            ]
+            sd.polygon(sail_poly, fill=pal[134], outline=pal[129])
+            sd.line([(mx_m - sw_m + 2, sy_t + 3), (mx_m + sw_m - 2, sy_t + 2)], fill=pal[136], width=2)
+            sd.line([(mx_m - sw_m + 2, sy_b - 3), (mx_m + sw_m - 2, sy_b - 4)], fill=pal[135], width=2)
+            sm_y = (sy_t + sy_b) // 2
+            sd.line([(mx_m - 5, sm_y - 2), (mx_m, sm_y + 2), (mx_m + 5, sm_y - 2)], fill=pal[136], width=2)
+            if sw_m == 16:
+                sd.polygon([(mx_m, my_m - sh_m), (mx_m + 12, my_m - sh_m + 3), (mx_m, my_m - sh_m + 6)],
+                           fill=pal[138], outline=pal[129])
+        _mf_ship_templates[bow_up] = sim
+        return sim
+
+    fleet_positions = [
+        (568, 1368,  1, True),  (432, 1320,  1, True),  (296, 1232,  1, True),  (200, 1112,  1, True),
+        (168,  960,  1, True),  (192,  808,  1, True),  (464, 1432,  1, True),  (312, 1368,  1, True),
+        (968, 1368, -1, True),  (1104, 1320, -1, True), (1240, 1232, -1, True), (1336, 1112, -1, True),
+        (1368,  960, -1, True), (1344,  808, -1, True), (1072, 1432, -1, True), (1224, 1368, -1, True),
+    ]
+    for cx_s, cy_s, f_s, bu_s in fleet_positions:
+        cx_s = (int(cx_s) // 8) * 8
+        cy_s = (int(cy_s) // 8) * 8
+        dy_b = -12 if bu_s else 12
+        wake_pts = [
+            (cx_s - 46 * f_s, cy_s + 14 - dy_b // 2),
+            (cx_s + 46 * f_s, cy_s + 14 + dy_b),
+            (cx_s + 36 * f_s, cy_s + 22 + dy_b),
+            (cx_s - 38 * f_s, cy_s + 22 - dy_b // 2),
+        ]
+        d.polygon(wake_pts, fill=pal[23])
+        d.line([wake_pts[0], wake_pts[1]], fill=pal[24], width=2)
+        tmpl = _get_mf_ship_template(bow_up=bu_s)
+        if f_s < 0:
+            tmpl = tmpl.transpose(Image.FLIP_LEFT_RIGHT)
+        blit_8px_template(tmpl, fg_px, lf_px, cx_s - 64, cy_s - 56, 9)
+
+    # ==================================================================
+    # 12. FINAL WALKABILITY CLEARANCE (EXACT SAME COLLISION & 11x9 CLEARANCE!)
+    # ==================================================================
+    cd.rectangle([pier_x0 + 8, pier_y0 - 20, pier_x1 - 8, pier_y1 - 20], fill=0)
+    cd.rectangle([488, 748, 1048, 816], fill=0)
+    cd.rectangle([672, 624, 708, 764], fill=0)
+    cd.rectangle([828, 624, 864, 764], fill=0)
+    cd.rectangle([672, 624, 864, 668], fill=0)
+    cd.rectangle([CX - 30, 548, CX + 30, 656], fill=0)
+    cd.rectangle([424, 748, 672, 816], fill=0)
+    cd.rectangle([864, 748, 1112, 816], fill=0)
+    cd.rectangle([408, 700, 484, 764], fill=0)
+    cd.rectangle([1052, 700, 1128, 764], fill=0)
+    cd.rectangle([596, 728, 668, 764], fill=0)
+    cd.rectangle([868, 728, 940, 764], fill=0)
+    cd.rectangle([sc_cx - sc_hw - 4, sc_yt + 4, sc_cx + sc_hw + 12, sc_yb - 2], fill=255)
+    cd.rectangle([404, 664, 480, 696], fill=255)
+    cd.rectangle([1060, 664, 1136, 696], fill=255)
+    cd.rectangle([600, 696, 672, 726], fill=255)
+    cd.rectangle([872, 696, 944, 726], fill=255)
+    cd.rectangle([420, 764, 480, 790], fill=255)
+    cd.rectangle([1056, 764, 1124, 790], fill=255)
+
+    # ==================================================================
+    # 13. SAVE 4BPP MULTI-BANK BG (640) + FG (576) = 1,216 MAX & 11x9 BFS PROOF
+    # ==================================================================
+    bg_tiles = save_bg_4bpp_multibank("bg_marineford", bg, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=640)
+    fg_tiles = save_bg_4bpp_multibank("bg_marineford_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=576)
+
+    coll_192 = downsample_solid_mask(solid, 192, 192, threshold=10)
+    rows = pack_coll_192(coll_192)
+
+    SPAWN_WX, SPAWN_WY = 0, 152  # px=(768, 920) on Bay Docking Pier inside Oris Bay!
+    landmarks = [
+        ("Bay Docking Pier Spawn",           0,  152),
+        ("Oris Plaza Center",                0,   24),
+        ("Execution Scaffold Gate (1B)",     0,  -20),
+        ("Marine HQ Main Gate (1B)",         0, -208),
+        ("West Crescent Seawall Arm",     -352,  264),
+        ("East Crescent Seawall Arm",      352,  264),
+        ("West Marine Barracks (1B)",     -328,  -52),
+        ("West Plaza Armory (1B)",        -136,  -24),
+        ("East Officers' Quarter (1B)",    328,  -52),
+        ("East Garrison Hall (1B)",        136,  -24),
+        ("West Harbor Watch House (1B)",  -320,   36),
+        ("East Harbor Watch House (1B)",   320,   36),
+    ]
+    verify_bfs_walkability("Marineford 1536", rows, 192, SPAWN_WX, SPAWN_WY, landmarks)
+
+    from collections import deque as _deque
+
+    def _tile_solid_mf(tx, ty):
+        if tx < 0 or tx >= 192 or ty < 0 or ty >= 192:
+            return True
+        return bool((rows[ty][tx >> 6] >> (tx & 63)) & 1)
+
+    def _hitbox_clear_mf(wx, wy):
+        for ox in (-5, 0, 5):
+            for oy in (-4, 0, 4):
+                tx = (wx + ox + 768) >> 3
+                ty = (wy + oy + 768) >> 3
+                if _tile_solid_mf(tx, ty):
+                    return False
+        return True
+
+    sx4, sy4 = SPAWN_WX // 4, SPAWN_WY // 4
+    assert _hitbox_clear_mf(sx4 * 4, sy4 * 4), "Marineford spawn blocked for 11x9 hitbox!"
+    vis11 = {(sx4, sy4)}
+    q11 = _deque([(sx4, sy4)])
+    while q11:
+        cx4, cy4 = q11.popleft()
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            nx4, ny4 = cx4 + dx, cy4 + dy
+            if (nx4, ny4) not in vis11 and -190 <= nx4 <= 190 and -190 <= ny4 <= 190:
+                if _hitbox_clear_mf(nx4 * 4, ny4 * 4):
+                    vis11.add((nx4, ny4))
+                    q11.append((nx4, ny4))
+    failed11 = []
+    for lbl, lx, ly in landmarks:
+        tx4, ty4 = lx // 4, ly // 4
+        if not any((tx4 + dx, ty4 + dy) in vis11 for dx in range(-2, 3) for dy in range(-2, 3)):
+            failed11.append((lbl, lx, ly))
+    if failed11:
+        raise RuntimeError(f"11x9 hitbox BFS FAILED on Marineford 1536: unreachable={failed11}")
+    print(f"[11x9 BFS OK] Marineford 1536 | bg_tiles={bg_tiles}/640 | fg_tiles={fg_tiles}/576 | combined={bg_tiles+fg_tiles}/1216 | 11x9 states={len(vis11)} | {len(landmarks)}/{len(landmarks)} landmarks verified!")
+    return rows
+
+
+def generate_marineford_sea_128():
+    """128x64 Panoramic Sea Silhouette for Marineford HQ (4-Tier Japanese Pagoda + '海軍' Limestone Fortress + 4 Craggy Watchtower Spires + Crescent Harbor + Battleships)."""
+    W, H = 128, 64
+    pal = [
+        TRANS_KEY,
+        (16, 16, 24),     # 1  deep indigo-ink outline
+        (80, 92, 124),    # 2  cool slate-blue deep wall shadow
+        (128, 140, 168),  # 3  cool slate-blue mid stone shadow
+        (224, 216, 196),  # 4  weathered warm limestone wall
+        (248, 240, 216),  # 5  sunlit warm ivory highlight / sails / Marine flags
+        (40, 52, 80),     # 6  deep dark-navy pagoda roof shade & arch depth
+        (72, 92, 128),    # 7  curved slate-navy pagoda roof midtone / hull stripe
+        (184, 48, 56),    # 8  vivid crimson pagoda railings, watchtower galleries, roofs & pennants
+        (240, 200, 72),   # 9  antique gold pagoda finials & accents
+        (88, 68, 56),     # 10 deep shaded craggy cliff rock
+        (152, 124, 88),   # 11 sunlit warm craggy cliff rock
+        (64, 152, 64),    # 12 lush emerald coastal trees & cliff bushes
+        (176, 232, 248),  # 13 bright Grand Line surf foam waterline
+        (32, 96, 144),    # 14 ocean waterline reflection shadow
+        (152, 104, 64),   # 15 weathered oak bay pier & ship deck
+    ]
+    im = Image.new("RGB", (W, H), TRANS_KEY)
+    d = ImageDraw.Draw(im)
+
+    # 1. Four Jagged Flanking Craggy Cliff Spires + Crimson/Slate Watchtowers + Marine Flags
+    spires = [
+        (32, 22, 46, 11,  1),  # Rear-left tall crag spire
+        (96, 22, 46, 11, -1),  # Rear-right tall crag spire
+        (20, 32, 54,  9,  1),  # Front-left outer crag spire
+        (108, 32, 54, 9, -1),  # Front-right outer crag spire
+    ]
+    for sx_p, yt_p, yb_p, bw_p, f_p in spires:
+        d.polygon([(sx_p - bw_p, yb_p), (sx_p - 3, yt_p), (sx_p + 3, yt_p), (sx_p + bw_p, yb_p)],
+                  fill=pal[11], outline=pal[1])
+        d.polygon([(sx_p, yt_p), (sx_p + 3, yt_p), (sx_p + bw_p, yb_p), (sx_p - 1, yb_p)],
+                  fill=pal[10], outline=pal[1])
+        d.line([(sx_p - 2, yt_p + 5), (sx_p - bw_p + 3, yb_p - 4)], fill=pal[1], width=1)
+        d.ellipse([sx_p - 5 * f_p - 2, (yt_p + yb_p) // 2, sx_p - 5 * f_p + 3, (yt_p + yb_p) // 2 + 3],
+                  fill=pal[12], outline=pal[1])
+        d.rectangle([sx_p - 4, yt_p - 5, sx_p + 4, yt_p], fill=pal[8], outline=pal[1])
+        d.polygon([(sx_p - 6, yt_p - 5), (sx_p + 6, yt_p - 5), (sx_p + 3, yt_p - 9), (sx_p - 3, yt_p - 9)],
+                  fill=pal[7], outline=pal[1])
+        d.line([(sx_p - 3, yt_p - 9), (sx_p + 3, yt_p - 9)], fill=pal[9], width=1)
+        d.line([(sx_p, yt_p - 9), (sx_p, yt_p - 15)], fill=pal[1], width=1)
+        d.rectangle([sx_p + (1 if f_p > 0 else -6), yt_p - 15, sx_p + (6 if f_p > 0 else -1), yt_p - 12],
+                    fill=pal[5], outline=pal[1])
+
+    # 2. Towering 4-Tier Curved-Eave Marine HQ Japanese Castle Pagoda (x=44..84, y=6..28)
+    pag_tiers = [
+        (20, 27, 22),  # Tier 1 broad base
+        (16, 22, 17),  # Tier 2 mid keep
+        (12, 17, 13),  # Tier 3 upper keep
+        ( 8, 13,  9),  # Tier 4 summit tenshu
+    ]
+    for hw_p, yb_t, yt_t in pag_tiers:
+        d.rectangle([64 - hw_p + 4, yt_t, 64 + hw_p - 4, yb_t], fill=pal[4], outline=pal[1])
+        d.rectangle([64 + hw_p - 7, yt_t, 64 + hw_p - 4, yb_t], fill=pal[3])
+        d.line([(64 - hw_p + 4, yb_t - 1), (64 + hw_p - 4, yb_t - 1)], fill=pal[8], width=2)
+        d.polygon([
+            (64 - hw_p - 4, yt_t + 1), (64 + hw_p + 4, yt_t + 1),
+            (64 + hw_p - 3, yt_t - 3), (64 - hw_p + 3, yt_t - 3),
+        ], fill=pal[7], outline=pal[1])
+        d.polygon([
+            (64 + hw_p - 5, yt_t + 1), (64 + hw_p + 4, yt_t + 1),
+            (64 + hw_p - 3, yt_t - 3), (64 + hw_p - 6, yt_t - 3),
+        ], fill=pal[6])
+    d.line([(64, 3), (64, 7)], fill=pal[9], width=2)
+    d.point([(64, 2)], fill=pal[5])
+
+    # 3. Massive Weathered Limestone Marine HQ Fortress Wall + Wing Ramparts (x=36..92, y=27..45)
+    for wx0, wx1, is_l in ((35, 46, True), (82, 93, False)):
+        d.rectangle([wx0, 31, wx1, 45], fill=pal[4] if is_l else pal[3], outline=pal[1])
+        d.line([(wx0 + 1, 32), (wx1 - 1, 32)], fill=pal[5], width=1)
+        d.rectangle([(wx0 + wx1) // 2 - 1, 35, (wx0 + wx1) // 2 + 1, 39], fill=pal[8])
+    d.rectangle([45, 27, 83, 45], fill=pal[4], outline=pal[1])
+    d.rectangle([80, 27, 85, 45], fill=pal[3], outline=pal[1])
+    d.line([(46, 28), (82, 28)], fill=pal[8], width=2)
+    d.line([(46, 30), (82, 30)], fill=pal[2], width=1)
+    for tcx_u in (46, 82):
+        d.rectangle([tcx_u - 2, 23, tcx_u + 2, 28], fill=pal[5], outline=pal[1])
+        d.polygon([(tcx_u - 3, 23), (tcx_u + 3, 23), (tcx_u, 20)], fill=pal[6], outline=pal[1])
+    for bx_c in (55, 73):
+        d.line([(bx_c, 30), (bx_c, 44)], fill=pal[5], width=1)
+        d.line([(bx_c + 1, 30), (bx_c + 1, 44)], fill=pal[2], width=1)
+    # Left '海', Center Marine Seagull, Right '軍' accents
+    d.rectangle([48, 33, 53, 39], outline=pal[1])
+    d.line([(48, 36), (53, 36)], fill=pal[1], width=1)
+    d.line([(59, 34), (62, 32), (64, 35), (66, 32), (69, 34)], fill=pal[1], width=1)
+    d.line([(64, 34), (64, 37)], fill=pal[1], width=1)
+    d.rectangle([75, 33, 80, 39], outline=pal[1])
+    d.line([(77, 32), (77, 40)], fill=pal[1], width=1)
+    d.rectangle([60, 39, 68, 45], fill=pal[6], outline=pal[1])
+    d.line([(61, 39), (67, 39)], fill=pal[8], width=1)
+
+    # 4. Dense Marineford Town Buildings (Terracotta & Slate Roofs) + Execution Scaffold (y=41..51)
+    d.rectangle([28, 45, 100, 52], fill=pal[3], outline=pal[1])
+    town_sil = [
+        (32, 46, 8, pal[8]), (41, 47, 9, pal[7]), (50, 46, 9, pal[8]),
+        (78, 46, 9, pal[7]), (87, 47, 9, pal[8]), (96, 46, 8, pal[7]),
+    ]
+    for tx_h, ty_h, tw_h, rcol in town_sil:
+        d.rectangle([tx_h - tw_h // 2, ty_h, tx_h + tw_h // 2, ty_h + 5], fill=pal[4], outline=pal[1])
+        d.polygon([(tx_h - tw_h // 2 - 1, ty_h), (tx_h + tw_h // 2 + 1, ty_h), (tx_h, ty_h - 4)],
+                  fill=rcol, outline=pal[1])
+    d.rectangle([59, 46, 69, 51], fill=pal[4], outline=pal[1])
+    d.rectangle([61, 43, 67, 46], fill=pal[15], outline=pal[1])
+    d.line([(61, 42), (67, 42)], fill=pal[8], width=1)
+
+    # 5. Crescent Harbor White-Stone Seawall Arms + Central Bay Opening + Oak Pier (y=49..57)
+    d.polygon([(14, 57), (18, 49), (56, 49), (54, 57)], fill=pal[4], outline=pal[1])
+    d.polygon([(74, 57), (72, 49), (110, 49), (114, 57)], fill=pal[3], outline=pal[1])
+    d.line([(18, 49), (56, 49)], fill=pal[5], width=2)
+    d.line([(72, 49), (110, 49)], fill=pal[4], width=2)
+    for cx_p in (24, 34, 44, 84, 94, 104):
+        d.rectangle([cx_p - 1, 52, cx_p + 1, 54], fill=pal[6])
+    d.rectangle([54, 51, 74, 57], fill=pal[14], outline=pal[1])
+    d.rectangle([60, 51, 68, 57], fill=pal[15], outline=pal[1])
+    for tr_x in (21, 107):
+        d.ellipse([tr_x - 3, 45, tr_x + 3, 50], fill=pal[12], outline=pal[1])
+
+    # 6. Flanking Angled 2.5D Marine Battleships (Left & Right on the Grand Line)
+    for sx_b, f_b in ((9, 1), (119, -1)):
+        d.polygon([(sx_b - 6 * f_b, 53), (sx_b + 7 * f_b, 54), (sx_b + 5 * f_b, 57), (sx_b - 5 * f_b, 57)],
+                  fill=pal[4], outline=pal[1])
+        d.line([(sx_b - 4 * f_b, 55), (sx_b + 5 * f_b, 55)], fill=pal[7], width=1)
+        d.line([(sx_b, 44), (sx_b, 53)], fill=pal[1], width=1)
+        d.rectangle([sx_b - 3, 46, sx_b + 3, 52], fill=pal[5], outline=pal[1])
+        d.line([(sx_b - 2, 47), (sx_b + 2, 47)], fill=pal[7], width=1)
+        d.polygon([(sx_b, 43), (sx_b + 4 * f_b, 44), (sx_b, 45)], fill=pal[8])
+
+    # 7. Grand Line Surf Foam & Waterline Reflection Shadow (anchored at y=57..59)
+    d.line([(3, 57), (125, 57)], fill=pal[13], width=2)
+    d.line([(7, 59), (121, 59)], fill=pal[14], width=2)
+
+    _save_sea_pano_pair("marineford_sea", im, pal)
+    print("[OK]   Generated 128x64 Panoramic Marineford Sea View (marineford_sea_l + marineford_sea_r)")
+
+
+def build_fishman_island_25d_gba():
+    """Fish-Man Island (Ryugu Kingdom) 1536x1536 — True Sword of Mana x FFTA Organic 2.5D Rebuild!
+    Strictly obeys the Permanent Sword of Mana Anti-Blocky Rendering Rule:
+      - ZERO blocky axis-aligned rectangles for stairs, bridges, roofs, cliffs, or ground edges
+      - Sweeping curved stone staircases & sleek cambered arched stone footbridges
+      - Organic winding sandy-peach paths & pixel-dithered feathered meadow/coral/stone transitions
+      - Sculpted bulbous mushroom cottages, swirling spiral-conch seashell houses, open-clam Mermaid Cafe,
+        frosted dripping-icing Candy Factory domes, gabled stone-and-timber Waterwheel cottages + giant
+        spoked wooden waterwheels, ornate teal-and-gold Ryugu Dragon Palace with coiled Sea Dragon,
+        circular arched-colonnade Gyoncorde Plaza, bioluminescent Sea Forest + etched Poneglyph,
+        sunken craggy rocky Fish-Man District canyon + domed sandstone huts, gnarled Sunlight Tree Eve,
+        soft Bayer-dithered underwater god-rays, and glossy double-rim specular bubble domes.
+      - Strict Exclusions: ZERO ships/boats (empty pier only), ZERO Noah ark, ZERO text/banners, ZERO NPCs.
+      - Dual-layer 4bpp GBA hardware cap: <= 1,216 combined tiles (640 BG + 576 FG), Bank 0 unified seams,
+        Priority 1 FG for high-contrast/overhanging landmarks & props, strict 11x9 8-way BFS walkability.
+    """
+    W, H = 1536, 1536
+    pal = list(make_mana_island_palette("tropical"))
+
+    # ------------------------------------------------------------------
+    # 1. SWORD OF MANA x FFTA 9-BANK 4BPP PALETTE (144 COLORS, 15-BIT SNAPPED)
+    # ------------------------------------------------------------------
+    # Bank 0 (0..15): UNIFIED ORGANIC GROUND (Sword of Mana yellow-green meadow, sandy-peach winding paths,
+    #                 warm ivory flagstones, and undulating rose-coral plateaus — ZERO ground seam bleed!)
+    pal[1]  = (32, 64, 44)      # deep mossy grass tuft shadow / ink
+    pal[2]  = (56, 128, 64)     # rich emerald meadow grass
+    pal[3]  = (112, 184, 72)    # Sword of Mana sunlit yellow-green meadow
+    pal[4]  = (168, 224, 104)   # bright sunlit meadow glade highlight
+    pal[5]  = (184, 136, 96)    # warm shaded peach-sand path edge
+    pal[6]  = (224, 184, 136)   # sunlit sandy-peach winding path / beach
+    pal[7]  = (248, 232, 192)   # bright sand crest & tiny white flower petals
+    pal[8]  = (88, 96, 128)     # cool plum-slate flagstone shadow & mortar
+    pal[9]  = (168, 160, 148)   # weathered warm limestone cobble
+    pal[10] = (216, 208, 188)   # sunlit warm ivory flagstone
+    pal[11] = (248, 240, 216)   # bright ivory stone lip / wildflower glow
+    pal[12] = (128, 56, 80)     # deep plum-rose coral plateau shade
+    pal[13] = (192, 96, 120)    # mid warm rose-coral terrain
+    pal[14] = (232, 144, 160)   # sunlit salmon-pink coral plateau
+    pal[15] = (248, 192, 200)   # bright sakura-coral scalloped lip
+
+    # Bank 1 (16..31): DEEP-SEA GOD-RAYS, CRAGGY SEABED CLIFFS, LAGOON, MOAT, MISTY WATERFALLS & GLOSSY BUBBLE
+    pal[17] = (12, 52, 88)      # deep abyssal sea blue (animated slot)
+    pal[18] = (20, 88, 136)     # mid deep-sea azure (animated slot)
+    pal[19] = (40, 136, 176)    # luminous teal-aqua ocean (animated slot)
+    pal[20] = (72, 184, 208)    # bright Mermaid Cove / canal turquoise (animated slot)
+    pal[21] = (120, 216, 224)   # sunlit underwater god-ray aqua (animated slot)
+    pal[22] = (168, 240, 240)   # sparkling shallow aqua shimmer (animated slot)
+    pal[23] = (216, 248, 248)   # misty waterfall / surf foam (animated slot)
+    pal[24] = (248, 255, 255)   # crisp specular bubble & waterfall gleam (animated slot)
+    pal[25] = (16, 36, 56)      # deep underwater cliff crevice
+    pal[26] = (32, 64, 92)      # shaded underwater trench rock
+    pal[27] = (56, 96, 128)     # mid underwater seabed cliff
+    pal[28] = (96, 144, 168)    # sunlit underwater cliff ridge
+    pal[29] = (176, 192, 240)   # iridescent lilac-blue bubble sheen
+    pal[30] = (192, 232, 248)   # soft cyan-white bubble & waterfall mist
+    pal[31] = (20, 40, 72)      # deep marine indigo outline
+
+    # Bank 2 (32..47): SUNKEN CRAGGY FISH-MAN DISTRICT CANYON, ISLAND UNDERSIDE ROCK & DOMED SANDSTONE HUTS
+    pal[33] = (32, 20, 32)      # deep plum-umber ink outline
+    pal[34] = (56, 40, 44)      # deep canyon crevice & cliff shadow
+    pal[35] = (92, 68, 56)      # cool shaded rocky cliff strata
+    pal[36] = (136, 104, 76)    # weathered ochre sandstone canyon rock
+    pal[37] = (176, 140, 96)    # warm sunlit sandstone cliff & hut wall
+    pal[38] = (212, 180, 132)   # sunlit adobe dome highlight
+    pal[39] = (236, 212, 172)   # bright sunlit sandstone bevel
+    pal[40] = (52, 76, 100)     # cool slate ambient cliff shadow
+    pal[41] = (40, 112, 64)     # cliffside deep moss tuft
+    pal[42] = (88, 168, 76)     # cliffside mid moss tuft
+    pal[43] = (144, 216, 104)   # cliffside bright grass overhang
+    pal[44] = (208, 112, 56)    # warm woven canyon awning terracotta
+    pal[45] = (184, 48, 56)     # crimson Sun Pirates emblem
+    pal[46] = (240, 192, 64)    # warm antique brass trim
+    pal[47] = (24, 28, 52)      # recessed dark arched doorway
+
+    # Bank 3 (48..63): GNARLED SUNLIGHT TREE EVE BARK/CANOPY, GIANT WOODEN WATERWHEELS & PLANK PIER
+    pal[49] = (32, 16, 28)      # deep plum-umber Sword of Mana bark ink
+    pal[50] = (68, 40, 36)      # knotted bark shadow / deep oak shade
+    pal[51] = (104, 68, 44)     # shaded gnarled root / waterwheel timber
+    pal[52] = (144, 100, 56)    # mid golden-brown Eve bark / oak plank
+    pal[53] = (184, 140, 84)    # warm sunlit Eve bark & plank lip
+    pal[54] = (224, 188, 116)   # radiant golden Eve sunlight ridge
+    pal[55] = (248, 228, 160)   # bright golden-ivory bark highlight
+    pal[56] = (24, 72, 48)      # deep Eve foliage cluster shadow
+    pal[57] = (48, 132, 68)     # mid Eve emerald leaf cluster
+    pal[58] = (104, 188, 80)    # sunlit yellow-green Eve foliage
+    pal[59] = (176, 232, 112)   # bright lime-gold Eve leaf tip
+    pal[60] = (216, 248, 248)   # churning waterwheel foam spray
+    pal[61] = (48, 152, 192)    # millrace turquoise water
+    pal[62] = (72, 80, 108)     # forged iron wheel rivets & axle
+    pal[63] = (240, 192, 72)    # golden brass wheel hub
+
+    # Bank 4 (64..79): GYONCORDE PLAZA ARCHED COLONNADE, CURVED STAIRS, ARCHED BRIDGES & BLUE-LIT FOUNTAIN
+    pal[65] = (28, 24, 48)      # deep plum-indigo stone ink
+    pal[66] = (64, 76, 112)     # cool slate-blue vaulted arch recess
+    pal[67] = (96, 112, 148)    # cool shaded stone face & step riser
+    pal[68] = (136, 148, 176)   # mid weathered stone bevel
+    pal[69] = (192, 184, 168)   # warm weathered limestone
+    pal[70] = (224, 216, 196)   # sunlit warm ivory colonnade & stair tread
+    pal[71] = (248, 240, 216)   # bright sunlit arch crown & finial
+    pal[72] = (24, 104, 156)    # deep glowing fountain basin blue
+    pal[73] = (56, 168, 216)    # bright fountain luminous turquoise
+    pal[74] = (120, 224, 240)   # glowing cyan fountain light
+    pal[75] = (208, 248, 255)   # misty fountain jet spray
+    pal[76] = (248, 255, 255)   # sparkling white crest
+    pal[77] = (192, 56, 72)     # royal crimson pennant accent
+    pal[78] = (240, 200, 72)    # imperial gold plaza trim
+    pal[79] = (72, 88, 120)     # soft grounded stone cast shadow
+
+    # Bank 5 (80..95): CORAL HILLS SPIRAL SEASHELLS, MUSHROOM COTTAGES, OPEN-CLAM MERMAID CAFE,
+    #                  BIOLUMINESCENT SEA FOREST CORALS & ANIMATED EMISSIVE LANTERNS (91..94!)
+    pal[81] = (32, 16, 48)      # deep plum-ink outline
+    pal[82] = (112, 44, 88)     # deep plum-rose clamshell & mushroom shade
+    pal[83] = (176, 68, 108)    # shaded crimson-rose shell & coral
+    pal[84] = (224, 112, 144)   # mid warm pink clamshell & reef coral
+    pal[85] = (248, 168, 192)   # sunlit sakura-pink scalloped shell
+    pal[86] = (248, 232, 236)   # mother-of-pearl gleaming ivory-pink
+    pal[87] = (96, 56, 152)     # deep violet spiral conch / anemone
+    pal[88] = (168, 120, 224)   # sunlit lavender spiral conch & anemone
+    pal[89] = (40, 160, 152)    # bioluminescent sea-teal cap & kelp
+    pal[90] = (240, 128, 64)    # warm tangerine coral & apricot conch
+    pal[91] = (208, 120, 32)    # animated emissive amber glow
+    pal[92] = (240, 168, 48)    # animated emissive gold glow
+    pal[93] = (248, 216, 96)    # animated emissive pearl light
+    pal[94] = (255, 248, 192)   # animated emissive pearl core
+    pal[95] = (64, 52, 96)      # cool plum-slate grounded shadow
+
+    # Bank 6 (96..111): SWORD OF MANA FOLIAGE STAMPS + SEA FOREST KELP + DARK ETCHED PONEGLYPH
+    pal[108] = (24, 32, 56)     # deep ancient Poneglyph obsidian-indigo
+    pal[109] = (48, 60, 88)     # Poneglyph sunlit left stone facet
+    pal[110] = (88, 104, 136)   # Poneglyph weathered chipped rim
+    pal[111] = (176, 232, 248)  # glowing pale-cyan etched ancient script
+
+    # Bank 7 (112..127): GYOVERLY HILLS MANSIONS, CANDY FACTORY FROSTED DOMES & WATERWHEEL GABLED COTTAGES
+    pal[113] = (28, 20, 44)     # deep plum-indigo ink outline
+    pal[114] = (96, 104, 140)   # cool slate-blue 2.5D shaded side wall
+    pal[115] = (148, 152, 180)  # weathered stone foundation / cornice
+    pal[116] = (232, 224, 204)  # warm sunlit cream plaster wall
+    pal[117] = (248, 244, 228)  # bright dripping cream icing / highlight
+    pal[118] = (148, 40, 68)    # shaded berry-rose roof / candy stripe
+    pal[119] = (212, 72, 104)   # sunlit strawberry-rose roof / awning
+    pal[120] = (248, 152, 184)  # dripping pink frosting & pastel roof
+    pal[121] = (52, 72, 112)    # deep slate-blue gabled roof shade
+    pal[122] = (88, 120, 168)   # sunlit slate-blue mansion roof
+    pal[123] = (80, 184, 168)   # pastel mint-teal candy dome / gable
+    pal[124] = (88, 56, 44)     # warm exposed timber cross-beam
+    pal[125] = (248, 208, 88)   # glowing warm amber window / gold finial
+    pal[126] = (208, 152, 216)  # pastel lilac mansion wall & candy turret
+    pal[127] = (72, 80, 116)    # cool grounded building cast shadow
+
+    # Bank 8 (128..143): RYUGU DRAGON PALACE (SWOOPING TEAL-AND-GOLD PAGODA ROOFS, CRIMSON LACQUER,
+    #                    COILED GOLDEN-GREEN SEA DRAGON & GLOSSY BUBBLE-TUBE ELEVATOR!)
+    pal[129] = (24, 20, 44)     # deep plum-indigo ink outline
+    pal[130] = (112, 24, 36)    # deep shaded crimson lacquer / stairs
+    pal[131] = (176, 40, 52)    # rich vermilion palace pillars & red carpet
+    pal[132] = (224, 72, 68)    # sunlit scarlet pagoda trim
+    pal[133] = (24, 96, 108)    # shaded swooping Dragon Palace teal roof
+    pal[134] = (56, 160, 164)   # sunlit swooping teal pagoda tiles
+    pal[135] = (48, 136, 72)    # coiled Sea Dragon shaded emerald body
+    pal[136] = (128, 208, 84)   # coiled Sea Dragon sunlit golden-green scales
+    pal[137] = (248, 208, 64)   # imperial gold Dragon head, horns, whiskers & roof finials
+    pal[138] = (112, 120, 152)  # cool slate shaded palace plinth
+    pal[139] = (224, 216, 196)  # warm ivory palace stone & columns
+    pal[140] = (248, 244, 224)  # bright ivory highlight
+    pal[141] = (56, 152, 192)   # translucent bubble-elevator azure
+    pal[142] = (136, 216, 240)  # bright bubble-elevator aqua
+    pal[143] = (224, 248, 255)  # sparkling bubble-elevator glass sheen
+
+    bg = Image.new("RGB", (W, H), pal[17])
+    fg = Image.new("RGB", (W, H), TRANS_KEY)
+    lock_bg = Image.new("L", (W, H), 2)   # Default Bank 1 (ocean / trench)
+    lock_fg = Image.new("L", (W, H), 0)
+    solid = Image.new("L", (W, H), 255)   # Start solid; carve walkable districts & curved paths!
+
+    d = ImageDraw.Draw(bg)
+    dfg = ImageDraw.Draw(fg)
+    dl_bg = ImageDraw.Draw(lock_bg)
+    dl_fg = ImageDraw.Draw(lock_fg)
+    cd = ImageDraw.Draw(solid)
+
+    bpx = bg.load()
+    fg_px = fg.load()
+    lb_px = lock_bg.load()
+    lf_px = lock_fg.load()
+
+    def lock_rect(dl, x0, y0, x1, y1, bank_code):
+        ax0 = max(0, (int(x0) // 8) * 8)
+        ay0 = max(0, (int(y0) // 8) * 8)
+        ax1 = min(W - 1, ((int(x1) + 7) // 8) * 8 - 1)
+        ay1 = min(H - 1, ((int(y1) + 7) // 8) * 8 - 1)
+        if ax1 >= ax0 and ay1 >= ay0:
+            dl.rectangle([ax0, ay0, ax1, ay1], fill=bank_code)
+
+    def blit_8px_template(tmpl, dst_px, dst_lpx, ox, oy, bank_code):
+        ox = (int(ox) // 8) * 8
+        oy = (int(oy) // 8) * 8
+        tw, th = tmpl.size
+        tpx = tmpl.load()
+        touched = set()
+        for ty_l in range(th):
+            yy = oy + ty_l
+            if yy < 0 or yy >= H:
+                continue
+            for tx_l in range(tw):
+                c = tpx[tx_l, ty_l]
+                if c == TRANS_KEY:
+                    continue
+                xx = ox + tx_l
+                if 0 <= xx < W:
+                    dst_px[xx, yy] = c
+                    touched.add((xx >> 3, yy >> 3))
+        for ttx, tty in touched:
+            tx0, ty0 = ttx << 3, tty << 3
+            for dy_t in range(8):
+                for dx_t in range(8):
+                    dst_lpx[tx0 + dx_t, ty0 + dy_t] = bank_code
+
+    def ring_pt(cx_r, cy_r, rx_r, ry_r, deg):
+        rad = math.radians(deg)
+        return (int(round(cx_r + rx_r * math.cos(rad))),
+                int(round(cy_r + ry_r * math.sin(rad))))
+
+    def quad_bezier(p0, p1, p2, t):
+        u = 1.0 - t
+        return (u * u * p0[0] + 2.0 * u * t * p1[0] + t * t * p2[0],
+                u * u * p0[1] + 2.0 * u * t * p1[1] + t * t * p2[1])
+
+    def organic_blob(cx_b, cy_b, rx_b, ry_b, n_pts=40, seed=0, wobble=0.08):
+        pts = []
+        for i in range(n_pts):
+            ang = 2.0 * math.pi * i / n_pts
+            w = (1.0
+                 + wobble * math.sin(3.0 * ang + seed * 1.7)
+                 + wobble * 0.55 * math.cos(5.0 * ang - seed * 2.3)
+                 + wobble * 0.30 * math.sin(7.0 * ang + seed * 0.9))
+            pts.append((int(round(cx_b + rx_b * w * math.cos(ang))),
+                        int(round(cy_b + ry_b * w * math.sin(ang)))))
+        return pts
+
+    # Sweeping Curved Stone Staircase Helper (ZERO blocky axis-aligned rectangles!)
+    def draw_curved_staircase(p0, p1, p2, half_w0, half_w1, n_steps,
+                              c_tread, c_riser, c_hi, c_curb, c_sh, c_ink, bank_code,
+                              carve_coll=True):
+        left_pts = []
+        right_pts = []
+        spine = []
+        for i in range(n_steps + 1):
+            t = i / float(n_steps)
+            px, py = quad_bezier(p0, p1, p2, t)
+            # Tangent vector
+            dt = 0.01
+            tx0, ty0 = quad_bezier(p0, p1, p2, max(0.0, t - dt))
+            tx1, ty1 = quad_bezier(p0, p1, p2, min(1.0, t + dt))
+            dx, dy = tx1 - tx0, ty1 - ty0
+            ln = math.hypot(dx, dy) + 1e-6
+            nx, ny = -dy / ln, dx / ln
+            hw = half_w0 * (1.0 - t) + half_w1 * t
+            spine.append((px, py, nx, ny, hw))
+            left_pts.append((int(round(px + nx * hw)), int(round(py + ny * hw))))
+            right_pts.append((int(round(px - nx * hw)), int(round(py - ny * hw))))
+        full_poly = left_pts + list(reversed(right_pts))
+        # Soft cast shadow offset to lower-right
+        sh_poly = [(x + 5, y + 6) for (x, y) in full_poly]
+        d.polygon(sh_poly, fill=c_sh)
+        # Base curb body
+        d.polygon(full_poly, fill=c_curb, outline=c_ink)
+        # Individual curved shaded stone steps (sunlit tread + shaded riser + highlight lip!)
+        for i in range(n_steps):
+            px0, py0, nx0, ny0, hw0 = spine[i]
+            px1, py1, nx1, ny1, hw1 = spine[i + 1]
+            # Inset inside carved stone curbs
+            iw0, iw1 = max(6.0, hw0 - 5.0), max(6.0, hw1 - 5.0)
+            pmx = 0.55 * px0 + 0.45 * px1
+            pmy = 0.55 * py0 + 0.45 * py1
+            nmx = 0.5 * (nx0 + nx1)
+            nmy = 0.5 * (ny0 + ny1)
+            imw = 0.5 * (iw0 + iw1)
+            a0 = (int(round(px0 + nx0 * iw0)), int(round(py0 + ny0 * iw0)))
+            b0 = (int(round(px0 - nx0 * iw0)), int(round(py0 - ny0 * iw0)))
+            am = (int(round(pmx + nmx * imw)), int(round(pmy + nmy * imw)))
+            bm = (int(round(pmx - nmx * imw)), int(round(pmy - nmy * imw)))
+            a1 = (int(round(px1 + nx1 * iw1)), int(round(py1 + ny1 * iw1)))
+            b1 = (int(round(px1 - nx1 * iw1)), int(round(py1 - ny1 * iw1)))
+            d.polygon([a0, b0, bm, am], fill=c_tread)
+            d.polygon([am, bm, b1, a1], fill=c_riser)
+            d.line([a0, b0], fill=c_hi, width=1)
+            d.line([a1, b1], fill=c_ink, width=1)
+        # Curved sculpted stone side-curbs with crisp ink outlines
+        d.line(left_pts, fill=c_hi, width=4)
+        d.line(left_pts, fill=c_ink, width=1)
+        d.line(right_pts, fill=c_curb, width=4)
+        d.line(right_pts, fill=c_ink, width=1)
+        # Rounded finial posts at start & end of curved stairs
+        for fx, fy in (left_pts[0], right_pts[0], left_pts[-1], right_pts[-1]):
+            d.ellipse([fx - 4, fy - 4, fx + 4, fy + 4], fill=c_hi, outline=c_ink)
+        if bank_code is not None:
+            dl_bg.polygon(full_poly, fill=bank_code)
+            dl_bg.polygon(sh_poly, fill=bank_code)
+        if carve_coll:
+            cd.polygon(full_poly, fill=0)
+
+    # Sleek Cambered Arched Stone Footbridge Helper (curved arch over turquoise moat!)
+    def draw_arched_bridge(p0, p2, half_w, arch_lift, n_seg=10):
+        # Compute arched control point lifted upward in screen Y for 2.5D bridge camber
+        mid_x = 0.5 * (p0[0] + p2[0])
+        mid_y = 0.5 * (p0[1] + p2[1]) - arch_lift
+        p1 = (mid_x, mid_y)
+        top_l, top_r, bot_side = [], [], []
+        dx_all = p2[0] - p0[0]
+        dy_all = p2[1] - p0[1]
+        for i in range(n_seg + 1):
+            t = i / float(n_seg)
+            px, py = quad_bezier(p0, p1, p2, t)
+            dt = 0.01
+            tx0, ty0 = quad_bezier(p0, p1, p2, max(0.0, t - dt))
+            tx1, ty1 = quad_bezier(p0, p1, p2, min(1.0, t + dt))
+            dx, dy = tx1 - tx0, ty1 - ty0
+            ln = math.hypot(dx, dy) + 1e-6
+            nx, ny = -dy / ln, dx / ln
+            if ny > 0:
+                nx, ny = -nx, -ny  # ensure top_l is upper rail, top_r is lower/front rail
+            top_l.append((int(round(px + nx * half_w)), int(round(py + ny * half_w))))
+            top_r.append((int(round(px - nx * half_w)), int(round(py - ny * half_w))))
+            # Arched stone spandrel depth tapering at center of span!
+            arch_drop = int(round(12 + 12 * (1.0 - math.sin(math.pi * t))))
+            bot_side.append((int(round(px - nx * half_w)), int(round(py - ny * half_w + arch_drop))))
+        # Grounded water shadow beneath bridge arch
+        sh_poly = [(x + 4, y + 10) for (x, y) in top_r] + list(reversed([(x + 4, y + 6) for (x, y) in bot_side]))
+        d.polygon(sh_poly, fill=pal[79])
+        # Sculpted front arched masonry side face with vaulted shadow!
+        side_poly = top_r + list(reversed(bot_side))
+        d.polygon(side_poly, fill=pal[67], outline=pal[65])
+        # Vaulted stone arch ring along lower lip
+        d.line(bot_side, fill=pal[65], width=2)
+        # Cambered curved bridge deck with tapered flagstones
+        deck_poly = top_l + list(reversed(top_r))
+        d.polygon(deck_poly, fill=pal[70], outline=pal[65])
+        for i in range(1, n_seg):
+            d.line([top_l[i], top_r[i]], fill=pal[68], width=1)
+            # Subtle sunlit stone edge next to seam
+            if i < n_seg:
+                mx0 = (top_l[i][0] + top_l[i - 1][0]) // 2
+                my0 = (top_l[i][1] + top_l[i - 1][1]) // 2
+                mx1 = (top_r[i][0] + top_r[i - 1][0]) // 2
+                my1 = (top_r[i][1] + top_r[i - 1][1]) // 2
+                d.line([(mx0, my0), (mx1, my1)], fill=pal[71], width=1)
+        # Carved curved stone balustrades + rounded finial posts
+        d.line(top_l, fill=pal[71], width=4)
+        d.line(top_l, fill=pal[65], width=1)
+        d.line(top_r, fill=pal[69], width=4)
+        d.line(top_r, fill=pal[65], width=1)
+        for i in (0, n_seg // 2, n_seg):
+            for px_p, py_p in (top_l[i], top_r[i]):
+                d.ellipse([px_p - 4, py_p - 5, px_p + 4, py_p + 3], fill=pal[71], outline=pal[65])
+        # Lock bridge cleanly to Bank 4
+        dl_bg.polygon(deck_poly, fill=5)
+        dl_bg.polygon(side_poly, fill=5)
+        # Carve generous walkable bridge corridor
+        cd.polygon(deck_poly, fill=0)
+        # Expand slightly vertically so 11x9 hitbox glides smoothly onto bridge ends
+        cd.line([p0, p1, p2], fill=0, width=int(half_w * 2))
+
+    # ------------------------------------------------------------------
+    # 2. SOFT BLENDED UNDERWATER GOD-RAYS (BAYER DITHERED — ZERO HARSH STRIPES!)
+    #    & CRAGGY LAYERED DEEP-SEA SEABED CLIFFS
+    # ------------------------------------------------------------------
+    BAYER4 = (
+        (0,  8,  2, 10),
+        (12, 4, 14,  6),
+        (3, 11,  1,  9),
+        (15, 7, 13,  5),
+    )
+    # Precompute smooth depth + angled god-ray field on 8x8 tile-friendly steps with 4x4 Bayer dither!
+    # Using smooth radial/angled beams quantized softly in 8px macro-cells with Bayer dithering gives
+    # luminous velvet underwater light shafts while keeping raw ocean tiles lean!
+    ocean_ramp = (pal[17], pal[18], pal[19], pal[20], pal[21], pal[22])
+    for ty_o in range(0, H, 8):
+        depth_t = 1.0 - (ty_o / float(H))  # 1.0 at top surface -> 0.0 at deep seabed
+        for tx_o in range(0, W, 8):
+            # Soft angled sunbeams pouring down-right from upper-left surface
+            ray_coord = (tx_o * 0.65 - ty_o * 0.42) / 140.0
+            beam = (0.5 + 0.5 * math.sin(ray_coord * 2.2)
+                    + 0.35 * math.sin(ray_coord * 4.7 + 1.1)) / 1.85
+            # Beams fade softly with depth so lower seabed is moody abyssal blue
+            lum = depth_t * 3.1 + beam * (0.45 + 1.45 * (depth_t ** 1.15))
+            # Quantize to 12 soft luminance steps so 8x8 Bayer-dithered tiles reuse heavily!
+            q_lum = max(0.0, min(4.95, round(lum * 2.5) / 2.5))
+            lo = int(q_lum)
+            hi = min(5, lo + 1)
+            frac = q_lum - lo
+            for dy_o in range(8):
+                yy = ty_o + dy_o
+                brow = BAYER4[yy & 3]
+                for dx_o in range(8):
+                    xx = tx_o + dx_o
+                    bpx[xx, yy] = ocean_ramp[hi] if (frac * 16.0 > brow[xx & 3]) else ocean_ramp[lo]
+
+    # Craggy Multi-Layered Deep-Sea Trench Cliffs framing Left & Right Abyss (Bank 1 — organic jagged silhouettes!)
+    def draw_craggy_sea_cliff(outer_poly, ledge_polys, fissure_lines, coral_tufts):
+        d.polygon(outer_poly, fill=pal[26], outline=pal[25])
+        for lp, lc in ledge_polys:
+            d.polygon(lp, fill=lc, outline=pal[25])
+        for fl in fissure_lines:
+            d.line(fl, fill=pal[25], width=2)
+        # Painterly rocky stipple & strata along cliff faces
+        xs = [p[0] for p in outer_poly]
+        ys = [p[1] for p in outer_poly]
+        x0, x1 = max(0, min(xs)), min(W - 1, max(xs))
+        y0, y1 = max(0, min(ys)), min(H - 1, max(ys))
+        cm = Image.new("L", (x1 - x0 + 1, y1 - y0 + 1), 0)
+        ImageDraw.Draw(cm).polygon([(p[0] - x0, p[1] - y0) for p in outer_poly], fill=255)
+        cm_px = cm.load()
+        for yy in range(y0 + 2, y1 - 1, 2):
+            for xx in range(x0 + 2, x1 - 1, 2):
+                if cm_px[xx - x0, yy - y0]:
+                    cur = bpx[xx, yy]
+                    hval = ((xx * 73856093) ^ (yy * 19349663)) & 31
+                    if cur == pal[26] and hval == 0:
+                        bpx[xx, yy] = pal[27]
+                    elif cur == pal[27] and hval in (1, 2):
+                        bpx[xx, yy] = pal[28]
+                    elif cur == pal[28] and hval == 3:
+                        bpx[xx, yy] = pal[22]
+        # Small deep-sea coral fans perched on cliff shelves (Bank 1 cyan/lilac silhouette)
+        for cx_t, cy_t in coral_tufts:
+            d.line([(cx_t, cy_t), (cx_t - 6, cy_t - 12)], fill=pal[29], width=2)
+            d.line([(cx_t, cy_t), (cx_t, cy_t - 15)], fill=pal[22], width=2)
+            d.line([(cx_t, cy_t), (cx_t + 6, cy_t - 11)], fill=pal[29], width=2)
+            d.ellipse([cx_t - 8, cy_t - 15, cx_t - 4, cy_t - 11], fill=pal[23])
+            d.ellipse([cx_t + 4, cy_t - 14, cx_t + 8, cy_t - 10], fill=pal[23])
+        dl_bg.polygon(outer_poly, fill=2)
+
+    draw_craggy_sea_cliff(
+        [(0, 408), (88, 424), (168, 472), (224, 544), (240, 624), (184, 688), (112, 736), (0, 720)],
+        [
+            ([(0, 408), (88, 424), (168, 472), (104, 512), (24, 488), (0, 472)], pal[28]),
+            ([(24, 488), (104, 512), (176, 568), (88, 632), (0, 608)], pal[27]),
+            ([(104, 512), (224, 544), (240, 624), (184, 688), (88, 632)], pal[26]),
+        ],
+        [[(88, 424), (104, 512), (88, 632), (184, 688)], [(168, 472), (176, 568), (240, 624)]],
+        [(76, 444), (156, 520), (48, 568)],
+    )
+    draw_craggy_sea_cliff(
+        [(0, 776), (96, 792), (168, 864), (184, 984), (160, 1104), (232, 1232), (256, 1368), (192, 1488), (0, 1512)],
+        [
+            ([(0, 776), (96, 792), (168, 864), (88, 896), (0, 856)], pal[28]),
+            ([(0, 856), (88, 896), (112, 1088), (168, 1256), (64, 1384), (0, 1352)], pal[27]),
+            ([(88, 896), (184, 984), (160, 1104), (232, 1232), (168, 1256), (112, 1088)], pal[26]),
+        ],
+        [[(96, 792), (88, 896), (112, 1088), (168, 1256), (192, 1488)]],
+        [(80, 824), (136, 1048), (184, 1320)],
+    )
+    draw_craggy_sea_cliff(
+        [(1536, 368), (1432, 408), (1352, 488), (1320, 584), (1376, 704), (1536, 744)],
+        [
+            ([(1536, 368), (1432, 408), (1352, 488), (1440, 512), (1536, 464)], pal[28]),
+            ([(1352, 488), (1440, 512), (1480, 648), (1376, 704), (1320, 584)], pal[27]),
+        ],
+        [[(1432, 408), (1440, 512), (1376, 704)]],
+        [(1432, 444), (1388, 560)],
+    )
+    draw_craggy_sea_cliff(
+        [(1536, 776), (1424, 832), (1368, 976), (1312, 1136), (1248, 1296), (1296, 1464), (1536, 1512)],
+        [
+            ([(1536, 776), (1424, 832), (1368, 976), (1464, 984), (1536, 912)], pal[28]),
+            ([(1368, 976), (1464, 984), (1408, 1232), (1248, 1296), (1312, 1136)], pal[27]),
+            ([(1408, 1232), (1536, 1184), (1536, 1512), (1296, 1464), (1248, 1296)], pal[26]),
+        ],
+        [[(1424, 832), (1464, 984), (1408, 1232), (1296, 1464)]],
+        [(1448, 876), (1368, 1160), (1440, 1368)],
+    )
+
+    # ------------------------------------------------------------------
+    # 3. GNARLED SWORD OF MANA SUNLIGHT TREE EVE (UPPER-RIGHT — SINUOUS BRAIDED ROOTS & LEAF CLUSTERS!)
+    # ------------------------------------------------------------------
+    def draw_gnarled_root(p0, p1, p2, w0, w1):
+        pts_l, pts_r, pts_hi = [], [], []
+        segs = 14
+        for i in range(segs + 1):
+            t = i / float(segs)
+            px, py = quad_bezier(p0, p1, p2, t)
+            dt = 0.01
+            tx0, ty0 = quad_bezier(p0, p1, p2, max(0.0, t - dt))
+            tx1, ty1 = quad_bezier(p0, p1, p2, min(1.0, t + dt))
+            dx, dy = tx1 - tx0, ty1 - ty0
+            ln = math.hypot(dx, dy) + 1e-6
+            nx, ny = -dy / ln, dx / ln
+            w = w0 * (1.0 - t) + w1 * t
+            pts_l.append((int(round(px + nx * w)), int(round(py + ny * w))))
+            pts_r.append((int(round(px - nx * w)), int(round(py - ny * w))))
+            pts_hi.append((int(round(px + nx * (w * 0.48))), int(round(py + ny * (w * 0.48)))))
+        poly = pts_l + list(reversed(pts_r))
+        d.polygon(poly, fill=pal[51], outline=pal[49])
+        # Sunlit left-upper bark ridge (Sword of Mana gnarled bark!)
+        hi_poly = pts_l + list(reversed(pts_hi))
+        d.polygon(hi_poly, fill=pal[53])
+        d.line(pts_hi, fill=pal[54], width=3)
+        d.line(pts_l, fill=pal[49], width=2)
+        d.line(pts_r, fill=pal[49], width=2)
+        dl_bg.polygon(poly, fill=4)
+
+    # Massive gnarled braided trunk core
+    draw_gnarled_root((1272, 16), (1248, 176), (1184, 312), 112, 64)
+    draw_gnarled_root((1336, 16), (1328, 192), (1368, 336), 88, 52)
+    # 6 sinuous gnarled roots wrapping downward toward the island bubble & right trench!
+    draw_gnarled_root((1192, 240), (1096, 304), (968, 368), 44, 10)
+    draw_gnarled_root((1208, 288), (1144, 384), (1048, 472), 38, 9)
+    draw_gnarled_root((1264, 304), (1240, 416), (1200, 528), 34, 8)
+    draw_gnarled_root((1312, 304), (1336, 432), (1384, 560), 34, 8)
+    draw_gnarled_root((1352, 280), (1432, 352), (1528, 432), 38, 10)
+    draw_gnarled_root((1368, 240), (1464, 288), (1536, 344), 32, 9)
+    # Knotted Sword of Mana bark ridges & luminous sunlight flecks on Eve's trunk
+    for r_pts, rc, rw in (
+        ([(1184, 40), (1176, 152), (1144, 248), (1064, 320)], pal[55], 4),
+        ([(1224, 32), (1216, 176), (1184, 288), (1112, 408)], pal[54], 3),
+        ([(1264, 24), (1272, 184), (1256, 320), (1224, 464)], pal[50], 4),
+        ([(1312, 32), (1328, 192), (1368, 344), (1448, 408)], pal[50], 4),
+        ([(1360, 48), (1384, 184), (1448, 288)], pal[49], 3),
+    ):
+        d.line(r_pts, fill=rc, width=rw)
+
+    # Pixel-Clustered Sword of Mana Canopy Rosettes crowning Sunlight Tree Eve (top-right!)
+    def draw_mana_leaf_cluster(cx_c, cy_c, rx_c, ry_c):
+        # Lumpy scalloped rosette outline (NOT plain smooth oval!)
+        pts_sh = organic_blob(cx_c + 2, cy_c + 8, rx_c, ry_c, n_pts=24, seed=cx_c * 0.1 + cy_c, wobble=0.14)
+        pts_md = organic_blob(cx_c, cy_c + 2, rx_c - 4, ry_c - 4, n_pts=24, seed=cx_c * 0.1 + cy_c, wobble=0.14)
+        pts_hi = organic_blob(cx_c - rx_c // 4, cy_c - ry_c // 4, int(rx_c * 0.65), int(ry_c * 0.62),
+                              n_pts=20, seed=cx_c * 0.2, wobble=0.15)
+        pts_sp = organic_blob(cx_c - rx_c // 3, cy_c - ry_c // 3, int(rx_c * 0.36), int(ry_c * 0.35),
+                              n_pts=16, seed=cy_c * 0.2, wobble=0.16)
+        d.polygon(pts_sh, fill=pal[56], outline=pal[49])
+        d.polygon(pts_md, fill=pal[57])
+        d.polygon(pts_hi, fill=pal[58])
+        d.polygon(pts_sp, fill=pal[59])
+        # Pixel-clustered leaf flecks around crown
+        for a_deg in range(0, 360, 45):
+            lx_p, ly_p = ring_pt(cx_c - 4, cy_c - 4, int(rx_c * 0.55), int(ry_c * 0.50), a_deg)
+            d.ellipse([lx_p - 6, ly_p - 4, lx_p + 6, ly_p + 4], fill=pal[58] if a_deg < 200 else pal[56])
+        dl_bg.polygon(pts_sh, fill=4)
+
+    for ecx, ecy, erx, ery in (
+        (936, 36, 72, 42), (1048, 60, 82, 46), (1168, 52, 92, 52),
+        (1296, 68, 96, 56), (1424, 56, 88, 52), (1504, 96, 76, 50),
+        (1088, 12, 88, 40), (1248, 14, 106, 48), (1400, 20, 96, 44),
+    ):
+        draw_mana_leaf_cluster(ecx, ecy, erx, ery)
+
+    # ------------------------------------------------------------------
+    # 4. CRAGGY FLOATING ISLAND UNDERSIDE CLIFF & ORGANIC MULTI-DISTRICT BANK 0 TERRAIN
+    #    (FEATHERED PIXEL-TUFTED EDGES + WINDING SANDY-PEACH PATHS — ZERO STRAIGHT HARD LINES!)
+    # ------------------------------------------------------------------
+    # Sculpted Jagged Floating Rock Underside tapering into the abyss (NO Noah ship!)
+    under_cliff = [
+        (248, 960), (264, 1088), (328, 1184), (408, 1256), (488, 1296), (592, 1344),
+        (680, 1336), (768, 1376), (864, 1344), (968, 1320), (1080, 1264), (1184, 1192),
+        (1264, 1096), (1304, 960), (1224, 1064), (1104, 1160), (952, 1216),
+        (768, 1240), (568, 1216), (392, 1144), (296, 1056),
+    ]
+    d.polygon(under_cliff, fill=pal[35], outline=pal[33])
+    for fp, fc in (
+        ([(248, 960), (296, 1056), (328, 1184), (264, 1088)], pal[37]),
+        ([(296, 1056), (392, 1144), (408, 1256), (328, 1184)], pal[36]),
+        ([(392, 1144), (568, 1216), (592, 1344), (488, 1296), (408, 1256)], pal[35]),
+        ([(568, 1216), (768, 1240), (768, 1376), (680, 1336), (592, 1344)], pal[36]),
+        ([(768, 1240), (952, 1216), (968, 1320), (864, 1344), (768, 1376)], pal[34]),
+        ([(952, 1216), (1104, 1160), (1080, 1264), (968, 1320)], pal[35]),
+        ([(1104, 1160), (1224, 1064), (1184, 1192), (1080, 1264)], pal[34]),
+        ([(1224, 1064), (1304, 960), (1264, 1096), (1184, 1192)], pal[34]),
+    ):
+        d.polygon(fp, fill=fc, outline=pal[33])
+    # Craggy vertical cliff strata cracks & mossy overhangs on underside rim
+    for rx_u, ry_u in ((360, 1140), (520, 1216), (696, 1248), (880, 1236), (1048, 1192)):
+        d.line([(rx_u, ry_u), (rx_u + 8, ry_u + 56), (rx_u - 4, ry_u + 104)], fill=pal[33], width=2)
+    dl_bg.polygon(under_cliff, fill=3)
+
+    # Organic Multi-Lobed Main Island Landmass Mask (inside the giant translucent bubble)
+    island_poly = organic_blob(776, 868, 520, 384, n_pts=48, seed=1.3, wobble=0.045)
+    land_mask = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(land_mask).polygon(island_poly, fill=255)
+    # Upper Ryugu Palace Bubble Dome walkable terrace
+    ryugu_cx, ryugu_cy, ryugu_r = 520, 328, 184
+    lm_px = land_mask.load()
+
+    # Organic Curving Sub-District Masks (ALL in Bank 0 -> ZERO ground seam bleed!)
+    # 1) Sunlit Yellow-Green Meadow (base across Gyoverly Hills, Sea Forest, and soft island borders)
+    # 2) Multi-Tiered Organic Coral Hills Plateaus (mid-left, undulating coral lobes!)
+    coral_mask = Image.new("L", (W, H), 0)
+    cmd = ImageDraw.Draw(coral_mask)
+    cmd.polygon(organic_blob(436, 756, 184, 168, n_pts=32, seed=2.4, wobble=0.11), fill=255)
+    cmd.polygon(organic_blob(352, 824, 112, 92, n_pts=24, seed=4.1, wobble=0.10), fill=255)
+    # 3) Sunlit Mermaid Cove Beach + Organic Winding Sandy-Peach Sword of Mana Paths!
+    sand_mask = Image.new("L", (W, H), 0)
+    smd = ImageDraw.Draw(sand_mask)
+    smd.polygon(organic_blob(480, 1068, 224, 144, n_pts=32, seed=3.1, wobble=0.10), fill=255)
+    # Winding Sword of Mana sandy-peach trails connecting every district!
+    winding_trails = [
+        ((552, 1168), (568, 1088), (648, 1024), 44),   # Main Entrance Pier -> South Plaza approach
+        ((536, 1120), (472, 1048), (424, 952),  36),   # Pier -> Mermaid Cove beach & gazebo
+        ((584, 1048), (688, 1072), (792, 1048), 34),   # South Plaza -> Fish-Man District canyon entry
+        ((744, 608),  (656, 560),  (568, 592),  34),   # Gyoverly Hills -> Ryugu Bubble-Tube landing
+        ((824, 576),  (920, 568),  (1008, 624), 34),   # Gyoverly Hills -> Candy Factory Town
+        ((1088, 864), (1120, 944), (1096, 1024), 34),  # Waterwheel Town -> Sea Forest Poneglyph
+        ((1056, 1024),(984, 1064), (912, 1072), 34),   # Sea Forest -> Fish-Man District canyon
+    ]
+    for p0, p1, p2, tw_tr in winding_trails:
+        tpts = [quad_bezier(p0, p1, p2, i / 12.0) for i in range(13)]
+        for i in range(len(tpts) - 1):
+            smd.line([tpts[i], tpts[i + 1]], fill=255, width=tw_tr)
+            r_j = tw_tr // 2
+            smd.ellipse([tpts[i][0] - r_j, tpts[i][1] - r_j, tpts[i][0] + r_j, tpts[i][1] + r_j], fill=255)
+    # 4) Weathered Warm Limestone Flagstone Terraces (Candy Factory, Waterwheel Town & Plaza rim)
+    stone_mask = Image.new("L", (W, H), 0)
+    stmd = ImageDraw.Draw(stone_mask)
+    stmd.polygon(organic_blob(1064, 712, 196, 152, n_pts=32, seed=5.2, wobble=0.10), fill=255)
+    stmd.polygon(organic_blob(768, 864, 240, 184, n_pts=32, seed=6.1, wobble=0.07), fill=255)
+    # 5) Lush Sunlit Meadow Glades (Gyoverly Hills & Sea Forest override over stone so meadow stays lush!)
+    meadow_mask = Image.new("L", (W, H), 0)
+    mmd = ImageDraw.Draw(meadow_mask)
+    mmd.polygon(organic_blob(748, 560, 176, 98, n_pts=28, seed=7.3, wobble=0.10), fill=255)
+    mmd.polygon(organic_blob(1136, 988, 148, 116, n_pts=28, seed=8.1, wobble=0.11), fill=255)
+
+    cm_px = coral_mask.load()
+    sm_px = sand_mask.load()
+    stm_px = stone_mask.load()
+    mm_px = meadow_mask.load()
+
+    # Assign per-pixel Bank 0 ground type ID (0=none, 1=meadow, 2=coral, 3=stone, 4=sand)
+    # then apply SWORD OF MANA PIXEL-CLUSTER FEATHERED EDGES (zero hard straight lines!)
+    gtype = Image.new("L", (W, H), 0)
+    gt_px = gtype.load()
+    for yy in range(440, 1280):
+        for xx in range(220, 1320):
+            if not lm_px[xx, yy]:
+                continue
+            if sm_px[xx, yy]:
+                gt = 4
+            elif mm_px[xx, yy]:
+                gt = 1
+            elif cm_px[xx, yy]:
+                gt = 2
+            elif stm_px[xx, yy]:
+                gt = 3
+            else:
+                gt = 1
+            gt_px[xx, yy] = gt
+
+    # Painterly 16x8 Sword of Mana Ground Swatches (Bank 0!)
+    meadow_sw = [[pal[3] for _ in range(16)] for _ in range(8)]
+    sun_sw    = [[pal[4] for _ in range(16)] for _ in range(8)]
+    sand_sw   = [[pal[6] for _ in range(16)] for _ in range(8)]
+    coral_sw  = [[pal[13] for _ in range(16)] for _ in range(8)]
+    stone_sw  = [[pal[10] for _ in range(16)] for _ in range(8)]
+    for ym in range(8):
+        for xm in range(16):
+            # Lush Sword of Mana grass blades (warm yellow-green with emerald tufts + sunlit tips!)
+            if (ym in (1, 5) and xm in (2, 10)) or (ym in (2, 6) and xm in (3, 11)):
+                meadow_sw[ym][xm] = pal[4]
+            elif (ym == 3 and xm in (5, 13)) or (ym == 7 and xm in (1, 9)):
+                meadow_sw[ym][xm] = pal[2]
+            elif ym == 0 and xm in (6, 14):
+                meadow_sw[ym][xm] = pal[2]
+            # Bright sunlit meadow glade
+            if (ym == 2 and xm in (4, 12)) or (ym == 6 and xm in (0, 8)):
+                sun_sw[ym][xm] = pal[3]
+            # Warm sandy-peach Sword of Mana path with delicate pebbles
+            if (ym == 1 and xm in (2, 3, 10)) or (ym == 5 and xm in (11, 12)):
+                sand_sw[ym][xm] = pal[7]
+            elif (ym == 3 and xm in (6, 7)) or (ym == 7 and xm in (14, 15)):
+                sand_sw[ym][xm] = pal[5]
+            # Organic rose-coral porous reef ground
+            if (ym == 0 and xm in (1, 2, 9, 10)) or (ym == 4 and xm in (6, 14)):
+                coral_sw[ym][xm] = pal[14]
+            elif (ym == 1 and xm in (2, 10)):
+                coral_sw[ym][xm] = pal[15]
+            elif (ym == 5 and xm in (3, 11)) or (ym == 7 and xm in (0, 8, 12)):
+                coral_sw[ym][xm] = pal[12]
+            # Weathered warm limestone cobble (subtle rounded joints, not harsh grid!)
+            if (ym == 0 and xm not in (3, 11)) or (ym == 4 and xm not in (7, 15)):
+                stone_sw[ym][xm] = pal[9]
+            elif (ym == 1 and xm in (1, 2, 9, 10)) or (ym == 5 and xm in (5, 6, 13, 14)):
+                stone_sw[ym][xm] = pal[11]
+            elif (ym < 4 and xm == 0) or (ym >= 4 and xm == 8):
+                stone_sw[ym][xm] = pal[8]
+
+    # Render Bank 0 terrain with FEATHERED PIXEL-TUFTED TRANSITIONS (every border gets organic Sword of Mana tufts!)
+    for yy in range(448, 1272):
+        ym = yy & 7
+        for xx in range(224, 1312):
+            gt = gt_px[xx, yy]
+            if gt == 0:
+                continue
+            xm = xx & 15
+            # Check 4px neighborhood for organic boundary feathering
+            n_up = gt_px[xx, yy - 4]
+            n_dn = gt_px[xx, yy + 4]
+            n_lt = gt_px[xx - 4, yy]
+            n_rt = gt_px[xx + 4, yy]
+            # Organic grass-tuft feathering where sand/stone/coral meets meadow!
+            h_tuft = ((xx >> 1) * 37 + (yy >> 1) * 17) & 7
+            if gt == 4 and (n_up == 1 or n_dn == 1 or n_lt == 1 or n_rt == 1):
+                if h_tuft in (0, 1):
+                    bpx[xx, yy] = pal[3] if (ym & 1) == 0 else pal[2]
+                elif h_tuft == 2:
+                    bpx[xx, yy] = pal[5]
+                else:
+                    bpx[xx, yy] = sand_sw[ym][xm]
+            elif gt == 3 and (n_up == 1 or n_dn == 1 or n_lt == 1 or n_rt == 1):
+                if h_tuft in (0, 1):
+                    bpx[xx, yy] = pal[3]
+                elif h_tuft == 2:
+                    bpx[xx, yy] = pal[2]
+                else:
+                    bpx[xx, yy] = stone_sw[ym][xm]
+            elif gt == 2 and (n_up == 1 or n_dn == 1 or n_lt == 1 or n_rt == 1):
+                if h_tuft in (0, 1):
+                    bpx[xx, yy] = pal[14] if gt_px[xx, yy - 2] == 2 else pal[3]
+                else:
+                    bpx[xx, yy] = coral_sw[ym][xm]
+            elif gt == 1:
+                # Subtle organic sunlit meadow pools inside grass (Sword of Mana lighting!)
+                cx16, cy8 = (xx >> 4) << 4, (yy >> 3) << 3
+                in_sun = (math.sin(cx16 * 0.018 + cy8 * 0.012) + math.cos(cx16 * 0.011 - cy8 * 0.021)) > 0.72
+                bpx[xx, yy] = sun_sw[ym][xm] if in_sun else meadow_sw[ym][xm]
+            elif gt == 2:
+                bpx[xx, yy] = coral_sw[ym][xm]
+            elif gt == 3:
+                bpx[xx, yy] = stone_sw[ym][xm]
+            else:
+                bpx[xx, yy] = sand_sw[ym][xm]
+            lb_px[xx, yy] = 1  # Bank 0 unified ground!
+
+    # Scatter delicate Sword of Mana white/pink wildflower clusters on meadow & beach edges (Bank 0!)
+    for fx_f, fy_f in (
+        (648, 520), (692, 548), (828, 528), (876, 560), (608, 600),
+        (424, 944), (488, 924), (584, 1112), (616, 1080),
+        (1068, 948), (1184, 932), (1224, 1020), (1120, 1064), (1036, 1012),
+    ):
+        for ox_f, oy_f in ((0, 0), (6, 3), (-5, 5), (3, -4)):
+            px_f, py_f = fx_f + ox_f, fy_f + oy_f
+            if gt_px[px_f, py_f] in (1, 4):
+                d.rectangle([px_f - 1, py_f - 1, px_f + 1, py_f + 1], fill=pal[11])
+                bpx[px_f, py_f] = pal[15] if (ox_f & 1) else pal[7]
+
+    # Carve organic walkable landmass inside solid mask (keeping clean 24px safety margin from rim)
+    cd.polygon(island_poly, fill=0)
+    cd.line(island_poly + [island_poly[0]], fill=255, width=28)
+
+    # ------------------------------------------------------------------
+    # 5. MERMAID COVE LAGOON, CURVED PLAZA MOAT/CANAL & MISTY SWORD OF MANA WATERFALLS (Bank 1!)
+    # ------------------------------------------------------------------
+    water_mask = Image.new("L", (W, H), 0)
+    wd_m = ImageDraw.Draw(water_mask)
+    # 1) Organic Mermaid Cove Turquoise Lagoon (lower-left, NO mermaids!)
+    wd_m.polygon(organic_blob(416, 1044, 114, 78, n_pts=28, seed=9.1, wobble=0.10), fill=255)
+    # 2) Graceful Curved Turquoise Moat encircling Gyoncorde Plaza!
+    wd_m.ellipse([548, 704, 988, 1032], fill=255)
+    wd_m.ellipse([592, 740, 944, 996], fill=0)  # Plaza dry amphitheater island carved back out
+    # 3) Eastern Millrace Canal curving past Waterwheel Town into Plaza Moat & Sea Forest edge
+    wd_m.polygon([
+        (940, 744), (1056, 756), (1076, 824), (1036, 896), (960, 944), (924, 888),
+    ], fill=255)
+    # 4) Main Entrance Harbor Pool (bottom-left-center under the glossy glass bubble arch)
+    wd_m.polygon(organic_blob(556, 1208, 72, 48, n_pts=24, seed=10.2, wobble=0.08), fill=255)
+    # 5) Small shimmering coral tide-pool south of Plaza (between Main Entrance & Fish-Man District)
+    wd_m.polygon(organic_blob(676, 1164, 56, 36, n_pts=20, seed=11.1, wobble=0.09), fill=255)
+
+    wm_px = water_mask.load()
+    for yy in range(696, 1272):
+        ym = yy & 7
+        for xx in range(280, 1096):
+            if wm_px[xx, yy]:
+                xm = xx & 7
+                # Check if right on water shoreline edge -> crisp shallow aqua foam lip!
+                is_edge = not (wm_px[xx - 3, yy] and wm_px[xx + 3, yy]
+                               and wm_px[xx, yy - 3] and wm_px[xx, yy + 3])
+                if is_edge:
+                    bpx[xx, yy] = pal[23] if ((xx + yy) & 3) != 0 else pal[22]
+                elif ym == 1 and xm in (1, 2, 3):
+                    bpx[xx, yy] = pal[22]
+                elif ym == 5 and xm in (4, 5, 6):
+                    bpx[xx, yy] = pal[21]
+                elif ym == 0 and xm in (0, 7):
+                    bpx[xx, yy] = pal[19]
+                else:
+                    bpx[xx, yy] = pal[20]
+                lb_px[xx, yy] = 2  # Bank 1 animated water!
+                cd.point([(xx, yy)], fill=255)
+
+    # MISTY MULTI-LAYERED SWORD OF MANA WATERFALLS (inspired by images_(2).jpeg — organic mossy rocks + mist!)
+    def draw_mana_waterfall(cx_w, y0, y1, half_w):
+        # Organic curved cliff boulders flanking waterfall brink & sides (Bank 1 deep slate rock!)
+        l_cliff = [(cx_w - half_w - 18, y0 - 4), (cx_w - half_w + 2, y0),
+                   (cx_w - half_w + 4, y1 - 6), (cx_w - half_w - 14, y1 + 4),
+                   (cx_w - half_w - 22, (y0 + y1) // 2)]
+        r_cliff = [(cx_w + half_w - 2, y0), (cx_w + half_w + 18, y0 - 4),
+                   (cx_w + half_w + 22, (y0 + y1) // 2), (cx_w + half_w + 14, y1 + 4),
+                   (cx_w + half_w - 4, y1 - 6)]
+        d.polygon(l_cliff, fill=pal[26], outline=pal[25])
+        d.polygon(r_cliff, fill=pal[26], outline=pal[25])
+        # Sunlit mossy boulder caps at top brink
+        d.ellipse([cx_w - half_w - 20, y0 - 10, cx_w - half_w + 6, y0 + 10], fill=pal[28], outline=pal[25])
+        d.ellipse([cx_w + half_w - 6, y0 - 10, cx_w + half_w + 20, y0 + 10], fill=pal[27], outline=pal[25])
+        # Cascading turquoise-to-foam multi-layered water curtain
+        d.polygon([(cx_w - half_w + 2, y0), (cx_w + half_w - 2, y0),
+                   (cx_w + half_w + 2, y1), (cx_w - half_w - 2, y1)], fill=pal[20])
+        for fx_w in range(cx_w - half_w + 4, cx_w + half_w - 3, 5):
+            wob = 2 if ((fx_w // 5) & 1) == 0 else -1
+            d.line([(fx_w, y0), (fx_w + wob, y1 - 4)], fill=pal[22] if (fx_w & 1) else pal[23], width=2)
+            d.line([(fx_w + 2, y0 + 8), (fx_w + 2 - wob, y1 - 2)], fill=pal[21], width=1)
+        # Curved sparkling crest lip at waterfall top
+        d.arc([cx_w - half_w, y0 - 6, cx_w + half_w, y0 + 10], start=0, end=180, fill=pal[23], width=3)
+        # Billowing organic Sword of Mana misty foam clouds at base (textured arcs — ZERO solid-tile pink!)
+        for mx_w, my_w, mrx, mry in (
+            (cx_w - half_w + 4, y1 + 2, 16, 10),
+            (cx_w + half_w - 4, y1 + 2, 16, 10),
+            (cx_w, y1 + 4, 22, 11),
+        ):
+            d.ellipse([mx_w - mrx, my_w - mry, mx_w + mrx, my_w + mry], fill=pal[21], outline=pal[23], width=2)
+            d.arc([mx_w - mrx + 4, my_w - mry + 3, mx_w + mrx - 4, my_w + mry - 3],
+                  start=180, end=360, fill=pal[30], width=2)
+        lock_rect(dl_bg, cx_w - half_w - 24, y0 - 12, cx_w + half_w + 24, y1 + 16, 2)
+        cd.rectangle([cx_w - half_w - 16, y0 - 4, cx_w + half_w + 16, y1 + 6], fill=255)
+
+    # 1) Gyoverly Hills Misty Waterfall pouring into upper Plaza Moat
+    draw_mana_waterfall(776, 616, 718, 22)
+    # 2) Waterwheel Town Terraced Waterfall Canal (upper drop + lower drop past the giant wooden waterwheels!)
+    draw_mana_waterfall(1028, 720, 824, 26)
+
+    # ------------------------------------------------------------------
+    # 6. GYONCORDE PLAZA — TRUE CIRCULAR 2.5D ARCHED-COLONNADE AMPHITHEATER,
+    #    BLUE-LIT CENTRAL FOUNTAIN & SWEEPING CURVED STAIRS / ARCHED BRIDGES!
+    #    (ZERO BLOCKY GRAY RECTANGLES!)
+    # ------------------------------------------------------------------
+    gp_cx, gp_cy = 768, 868
+    # Soft grounded shadow hugging the circular amphitheater base
+    d.ellipse([gp_cx - 174, gp_cy - 118, gp_cx + 184, gp_cy + 132], fill=pal[79])
+
+    # Lower 2.5D curved limestone foundation drum supporting the colonnade
+    for fi in range(36):
+        a0, a1 = fi * 10.0, (fi + 1) * 10.0
+        am = 0.5 * (a0 + a1)
+        if 8.0 <= am <= 172.0:
+            p0t = ring_pt(gp_cx, gp_cy, 168, 114, a0)
+            p1t = ring_pt(gp_cx, gp_cy, 168, 114, a1)
+            p1b = (p1t[0], p1t[1] + 22)
+            p0b = (p0t[0], p0t[1] + 22)
+            c_sh = pal[70] if am > 125 else (pal[69] if am > 90 else (pal[68] if am > 55 else pal[67]))
+            d.polygon([p0t, p1t, p1b, p0b], fill=c_sh, outline=pal[65])
+
+    # Concentric Curved Stepped Amphitheater Seating Tiers (warm sunlit ivory -> cool slate risers!)
+    for rx_t, ry_t, c_fill, c_out in (
+        (166, 112, pal[70], pal[65]),
+        (146, 98,  pal[68], pal[65]),
+        (134, 90,  pal[70], pal[67]),
+        (116, 78,  pal[68], pal[65]),
+        (104, 70,  pal[70], pal[67]),
+        (86,  58,  pal[69], pal[66]),
+        (76,  50,  pal[71], pal[68]),
+    ):
+        d.ellipse([gp_cx - rx_t, gp_cy - ry_t, gp_cx + rx_t, gp_cy + ry_t], fill=c_fill, outline=c_out, width=2)
+
+    # Radial carved flagstone seams radiating from the central fountain
+    for deg in range(0, 360, 30):
+        pa = ring_pt(gp_cx, gp_cy, 44, 30, deg)
+        pb = ring_pt(gp_cx, gp_cy, 142, 95, deg)
+        d.line([pa, pb], fill=pal[68], width=1)
+
+    # OPEN ARCHED CLASSICAL COLONNADE PILLARS ALL AROUND THE AMPHITHEATER RIM!
+    # Back half (north rim, 195..345 deg) + Front half (south rim, 15..165 deg leaving arched gateways open!)
+    col_angles = [a for a in range(0, 360, 18) if a not in (90, 180, 0, 270)]
+    # Draw curved upper entablature cornice ring + pillars + semicircular arches!
+    for a_deg in col_angles:
+        # Leave graceful openings at our 5 curved stair/bridge entries (90, 180, 234, 306, 36)
+        if any(abs(((a_deg - op + 180) % 360) - 180) < 13 for op in (90, 180, 234, 306, 36)):
+            continue
+        px_p, py_p = ring_pt(gp_cx, gp_cy, 156, 105, a_deg)
+        # Pillar base shadow
+        d.ellipse([px_p - 6, py_p - 2, px_p + 8, py_p + 5], fill=pal[79])
+        # Sculpted fluted classical stone pillar (vertical ivory column with slate right shade)
+        d.rectangle([px_p - 4, py_p - 22, px_p + 4, py_p + 1], fill=pal[70], outline=pal[65])
+        d.rectangle([px_p + 1, py_p - 21, px_p + 3, py_p], fill=pal[67])
+        d.line([(px_p - 2, py_p - 20), (px_p - 2, py_p - 1)], fill=pal[71], width=1)
+        # Capital & plinth
+        d.rectangle([px_p - 6, py_p - 24, px_p + 6, py_p - 21], fill=pal[71], outline=pal[65])
+        d.rectangle([px_p - 5, py_p, px_p + 5, py_p + 3], fill=pal[69], outline=pal[65])
+        # Graceful semicircular arch linking to next adjacent pillar!
+        nxt_deg = (a_deg + 18) % 360
+        if not any(abs(((nxt_deg - op + 180) % 360) - 180) < 13 for op in (90, 180, 234, 306, 36)):
+            qx_p, qy_p = ring_pt(gp_cx, gp_cy, 156, 105, nxt_deg)
+            mx_a, my_a = (px_p + qx_p) // 2, (py_p + qy_p) // 2 - 28
+            # Curved arch span
+            d.line([(px_p, py_p - 23), (mx_a, my_a), (qx_p, qy_p - 23)], fill=pal[65], width=5)
+            d.line([(px_p, py_p - 23), (mx_a, my_a), (qx_p, qy_p - 23)], fill=pal[71], width=3)
+            # Small recessed shadow under arch crown
+            d.line([(px_p + 2, py_p - 20), (mx_a, my_a + 3), (qx_p - 2, qy_p - 20)], fill=pal[66], width=2)
+
+    # Ornate Blue-Lit Central Fountain (glowing cyan water + tiered carved pedestal + arching foam jets!)
+    d.ellipse([gp_cx - 44, gp_cy - 28, gp_cx + 46, gp_cy + 32], fill=pal[79])
+    d.ellipse([gp_cx - 42, gp_cy - 28, gp_cx + 42, gp_cy + 28], fill=pal[70], outline=pal[65], width=2)
+    d.ellipse([gp_cx - 34, gp_cy - 22, gp_cx + 34, gp_cy + 22], fill=pal[72], outline=pal[66], width=2)
+    d.ellipse([gp_cx - 28, gp_cy - 17, gp_cx + 28, gp_cy + 17], fill=pal[73])
+    d.ellipse([gp_cx - 20, gp_cy - 12, gp_cx + 20, gp_cy + 12], fill=pal[74])
+    # Sculpted 2-tier ivory fountain spire & foaming blue-white water arcs
+    d.ellipse([gp_cx - 14, gp_cy - 12, gp_cx + 14, gp_cy + 4], fill=pal[70], outline=pal[65])
+    d.rectangle([gp_cx - 5, gp_cy - 26, gp_cx + 5, gp_cy - 4], fill=pal[71], outline=pal[65])
+    d.ellipse([gp_cx - 8, gp_cy - 28, gp_cx + 8, gp_cy - 20], fill=pal[78], outline=pal[65])
+    for jx_o in (-20, -10, 10, 20):
+        jpts = [quad_bezier((gp_cx, gp_cy - 26), (gp_cx + jx_o * 0.7, gp_cy - 42),
+                            (gp_cx + jx_o, gp_cy - 2), t / 8.0) for t in range(9)]
+        d.line(jpts, fill=pal[75], width=2)
+        d.ellipse([gp_cx + jx_o - 3, gp_cy - 4, gp_cx + jx_o + 3, gp_cy + 2], fill=pal[76])
+
+    # Lock Gyoncorde Plaza tightly with an ellipse (ZERO rectangular halo over the moat!)
+    dl_bg.ellipse([gp_cx - 176, gp_cy - 126, gp_cx + 186, gp_cy + 136], fill=5)
+    # Carve circular arena & amphitheater tiers walkable (block only central fountain basin!)
+    cd.ellipse([gp_cx - 156, gp_cy - 106, gp_cx + 156, gp_cy + 106], fill=0)
+    cd.ellipse([gp_cx - 38, gp_cy - 24, gp_cx + 38, gp_cy + 24], fill=255)
+
+    # 5 GRACEFUL ARCHED STONE FOOTBRIDGES & SWEEPING CURVED STONE STAIRCASES LINKING PLAZA!
+    # (Replaces ALL 4 blocky gray rectangles from the rejected draft!)
+    # 1) South Arched Stone Stair-Bridge (Main Entrance / Mermaid Cove -> South Plaza Archway!)
+    draw_curved_staircase((744, 1064), (756, 1016), (768, 960), 26, 24, 9,
+                          pal[70], pal[67], pal[71], pal[69], pal[79], pal[65], 5, carve_coll=True)
+    # 2) West Sleek Arched Stone Footbridge (Plaza -> Coral Hills & Mermaid Cafe!)
+    draw_arched_bridge((520, 868), (620, 868), 22, 16, n_seg=9)
+    # 3) North-West Sweeping Curved Stone Staircase (Plaza -> Gyoverly Hills & Bubble-Tube Terrace!)
+    draw_curved_staircase((672, 768), (648, 704), (664, 636), 22, 24, 9,
+                          pal[70], pal[67], pal[71], pal[69], pal[79], pal[65], 5, carve_coll=True)
+    # 4) North-East Sweeping Curved Stone Staircase (Plaza -> Candy Factory & Waterwheel Town!)
+    draw_curved_staircase((864, 768), (896, 704), (924, 656), 22, 24, 9,
+                          pal[70], pal[67], pal[71], pal[69], pal[79], pal[65], 5, carve_coll=True)
+    # 5) East Arched Stone Footbridge (Plaza -> Waterwheel Town & Sea Forest!)
+    draw_arched_bridge((916, 868), (1072, 872), 22, 18, n_seg=12)
+    # 6) South-East Curved Stone Footbridge (Plaza -> Fish-Man District Canyon Rim!)
+    draw_arched_bridge((848, 960), (924, 1036), 20, 14, n_seg=8)
+
+    # South Triumphal Entrance Archway at Gyoncorde Plaza (Priority 1 FG so player walks right under!)
+    def draw_plaza_triumph_arch_fg(cx_a, cy_a):
+        dfg.rectangle([cx_a - 32, cy_a - 44, cx_a - 20, cy_a + 4], fill=pal[70], outline=pal[65])
+        dfg.rectangle([cx_a + 20, cy_a - 44, cx_a + 32, cy_a + 4], fill=pal[68], outline=pal[65])
+        dfg.chord([cx_a - 34, cy_a - 64, cx_a + 34, cy_a - 22], start=180, end=360, fill=pal[70], outline=pal[65])
+        dfg.chord([cx_a - 22, cy_a - 54, cx_a + 22, cy_a - 22], start=180, end=360, fill=TRANS_KEY, outline=pal[65])
+        dfg.arc([cx_a - 30, cy_a - 62, cx_a + 30, cy_a - 26], start=190, end=350, fill=pal[71], width=2)
+        dfg.ellipse([cx_a - 6, cy_a - 68, cx_a + 6, cy_a - 56], fill=pal[78], outline=pal[65])
+        lock_rect(dl_fg, cx_a - 36, cy_a - 70, cx_a + 36, cy_a + 6, 5)
+    draw_plaza_triumph_arch_fg(768, 976)
+
+    # ------------------------------------------------------------------
+    # 7. CORAL HILLS & MERMAID CAFE (MID-LEFT) — MULTI-TIERED ORGANIC CORAL PLATEAUS,
+    #    CURVED STONE STAIRCASES, SPIRAL SEASHELL HOUSES, MUSHROOM COTTAGES & OPEN-CLAM CAFE!
+    # ------------------------------------------------------------------
+    # Draw 3 undulating curved organic coral terrace cliff ledges (NO straight horizontal bars!)
+    def draw_coral_ledge(p0, p1, p2, drop_h):
+        top_pts = [quad_bezier(p0, p1, p2, i / 12.0) for i in range(13)]
+        bot_pts = [(x, y + drop_h) for (x, y) in top_pts]
+        poly = top_pts + list(reversed(bot_pts))
+        sh_poly = [(x + 3, y + 5) for (x, y) in bot_pts] + list(reversed(bot_pts))
+        d.polygon(sh_poly, fill=pal[8])
+        d.polygon(poly, fill=pal[12], outline=pal[1])
+        # Fluted vertical coral cliff ribs + sunlit pink scalloped upper lip!
+        for i in range(1, 12):
+            d.line([top_pts[i], bot_pts[i]], fill=pal[13] if (i & 1) else pal[1], width=1)
+        d.line(top_pts, fill=pal[15], width=3)
+        dl_bg.polygon(poly, fill=1)
+        cd.polygon(poly, fill=255)
+
+    draw_coral_ledge((272, 888), (384, 912), (512, 888), 16)
+    draw_coral_ledge((268, 792), (392, 816), (528, 784), 16)
+    draw_coral_ledge((304, 696), (424, 720), (544, 692), 14)
+
+    # Sweeping Curved Coral-Stone Staircases winding gracefully up the 3 Coral Hills tiers!
+    draw_curved_staircase((448, 944), (472, 912), (464, 876), 18, 18, 6,
+                          pal[14], pal[12], pal[15], pal[13], pal[8], pal[1], 1, carve_coll=True)
+    draw_curved_staircase((480, 824), (456, 796), (464, 764), 18, 18, 6,
+                          pal[14], pal[12], pal[15], pal[13], pal[8], pal[1], 1, carve_coll=True)
+    draw_curved_staircase((432, 728), (448, 696), (476, 668), 18, 18, 6,
+                          pal[14], pal[12], pal[15], pal[13], pal[8], pal[1], 1, carve_coll=True)
+
+    # 8px-Snapped Sculpted Bulbous Mushroom-Cap Cottage Template (Sword of Mana organic thatch/dome feel!)
+    def make_mushroom_cottage(cap_dark, cap_mid, cap_hi, spot_c):
+        im = Image.new("RGB", (64, 64), TRANS_KEY)
+        md = ImageDraw.Draw(im)
+        # Soft cast shadow
+        md.ellipse([8, 44, 58, 60], fill=pal[95])
+        # Rounded cream-ivory organic cob wall (curved sides, NOT a box!)
+        md.ellipse([14, 28, 50, 56], fill=pal[86], outline=pal[81])
+        md.pieslice([14, 28, 50, 56], start=-30, end=80, fill=pal[85])
+        # Arched cozy wooden doorway + stone step
+        md.chord([24, 38, 40, 56], start=180, end=360, fill=pal[82], outline=pal[81])
+        md.rectangle([24, 47, 40, 54], fill=pal[82], outline=pal[81])
+        md.ellipse([22, 52, 42, 57], fill=pal[86], outline=pal[81])
+        # Round glowing porthole window
+        md.ellipse([16, 40, 23, 47], fill=pal[93], outline=pal[81])
+        # Bulbous plump overhanging mushroom cap!
+        cap_pts = organic_blob(32, 24, 26, 17, n_pts=24, seed=2.2, wobble=0.07)
+        md.polygon(cap_pts, fill=cap_dark, outline=pal[81])
+        md.ellipse([10, 10, 50, 34], fill=cap_mid)
+        md.ellipse([14, 10, 38, 24], fill=cap_hi)
+        # Cream mushroom spots!
+        for sx_m, sy_m, sr_m in ((20, 20, 4), (32, 14, 5), (44, 21, 4), (28, 26, 3)):
+            md.ellipse([sx_m - sr_m, sy_m - sr_m + 1, sx_m + sr_m, sy_m + sr_m - 1], fill=spot_c, outline=cap_dark)
+        md.line(cap_pts + [cap_pts[0]], fill=pal[81], width=1)
+        return im
+
+    # 8px-Snapped Swirling Spiral-Conch Seashell House Template (inspired by images_(3).jpeg & reference!)
+    def make_seashell_house(sh_dark, sh_mid, sh_hi):
+        im = Image.new("RGB", (64, 64), TRANS_KEY)
+        sd = ImageDraw.Draw(im)
+        sd.ellipse([8, 46, 58, 60], fill=pal[95])
+        # Coiled bulbous seashell body built from stacked swirling shell whorls!
+        sd.ellipse([10, 28, 54, 56], fill=sh_dark, outline=pal[81])
+        sd.ellipse([12, 26, 50, 52], fill=sh_mid)
+        sd.ellipse([16, 18, 46, 40], fill=sh_dark, outline=pal[81])
+        sd.ellipse([18, 17, 43, 36], fill=sh_mid)
+        sd.ellipse([23, 10, 40, 25], fill=sh_hi, outline=pal[81])
+        sd.polygon([(31, 4), (37, 13), (25, 13)], fill=sh_hi, outline=pal[81])
+        # Diagonal spiral suture grooves & sunlit pearly ribs
+        sd.arc([12, 28, 52, 52], start=190, end=350, fill=pal[81], width=2)
+        sd.arc([14, 24, 48, 44], start=195, end=340, fill=sh_hi, width=2)
+        sd.arc([18, 16, 44, 34], start=200, end=340, fill=pal[81], width=2)
+        # Arched shell entrance & warm glowing window
+        sd.chord([24, 38, 40, 56], start=180, end=360, fill=pal[81], outline=pal[86])
+        sd.rectangle([24, 47, 40, 55], fill=pal[82], outline=pal[81])
+        sd.ellipse([16, 40, 23, 47], fill=pal[93], outline=pal[81])
+        return im
+
+    mush_red  = make_mushroom_cottage(pal[82], pal[83], pal[84], pal[86])
+    mush_teal = make_mushroom_cottage(pal[81], pal[89], pal[85], pal[86])
+    shell_vio = make_seashell_house(pal[87], pal[88], pal[86])
+    shell_tan = make_seashell_house(pal[83], pal[90], pal[86])
+
+    for st_img, sx_c, sy_c in (
+        (mush_red,  320, 624),
+        (mush_teal, 360, 720),
+        (mush_teal, 528, 648),
+        (shell_vio, 424, 728),
+        (shell_tan, 480, 720),
+    ):
+        blit_8px_template(st_img, bpx, lb_px, sx_c, sy_c, 6)  # Bank 5 Coral Hills!
+        cd.ellipse([sx_c + 12, sy_c + 24, sx_c + 52, sy_c + 52], fill=255)
+
+    # GIANT OPEN-CLAM MERMAID CAFE (Priority 1 FG — crisp sculpted mother-of-pearl bivalve shell!)
+    def draw_mermaid_cafe_fg(cx_m, cy_m):
+        # Grounded shadow on coral terrace
+        dfg.ellipse([cx_m - 52, cy_m + 6, cx_m + 56, cy_m + 36], fill=pal[95])
+        # Lower scalloped clam basin
+        dfg.ellipse([cx_m - 48, cy_m - 4, cx_m + 48, cy_m + 30], fill=pal[83], outline=pal[81], width=2)
+        dfg.ellipse([cx_m - 40, cy_m, cx_m + 40, cy_m + 24], fill=pal[85], outline=pal[82])
+        dfg.ellipse([cx_m - 30, cy_m + 4, cx_m + 30, cy_m + 20], fill=pal[86])
+        # Glowing luminous golden pearl bar inside the open clam!
+        dfg.ellipse([cx_m - 12, cy_m - 4, cx_m + 12, cy_m + 18], fill=pal[92], outline=pal[81], width=2)
+        dfg.ellipse([cx_m - 8, cy_m - 1, cx_m + 6, cy_m + 11], fill=pal[94])
+        # Sweeping fluted upper open clam lid arching gracefully overhead!
+        fan_pts = [(cx_m, cy_m + 2)]
+        for i in range(13):
+            ang = math.radians(185 + i * (170.0 / 12.0))
+            rad_sc = 52 + (5 if (i & 1) == 0 else -2)
+            fan_pts.append((int(round(cx_m + rad_sc * math.cos(ang))),
+                            int(round(cy_m + 2 + rad_sc * 0.82 * math.sin(ang)))))
+        dfg.polygon(fan_pts, fill=pal[84], outline=pal[81])
+        # Sunlit pearl interior glow + sculpted radial clam flutes
+        inner_fan = [(cx_m, cy_m + 2)] + [(int(cx_m + (p[0] - cx_m) * 0.72), int(cy_m + 2 + (p[1] - cy_m - 2) * 0.72))
+                                          for p in fan_pts[1:]]
+        dfg.polygon(inner_fan, fill=pal[85])
+        for p_f in fan_pts[1::2]:
+            dfg.line([(cx_m, cy_m + 2), p_f], fill=pal[86], width=2)
+        for p_f in fan_pts[2::2]:
+            dfg.line([(cx_m, cy_m + 2), p_f], fill=pal[82], width=1)
+        dfg.line(fan_pts + [fan_pts[0]], fill=pal[81], width=2)
+        lock_rect(dl_fg, cx_m - 58, cy_m - 52, cx_m + 58, cy_m + 38, 6)
+        cd.ellipse([cx_m - 42, cy_m - 8, cx_m + 42, cy_m + 24], fill=255)
+
+    draw_mermaid_cafe_fg(344, 816)
+
+    # ------------------------------------------------------------------
+    # 8. GYOVERLY HILLS, CANDY FACTORY TOWN & WATERWHEEL TOWN (TOP & UPPER-RIGHT)
+    #    ZERO BOXY HOUSES — CURVED GABLES, DRIPPING FROSTING DOMES & GIANT WOODEN WATERWHEELS!
+    # ------------------------------------------------------------------
+    # Curved mossy cliff lip separating elevated Gyoverly Hills from Gyoncorde Plaza canal
+    gyo_lip = [quad_bezier((584, 624), (680, 648), (748, 624), i / 8.0) for i in range(9)]
+    gyo_bot = [(x, y + 16) for (x, y) in gyo_lip]
+    d.polygon(gyo_lip + list(reversed(gyo_bot)), fill=pal[8], outline=pal[1])
+    d.line(gyo_lip, fill=pal[4], width=3)
+    dl_bg.polygon(gyo_lip + list(reversed(gyo_bot)), fill=1)
+
+    # 8px-Snapped Pastel Noble Mansion Template for Gyoverly Hills (curved mansard/gabled roofs + dormers!)
+    def make_gyoverly_mansion(wall_c, roof_dark, roof_mid, roof_hi):
+        im = Image.new("RGB", (80, 72), TRANS_KEY)
+        gd = ImageDraw.Draw(im)
+        gd.ellipse([8, 52, 74, 68], fill=pal[127])
+        # Extruded 2.5D stone plinth & front + shaded right wall
+        gd.polygon([(12, 34), (54, 34), (54, 60), (12, 60)], fill=wall_c, outline=pal[113])
+        gd.polygon([(54, 34), (68, 28), (68, 54), (54, 60)], fill=pal[114], outline=pal[113])
+        gd.rectangle([12, 55, 54, 60], fill=pal[115], outline=pal[113])
+        # Swooping curved mansard roof with dormer window & chimney!
+        roof_poly = [(8, 36), (18, 14), (48, 14), (58, 36)]
+        gd.polygon(roof_poly, fill=roof_mid, outline=pal[113])
+        gd.polygon([(48, 14), (60, 10), (72, 30), (58, 36)], fill=roof_dark, outline=pal[113])
+        gd.line([(18, 14), (48, 14)], fill=pal[125], width=2)
+        gd.line([(12, 24), (54, 24)], fill=roof_hi, width=2)
+        # Curved arched central dormer + glowing arched windows + grand arched doorway
+        gd.chord([25, 16, 41, 34], start=180, end=360, fill=wall_c, outline=pal[113])
+        gd.chord([28, 20, 38, 32], start=180, end=360, fill=pal[125], outline=pal[113])
+        for wx_m in (17, 41):
+            gd.chord([wx_m, 39, wx_m + 9, 51], start=180, end=360, fill=pal[125], outline=pal[113])
+            gd.rectangle([wx_m, 45, wx_m + 9, 50], fill=pal[125], outline=pal[113])
+        gd.chord([28, 43, 38, 59], start=180, end=360, fill=pal[124], outline=pal[113])
+        gd.rectangle([28, 50, 38, 59], fill=pal[124], outline=pal[113])
+        # Tall chimney with cap
+        gd.rectangle([52, 6, 58, 18], fill=pal[115], outline=pal[113])
+        gd.rectangle([50, 4, 60, 8], fill=pal[117], outline=pal[113])
+        return im
+
+    mansion_rose  = make_gyoverly_mansion(pal[116], pal[118], pal[119], pal[120])
+    mansion_slate = make_gyoverly_mansion(pal[117], pal[121], pal[122], pal[123])
+    mansion_lilac = make_gyoverly_mansion(pal[126], pal[118], pal[119], pal[120])
+    for m_im, mx_g, my_g in ((mansion_rose, 608, 488), (mansion_slate, 696, 464), (mansion_lilac, 792, 480)):
+        blit_8px_template(m_im, bpx, lb_px, mx_g, my_g, 8)  # Bank 7!
+        cd.rectangle([mx_g + 12, my_g + 30, mx_g + 68, my_g + 56], fill=255)
+
+    # Gyoverly Hills Lush Hedged Flowerbed Garden (curved border, colorful blooms — Bank 0 + Bank 7)
+    d.ellipse([664, 560, 744, 600], fill=pal[2], outline=pal[1], width=2)
+    d.ellipse([672, 566, 736, 594], fill=pal[4])
+    for bx_g in range(680, 732, 10):
+        d.ellipse([bx_g - 3, 572, bx_g + 3, 578], fill=pal[15] if ((bx_g // 10) & 1) else pal[11])
+        d.ellipse([bx_g - 2, 582, bx_g + 4, 588], fill=pal[14] if ((bx_g // 10) & 1) else pal[7])
+
+    # 8px-Snapped Whimsical CANDY FACTORY TOWN Frosted Dome & Cake-Turret Buildings!
+    def make_candy_factory(dome_c, icing_c, stripe_c):
+        im = Image.new("RGB", (80, 80), TRANS_KEY)
+        kd = ImageDraw.Draw(im)
+        kd.ellipse([8, 56, 74, 74], fill=pal[127])
+        # Rounded curved confectionary rotunda base (NOT a rectangular box!)
+        kd.ellipse([12, 36, 62, 68], fill=pal[116], outline=pal[113])
+        kd.pieslice([12, 36, 62, 68], start=-35, end=75, fill=pal[114])
+        # Striped red/white candy-cane chimney!
+        kd.rectangle([50, 8, 60, 36], fill=pal[117], outline=pal[113])
+        for sy_c in range(10, 34, 6):
+            kd.line([(50, sy_c), (60, sy_c + 3)], fill=stripe_c, width=2)
+        # Cute puff of candy steam cloud above chimney
+        kd.ellipse([54, 2, 66, 10], fill=pal[117], outline=pal[115])
+        # Bulbous confectionary dome roof!
+        kd.chord([10, 14, 64, 54], start=180, end=360, fill=dome_c, outline=pal[113])
+        kd.chord([14, 16, 48, 46], start=180, end=360, fill=icing_c)
+        # Wavy dripping pink/cream frosting scallops around eaves!
+        for dx_dr in range(14, 60, 8):
+            dr_len = 8 if ((dx_dr // 8) & 1) == 0 else 5
+            kd.ellipse([dx_dr - 4, 30, dx_dr + 4, 36 + dr_len], fill=icing_c, outline=pal[113])
+        # Golden sugar finial / lollipop spire atop dome!
+        kd.line([(37, 16), (37, 6)], fill=pal[113], width=2)
+        kd.ellipse([32, 2, 42, 12], fill=stripe_c, outline=pal[113])
+        kd.ellipse([35, 5, 39, 9], fill=pal[117])
+        # Curved peppermint awning & arched door + glowing candy windows
+        kd.chord([28, 46, 46, 66], start=180, end=360, fill=pal[118], outline=pal[113])
+        kd.rectangle([28, 55, 46, 65], fill=pal[124], outline=pal[113])
+        kd.ellipse([17, 46, 25, 54], fill=pal[125], outline=pal[113])
+        kd.ellipse([49, 46, 57, 54], fill=pal[125], outline=pal[113])
+        return im
+
+    candy_berry = make_candy_factory(pal[119], pal[120], pal[119])
+    candy_mint  = make_candy_factory(pal[123], pal[117], pal[119])
+    candy_lilac = make_candy_factory(pal[126], pal[120], pal[123])
+    for c_im, cx_f, cy_f in (
+        (candy_berry, 920, 560),
+        (candy_mint,  1000, 528),
+        (candy_lilac, 1080, 576),
+        (candy_berry, 968, 632),
+    ):
+        blit_8px_template(c_im, bpx, lb_px, cx_f, cy_f, 8)  # Bank 7!
+        cd.ellipse([cx_f + 12, cy_f + 34, cx_f + 62, cy_f + 64], fill=255)
+
+    # 8px-Snapped Gabled Stone-and-Timber Cottages for WATERWHEEL TOWN (curved pitched eaves + cross-beams!)
+    def make_waterwheel_cottage(roof_dark, roof_mid, roof_hi):
+        im = Image.new("RGB", (72, 64), TRANS_KEY)
+        wd = ImageDraw.Draw(im)
+        wd.ellipse([6, 46, 66, 60], fill=pal[127])
+        # Front plaster wall + shaded 2.5D side wall + timber framing
+        wd.polygon([(12, 30), (46, 30), (46, 56), (12, 56)], fill=pal[116], outline=pal[113])
+        wd.polygon([(46, 30), (60, 24), (60, 50), (46, 56)], fill=pal[114], outline=pal[113])
+        # Exposed rustic timber beams (Sword of Mana cottage detail!)
+        wd.line([(12, 42), (46, 42)], fill=pal[124], width=2)
+        wd.line([(20, 30), (20, 56)], fill=pal[124], width=2)
+        wd.line([(38, 30), (38, 56)], fill=pal[124], width=2)
+        # Swooping curved gabled roof with overhanging eaves!
+        wd.polygon([(6, 34), (29, 10), (50, 34)], fill=roof_mid, outline=pal[113])
+        wd.polygon([(29, 10), (46, 8), (64, 26), (50, 34)], fill=roof_dark, outline=pal[113])
+        # Curved shingle courses & sunlit ridge
+        wd.line([(14, 24), (44, 24)], fill=roof_hi, width=2)
+        wd.line([(20, 17), (38, 17)], fill=roof_hi, width=1)
+        # Stone chimney
+        wd.rectangle([42, 6, 49, 18], fill=pal[115], outline=pal[113])
+        # Curved arched porch doorway & glowing amber windows
+        wd.chord([23, 41, 35, 56], start=180, end=360, fill=pal[124], outline=pal[113])
+        wd.rectangle([23, 48, 35, 56], fill=pal[124], outline=pal[113])
+        wd.rectangle([14, 34, 19, 40], fill=pal[125], outline=pal[113])
+        wd.rectangle([40, 34, 45, 40], fill=pal[125], outline=pal[113])
+        return im
+
+    ww_cot_red  = make_waterwheel_cottage(pal[118], pal[119], pal[120])
+    ww_cot_blue = make_waterwheel_cottage(pal[121], pal[122], pal[123])
+    for w_im, wx_c, wy_c in (
+        (ww_cot_red,  1064, 776),
+        (ww_cot_blue, 1128, 760),
+        (ww_cot_red,  1184, 736),
+        (ww_cot_blue, 1120, 824),
+    ):
+        blit_8px_template(w_im, bpx, lb_px, wx_c, wy_c, 8)  # Bank 7!
+        cd.rectangle([wx_c + 12, wy_c + 28, wx_c + 58, wy_c + 54], fill=255)
+
+    # TWO PROMINENT GIANT 2.5D WOODEN WATERWHEELS (Priority 1 FG — Bank 3!)
+    def draw_waterwheel_fg(cx_w, cy_w, rx_w, ry_w):
+        # Back wheel rim for 3/4 2.5D thickness!
+        dfg.ellipse([cx_w - rx_w + 8, cy_w - ry_w - 2, cx_w + rx_w + 8, cy_w + ry_w - 2],
+                    fill=pal[50], outline=pal[49], width=2)
+        # Main spoked timber wheel ring
+        dfg.ellipse([cx_w - rx_w, cy_w - ry_w, cx_w + rx_w, cy_w + ry_w],
+                    fill=pal[52], outline=pal[49], width=2)
+        dfg.ellipse([cx_w - rx_w + 9, cy_w - ry_w + 9, cx_w + rx_w - 9, cy_w + ry_w - 9],
+                    fill=TRANS_KEY, outline=pal[49], width=2)
+        # 8 sculpted timber spokes + bucket paddles!
+        for a_deg in range(0, 360, 45):
+            px_s, py_s = ring_pt(cx_w, cy_w, rx_w - 3, ry_w - 3, a_deg)
+            dfg.line([(cx_w, cy_w), (px_s, py_s)], fill=pal[51], width=4)
+            dfg.line([(cx_w, cy_w), (px_s, py_s)], fill=pal[53], width=2)
+            # Paddle bucket on outer rim
+            dfg.line([(px_s, py_s), (px_s + 8, py_s - 2)], fill=pal[54], width=3)
+        # Iron-riveted golden brass axle hub
+        dfg.ellipse([cx_w - 8, cy_w - 8, cx_w + 8, cy_w + 8], fill=pal[62], outline=pal[49], width=2)
+        dfg.ellipse([cx_w - 4, cy_w - 4, cx_w + 4, cy_w + 4], fill=pal[63])
+        # Churning misty foam splash right under the turning paddles!
+        dfg.ellipse([cx_w - rx_w - 2, cy_w + ry_w - 10, cx_w + rx_w + 10, cy_w + ry_w + 8],
+                    fill=pal[60], outline=pal[61], width=2)
+        lock_rect(dl_fg, cx_w - rx_w - 8, cy_w - ry_w - 6, cx_w + rx_w + 14, cy_w + ry_w + 12, 4)
+
+    draw_waterwheel_fg(1036, 772, 26, 36)
+    draw_waterwheel_fg(1124, 704, 24, 34)
+
+    # ------------------------------------------------------------------
+    # 9. SUNKEN CRAGGY FISH-MAN DISTRICT CANYON (LOWER-RIGHT — NO FLAT OCTAGON!)
+    #    & CLUSTERED WEATHERED SANDSTONE DOMED ADOBE HUTS
+    # ------------------------------------------------------------------
+    fmd_cx, fmd_cy = 924, 1112
+    # Jagged 2-tier organic canyon rim (multi-harmonic rocky crags — ZERO geometric octagon!)
+    canyon_outer = organic_blob(fmd_cx, fmd_cy, 152, 106, n_pts=36, seed=13.7, wobble=0.12)
+    canyon_ledge = organic_blob(fmd_cx, fmd_cy + 8, 128, 86, n_pts=32, seed=14.3, wobble=0.11)
+    canyon_floor = organic_blob(fmd_cx, fmd_cy + 14, 112, 74, n_pts=28, seed=15.1, wobble=0.09)
+    # Deep outer rocky canyon wall drop
+    d.polygon(canyon_outer, fill=pal[34], outline=pal[33])
+    # Stratified middle sandstone cliff terrace
+    d.polygon(canyon_ledge, fill=pal[35], outline=pal[33])
+    # Warm sunlit sandy-ochre canyon floor!
+    d.polygon(canyon_floor, fill=pal[37], outline=pal[34])
+    # Stratified canyon cliff cracks & mossy rock overhangs on north rim
+    for i in range(0, len(canyon_outer), 2):
+        p_o = canyon_outer[i]
+        p_l = canyon_ledge[i % len(canyon_ledge)]
+        d.line([p_o, p_l], fill=pal[33] if (i & 2) else pal[36], width=2)
+    # Textured rocky pebbles & warm dust on canyon floor
+    cf_mask = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(cf_mask).polygon(canyon_floor, fill=255)
+    cf_px = cf_mask.load()
+    for yy in range(fmd_cy - 80, fmd_cy + 100):
+        ym = yy & 7
+        for xx in range(fmd_cx - 140, fmd_cx + 140):
+            if cf_px[xx, yy]:
+                xm = xx & 7
+                if ym == 1 and xm in (2, 3):
+                    bpx[xx, yy] = pal[38]
+                elif ym == 5 and xm in (5, 6):
+                    bpx[xx, yy] = pal[36]
+    # Sculpted Craggy Deep Central Sinkhole (matches reference!)
+    sink_out = organic_blob(fmd_cx + 8, fmd_cy + 14, 34, 22, n_pts=20, seed=16.2, wobble=0.11)
+    sink_in  = organic_blob(fmd_cx + 10, fmd_cy + 18, 22, 14, n_pts=16, seed=16.8, wobble=0.10)
+    d.polygon(sink_out, fill=pal[35], outline=pal[33])
+    d.polygon(sink_in, fill=pal[33])
+    # Tight polygon lock on Fish-Man District canyon (ZERO rectangular brown box over grass!)
+    dl_bg.polygon(canyon_outer, fill=3)
+    # Carve canyon floor walkable, block sinkhole + outer rim except clean west & north-east approaches!
+    cd.polygon(canyon_floor, fill=0)
+    cd.polygon(sink_out, fill=255)
+    # Curved carved sandstone ramps descending smoothly into the sunken canyon from NW and NE!
+    draw_curved_staircase((792, 1084), (824, 1096), (848, 1108), 20, 20, 5,
+                          pal[38], pal[35], pal[39], pal[36], pal[34], pal[33], 3, carve_coll=True)
+    draw_curved_staircase((988, 1024), (968, 1048), (948, 1068), 20, 20, 5,
+                          pal[38], pal[35], pal[39], pal[36], pal[34], pal[33], 3, carve_coll=True)
+
+    # 8px-Snapped Clustered Weathered Sandstone Domed Adobe Huts (NO flat boxy huts!)
+    def make_adobe_dome_hut(with_sun_emblem=True):
+        im = Image.new("RGB", (56, 56), TRANS_KEY)
+        ad = ImageDraw.Draw(im)
+        ad.ellipse([6, 38, 52, 52], fill=pal[34])
+        # Tapered organic mud-brick walls with sunlit left & shaded right
+        ad.polygon([(10, 24), (40, 24), (44, 48), (8, 48)], fill=pal[38], outline=pal[33])
+        ad.polygon([(40, 24), (48, 20), (50, 44), (44, 48)], fill=pal[35], outline=pal[33])
+        # Sculpted rounded sandstone adobe dome roof!
+        ad.chord([12, 8, 44, 34], start=180, end=360, fill=pal[37], outline=pal[33])
+        ad.chord([14, 10, 34, 28], start=180, end=360, fill=pal[39])
+        # Woven terracotta awning over recessed arched doorway!
+        ad.polygon([(16, 31), (36, 31), (39, 36), (14, 36)], fill=pal[44], outline=pal[33])
+        ad.chord([19, 36, 33, 50], start=180, end=360, fill=pal[47], outline=pal[33])
+        ad.rectangle([19, 43, 33, 48], fill=pal[47], outline=pal[33])
+        if with_sun_emblem:
+            ad.ellipse([11, 25, 19, 33], fill=pal[45], outline=pal[33])
+            ad.point([(15, 29)], fill=pal[46])
+        return im
+
+    hut_sun = make_adobe_dome_hut(True)
+    hut_pln = make_adobe_dome_hut(False)
+    for h_im, hx_d, hy_d in (
+        (hut_sun, 824, 1064),
+        (hut_pln, 904, 1032),
+        (hut_sun, 984, 1072),
+        (hut_pln, 840, 1136),
+        (hut_sun, 944, 1144),
+    ):
+        blit_8px_template(h_im, bpx, lb_px, hx_d, hy_d, 3)  # Bank 2!
+        cd.ellipse([hx_d + 8, hy_d + 22, hx_d + 48, hy_d + 48], fill=255)
+
+    # ------------------------------------------------------------------
+    # 10. SEA FOREST (BIOLUMINESCENT CORALS, KELP, SWORD OF MANA TREES & ETCHED PONEGLYPH)
+    #     + MERMAID COVE GAZEBO/CLAMS + MAIN ENTRANCE BUBBLE ARCH & EMPTY PIER!
+    # ------------------------------------------------------------------
+    # Lush Sword of Mana Foliage Trees in Sea Forest, Gyoverly Hills & Plaza perimeter (Bank 6!)
+    def plant_mana_tree(kind, tx_t, ty_t, flip=False):
+        st = _get_mana_foliage_stamps()[kind]
+        x0 = int(round((tx_t - st["trunk_cx"]) / 16.0)) * 16
+        y0 = int(round((ty_t - st["trunk_cy"]) / 8.0)) * 8
+
+        def _blit(mat, dst_px, dst_lpx, off_y, do_flip):
+            mh, mw = len(mat), len(mat[0])
+            touched = set()
+            for ry in range(mh):
+                yy = y0 + off_y + ry
+                if not (0 <= yy < H):
+                    continue
+                row = mat[ry]
+                for rx in range(mw):
+                    val = row[mw - 1 - rx] if do_flip else row[rx]
+                    if val == 0:
+                        continue
+                    xx = x0 + rx
+                    if 0 <= xx < W:
+                        dst_px[xx, yy] = pal[96 + val]
+                        touched.add((xx >> 3, yy >> 3))
+            for ttx, tty in touched:
+                for dy_t in range(8):
+                    for dx_t in range(8):
+                        dst_lpx[(ttx << 3) + dx_t, (tty << 3) + dy_t] = 7  # Bank 6!
+
+        _blit(st["bg"], bpx, lb_px, st["bg_dy"], False)
+        if st["fg"] is not None:
+            _blit(st["fg"], fg_px, lf_px, st["fg_dy"], flip)
+        tcx, tcy = x0 + st["trunk_cx"], y0 + st["trunk_cy"]
+        cd.ellipse([tcx - st["coll_rx"], tcy - st["coll_ry"], tcx + st["coll_rx"], tcy + st["coll_ry"]], fill=255)
+
+    for kind_t, tx_f, ty_f, flp in (
+        # Sea Forest dense Sword of Mana grove framing the Poneglyph
+        ("hero_oak", 1216, 936, False), ("oak", 1080, 920, True), ("oak", 1240, 1024, False),
+        ("oak", 1192, 1072, True), ("shrub", 1104, 1072, False), ("shrub", 1224, 984, True),
+        # Gyoverly Hills garden oaks & plaza-rim shrubs
+        ("oak", 600, 560, False), ("oak", 872, 552, True), ("shrub", 640, 600, False),
+        ("shrub", 832, 600, True), ("palm", 600, 1000, False), ("palm", 300, 920, True),
+    ):
+        plant_mana_tree(kind_t, tx_f, ty_f, flp)
+
+    # DARK ETCHED ANCIENT PONEGLYPH MONOLITH (Priority 1 FG — crisp obsidian-indigo cube + glowing cyan runes!)
+    def draw_poneglyph_fg(px_p, py_p):
+        # Mossy stone pedestal ring on BG (Bank 0!)
+        d.ellipse([px_p - 28, py_p + 18, px_p + 32, py_p + 42], fill=pal[9], outline=pal[8])
+        d.ellipse([px_p - 22, py_p + 20, px_p + 26, py_p + 38], fill=pal[10])
+        # Grounded shadow + true 2.5D beveled dark-indigo stone monolith on FG (Bank 6!)
+        dfg.polygon([(px_p - 18, py_p - 26), (px_p + 14, py_p - 26),
+                     (px_p + 14, py_p + 26), (px_p - 18, py_p + 26)], fill=pal[109], outline=pal[108])
+        dfg.polygon([(px_p + 14, py_p - 26), (px_p + 26, py_p - 34),
+                     (px_p + 26, py_p + 18), (px_p + 14, py_p + 26)], fill=pal[108], outline=pal[108])
+        dfg.polygon([(px_p - 18, py_p - 26), (px_p - 6, py_p - 34),
+                     (px_p + 26, py_p - 34), (px_p + 14, py_p - 26)], fill=pal[110], outline=pal[108])
+        # Crisp glowing pale-cyan etched ancient script rows!
+        for ry_r in range(py_p - 20, py_p + 22, 6):
+            for rx_r in range(px_p - 14, px_p + 10, 6):
+                if ((rx_r + ry_r) & 4) == 0:
+                    dfg.rectangle([rx_r, ry_r, rx_r + 3, ry_r + 1], fill=pal[111])
+                else:
+                    dfg.rectangle([rx_r + 1, ry_r, rx_r + 4, ry_r + 2], fill=pal[111])
+        lock_rect(dl_fg, px_p - 24, py_p - 40, px_p + 32, py_p + 32, 7)  # Bank 6!
+        cd.rectangle([px_p - 18, py_p - 16, px_p + 24, py_p + 24], fill=255)
+
+    draw_poneglyph_fg(1152, 976)
+
+    # Bioluminescent Branching Reef Corals, Sea Anemones & Swaying Kelp Clusters (Priority 1 FG — Bank 5!)
+    def make_reef_coral_cluster(variant=0):
+        im = Image.new("RGB", (32, 32), TRANS_KEY)
+        rcd = ImageDraw.Draw(im)
+        rcd.ellipse([5, 22, 27, 30], fill=pal[95])
+        if variant == 0:
+            # Branching luminous pink & tangerine staghorn coral
+            for x1, y1, x2, y2, cc in (
+                (16, 25, 8, 9, pal[84]), (16, 25, 16, 5, pal[85]), (16, 25, 24, 10, pal[90]),
+                (12, 16, 6, 14, pal[85]), (20, 16, 26, 14, pal[90]),
+            ):
+                rcd.line([(x1, y1), (x2, y2)], fill=pal[81], width=5)
+                rcd.line([(x1, y1), (x2, y2)], fill=cc, width=3)
+                rcd.ellipse([x2 - 2, y2 - 2, x2 + 2, y2 + 2], fill=pal[86])
+        elif variant == 1:
+            # Bioluminescent violet anemone + glowing teal kelp blades
+            rcd.ellipse([6, 14, 22, 27], fill=pal[87], outline=pal[81])
+            rcd.ellipse([9, 12, 20, 22], fill=pal[88])
+            for tx_k in (10, 15, 20):
+                rcd.line([(tx_k, 16), (tx_k - 2, 8)], fill=pal[86], width=2)
+            rcd.polygon([(20, 25), (24, 7), (28, 14), (24, 25)], fill=pal[89], outline=pal[81])
+        else:
+            # Emissive pearl reef lantern coral (uses animated glow slots 91..94!)
+            rcd.polygon([(12, 26), (16, 12), (20, 26)], fill=pal[83], outline=pal[81])
+            rcd.ellipse([10, 6, 22, 18], fill=pal[92], outline=pal[81])
+            rcd.ellipse([13, 8, 19, 14], fill=pal[94])
+        return im
+
+    coral_stamps = [make_reef_coral_cluster(0), make_reef_coral_cluster(1), make_reef_coral_cluster(2)]
+    for idx_c, (cx_r, cy_r) in enumerate((
+        # Coral Hills lush reefs
+        (288, 696), (368, 664), (472, 624), (280, 768), (504, 792),
+        # Sea Forest dense bioluminescent reef grove surrounding the Poneglyph!
+        (1080, 944), (1120, 936), (1184, 968), (1112, 1000), (1168, 1016),
+        (1224, 984), (1048, 992), (1144, 1040),
+        # Mermaid Cove & Plaza tide-pool accent reefs
+        (656, 1144), (712, 1152), (568, 1024),
+    )):
+        blit_8px_template(coral_stamps[idx_c % 3], fg_px, lf_px, cx_r, cy_r, 6)  # Bank 5 FG!
+
+    # Mermaid Cove Octagonal Domed Ivory Pavilion Gazebo & 3 Scalloped Giant-Clam Tidal Pools (Priority 1 FG!)
+    def draw_mermaid_gazebo_fg(cx_g, cy_g):
+        dfg.ellipse([cx_g - 32, cy_g + 12, cx_g + 36, cy_g + 34], fill=pal[95])
+        dfg.ellipse([cx_g - 30, cy_g + 8, cx_g + 30, cy_g + 28], fill=pal[86], outline=pal[81], width=2)
+        for px_g in (cx_g - 22, cx_g - 8, cx_g + 8, cx_g + 22):
+            dfg.line([(px_g, cy_g - 14), (px_g, cy_g + 16)], fill=pal[81], width=4)
+            dfg.line([(px_g, cy_g - 14), (px_g, cy_g + 16)], fill=pal[86], width=2)
+        # Sculpted scalloped domed pink-pearl roof
+        dfg.chord([cx_g - 34, cy_g - 36, cx_g + 34, cy_g - 4], start=180, end=360, fill=pal[84], outline=pal[81])
+        dfg.chord([cx_g - 24, cy_g - 32, cx_g + 14, cy_g - 8], start=180, end=360, fill=pal[85])
+        dfg.ellipse([cx_g - 5, cy_g - 42, cx_g + 5, cy_g - 32], fill=pal[93], outline=pal[81])
+        lock_rect(dl_fg, cx_g - 38, cy_g - 44, cx_g + 38, cy_g + 36, 6)
+        cd.ellipse([cx_g - 24, cy_g + 4, cx_g + 24, cy_g + 24], fill=255)
+
+    draw_mermaid_gazebo_fg(344, 968)
+    for clx, cly in ((336, 1088), (448, 1112), (704, 1120)):
+        dfg.ellipse([clx - 24, cly - 14, clx + 24, cly + 14], fill=pal[84], outline=pal[81], width=2)
+        dfg.ellipse([clx - 18, cly - 9, clx + 18, cly + 9], fill=pal[85], outline=pal[82])
+        dfg.ellipse([clx - 11, cly - 5, clx + 11, cly + 5], fill=pal[89])
+        lock_rect(dl_fg, clx - 28, cly - 18, clx + 28, cly + 18, 6)
+
+    # MAIN ENTRANCE EMPTY WEATHERED PLANK DOCKING PIER (BG Bank 3) + GLOSSY GLASS BUBBLE-TUBE ARCHWAY (FG Bank 8)!
+    # (NO Thousand Sunny or boats baked into map — empty dock ready for player spawn!)
+    pier_poly = [(528, 1152), (576, 1152), (582, 1244), (522, 1244)]
+    d.polygon([(x + 4, y + 6) for (x, y) in pier_poly], fill=pal[50])
+    d.polygon(pier_poly, fill=pal[52], outline=pal[49])
+    for py_p in range(1158, 1242, 7):
+        d.line([(526, py_p), (578, py_p)], fill=pal[50], width=1)
+        d.line([(528, py_p + 2), (576, py_p + 2)], fill=pal[53], width=1)
+    for px_m in (526, 578):
+        for py_m in (1160, 1200, 1236):
+            d.ellipse([px_m - 4, py_m - 5, px_m + 4, py_m + 3], fill=pal[54], outline=pal[49])
+    dl_bg.polygon(pier_poly, fill=4)
+    cd.rectangle([524, 1144, 580, 1240], fill=0)  # Generous walkable docking pier!
+
+    # Glossy Curved Glass Bubble-Tube Main Entrance Archway (Priority 1 FG — Bank 8!)
+    arch_cx, arch_cy = 552, 1188
+    dfg.arc([arch_cx - 60, arch_cy - 68, arch_cx + 60, arch_cy + 44], start=175, end=365, fill=pal[129], width=22)
+    dfg.arc([arch_cx - 60, arch_cy - 68, arch_cx + 60, arch_cy + 44], start=178, end=362, fill=pal[141], width=16)
+    dfg.arc([arch_cx - 60, arch_cy - 68, arch_cx + 60, arch_cy + 44], start=182, end=358, fill=pal[142], width=10)
+    dfg.arc([arch_cx - 60, arch_cy - 68, arch_cx + 60, arch_cy + 44], start=192, end=342, fill=pal[143], width=4)
+    # Curved glass anchor cuffs at pier sides
+    for ax_c in (arch_cx - 56, arch_cx + 56):
+        dfg.ellipse([ax_c - 12, arch_cy - 6, ax_c + 12, arch_cy + 14], fill=pal[139], outline=pal[129], width=2)
+    lock_rect(dl_fg, arch_cx - 68, arch_cy - 74, arch_cx + 68, arch_cy + 20, 9)  # Bank 8 FG!
+
+    # ------------------------------------------------------------------
+    # 11. MAIN ISLAND GLOSSY DOUBLE-RIM TRANSLUCENT BUBBLE MEMBRANE (drawn BEFORE Ryugu Dome!)
+    # ------------------------------------------------------------------
+    mb_cx, mb_cy, mb_r = 768, 888, 560
+    # Outer crisp specular rim + inner translucent lilac/cyan glass band
+    d.ellipse([mb_cx - mb_r, mb_cy - mb_r, mb_cx + mb_r, mb_cy + mb_r], outline=pal[24], width=4)
+    d.ellipse([mb_cx - mb_r + 6, mb_cy - mb_r + 6, mb_cx + mb_r - 6, mb_cy + mb_r - 6], outline=pal[29], width=2)
+    d.arc([mb_cx - mb_r + 12, mb_cy - mb_r + 12, mb_cx + mb_r - 12, mb_cy + mb_r - 12],
+          start=200, end=260, fill=pal[30], width=6)
+    d.arc([mb_cx - mb_r + 16, mb_cy - mb_r + 16, mb_cx + mb_r - 16, mb_cy + mb_r - 16],
+          start=208, end=248, fill=pal[24], width=3)
+    d.arc([mb_cx - mb_r + 14, mb_cy - mb_r + 14, mb_cx + mb_r - 14, mb_cy + mb_r - 14],
+          start=295, end=335, fill=pal[30], width=4)
+
+    # ------------------------------------------------------------------
+    # 12. RYUGU DRAGON PALACE (UPPER GLOSSY BUBBLE DOME — TOP-LEFT)
+    #     SWOOPING TEAL-AND-GOLD PAGODA ROOFS, COILED GOLDEN-GREEN SEA DRAGON,
+    #     RED-AND-GOLD GRAND STAIRS, LUSH REEF CORALS & WALKABLE BUBBLE-TUBE ELEVATOR!
+    # ------------------------------------------------------------------
+    # Walkable Vertical Glossy Bubble-Tube Elevator descending from Ryugu Palace to Coral/Gyoverly landing!
+    tube_x0, tube_x1, tube_y0, tube_y1 = ryugu_cx - 24, ryugu_cx + 24, ryugu_cy + 142, 656
+    d.rectangle([tube_x0, tube_y0, tube_x1, tube_y1], fill=pal[141], outline=pal[129], width=2)
+    d.rectangle([tube_x0 + 5, tube_y0, tube_x1 - 7, tube_y1], fill=pal[142])
+    d.rectangle([tube_x0 + 10, tube_y0, tube_x0 + 18, tube_y1], fill=pal[143])
+    for ry_t in range(tube_y0 + 18, tube_y1 - 8, 28):
+        d.arc([tube_x0 + 2, ry_t - 6, tube_x1 - 2, ry_t + 8], start=0, end=180, fill=pal[143], width=2)
+    # Sculpted coral-ring landing collar at bottom of Bubble Tube
+    d.ellipse([ryugu_cx - 38, tube_y1 - 12, ryugu_cx + 38, tube_y1 + 16], fill=pal[139], outline=pal[129], width=2)
+    d.ellipse([ryugu_cx - 26, tube_y1 - 6, ryugu_cx + 26, tube_y1 + 10], fill=pal[142], outline=pal[129])
+    lock_rect(dl_bg, tube_x0 - 16, tube_y0 - 4, tube_x1 + 16, tube_y1 + 20, 9)  # Bank 8!
+    # Carve wide walkable corridor straight up the vertical Bubble-Tube Elevator into Ryugu Palace!
+    cd.rectangle([ryugu_cx - 20, ryugu_cy + 72, ryugu_cx + 20, tube_y1 + 16], fill=0)
+
+    # Upper Bubble Interior Backdrop (luminous aqua mist inside dome)
+    d.ellipse([ryugu_cx - ryugu_r, ryugu_cy - ryugu_r, ryugu_cx + ryugu_r, ryugu_cy + ryugu_r],
+              fill=pal[19], outline=pal[24], width=3)
+    d.ellipse([ryugu_cx - ryugu_r + 12, ryugu_cy - ryugu_r + 10, ryugu_cx + ryugu_r - 12, ryugu_cy + ryugu_r - 20],
+              fill=pal[20])
+    dl_bg.ellipse([ryugu_cx - ryugu_r - 4, ryugu_cy - ryugu_r - 4, ryugu_cx + ryugu_r + 4, ryugu_cy + ryugu_r + 4], fill=2)
+
+    # Curved Organic Coral-Stone Palace Foundation & Lush Reef Garden inside Upper Bubble!
+    d.chord([ryugu_cx - 170, ryugu_cy + 16, ryugu_cx + 170, ryugu_cy + 174],
+            start=0, end=180, fill=pal[138], outline=pal[129], width=2)
+    d.ellipse([ryugu_cx - 154, ryugu_cy + 36, ryugu_cx + 154, ryugu_cy + 132],
+              fill=pal[139], outline=pal[129], width=2)
+    d.ellipse([ryugu_cx - 134, ryugu_cy + 46, ryugu_cx + 134, ryugu_cy + 120],
+              fill=pal[140])
+    # Carve Upper Ryugu Palace Terrace walkable for 11x9 BFS up to the Palace Main Gate!
+    cd.ellipse([ryugu_cx - 116, ryugu_cy + 56, ryugu_cx + 116, ryugu_cy + 124], fill=0)
+
+    # Ornate Dragon Palace Lower Hall + Red-Carpeted Grand Royal Staircase (Bank 8 BG!)
+    # Lower Hall Crimson Colonnade & Golden Arched Main Gate (Phase 1B Doorway!)
+    d.rectangle([ryugu_cx - 92, ryugu_cy - 18, ryugu_cx + 92, ryugu_cy + 56], fill=pal[131], outline=pal[129], width=2)
+    d.polygon([(ryugu_cx + 92, ryugu_cy - 18), (ryugu_cx + 112, ryugu_cy - 28),
+               (ryugu_cx + 112, ryugu_cy + 46), (ryugu_cx + 92, ryugu_cy + 56)], fill=pal[130], outline=pal[129])
+    for px_r in range(ryugu_cx - 80, ryugu_cx + 88, 22):
+        d.rectangle([px_r - 4, ryugu_cy - 16, px_r + 4, ryugu_cy + 54], fill=pal[139], outline=pal[129])
+    # Grand Golden Double Palace Gate (Phase 1B Entrance!)
+    d.chord([ryugu_cx - 24, ryugu_cy - 6, ryugu_cx + 24, ryugu_cy + 44], start=180, end=360, fill=pal[137], outline=pal[129])
+    d.rectangle([ryugu_cx - 24, ryugu_cy + 14, ryugu_cx + 24, ryugu_cy + 56], fill=pal[137], outline=pal[129], width=2)
+    d.line([(ryugu_cx, ryugu_cy + 2), (ryugu_cx, ryugu_cy + 56)], fill=pal[129], width=2)
+    # Red-and-Gold Royal Grand Entrance Stairs descending to the terrace!
+    st_poly = [(ryugu_cx - 26, ryugu_cy + 56), (ryugu_cx + 26, ryugu_cy + 56),
+               (ryugu_cx + 38, ryugu_cy + 116), (ryugu_cx - 38, ryugu_cy + 116)]
+    d.polygon(st_poly, fill=pal[139], outline=pal[129])
+    d.polygon([(ryugu_cx - 18, ryugu_cy + 56), (ryugu_cx + 18, ryugu_cy + 56),
+               (ryugu_cx + 26, ryugu_cy + 116), (ryugu_cx - 26, ryugu_cy + 116)], fill=pal[131])
+    for sy_r in range(ryugu_cy + 62, ryugu_cy + 114, 8):
+        d.line([(ryugu_cx - 30, sy_r), (ryugu_cx + 30, sy_r)], fill=pal[130], width=1)
+        d.line([(ryugu_cx - 28, sy_r + 2), (ryugu_cx + 28, sy_r + 2)], fill=pal[137], width=1)
+    # Golden stair balustrades
+    d.line([(ryugu_cx - 26, ryugu_cy + 56), (ryugu_cx - 38, ryugu_cy + 116)], fill=pal[137], width=4)
+    d.line([(ryugu_cx + 26, ryugu_cy + 56), (ryugu_cx + 38, ryugu_cy + 116)], fill=pal[137], width=4)
+    cd.rectangle([ryugu_cx - 22, ryugu_cy + 52, ryugu_cx + 22, ryugu_cy + 118], fill=0)
+
+    # Helper for SWOOPING CONCAVE UPTURNED DRAGON PALACE PAGODA ROOFS (Teal & Gold + Crimson underside!)
+    def draw_swooping_pagoda_roof(target_draw, cx_p, y_top, y_bot, w_top, w_bot, roof_dark, roof_mid, trim_c):
+        # Curved concave swooping roof polygon with dramatic upturned eaves!
+        left_eave  = [quad_bezier((cx_p - w_top, y_top), (cx_p - (w_top + w_bot) * 0.45, y_bot - 2),
+                                  (cx_p - w_bot - 14, y_bot - 14), i / 6.0) for i in range(7)]
+        right_eave = [quad_bezier((cx_p + w_top, y_top), (cx_p + (w_top + w_bot) * 0.45, y_bot - 2),
+                                  (cx_p + w_bot + 14, y_bot - 14), i / 6.0) for i in range(7)]
+        bot_curve  = [quad_bezier((cx_p - w_bot - 14, y_bot - 10), (cx_p, y_bot + 8),
+                                  (cx_p + w_bot + 14, y_bot - 10), i / 8.0) for i in range(9)]
+        roof_poly = list(reversed(left_eave)) + right_eave + list(reversed(bot_curve))
+        # Deep crimson lacquered eave shadow underneath
+        sh_curve = [(x, y + 6) for (x, y) in bot_curve]
+        target_draw.polygon(bot_curve + list(reversed(sh_curve)), fill=pal[130], outline=pal[129])
+        # Main swooping teal pagoda roof tiles!
+        target_draw.polygon(roof_poly, fill=roof_mid, outline=pal[129])
+        # Shaded right-half tiles for true 2.5D depth
+        r_half = [(cx_p, y_top)] + right_eave + [(cx_p + w_bot + 14, y_bot - 10), (cx_p, y_bot + 6)]
+        target_draw.polygon(r_half, fill=roof_dark)
+        # Curved pagoda tile ribs radiating downward
+        for frac in (-0.7, -0.45, -0.2, 0.0, 0.2, 0.45, 0.7):
+            tx_r = cx_p + w_top * frac
+            bx_r = cx_p + (w_bot + 4) * frac
+            target_draw.line([(tx_r, y_top + 2), (bx_r, y_bot - 2)], fill=pal[129], width=1)
+        # Gleaming imperial gold upturned eave trim & ridge!
+        target_draw.line(bot_curve, fill=trim_c, width=3)
+        target_draw.line([(cx_p - w_top, y_top), (cx_p + w_top, y_top)], fill=trim_c, width=3)
+        target_draw.ellipse([cx_p - w_bot - 17, y_bot - 17, cx_p - w_bot - 10, y_bot - 10], fill=trim_c, outline=pal[129])
+        target_draw.ellipse([cx_p + w_bot + 10, y_bot - 17, cx_p + w_bot + 17, y_bot - 10], fill=trim_c, outline=pal[129])
+
+    # Tier 1 Swooping Pagoda Roof (Crimson & Gold lower gallery roof on BG Bank 8)
+    draw_swooping_pagoda_roof(d, ryugu_cx, ryugu_cy - 44, ryugu_cy - 14, 72, 110, pal[130], pal[132], pal[137])
+    # Upper 2nd-story crimson gallery wall
+    d.rectangle([ryugu_cx - 60, ryugu_cy - 78, ryugu_cx + 60, ryugu_cy - 40], fill=pal[131], outline=pal[129], width=2)
+    for px_r2 in range(ryugu_cx - 48, ryugu_cx + 52, 24):
+        d.rectangle([px_r2 - 3, ryugu_cy - 76, px_r2 + 3, ryugu_cy - 42], fill=pal[139], outline=pal[129])
+    # Tier 2 Swooping Teal-and-Gold Dragon Palace Roof!
+    draw_swooping_pagoda_roof(d, ryugu_cx, ryugu_cy - 102, ryugu_cy - 72, 48, 86, pal[133], pal[134], pal[137])
+    # Tier 3 Crown Swooping Teal-and-Gold Pagoda Roof!
+    draw_swooping_pagoda_roof(d, ryugu_cx, ryugu_cy - 134, ryugu_cy - 104, 24, 58, pal[133], pal[134], pal[137])
+    # Lock Palace core tightly to Bank 8
+    dl_bg.polygon([
+        (ryugu_cx - 156, ryugu_cy + 128), (ryugu_cx - 130, ryugu_cy - 120),
+        (ryugu_cx, ryugu_cy - 154), (ryugu_cx + 130, ryugu_cy - 120),
+        (ryugu_cx + 156, ryugu_cy + 128), (ryugu_cx, ryugu_cy + 152),
+    ], fill=9)
+
+    # SCULPTED SINUOUS COILED GOLDEN-GREEN SEA DRAGON WRAPPING AROUND RYUGU PALACE (Priority 1 FG — Bank 8!)
+    dragon_spine = [
+        (ryugu_cx + 76, ryugu_cy - 28),
+        (ryugu_cx + 96, ryugu_cy - 54),
+        (ryugu_cx + 68, ryugu_cy - 74),
+        (ryugu_cx + 22, ryugu_cy - 76),
+        (ryugu_cx - 44, ryugu_cy - 84),
+        (ryugu_cx - 88, ryugu_cy - 102),
+        (ryugu_cx - 64, ryugu_cy - 126),
+        (ryugu_cx - 14, ryugu_cy - 136),
+        (ryugu_cx + 38, ryugu_cy - 138),
+        (ryugu_cx + 18, ryugu_cy - 150),
+        (ryugu_cx - 18, ryugu_cy - 148),
+    ]
+    # Smoothly interpolate sinuous coiled dragon body with emerald scales + golden belly ridge!
+    for i in range(len(dragon_spine) - 1):
+        pA, pB = dragon_spine[i], dragon_spine[i + 1]
+        for sub in range(4):
+            t = sub / 4.0
+            dx_c = int(round(pA[0] + (pB[0] - pA[0]) * t))
+            dy_c = int(round(pA[1] + (pB[1] - pA[1]) * t))
+            rad_d = 12 if i < 8 else 14
+            dfg.ellipse([dx_c - rad_d, dy_c - rad_d + 2, dx_c + rad_d, dy_c + rad_d + 2], fill=pal[129])
+            dfg.ellipse([dx_c - rad_d + 2, dy_c - rad_d + 2, dx_c + rad_d - 2, dy_c + rad_d], fill=pal[135])
+            dfg.ellipse([dx_c - rad_d + 3, dy_c - rad_d + 1, dx_c + rad_d - 4, dy_c + rad_d - 5], fill=pal[136])
+            if (sub & 1) == 0:
+                dfg.arc([dx_c - rad_d + 3, dy_c - rad_d, dx_c + rad_d - 3, dy_c + 2],
+                        start=190, end=350, fill=pal[137], width=3)
+    # Sculpted Imperial Gold Sea Dragon Head, Snout, Antler Horns & Flowing Whiskers!
+    hx, hy = ryugu_cx - 22, ryugu_cy - 148
+    dfg.ellipse([hx - 20, hy - 14, hx + 20, hy + 14], fill=pal[137], outline=pal[129], width=2)
+    dfg.polygon([(hx - 32, hy - 4), (hx - 14, hy - 12), (hx - 14, hy + 10), (hx - 28, hy + 8)],
+                fill=pal[137], outline=pal[129])
+    # Fierce crimson eye + golden antler horns + sweeping whiskers!
+    dfg.ellipse([hx - 12, hy - 6, hx - 6, hy], fill=pal[131], outline=pal[129])
+    dfg.line([(hx + 6, hy - 10), (hx + 22, hy - 26), (hx + 30, hy - 20)], fill=pal[137], width=3)
+    dfg.line([(hx - 2, hy - 12), (hx + 10, hy - 28)], fill=pal[137], width=3)
+    dfg.line([(hx - 26, hy + 4), (hx - 44, hy + 14), (hx - 54, hy + 6)], fill=pal[137], width=2)
+    dfg.line([(hx - 24, hy + 8), (hx - 38, hy + 22)], fill=pal[137], width=2)
+    lock_rect(dl_fg, ryugu_cx - 108, ryugu_cy - 180, ryugu_cx + 112, ryugu_cy - 12, 9)  # Bank 8 FG!
+
+    # Lush Reef Corals, Purple Anemones & Swaying Kelp flanking Ryugu Palace inside Upper Bubble (Bank 5 FG!)
+    for idx_rp, (rcx, rcy) in enumerate((
+        (ryugu_cx - 132, ryugu_cy + 24), (ryugu_cx - 104, ryugu_cy + 64),
+        (ryugu_cx + 102, ryugu_cy + 28), (ryugu_cx + 80, ryugu_cy + 68),
+        (ryugu_cx - 64, ryugu_cy + 92),  (ryugu_cx + 48, ryugu_cy + 92),
+    )):
+        blit_8px_template(coral_stamps[idx_rp % 2], fg_px, lf_px, rcx, rcy, 6)
+
+    # Glossy Double-Rim Translucent Upper Ryugu Bubble Membrane & Specular Crescent Sheen (Bank 1!)
+    d.ellipse([ryugu_cx - ryugu_r, ryugu_cy - ryugu_r, ryugu_cx + ryugu_r, ryugu_cy + ryugu_r],
+              outline=pal[24], width=4)
+    d.ellipse([ryugu_cx - ryugu_r + 5, ryugu_cy - ryugu_r + 5, ryugu_cx + ryugu_r - 5, ryugu_cy + ryugu_r - 5],
+              outline=pal[29], width=2)
+    d.arc([ryugu_cx - ryugu_r + 12, ryugu_cy - ryugu_r + 12, ryugu_cx + ryugu_r - 12, ryugu_cy + ryugu_r - 12],
+          start=202, end=258, fill=pal[30], width=6)
+    d.arc([ryugu_cx - ryugu_r + 16, ryugu_cy - ryugu_r + 16, ryugu_cx + ryugu_r - 16, ryugu_cy + ryugu_r - 16],
+          start=210, end=246, fill=pal[24], width=3)
+
+    # ------------------------------------------------------------------
+    # 13. SAVE DUAL-LAYER 4BPP GBA ASSETS & RUN STRICT 11x9 HITBOX BFS!
+    # ------------------------------------------------------------------
+    bg_tiles = save_bg_4bpp_multibank("bg_fishman_island", bg, pal, bank_lock_img=lock_bg, allow_transparent=False, max_tiles=640)
+    fg_tiles = save_bg_4bpp_multibank("bg_fishman_island_fg", fg, pal, bank_lock_img=lock_fg, allow_transparent=True, max_tiles=576)
+
+    coll_192 = downsample_solid_mask(solid, 192, 192, threshold=10)
+    rows = pack_coll_192(coll_192)
+
+    # Spawn right on the empty Main Entrance docking pier (-216, 432) -> px (552, 1200)
+    SPAWN_WX, SPAWN_WY = -216, 432
+    landmarks = [
+        ("Main Entrance Pier Spawn",          -216,  432),
+        ("Mermaid Cove Beach & Gazebo",       -368,  176),
+        ("Coral Hills Lower Terrace",         -312,  104),
+        ("Mermaid Cafe Entrance",             -376,   64),
+        ("Coral Hills Upper Terrace",         -304,  -88),
+        ("Gyoncorde Plaza Fountain Ring",        0,  144),
+        ("Ryugu Bubble-Tube Lower Landing",   -248, -112),
+        ("Ryugu Palace Main Gate (Upper)",    -248, -328),
+        ("Gyoverly Hills Mansions & Garden",   -48, -192),
+        ("Candy Factory Town",                 240, -128),
+        ("Waterwheel Town Promenade",          328,  132),
+        ("Sea Forest & Ancient Poneglyph",     368,  256),
+        ("Fish-Man District Canyon & Huts",    112,  356),
+    ]
+    verify_bfs_walkability("Fish-Man Island 1536", rows, 192, SPAWN_WX, SPAWN_WY, landmarks)
+
+    # Strict 11x9 8-way sliding player hitbox BFS verification!
+    from collections import deque as _deque
+    def _tile_solid_fm(tx, ty):
+        if tx < 0 or tx >= 192 or ty < 0 or ty >= 192:
+            return True
+        return bool((rows[ty][tx >> 6] >> (tx & 63)) & 1)
+
+    def _hitbox_clear_fm(wx, wy):
+        for ox in (-5, 0, 5):
+            for oy in (-4, 0, 4):
+                tx = (wx + ox + 768) >> 3
+                ty = (wy + oy + 768) >> 3
+                if _tile_solid_fm(tx, ty):
+                    return False
+        return True
+
+    sx4, sy4 = SPAWN_WX // 4, SPAWN_WY // 4
+    assert _hitbox_clear_fm(sx4 * 4, sy4 * 4), "Fish-Man Island spawn blocked for 11x9 hitbox!"
+    vis11 = {(sx4, sy4)}
+    q11 = _deque([(sx4, sy4)])
+    while q11:
+        cx4, cy4 = q11.popleft()
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            nx4, ny4 = cx4 + dx, cy4 + dy
+            if (nx4, ny4) not in vis11 and -190 <= nx4 <= 190 and -190 <= ny4 <= 190:
+                if _hitbox_clear_fm(nx4 * 4, ny4 * 4):
+                    vis11.add((nx4, ny4))
+                    q11.append((nx4, ny4))
+    failed11 = []
+    for lbl, lx, ly in landmarks:
+        tx4, ty4 = lx // 4, ly // 4
+        if not any((tx4 + dx, ty4 + dy) in vis11 for dx in range(-3, 4) for dy in range(-3, 4)):
+            failed11.append((lbl, lx, ly))
+    if failed11:
+        raise RuntimeError(f"11x9 hitbox BFS FAILED on Fish-Man Island 1536: unreachable={failed11}")
+    print(f"[11x9 BFS OK] Fish-Man Island 1536 | bg_tiles={bg_tiles}/640 | fg_tiles={fg_tiles}/576 | combined={bg_tiles+fg_tiles}/1216 | 11x9 states={len(vis11)} | {len(landmarks)}/{len(landmarks)} landmarks verified!")
+    return rows
+
+
+def generate_fishman_island_sea_128():
+    """128x64 Panoramic Sea Silhouette for Fish-Man Island (Twin Bubble Domes, Ryugu Dragon Palace, Gyoncorde Plaza, Coral Cliffs & Sunlight Tree Eve)."""
+    W, H = 128, 64
+    pal = [
+        TRANS_KEY,
+        (24, 24, 40),     # 1  deep plum-indigo ink outline
+        (24, 88, 136),    # 2  deep sea azure interior dome tint
+        (56, 152, 192),   # 3  luminous turquoise bubble glow
+        (136, 224, 240),  # 4  bright cyan-aqua specular rim
+        (240, 248, 248),  # 5  crisp white bubble sheen & surf foam
+        (184, 48, 56),    # 6  Ryugu Palace crimson pagoda roofs
+        (240, 200, 64),   # 7  Ryugu coiled Sea Dragon gold & palace finials
+        (72, 168, 80),    # 8  Sunlight Tree Eve canopy & sea dragon emerald
+        (112, 72, 48),    # 9  gnarled Eve trunk & roots dark bark
+        (168, 120, 72),   # 10 sunlit Eve golden bark highlight
+        (224, 128, 152),  # 11 Coral Hills rose-pink terraces & mermaid clamshell
+        (224, 216, 192),  # 12 Gyoncorde Plaza warm ivory colonnade
+        (144, 136, 128),  # 13 shaded limestone plaza & canyon rock
+        (40, 120, 80),    # 14 shaded Eve foliage & Sea Forest kelp
+        (16, 64, 104),    # 15 ocean waterline reflection shadow
+    ]
+    im = Image.new("RGB", (W, H), TRANS_KEY)
+    d = ImageDraw.Draw(im)
+
+    # 1. Sunlight Tree Eve giant trunk, roots & canopy on the right horizon (x=86..124)
+    d.polygon([(98, 48), (104, 18), (114, 18), (118, 48)], fill=pal[9], outline=pal[1])
+    d.line([(106, 20), (106, 46)], fill=pal[10], width=2)
+    d.polygon([(86, 56), (100, 44), (106, 48), (94, 56)], fill=pal[9], outline=pal[1])
+    d.polygon([(112, 44), (124, 56), (116, 56), (108, 48)], fill=pal[9], outline=pal[1])
+    d.ellipse([86, 4, 124, 24], fill=pal[14], outline=pal[1])
+    d.ellipse([90, 5, 120, 19], fill=pal[8])
+    d.ellipse([96, 6, 112, 14], fill=pal[7])
+
+    # 2. Main Translucent Island Bubble Dome (cx=58, cy=40, rx=34, ry=22)
+    d.ellipse([24, 18, 92, 58], fill=pal[2], outline=pal[4], width=2)
+    d.ellipse([28, 22, 88, 56], fill=pal[3])
+    # Coral Hills (left), Gyoncorde Plaza (center), Candy/Waterwheel & Canyon (right) inside bubble
+    d.polygon([(30, 50), (36, 38), (50, 40), (52, 52)], fill=pal[11], outline=pal[1])
+    d.ellipse([44, 42, 72, 54], fill=pal[13], outline=pal[1])
+    d.ellipse([46, 41, 70, 51], fill=pal[12], outline=pal[1])
+    d.ellipse([54, 44, 62, 48], fill=pal[4])
+    d.polygon([(70, 50), (74, 38), (84, 42), (86, 52)], fill=pal[10], outline=pal[1])
+    d.rectangle([74, 34, 80, 40], fill=pal[11], outline=pal[1])
+    d.line([(29, 51), (87, 51)], fill=pal[13], width=3)
+    # Bubble specular arc
+    d.arc([25, 19, 91, 57], start=195, end=255, fill=pal[5], width=2)
+
+    # 3. Vertical Bubble-Tube Elevator & Upper Ryugu Palace Bubble Dome (cx=46, cy=16, r=13)
+    d.rectangle([44, 26, 48, 40], fill=pal[4], outline=pal[1])
+    d.ellipse([33, 3, 59, 29], fill=pal[3], outline=pal[4], width=2)
+    # Dragon Palace pagoda & coiled golden-green dragon inside upper dome
+    d.rectangle([40, 15, 52, 23], fill=pal[12], outline=pal[1])
+    d.rectangle([44, 17, 48, 23], fill=pal[7], outline=pal[1])
+    d.polygon([(37, 16), (55, 16), (51, 12), (41, 12)], fill=pal[6], outline=pal[1])
+    d.polygon([(39, 12), (53, 12), (49, 8), (43, 8)], fill=pal[6], outline=pal[1])
+    d.arc([38, 6, 54, 16], start=180, end=360, fill=pal[8], width=3)
+    d.ellipse([41, 6, 48, 11], fill=pal[7], outline=pal[1])
+    d.arc([34, 4, 58, 28], start=200, end=260, fill=pal[5], width=2)
+
+    # 4. Grand Line Surf Foam & Waterline Reflection Shadow (anchored at y=57..59)
+    d.line([(6, 57), (122, 57)], fill=pal[5], width=2)
+    d.line([(10, 59), (118, 59)], fill=pal[15], width=2)
+
+    _save_sea_pano_pair("fishman_island_sea", im, pal)
+    print("[OK]   Generated 128x64 Panoramic Fish-Man Island Sea View (fishman_island_sea_l + fishman_island_sea_r)")
+
+
+def load_explicit_collision_mask(base, bmp_path):
+    """Single source of truth: read explicit 512x512 masks/col_<zone>.png
+    (#00FF00 Green = walkable, #0000FF Blue = wide warp trigger, #000000 Black = solid)
+    and export debug_overlays/debug_col_<zone>.png (Green/Red/Blue blended over quantized map).
+    """
+    zone = base[3:] if base.startswith("bg_") else base
+    mask_path = os.path.join("masks", f"col_{zone}.png")
+    assert os.path.isfile(mask_path), f"Missing explicit collision mask: {mask_path}"
+    m_im = Image.open(mask_path).convert("RGB")
+    assert m_im.size == (512, 512), f"{mask_path}: expected 512x512, got {m_im.size}"
+    _dr_closing_zones = {
+        "dr_zone1_sebio_acacia",
+        "dr_zone3_colosseum_smile",
+        "dr_zone4_flower_hill",
+        "dr_zone5_kings_plateau",
+        "dr_zone6_green_bit",
+    }
+    if (
+        zone.startswith("fmi_zone")
+        or zone.startswith("ph_zone")
+        or zone in _dr_closing_zones
+        or zone.startswith("zou_zone")
+        or zone.startswith("wci_zone")
+        or zone.startswith("wano_zone")
+        or zone.startswith("eh_zone")
+    ):
+        import numpy as np
+        from scipy.ndimage import binary_closing, distance_transform_edt
+        m_arr = np.array(m_im)
+        g_mask = m_arr[:, :, 1] > 128
+        b_mask = (m_arr[:, :, 2] > 180) & (m_arr[:, :, 0] < 80)
+        solid = (~g_mask) & (~b_mask)
+        thick_solid = distance_transform_edt(solid) >= 3.0
+        if zone == "fmi_zone1_gyoncorde" or zone.startswith("ph_zone") or zone in _dr_closing_zones:
+            closed_g = binary_closing(g_mask, structure=np.ones((5, 5), dtype=bool), iterations=2)
+        else:
+            closed_g = binary_closing(g_mask, structure=np.ones((3, 3), dtype=bool))
+        guarded_g = g_mask | (closed_g & (~thick_solid))
+        m_arr[:, :, :] = 0
+        m_arr[guarded_g & (~b_mask)] = (0, 255, 0)
+        m_arr[b_mask] = (0, 0, 255)
+        m_px = m_arr.tobytes()
+    else:
+        m_px = m_im.tobytes()
+
+    rows = []
+    walk_cnt = 0
+    warp_cnt = 0
+    for ty in range(64):
+        bits = 0
+        for tx in range(64):
+            g_n = 0
+            b_n = 0
+            for dy in range(8):
+                row_off = ((ty * 8 + dy) * 512 + tx * 8) * 3
+                for dx in range(8):
+                    idx = row_off + dx * 3
+                    r, g, b = m_px[idx], m_px[idx + 1], m_px[idx + 2]
+                    if b > 180 and r < 80:
+                        b_n += 1
+                    elif g > 180 and r < 80:
+                        g_n += 1
+            if b_n >= 32:
+                warp_cnt += 1
+            elif g_n >= 32:
+                walk_cnt += 1
+            else:
+                bits |= (1 << tx)
+        rows.append(bits)
+
+    # Export debug_overlays/debug_col_<zone>.png per .antigravity/rules.md
+    os.makedirs("debug_overlays", exist_ok=True)
+    b_im = Image.open(bmp_path).convert("RGB")
+    b_px = b_im.tobytes()
+    out_px = bytearray(512 * 512 * 3)
+    for i in range(0, 512 * 512 * 3, 3):
+        mr, mg, mb = m_px[i], m_px[i + 1], m_px[i + 2]
+        br, bg, bb = b_px[i], b_px[i + 1], b_px[i + 2]
+        if mb > 180 and mr < 80:      # Blue warp trigger
+            out_px[i]     = (br * 42 + 40 * 58) // 100
+            out_px[i + 1] = (bg * 42 + 130 * 58) // 100
+            out_px[i + 2] = (bb * 42 + 255 * 58) // 100
+        elif mg > 180 and mr < 80:    # Green walkable
+            out_px[i]     = (br * 64 + 35 * 36) // 100
+            out_px[i + 1] = (bg * 64 + 235 * 36) // 100
+            out_px[i + 2] = (bb * 64 + 70 * 36) // 100
+        else:                         # Red blocked/solid
+            out_px[i]     = (br * 58 + 235 * 42) // 100
+            out_px[i + 1] = (bg * 58 + 35 * 42) // 100
+            out_px[i + 2] = (bb * 58 + 35 * 42) // 100
+    Image.frombytes("RGB", (512, 512), bytes(out_px)).save(
+        os.path.join("debug_overlays", f"debug_col_{zone}.png")
+    )
+    # Verify all #0000FF blue warp tiles are mutually reachable across walkable tiles
+    from collections import deque as _dq
+    _b_tiles = []
+    for _ty in range(64):
+        for _tx in range(64):
+            _idx = ((_ty * 8 + 4) * 512 + (_tx * 8 + 4)) * 3
+            if m_px[_idx + 2] > 180 and m_px[_idx] < 80:
+                _b_tiles.append((_tx, _ty))
+    assert len(_b_tiles) > 0, f"{mask_path}: no #0000FF warp tiles found!"
+    _vis = {_b_tiles[0]}
+    _q = _dq([_b_tiles[0]])
+    while _q:
+        _cx, _cy = _q.popleft()
+        for _dx, _dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            _nx, _ny = _cx + _dx, _cy + _dy
+            if 0 <= _nx < 64 and 0 <= _ny < 64 and ((rows[_ny] >> _nx) & 1) == 0 and (_nx, _ny) not in _vis:
+                _vis.add((_nx, _ny))
+                _q.append((_nx, _ny))
+    _unreach = [p for p in _b_tiles if p not in _vis]
+    assert not _unreach, f"{mask_path}: disconnected #0000FF warp tiles: {_unreach[:5]}"
+    return rows, walk_cnt, warp_cnt
+
+
+def install_hybrid_fishman_4zones():
+    """Install all 4 verified hybrid 512x512 Fish-Man Island zones (BG<=960t + FG<=160t, <=1,120 < 1,216 cap)
+    from raw_maps/fishman_island/ into graphics/ and verify 4bpp hardware constraints + strict 11x9 BFS (pure Pillow!).
+    """
+    import shutil
+    src_dir = os.path.join("raw_maps", "fishman_island")
+    zones = (
+        ("bg_fmi_zone1_gyoncorde", "COLL_FMI_ZONE1", "FMI Zone 1 (Gyoncorde)"),
+        ("bg_fmi_zone2_coral_mermaid", "COLL_FMI_ZONE2", "FMI Zone 2 (Coral/Mermaid)"),
+        ("bg_fmi_zone3_waterwheel_forest", "COLL_FMI_ZONE3", "FMI Zone 3 (Waterwheel/Forest)"),
+        ("bg_fmi_zone4_ryugu_palace", "COLL_FMI_ZONE4", "FMI Zone 4 (Ryugu Palace)"),
+    )
+
+    def _verify_bmp(fn, max_t):
+        im = Image.open(os.path.join(OUT_DIR, fn))
+        w, h = im.size
+        assert im.mode == "P" and (w, h) == (512, 512), f"{fn}: invalid size/mode {im.size}/{im.mode}"
+        raw = im.tobytes()
+        seen = set()
+        for ty in range(0, h, 8):
+            for tx in range(0, w, 8):
+                b0 = raw[ty * w + tx] >> 4
+                rows8 = []
+                for dy in range(8):
+                    row = raw[(ty + dy) * w + tx : (ty + dy) * w + tx + 8]
+                    for v in row:
+                        assert (v >> 4) == b0, f"{fn}: mixed bank in tile ({tx//8},{ty//8})"
+                    rows8.append(bytes(v & 0x0F for v in row))
+                v0 = b"".join(rows8)
+                vh = b"".join(r[::-1] for r in rows8)
+                vv = b"".join(rows8[::-1])
+                vhv = b"".join(r[::-1] for r in rows8[::-1])
+                seen.add(min(v0, vh, vv, vhv))
+        assert len(seen) <= max_t, f"{fn}: tile overflow {len(seen)} > {max_t}"
+        return len(seen)
+
+    # Also install macro full-island 512x512 BG for the Fish-Man Island arrival cutscene
+    for fn in ("bg_fishman_island_512.bmp", "bg_fishman_island_512.json"):
+        full = os.path.join(src_dir, fn)
+        assert os.path.isfile(full), f"Missing Fish-Man Island arrival cutscene asset: {full}"
+        shutil.copy2(full, os.path.join(OUT_DIR, fn))
+    macro_t = _verify_bmp("bg_fishman_island_512.bmp", 960)
+    print(f"[OK]   Installed Fish-Man Island Arrival Cutscene macro BG (bg_fishman_island_512, {macro_t}/960 tiles)")
+
+    out_coll = []
+    for base, sym, label in zones:
+        required = (
+            f"{base}.bmp",
+            f"{base}.json",
+            f"{base}_fg.bmp",
+            f"{base}_fg.json",
+        )
+        for fn in required:
+            full = os.path.join(src_dir, fn)
+            assert os.path.isfile(full), f"Missing staged Fish-Man Island hybrid asset: {full}"
+        for fn in required[:4]:
+            shutil.copy2(os.path.join(src_dir, fn), os.path.join(OUT_DIR, fn))
+
+        bg_t = _verify_bmp(f"{base}.bmp", 960)
+        fg_t = _verify_bmp(f"{base}_fg.bmp", 160)
+        assert bg_t + fg_t <= 1120, f"{label}: combined tiles {bg_t + fg_t} > 1120!"
+
+        rows, _wc, _bpc = load_explicit_collision_mask(base, os.path.join(OUT_DIR, f"{base}.bmp"))
+        assert len(rows) == 64, f"{label}: expected 64 collision rows, got {len(rows)}"
+
+        print(f"[OK]   Installed {label}: BG={bg_t}/960 + FG={fg_t}/160 = {bg_t+fg_t}/1216 | mask walkable={_wc}+warp={_bpc}")
+        out_coll.append((sym, rows))
+    return out_coll
+
+
+def install_hybrid_punk_hazard_5zones():
+    """Install macro Punk Hazard arrival BG + all 5 verified hybrid 512x512 Punk Hazard zones
+    (BG<=960t + FG<=160t, <=1,120 < 1,216 cap) from raw_maps/punk_hazard/ into graphics/ and verify
+    4bpp hardware constraints + strict 11x9 BFS (pure Pillow!).
+    """
+    import shutil
+    src_dir = os.path.join("raw_maps", "punk_hazard")
+    zones = (
+        ("bg_ph_zone1_burning_factory", "COLL_PH_ZONE1", "PH Zone 1 (Burning Factory)"),
+        ("bg_ph_zone2_central_lake",    "COLL_PH_ZONE2", "PH Zone 2 (Central Lake)"),
+        ("bg_ph_zone3_caesar_lab",      "COLL_PH_ZONE3", "PH Zone 3 (Caesar Lab)"),
+        ("bg_ph_zone4_frozen_peaks",    "COLL_PH_ZONE4", "PH Zone 4 (Frozen Peaks)"),
+        ("bg_ph_zone5_g5_shipwreck",    "COLL_PH_ZONE5", "PH Zone 5 (G-5 Shipwreck)"),
+    )
+
+    def _verify_bmp(fn, max_t):
+        im = Image.open(os.path.join(OUT_DIR, fn))
+        w, h = im.size
+        assert im.mode == "P" and (w, h) == (512, 512), f"{fn}: invalid size/mode {im.size}/{im.mode}"
+        raw = im.tobytes()
+        seen = set()
+        for ty in range(0, h, 8):
+            for tx in range(0, w, 8):
+                b0 = raw[ty * w + tx] >> 4
+                rows8 = []
+                for dy in range(8):
+                    row = raw[(ty + dy) * w + tx : (ty + dy) * w + tx + 8]
+                    for v in row:
+                        assert (v >> 4) == b0, f"{fn}: mixed bank in tile ({tx//8},{ty//8})"
+                    rows8.append(bytes(v & 0x0F for v in row))
+                v0 = b"".join(rows8)
+                vh = b"".join(r[::-1] for r in rows8)
+                vv = b"".join(rows8[::-1])
+                vhv = b"".join(r[::-1] for r in rows8[::-1])
+                seen.add(min(v0, vh, vv, vhv))
+        assert len(seen) <= max_t, f"{fn}: tile overflow {len(seen)} > {max_t}"
+        return len(seen)
+
+    for fn in ("bg_punk_hazard_512.bmp", "bg_punk_hazard_512.json"):
+        full = os.path.join(src_dir, fn)
+        assert os.path.isfile(full), f"Missing Punk Hazard arrival cutscene asset: {full}"
+        shutil.copy2(full, os.path.join(OUT_DIR, fn))
+    macro_t = _verify_bmp("bg_punk_hazard_512.bmp", 960)
+    print(f"[OK]   Installed Punk Hazard Arrival Cutscene macro BG (bg_punk_hazard_512, {macro_t}/960 tiles)")
+
+    out_coll = []
+    for base, sym, label in zones:
+        required = (
+            f"{base}.bmp",
+            f"{base}.json",
+            f"{base}_fg.bmp",
+            f"{base}_fg.json",
+        )
+        for fn in required:
+            full = os.path.join(src_dir, fn)
+            assert os.path.isfile(full), f"Missing staged Punk Hazard hybrid asset: {full}"
+        for fn in required[:4]:
+            shutil.copy2(os.path.join(src_dir, fn), os.path.join(OUT_DIR, fn))
+
+        bg_t = _verify_bmp(f"{base}.bmp", 960)
+        fg_t = _verify_bmp(f"{base}_fg.bmp", 160)
+        assert bg_t + fg_t <= 1120, f"{label}: combined tiles {bg_t + fg_t} > 1120!"
+
+        rows, _wc, _bpc = load_explicit_collision_mask(base, os.path.join(OUT_DIR, f"{base}.bmp"))
+        assert len(rows) == 64, f"{label}: expected 64 collision rows, got {len(rows)}"
+
+        print(f"[OK]   Installed {label}: BG={bg_t}/960 + FG={fg_t}/160 = {bg_t+fg_t}/1216 | mask walkable={_wc}+warp={_bpc}")
+        out_coll.append((sym, rows))
+    return out_coll
+
+
+
+def install_hybrid_nw_island(src_subdir, macro_base, label_prefix, zones):
+    """Install a New World island's macro arrival BG + verified hybrid 512x512 zones
+    (BG<=960t + FG<=160t, <=1,120 < 1,216 cap) from raw_maps/<src_subdir>/ into graphics/."""
+    import json, shutil
+    src_dir = os.path.join("raw_maps", src_subdir)
+    def _verify_bmp(fn, max_t):
+        im = Image.open(os.path.join(OUT_DIR, fn))
+        w, h = im.size
+        assert im.mode == "P" and (w, h) == (512, 512), f"{fn}: invalid {im.size}/{im.mode}"
+        raw = im.tobytes()
+        seen = set()
+        for ty in range(0, h, 8):
+            for tx in range(0, w, 8):
+                b0 = raw[ty * w + tx] >> 4
+                rows8 = []
+                for dy in range(8):
+                    row = raw[(ty + dy) * w + tx : (ty + dy) * w + tx + 8]
+                    for v in row:
+                        assert (v >> 4) == b0, f"{fn}: mixed bank in tile ({tx//8},{ty//8})"
+                    rows8.append(bytes(v & 0x0F for v in row))
+                v0 = b"".join(rows8)
+                vh = b"".join(r[::-1] for r in rows8)
+                vv = b"".join(rows8[::-1])
+                vhv = b"".join(r[::-1] for r in rows8[::-1])
+                seen.add(min(v0, vh, vv, vhv))
+        assert len(seen) <= max_t, f"{fn}: tile overflow {len(seen)} > {max_t}"
+        return len(seen)
+
+    for fn in (f"{macro_base}.bmp", f"{macro_base}.json"):
+        shutil.copy2(os.path.join(src_dir, fn), os.path.join(OUT_DIR, fn))
+    mt = _verify_bmp(f"{macro_base}.bmp", 960)
+    print(f"[OK]   Installed {label_prefix} Arrival macro BG ({macro_base}, {mt}/960 tiles)")
+
+    out_coll = []
+    for base, sym, label in zones:
+        for fn in (f"{base}.bmp", f"{base}.json", f"{base}_fg.bmp", f"{base}_fg.json"):
+            shutil.copy2(os.path.join(src_dir, fn), os.path.join(OUT_DIR, fn))
+        bg_t = _verify_bmp(f"{base}.bmp", 960)
+        fg_t = _verify_bmp(f"{base}_fg.bmp", 160)
+        assert bg_t + fg_t <= 1216, f"{base}: BG+FG {bg_t+fg_t} > 1216"
+        rows, _wc, _bpc = load_explicit_collision_mask(base, os.path.join(OUT_DIR, f"{base}.bmp"))
+        assert len(rows) == 64
+        out_coll.append((sym, rows))
+        print(f"[OK]   Installed {label}: BG={bg_t}/960 + FG={fg_t}/160 = {bg_t+fg_t}/1216")
+    return out_coll
+
+def install_hybrid_dressrosa_6zones():
+    """Install macro Dressrosa arrival BG + all 6 verified hybrid 512x512 Dressrosa exterior zones
+    (BG<=960t + FG<=160t, <=1,120 < 1,216 cap) from raw_maps/dressrosa/ into graphics/ and verify
+    4bpp hardware constraints + strict 11x9 BFS (pure Pillow!).
+    """
+    import shutil
+    src_dir = os.path.join("raw_maps", "dressrosa")
+    zones = (
+        ("bg_dr_zone1_sebio_acacia",    "COLL_DR_ZONE1", "DR Zone 1 (Sebio/Acacia)"),
+        ("bg_dr_zone2_carta_primula",   "COLL_DR_ZONE2", "DR Zone 2 (Carta/Primula)"),
+        ("bg_dr_zone3_colosseum_smile", "COLL_DR_ZONE3", "DR Zone 3 (Colosseum/SMILE)"),
+        ("bg_dr_zone4_flower_hill",     "COLL_DR_ZONE4", "DR Zone 4 (Flower Hill)"),
+        ("bg_dr_zone5_kings_plateau",   "COLL_DR_ZONE5", "DR Zone 5 (King's Plateau)"),
+        ("bg_dr_zone6_green_bit",       "COLL_DR_ZONE6", "DR Zone 6 (Green Bit)"),
+    )
+
+    def _verify_bmp(fn, max_t):
+        im = Image.open(os.path.join(OUT_DIR, fn))
+        w, h = im.size
+        assert im.mode == "P" and (w, h) == (512, 512), f"{fn}: invalid size/mode {im.size}/{im.mode}"
+        raw = im.tobytes()
+        seen = set()
+        for ty in range(0, h, 8):
+            for tx in range(0, w, 8):
+                b0 = raw[ty * w + tx] >> 4
+                rows8 = []
+                for dy in range(8):
+                    row = raw[(ty + dy) * w + tx : (ty + dy) * w + tx + 8]
+                    for v in row:
+                        assert (v >> 4) == b0, f"{fn}: mixed bank in tile ({tx//8},{ty//8})"
+                    rows8.append(bytes(v & 0x0F for v in row))
+                v0 = b"".join(rows8)
+                vh = b"".join(r[::-1] for r in rows8)
+                vv = b"".join(rows8[::-1])
+                vhv = b"".join(r[::-1] for r in rows8[::-1])
+                seen.add(min(v0, vh, vv, vhv))
+        assert len(seen) <= max_t, f"{fn}: tile overflow {len(seen)} > {max_t}"
+        return len(seen)
+
+    for fn in ("bg_dressrosa_512.bmp", "bg_dressrosa_512.json"):
+        full = os.path.join(src_dir, fn)
+        assert os.path.isfile(full), f"Missing Dressrosa arrival cutscene asset: {full}"
+        shutil.copy2(full, os.path.join(OUT_DIR, fn))
+    macro_t = _verify_bmp("bg_dressrosa_512.bmp", 960)
+    print(f"[OK]   Installed Dressrosa Arrival Cutscene macro BG (bg_dressrosa_512, {macro_t}/960 tiles)")
+
+    out_coll = []
+    for base, sym, label in zones:
+        required = (
+            f"{base}.bmp",
+            f"{base}.json",
+            f"{base}_fg.bmp",
+            f"{base}_fg.json",
+        )
+        for fn in required:
+            full = os.path.join(src_dir, fn)
+            assert os.path.isfile(full), f"Missing staged Dressrosa hybrid asset: {full}"
+        for fn in required[:4]:
+            shutil.copy2(os.path.join(src_dir, fn), os.path.join(OUT_DIR, fn))
+
+        bg_t = _verify_bmp(f"{base}.bmp", 960)
+        fg_t = _verify_bmp(f"{base}_fg.bmp", 160)
+        assert bg_t + fg_t <= 1120, f"{label}: combined tiles {bg_t + fg_t} > 1120!"
+
+        rows, _wc, _bpc = load_explicit_collision_mask(base, os.path.join(OUT_DIR, f"{base}.bmp"))
+        assert len(rows) == 64, f"{label}: expected 64 collision rows, got {len(rows)}"
+
+        print(f"[OK]   Installed {label}: BG={bg_t}/960 + FG={fg_t}/160 = {bg_t+fg_t}/1216 | mask walkable={_wc}+warp={_bpc}")
+        out_coll.append((sym, rows))
+    return out_coll
+
+
 def main():
     if os.path.isfile(OUT_DIR) or os.path.islink(OUT_DIR):
         os.remove(OUT_DIR)
@@ -15959,6 +20719,45 @@ def main():
     sabaody_1536_coll = build_sabaody_coating_area()
     amazon_lily_1536_coll = build_amazon_lily_25d_gba()
     generate_amazon_lily_sea_128()
+    impel_down_1536_coll = build_impel_down_25d_gba()
+    generate_impel_down_sea_128()
+    marineford_1536_coll = build_marineford_25d_gba()
+    generate_marineford_sea_128()
+    fmi_zones_coll = install_hybrid_fishman_4zones()
+    ph_zones_coll = install_hybrid_punk_hazard_5zones()
+    dr_zones_coll = install_hybrid_dressrosa_6zones()
+    zou_zones_coll = install_hybrid_nw_island("zou", "bg_zou_512", "Zou", (
+        ("bg_zou_zone1_main_gate",     "COLL_ZOU_ZONE1", "Zou Zone 1 (Main Gate)"),
+        ("bg_zou_zone2_ancient_ruins", "COLL_ZOU_ZONE2", "Zou Zone 2 (Ancient Ruins)"),
+        ("bg_zou_zone3_kurau_city",    "COLL_ZOU_ZONE3", "Zou Zone 3 (Kurau City)"),
+        ("bg_zou_zone4_whale_tree",    "COLL_ZOU_ZONE4", "Zou Zone 4 (Whale Tree)"),
+    ))
+    wci_zones_coll = install_hybrid_nw_island("whole_cake_island", "bg_wci_512", "Whole Cake Island", (
+        ("bg_wci_zone1_sweet_city",     "COLL_WCI_ZONE1", "WCI Zone 1 (Sweet City)"),
+        ("bg_wci_zone2_seducing_woods", "COLL_WCI_ZONE2", "WCI Zone 2 (Seducing Woods)"),
+        ("bg_wci_zone3_cream_falls",    "COLL_WCI_ZONE3", "WCI Zone 3 (Cream Falls)"),
+        ("bg_wci_zone4_tea_party",      "COLL_WCI_ZONE4", "WCI Zone 4 (Tea Party)"),
+        ("bg_wci_zone5_chateau",        "COLL_WCI_ZONE5", "WCI Zone 5 (Chateau)"),
+    ))
+    wano_zones_coll = install_hybrid_nw_island("wano", "bg_wano_512", "Wano Country", (
+        ("bg_wano_zone1_kuri",                 "COLL_WANO_ZONE1", "Wano Zone 1 (Kuri)"),
+        ("bg_wano_zone2_kibi_amigasa",         "COLL_WANO_ZONE2", "Wano Zone 2 (Kibi)"),
+        ("bg_wano_zone3_udon_mines",           "COLL_WANO_ZONE3", "Wano Zone 3 (Udon)"),
+        ("bg_wano_zone4_flower_capital",       "COLL_WANO_ZONE4", "Wano Zone 4 (Flower Capital)"),
+        ("bg_wano_zone5_hakumai_port",         "COLL_WANO_ZONE5", "Wano Zone 5 (Hakumai Port)"),
+        ("bg_wano_zone6_ringo_graveyard",      "COLL_WANO_ZONE6", "Wano Zone 6 (Ringo)"),
+        ("bg_wano_zone7_onigashima_entrance",  "COLL_WANO_ZONE7", "Wano Zone 7 (Onigashima Ent)"),
+        ("bg_wano_zone8_onigashima_roof",      "COLL_WANO_ZONE8", "Wano Zone 8 (Onigashima Roof)"),
+    ))
+    egghead_zones_coll = install_hybrid_nw_island("egghead", "bg_egghead_512", "Egghead Island", (
+        ("bg_eh_zone1_harbor",        "COLL_EH_ZONE1", "Egghead Zone 1 (Harbor)"),
+        ("bg_eh_zone2_fabiriophase",  "COLL_EH_ZONE2", "Egghead Zone 2 (Fabiriophase)"),
+        ("bg_eh_zone3_scrapyard",     "COLL_EH_ZONE3", "Egghead Zone 3 (Scrapyard)"),
+        ("bg_eh_zone4_frontier_dome", "COLL_EH_ZONE4", "Egghead Zone 4 (Frontier Dome)"),
+        ("bg_eh_zone5_labophase",     "COLL_EH_ZONE5", "Egghead Zone 5 (Labophase)"),
+        ("bg_eh_zone6_punk_records",  "COLL_EH_ZONE6", "Egghead Zone 6 (Punk Records)"),
+    ))
+    generate_fishman_island_sea_128()
     generate_sabaody_sea_128()
     generate_sabaody_bubble_sheet()
     write_collision_header(
@@ -15967,7 +20766,16 @@ foosha_coll, shells_town_coll,
         alvida_hold_coll, alvida_galley_coll, alvida_deck_coll, shells_arena_coll,
         marine_floor_coll, morgan_chamber_coll,
         sabaody_1536_coll=sabaody_1536_coll,
-        amazon_lily_1536_coll=amazon_lily_1536_coll
+        amazon_lily_1536_coll=amazon_lily_1536_coll,
+        impel_down_1536_coll=impel_down_1536_coll,
+        marineford_1536_coll=marineford_1536_coll,
+        fmi_zones_coll=fmi_zones_coll,
+        ph_zones_coll=ph_zones_coll,
+        dr_zones_coll=dr_zones_coll,
+        zou_zones_coll=zou_zones_coll,
+        wci_zones_coll=wci_zones_coll,
+        wano_zones_coll=wano_zones_coll,
+        egghead_zones_coll=egghead_zones_coll
     )
     build_tps_sailing_bgs(iso_pal)
     build_world_sea_chart_bg(iso_pal)

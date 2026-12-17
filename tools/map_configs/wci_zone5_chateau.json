@@ -1,0 +1,146 @@
+{
+  "map_name": "wci_zone5_chateau",
+  "strict_walkable": true,
+  "strict_water_thresh": 0.99,
+  "spawn": {
+    "tx": 32,
+    "ty": 52
+  },
+  "island_bounds": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0,
+        0,
+        64,
+        64
+      ]
+    }
+  ],
+  "walkable_zones": [],
+  "force_walkable": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        26,
+        51,
+        39,
+        64
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        18,
+        43,
+        47,
+        57
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        26,
+        36,
+        39,
+        46
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        12,
+        35,
+        24,
+        46
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        41,
+        35,
+        53,
+        46
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        10,
+        31,
+        55,
+        40
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        27,
+        20,
+        38,
+        36
+      ]
+    }
+  ],
+  "force_solid": [],
+  "final_solid": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        21,
+        27,
+        27,
+        33
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        38,
+        27,
+        44,
+        33
+      ]
+    }
+  ],
+  "fg_overhangs": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        14,
+        1,
+        51,
+        22
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "name": "South Gate (Tea Party)",
+      "tx": 32,
+      "ty": 59
+    },
+    {
+      "name": "Chateau Grand Stairs",
+      "tx": 32,
+      "ty": 24
+    },
+    {
+      "name": "Royal Plaza",
+      "tx": 32,
+      "ty": 47
+    }
+  ]
+}

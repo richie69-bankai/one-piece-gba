@@ -14,7 +14,7 @@ struct IslandNode
     int x;
     int z;
     int landmark_frame;
-    int town_id;        // 1=Foosha, 2=Shells, 3=Orange, 4=Syrup, 5=Baratie, 6=Arlong, 10=RevMtn, 11=FishMan
+    int town_id;        // 1=Foosha..23=Marineford, 24=Fish-Man Island
     bool is_passage;
 };
 
@@ -39,15 +39,15 @@ constexpr IslandNode WORLD_ISLANDS[ISLAND_COUNT] = {
     {"ENIES LOBBY", "PARADISE", "CH.7 CP9 ROB LUCCI", 14100, 520, 0, 18, false},
     {"THRILLER BARK", "FLORIAN", "CH.8 BROOK & MORIA", 14750, -360, 5, 19, false},
     {"SABAODY ARCH.", "PARADISE", "CH.9 SABAODY GROVES", 15550, 40, 5, 20, false},
-    {"MARINEFORD HQ", "PARADISE", "CH.9 SUMMIT WAR", 15720, 640, 0, 0, false},
+    {"MARINEFORD HQ", "PARADISE", "CH.9 SUMMIT WAR", 15720, 640, 0, 23, false},
     {"AMAZON LILY", "CALM BELT", "CH.9 BOA HANCOCK", 14900, 1280, 5, 21, false},
-    {"IMPEL DOWN", "CALM BELT", "CH.9 GREAT PRISON", 15550, 1320, 0, 0, false},
-    {"FISH-MAN PORT", "NEW WORLD", "GATE TO PARADISE", 650, 0, 5, 11, true},
-    {"PUNK HAZARD", "NEW WORLD", "POST-SKIP ICE/FIRE", 1550, -280, 5, 0, false},
-    {"DRESSROSA", "NEW WORLD", "DOFLAMINGO ARC", 2600, 240, 0, 0, false},
-    {"ZOU", "NEW WORLD", "MINK TRIBE ISLE", 3700, -340, 5, 0, false},
-    {"WHOLE CAKE IS.", "NEW WORLD", "BIG MOM / KATAKURI", 4750, 320, 0, 0, false},
-    {"WANO COUNTRY", "NEW WORLD", "KAIDO (ONIGASHIMA)", 5850, -160, 4, 0, false},
+    {"IMPEL DOWN", "CALM BELT", "CH.9 GREAT PRISON", 15550, 1320, 0, 22, false},
+    {"FISH-MAN ISLAND", "NEW WORLD", "CH.10 RYUGU KINGDOM", 650, 0, 5, 24, true},
+    {"PUNK HAZARD", "NEW WORLD", "POST-SKIP ICE/FIRE", 1550, -280, 5, 25, false},
+    {"DRESSROSA", "NEW WORLD", "DOFLAMINGO ARC", 2600, 240, 0, 26, false},
+    {"ZOU", "NEW WORLD", "MINK TRIBE ISLE", 3700, -340, 5, 27, false},
+    {"WHOLE CAKE IS.", "NEW WORLD", "BIG MOM / KATAKURI", 4750, 320, 0, 28, false},
+    {"WANO COUNTRY", "NEW WORLD", "KAIDO (ONIGASHIMA)", 5850, -160, 4, 29, false},
     {"ELBAF", "NEW WORLD", "WARLAND OF GIANTS", 6950, 220, 5, 0, false},
     {"LVNEEL KINGDOM", "NORTH BLUE", "NOLAND'S HOMELAND", 3800, -2800, 2, 0, false},
     {"OHARA RUINS", "WEST BLUE", "ROBIN'S HOMELAND", 3950, 2850, 5, 0, false},
@@ -138,6 +138,101 @@ constexpr int AMAZON_LILY_CAM_MIN_X = -640;
 constexpr int AMAZON_LILY_CAM_MAX_X = 640;
 constexpr int AMAZON_LILY_CAM_MIN_Y = -640;
 constexpr int AMAZON_LILY_CAM_MAX_Y = 640;
+constexpr int IMPEL_DOWN_SPAWN_WX = 0;
+constexpr int IMPEL_DOWN_SPAWN_WY = 408;
+constexpr int IMPEL_DOWN_CAM_MIN_X = -640;
+constexpr int IMPEL_DOWN_CAM_MAX_X = 640;
+constexpr int IMPEL_DOWN_CAM_MIN_Y = -640;
+constexpr int IMPEL_DOWN_CAM_MAX_Y = 640;
+constexpr int MARINEFORD_SPAWN_WX = 0;
+constexpr int MARINEFORD_SPAWN_WY = 152;
+constexpr int MARINEFORD_CAM_MIN_X = -640;
+constexpr int MARINEFORD_CAM_MAX_X = 640;
+constexpr int MARINEFORD_CAM_MIN_Y = -640;
+constexpr int MARINEFORD_CAM_MAX_Y = 640;
+constexpr int FMI_CAM_MIN_X = -136;
+constexpr int FMI_CAM_MAX_X = 136;
+constexpr int FMI_CAM_MIN_Y = -176;
+constexpr int FMI_CAM_MAX_Y = 176;
+// Fish-Man Island 4-Zone Sprite Spawn Coords (feet = WY + 10, 11x9 BFS verified, >=3 tiles from warps):
+constexpr int FMI_Z1_MAIN_WX = -4;
+constexpr int FMI_Z1_MAIN_WY = 186;
+constexpr int FMI_Z1_WEST_WX = -196;
+constexpr int FMI_Z1_WEST_WY = 34;
+constexpr int FMI_Z1_EAST_WX = 188;
+constexpr int FMI_Z1_EAST_WY = -70;
+constexpr int FMI_Z1_NW_WX = -112;
+constexpr int FMI_Z1_NW_WY = -174;
+constexpr int FMI_Z2_EAST_WX = 212;
+constexpr int FMI_Z2_EAST_WY = 34;
+constexpr int FMI_Z2_TUBE_WX = -36;
+constexpr int FMI_Z2_TUBE_WY = -162;
+constexpr int FMI_Z3_WEST_WX = -196;
+constexpr int FMI_Z3_WEST_WY = -8;
+constexpr int FMI_Z4_PORTAL_WX = -44;
+constexpr int FMI_Z4_PORTAL_WY = 74;
+constexpr int PH_CAM_MIN_X = -136;
+constexpr int PH_CAM_MAX_X = 136;
+constexpr int PH_CAM_MIN_Y = -176;
+constexpr int PH_CAM_MAX_Y = 176;
+// Punk Hazard 5-Zone Sprite Spawn Coords (feet = WY + 10, 11x9 BFS verified, >=3 tiles from warps):
+constexpr int PH_Z1_MAIN_WX = -124;
+constexpr int PH_Z1_MAIN_WY = 178;
+constexpr int PH_Z1_EAST_WX = 112;
+constexpr int PH_Z1_EAST_WY = 42;
+constexpr int PH_Z2_WEST_WX = -188;
+constexpr int PH_Z2_WEST_WY = 26;
+constexpr int PH_Z2_NE_WX = 140;
+constexpr int PH_Z2_NE_WY = -198;
+constexpr int PH_Z3_SOUTH_WX = 4;
+constexpr int PH_Z3_SOUTH_WY = 106;
+constexpr int PH_Z3_NW_WX = -196;
+constexpr int PH_Z3_NW_WY = -16;
+constexpr int PH_Z3_EAST_WX = 100;
+constexpr int PH_Z3_EAST_WY = 66;
+constexpr int PH_Z4_SOUTH_WX = 12;
+constexpr int PH_Z4_SOUTH_WY = 186;
+constexpr int PH_Z4_EAST_WX = 140;
+constexpr int PH_Z4_EAST_WY = 138;
+constexpr int PH_Z5_GATE_WX = -52;
+constexpr int PH_Z5_GATE_WY = -94;
+constexpr int DR_CAM_MIN_X = -136;
+constexpr int DR_CAM_MAX_X = 136;
+constexpr int DR_CAM_MIN_Y = -176;
+constexpr int DR_CAM_MAX_Y = 176;
+// Dressrosa 6-Zone Sprite Spawn Coords (feet = WY + 10, 11x9 BFS verified, >=3 tiles from warps):
+constexpr int DR_Z1_MAIN_WX = 0;
+constexpr int DR_Z1_MAIN_WY = 58;
+constexpr int DR_Z1_NW_WX = -100;
+constexpr int DR_Z1_NW_WY = -198;
+constexpr int DR_Z1_EAST_WX = 180;
+constexpr int DR_Z1_EAST_WY = -110;
+constexpr int DR_Z1_NE_WX = 196;
+constexpr int DR_Z1_NE_WY = -182;
+constexpr int DR_Z2_SOUTH_WX = 164;
+constexpr int DR_Z2_SOUTH_WY = 194;
+constexpr int DR_Z2_NE_WX = 164;
+constexpr int DR_Z2_NE_WY = -174;
+constexpr int DR_Z2_EAST_WX = 180;
+constexpr int DR_Z2_EAST_WY = 50;
+constexpr int DR_Z3_SOUTH_WX = -124;
+constexpr int DR_Z3_SOUTH_WY = 194;
+constexpr int DR_Z3_NW_WX = -180;
+constexpr int DR_Z3_NW_WY = -206;
+constexpr int DR_Z3_NORTH_WX = -116;
+constexpr int DR_Z3_NORTH_WY = -214;
+constexpr int DR_Z4_SOUTH_WX = -140;
+constexpr int DR_Z4_SOUTH_WY = 186;
+constexpr int DR_Z4_EAST_WX = 156;
+constexpr int DR_Z4_EAST_WY = -26;
+constexpr int DR_Z5_SOUTH_WX = -84;
+constexpr int DR_Z5_SOUTH_WY = 194;
+constexpr int DR_Z5_WEST_WX = -204;
+constexpr int DR_Z5_WEST_WY = -16;
+constexpr int DR_Z5_SE_WX = 180;
+constexpr int DR_Z5_SE_WY = 50;
+constexpr int DR_Z6_SW_WX = -164;
+constexpr int DR_Z6_SW_WY = 166;
 
 constexpr int WHISKY_PEAK_SPAWN_WX = -144;
 constexpr int WHISKY_PEAK_SPAWN_WY = 120;

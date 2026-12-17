@@ -1,0 +1,716 @@
+{
+  "map_name": "Fish-Man Island Zone 2 — Coral Hills & Mermaid Cove (512x512)",
+  "strict_walkable": true,
+  "strict_water_thresh": 0.28,
+  "spawn": {
+    "tx": 56,
+    "ty": 37
+  },
+  "island_bounds": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0,
+        0,
+        64,
+        64
+      ]
+    }
+  ],
+  "walkable_zones": [
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          14.5,
+          36.8
+        ],
+        [
+          35.0,
+          36.8
+        ],
+        [
+          40.0,
+          41.2
+        ],
+        [
+          46.0,
+          44.5
+        ],
+        [
+          50.8,
+          47.0
+        ],
+        [
+          50.8,
+          56.0
+        ],
+        [
+          43.8,
+          56.8
+        ],
+        [
+          42.5,
+          50.5
+        ],
+        [
+          37.5,
+          45.2
+        ],
+        [
+          30.5,
+          40.6
+        ],
+        [
+          14.5,
+          40.8
+        ]
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          52.5,
+          31.2
+        ],
+        [
+          64.0,
+          33.5
+        ],
+        [
+          64.0,
+          40.8
+        ],
+        [
+          54.0,
+          40.8
+        ],
+        [
+          52.5,
+          37.0
+        ]
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        12.0,
+        27.4,
+        43.2,
+        30.0
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        17.2,
+        12.4,
+        43.0,
+        15.2
+      ]
+    }
+  ],
+  "force_solid": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        7.5,
+        31.0,
+        15.6,
+        40.2
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        35.0,
+        32.0,
+        44.5,
+        41.2
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        45.0,
+        36.0,
+        51.2,
+        43.2
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        12.5,
+        7.0,
+        20.2,
+        13.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        20.8,
+        14.5,
+        27.5,
+        21.8
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        10.8,
+        18.0,
+        18.2,
+        26.8
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        29.0,
+        21.0,
+        39.5,
+        27.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        39.5,
+        7.0,
+        46.2,
+        14.8
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        55.8,
+        13.0,
+        64.0,
+        21.0
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        59.5,
+        26.0,
+        64.0,
+        33.0
+      ]
+    }
+  ],
+  "force_walkable": [
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          15.0,
+          41.8
+        ],
+        [
+          20.5,
+          43.8
+        ]
+      ],
+      "radius": 1.15
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          15,
+          39.5
+        ],
+        [
+          26,
+          39.5
+        ],
+        [
+          35,
+          41.5
+        ],
+        [
+          43,
+          45.5
+        ],
+        [
+          47.5,
+          50.5
+        ],
+        [
+          47.5,
+          55.2
+        ]
+      ],
+      "radius": 1.4
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          48.5,
+          45.0
+        ],
+        [
+          53.5,
+          43.2
+        ],
+        [
+          56.8,
+          41.0
+        ],
+        [
+          58.0,
+          37.5
+        ]
+      ],
+      "radius": 1.35
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        55.0,
+        34.5,
+        64.0,
+        40.5
+      ]
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          27.5,
+          36.5
+        ],
+        [
+          25.8,
+          32.5
+        ],
+        [
+          24.2,
+          28.8
+        ]
+      ],
+      "radius": 1.35
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          13.5,
+          28.5
+        ],
+        [
+          24,
+          28.5
+        ],
+        [
+          34,
+          28.8
+        ],
+        [
+          43,
+          28.5
+        ],
+        [
+          50.5,
+          28.5
+        ],
+        [
+          55.5,
+          31.5
+        ]
+      ],
+      "radius": 1.3
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          26.5,
+          27.8
+        ],
+        [
+          28.4,
+          22.0
+        ],
+        [
+          28.6,
+          16.5
+        ],
+        [
+          27.8,
+          13.8
+        ]
+      ],
+      "radius": 1.55
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          18.5,
+          13.8
+        ],
+        [
+          27.5,
+          13.8
+        ],
+        [
+          35.0,
+          13.2
+        ],
+        [
+          41.5,
+          14.0
+        ]
+      ],
+      "radius": 1.3
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        32.2,
+        11.2,
+        37.8,
+        14.5
+      ]
+    },
+    {
+      "type": "capsule",
+      "units": "tile",
+      "points": [
+        [
+          55.5,
+          32.0
+        ],
+        [
+          57.2,
+          26.5
+        ],
+        [
+          58.2,
+          22.0
+        ]
+      ],
+      "radius": 1.3
+    }
+  ],
+  "final_solid": [
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          32,
+          0
+        ],
+        [
+          18,
+          10
+        ],
+        [
+          10,
+          19
+        ],
+        [
+          0,
+          32
+        ]
+      ]
+    },
+    {
+      "type": "polygon",
+      "units": "tile",
+      "points": [
+        [
+          0,
+          44.8
+        ],
+        [
+          14.5,
+          44.8
+        ],
+        [
+          19.8,
+          45.8
+        ],
+        [
+          22.8,
+          42.2
+        ],
+        [
+          30.5,
+          41.4
+        ],
+        [
+          37.0,
+          46.2
+        ],
+        [
+          41.8,
+          51.5
+        ],
+        [
+          41.8,
+          64
+        ],
+        [
+          0,
+          64
+        ]
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        32.0,
+        0.0,
+        37.8,
+        11.0
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        45.0,
+        14.0,
+        53.2,
+        26.8
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        45.5,
+        30.2,
+        53.0,
+        38.8
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        51.0,
+        45.2,
+        64.0,
+        64.0
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        59.5,
+        41.2,
+        64.0,
+        46.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        12.5,
+        7.0,
+        20.0,
+        13.2
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        20.8,
+        14.5,
+        26.6,
+        21.4
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        10.8,
+        18.0,
+        18.0,
+        26.6
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        30.2,
+        21.0,
+        39.4,
+        27.4
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        39.6,
+        7.0,
+        46.2,
+        14.6
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        7.5,
+        31.0,
+        15.2,
+        39.8
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        35.0,
+        32.0,
+        44.2,
+        40.8
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        45.0,
+        36.0,
+        51.0,
+        43.0
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        55.8,
+        13.0,
+        64.0,
+        20.8
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        59.8,
+        26.0,
+        64.0,
+        33.0
+      ]
+    }
+  ],
+  "fg_overhangs": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        32.2,
+        8.2,
+        37.6,
+        10.8
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        21.5,
+        14.5,
+        27.2,
+        16.5
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        29.8,
+        20.5,
+        34.5,
+        22.8
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "name": "East Exit to Gyoncorde Plaza",
+      "tx": 58,
+      "ty": 37
+    },
+    {
+      "name": "Mermaid Cove Pier",
+      "tx": 18,
+      "ty": 43
+    },
+    {
+      "name": "Mermaid Cove Gazebo",
+      "tx": 16,
+      "ty": 39
+    },
+    {
+      "name": "Coral Hills Shell House",
+      "tx": 16,
+      "ty": 28
+    },
+    {
+      "name": "Upper Coral Mushroom Terrace",
+      "tx": 21,
+      "ty": 14
+    },
+    {
+      "name": "Top Bubble Tube to Ryugu Palace",
+      "tx": 35,
+      "ty": 13
+    },
+    {
+      "name": "East Hillside Cottage",
+      "tx": 58,
+      "ty": 22
+    }
+  ]
+}

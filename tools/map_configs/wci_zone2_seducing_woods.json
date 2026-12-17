@@ -1,0 +1,201 @@
+{
+  "map_name": "wci_zone2_seducing_woods",
+  "strict_walkable": true,
+  "strict_water_thresh": 0.99,
+  "spawn": {
+    "tx": 44,
+    "ty": 52
+  },
+  "island_bounds": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0,
+        0,
+        64,
+        64
+      ]
+    }
+  ],
+  "walkable_zones": [],
+  "force_walkable": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        35,
+        51,
+        55,
+        64
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        32,
+        36,
+        49,
+        55
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        29,
+        14,
+        47,
+        39
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        37,
+        0,
+        49,
+        17
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        22,
+        23,
+        33,
+        33
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        11,
+        31,
+        30,
+        52
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        18,
+        16,
+        32,
+        25
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        40,
+        25,
+        54,
+        35
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        51,
+        16,
+        62,
+        30
+      ]
+    }
+  ],
+  "force_solid": [],
+  "final_solid": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        14,
+        33,
+        19,
+        40
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        22,
+        33,
+        27,
+        40
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        16,
+        45,
+        21,
+        51
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        11,
+        5,
+        25,
+        18
+      ]
+    }
+  ],
+  "fg_overhangs": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        10,
+        1,
+        26,
+        12
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        45,
+        31,
+        55,
+        39
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "name": "South Exit (City)",
+      "tx": 45,
+      "ty": 59
+    },
+    {
+      "name": "North Exit (Falls)",
+      "tx": 42,
+      "ty": 4
+    },
+    {
+      "name": "Mirro-World Clearing",
+      "tx": 20,
+      "ty": 41
+    },
+    {
+      "name": "Kingbaum Tree",
+      "tx": 24,
+      "ty": 20
+    }
+  ]
+}

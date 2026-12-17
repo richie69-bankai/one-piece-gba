@@ -1,0 +1,201 @@
+{
+  "map_name": "wano_zone1_kuri",
+  "strict_walkable": true,
+  "strict_water_thresh": 0.99,
+  "spawn": {
+    "tx": 36,
+    "ty": 48
+  },
+  "island_bounds": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0,
+        0,
+        64,
+        64
+      ]
+    }
+  ],
+  "walkable_zones": [],
+  "force_walkable": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        44,
+        52,
+        59,
+        64
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        37,
+        50,
+        49,
+        60
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        15,
+        40,
+        43,
+        56
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        22,
+        32,
+        32,
+        43
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        13,
+        23,
+        46,
+        36
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        44,
+        34,
+        64,
+        46
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        33,
+        15,
+        42,
+        26
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        34,
+        9,
+        44,
+        19
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        28,
+        3,
+        45,
+        13
+      ]
+    }
+  ],
+  "force_solid": [],
+  "final_solid": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        26,
+        44,
+        33,
+        50
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        26,
+        50,
+        33,
+        55
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        24,
+        24,
+        31,
+        30
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        38,
+        28,
+        45,
+        34
+      ]
+    }
+  ],
+  "fg_overhangs": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        21,
+        29,
+        32,
+        35
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        33,
+        14,
+        42,
+        19
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "name": "Kuri Beach Exit (Sea)",
+      "tx": 50,
+      "ty": 59
+    },
+    {
+      "name": "Bakura Town Gate",
+      "tx": 26,
+      "ty": 36
+    },
+    {
+      "name": "Oden Castle Ruins",
+      "tx": 36,
+      "ty": 7
+    },
+    {
+      "name": "East Road (Kibi)",
+      "tx": 59,
+      "ty": 39
+    }
+  ]
+}

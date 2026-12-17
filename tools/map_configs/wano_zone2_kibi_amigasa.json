@@ -1,0 +1,191 @@
+{
+  "map_name": "wano_zone2_kibi_amigasa",
+  "strict_walkable": true,
+  "strict_water_thresh": 0.99,
+  "spawn": {
+    "tx": 16,
+    "ty": 48
+  },
+  "island_bounds": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0,
+        0,
+        64,
+        64
+      ]
+    }
+  ],
+  "walkable_zones": [],
+  "force_walkable": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0,
+        44,
+        17,
+        55
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        12,
+        38,
+        41,
+        54
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        32,
+        48,
+        47,
+        64
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        11,
+        34,
+        21,
+        44
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        15,
+        25,
+        53,
+        38
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        20,
+        20,
+        30,
+        31
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        41,
+        19,
+        52,
+        31
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        22,
+        13,
+        51,
+        24
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        15,
+        13,
+        26,
+        23
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        42,
+        0,
+        57,
+        17
+      ]
+    }
+  ],
+  "force_solid": [],
+  "final_solid": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        21,
+        37,
+        30,
+        43
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        32,
+        42,
+        40,
+        49
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        33,
+        28,
+        41,
+        35
+      ]
+    }
+  ],
+  "fg_overhangs": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        35,
+        11,
+        45,
+        17
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "name": "SW Road (Kuri)",
+      "tx": 4,
+      "ty": 49
+    },
+    {
+      "name": "SE Bridge (Udon)",
+      "tx": 39,
+      "ty": 59
+    },
+    {
+      "name": "NE Pass (Capital)",
+      "tx": 49,
+      "ty": 4
+    },
+    {
+      "name": "Amigasa Ruins",
+      "tx": 19,
+      "ty": 17
+    }
+  ]
+}

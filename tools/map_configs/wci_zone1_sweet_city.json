@@ -1,0 +1,191 @@
+{
+  "map_name": "wci_zone1_sweet_city",
+  "strict_walkable": true,
+  "strict_water_thresh": 0.99,
+  "spawn": {
+    "tx": 31,
+    "ty": 36
+  },
+  "island_bounds": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0,
+        0,
+        64,
+        64
+      ]
+    }
+  ],
+  "walkable_zones": [],
+  "force_walkable": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        26,
+        0,
+        37,
+        45
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0,
+        11,
+        64,
+        18
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        14,
+        26,
+        37,
+        33
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        34,
+        26,
+        57,
+        35
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        14,
+        37,
+        30,
+        45
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        6,
+        38,
+        18,
+        55
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        26,
+        43,
+        41,
+        57
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        52,
+        26,
+        62,
+        42
+      ]
+    }
+  ],
+  "force_solid": [],
+  "final_solid": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        18,
+        17,
+        26,
+        26
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        37,
+        17,
+        48,
+        26
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        42,
+        44,
+        50,
+        58
+      ]
+    }
+  ],
+  "fg_overhangs": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        15,
+        2,
+        26,
+        9
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        37,
+        2,
+        48,
+        9
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        43,
+        39,
+        49,
+        46
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "name": "West Pier (Sea)",
+      "tx": 11,
+      "ty": 50
+    },
+    {
+      "name": "Main Pier (Sea)",
+      "tx": 33,
+      "ty": 52
+    },
+    {
+      "name": "North Ave (Woods)",
+      "tx": 31,
+      "ty": 4
+    },
+    {
+      "name": "East Ave (Falls)",
+      "tx": 59,
+      "ty": 14
+    }
+  ]
+}

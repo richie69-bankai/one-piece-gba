@@ -1,0 +1,161 @@
+{
+  "map_name": "wci_zone3_cream_falls",
+  "strict_walkable": true,
+  "strict_water_thresh": 0.99,
+  "spawn": {
+    "tx": 18,
+    "ty": 52
+  },
+  "island_bounds": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0,
+        0,
+        64,
+        64
+      ]
+    }
+  ],
+  "walkable_zones": [],
+  "force_walkable": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        10,
+        48,
+        29,
+        64
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        23,
+        41,
+        44,
+        53
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        38,
+        34,
+        56,
+        49
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        48,
+        46,
+        62,
+        62
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        40,
+        29,
+        52,
+        40
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        44,
+        18,
+        59,
+        34
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        29,
+        17,
+        47,
+        27
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        26,
+        7,
+        46,
+        19
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        41,
+        0,
+        57,
+        14
+      ]
+    }
+  ],
+  "force_solid": [],
+  "final_solid": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        12,
+        26,
+        29,
+        42
+      ]
+    }
+  ],
+  "fg_overhangs": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        4,
+        40,
+        14,
+        47
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "name": "SW Exit (Woods)",
+      "tx": 18,
+      "ty": 59
+    },
+    {
+      "name": "Wafer Bridge",
+      "tx": 33,
+      "ty": 46
+    },
+    {
+      "name": "NE Exit (Tea Party)",
+      "tx": 48,
+      "ty": 4
+    },
+    {
+      "name": "Cream Falls Vista",
+      "tx": 35,
+      "ty": 22
+    }
+  ]
+}

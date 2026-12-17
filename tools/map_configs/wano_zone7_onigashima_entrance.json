@@ -1,0 +1,125 @@
+{
+  "map_name": "wano_zone7_onigashima_entrance",
+  "strict_walkable": true,
+  "strict_water_thresh": 0.99,
+  "spawn": {
+    "tx": 32,
+    "ty": 46
+  },
+  "island_bounds": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0,
+        0,
+        64,
+        64
+      ]
+    }
+  ],
+  "walkable_zones": [],
+  "force_walkable": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        26,
+        48,
+        39,
+        64
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        12,
+        38,
+        53,
+        51
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        26,
+        24,
+        39,
+        42
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        6,
+        30,
+        18,
+        43
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        47,
+        30,
+        59,
+        43
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        4,
+        18,
+        16,
+        33
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        50,
+        18,
+        61,
+        33
+      ]
+    }
+  ],
+  "force_solid": [],
+  "final_solid": [],
+  "fg_overhangs": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        18,
+        2,
+        47,
+        25
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "name": "Sea Bridge (Habu Port)",
+      "tx": 32,
+      "ty": 59
+    },
+    {
+      "name": "Skull Dome Gate (Roof)",
+      "tx": 32,
+      "ty": 27
+    },
+    {
+      "name": "Fortress Courtyard",
+      "tx": 32,
+      "ty": 43
+    }
+  ]
+}

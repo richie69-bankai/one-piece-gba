@@ -1,0 +1,216 @@
+{
+  "map_name": "zou_zone2_ancient_ruins",
+  "strict_walkable": true,
+  "strict_water_thresh": 0.99,
+  "spawn": {
+    "tx": 31,
+    "ty": 53
+  },
+  "island_bounds": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0,
+        0,
+        64,
+        64
+      ]
+    }
+  ],
+  "walkable_zones": [],
+  "force_walkable": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        27,
+        51,
+        39,
+        64
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        18,
+        42,
+        35,
+        54
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0,
+        44,
+        23,
+        53
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        8,
+        22,
+        23,
+        47
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0,
+        17,
+        21,
+        27
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        10,
+        0,
+        21,
+        21
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        19,
+        19,
+        33,
+        27
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        21,
+        32,
+        41,
+        43
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        30,
+        22,
+        44,
+        36
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        41,
+        22,
+        52,
+        32
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        38,
+        33,
+        53,
+        44
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        46,
+        42,
+        56,
+        53
+      ]
+    }
+  ],
+  "force_solid": [],
+  "final_solid": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        16,
+        15,
+        22,
+        22
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        28,
+        27,
+        34,
+        32
+      ]
+    }
+  ],
+  "fg_overhangs": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        15,
+        11,
+        22,
+        17
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        28,
+        24,
+        34,
+        29
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "name": "South Exit (Gate)",
+      "tx": 32,
+      "ty": 60
+    },
+    {
+      "name": "West Exit (Gate)",
+      "tx": 4,
+      "ty": 21
+    },
+    {
+      "name": "North Exit (Whale)",
+      "tx": 15,
+      "ty": 4
+    },
+    {
+      "name": "Stone Bridge",
+      "tx": 30,
+      "ty": 36
+    },
+    {
+      "name": "Ancient Tower",
+      "tx": 46,
+      "ty": 26
+    }
+  ]
+}

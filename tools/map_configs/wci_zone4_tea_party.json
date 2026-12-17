@@ -1,0 +1,146 @@
+{
+  "map_name": "wci_zone4_tea_party",
+  "strict_walkable": true,
+  "strict_water_thresh": 0.99,
+  "spawn": {
+    "tx": 25,
+    "ty": 52
+  },
+  "island_bounds": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        0,
+        0,
+        64,
+        64
+      ]
+    }
+  ],
+  "walkable_zones": [],
+  "force_walkable": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        19,
+        51,
+        32,
+        64
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        13,
+        43,
+        43,
+        57
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        20,
+        27,
+        31,
+        46
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        39,
+        36,
+        52,
+        50
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        10,
+        9,
+        42,
+        33
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        21,
+        0,
+        31,
+        14
+      ]
+    }
+  ],
+  "force_solid": [],
+  "final_solid": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        20,
+        14,
+        31,
+        25
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        46,
+        16,
+        63,
+        35
+      ]
+    }
+  ],
+  "fg_overhangs": [
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        21,
+        10,
+        30,
+        17
+      ]
+    },
+    {
+      "type": "rect",
+      "units": "tile",
+      "bounds": [
+        47,
+        4,
+        62,
+        19
+      ]
+    }
+  ],
+  "landmarks": [
+    {
+      "name": "South Stairs (Falls)",
+      "tx": 25,
+      "ty": 59
+    },
+    {
+      "name": "Wedding Cake Plaza",
+      "tx": 25,
+      "ty": 29
+    },
+    {
+      "name": "North Stairs (Chateau)",
+      "tx": 25,
+      "ty": 4
+    }
+  ]
+}
