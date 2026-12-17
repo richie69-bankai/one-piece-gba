@@ -20080,7 +20080,10 @@ def load_explicit_collision_mask(base, bmp_path):
         m_arr = np.array(m_im)
         g_mask = m_arr[:, :, 1] > 128
         b_mask = (m_arr[:, :, 2] > 180) & (m_arr[:, :, 0] < 80)
-        closed_g = binary_closing(g_mask, structure=np.ones((3, 3), dtype=bool))
+        if zone == "fmi_zone1_gyoncorde":
+            closed_g = binary_closing(g_mask, structure=np.ones((5, 5), dtype=bool), iterations=2)
+        else:
+            closed_g = binary_closing(g_mask, structure=np.ones((3, 3), dtype=bool))
         m_arr[:, :, :] = 0
         m_arr[closed_g & (~b_mask)] = (0, 255, 0)
         m_arr[b_mask] = (0, 0, 255)
