@@ -20081,7 +20081,14 @@ def load_explicit_collision_mask(base, bmp_path):
         "dr_zone5_kings_plateau",
         "dr_zone6_green_bit",
     }
-    if zone.startswith("fmi_zone") or zone.startswith("ph_zone") or zone in _dr_closing_zones:
+    if (
+        zone.startswith("fmi_zone")
+        or zone.startswith("ph_zone")
+        or zone in _dr_closing_zones
+        or zone.startswith("zou_zone")
+        or zone.startswith("wci_zone")
+        or zone.startswith("wano_zone")
+    ):
         import numpy as np
         from scipy.ndimage import binary_closing, distance_transform_edt
         m_arr = np.array(m_im)
