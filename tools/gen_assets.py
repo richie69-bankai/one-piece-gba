@@ -20074,7 +20074,19 @@ def load_explicit_collision_mask(base, bmp_path):
     assert os.path.isfile(mask_path), f"Missing explicit collision mask: {mask_path}"
     m_im = Image.open(mask_path).convert("RGB")
     assert m_im.size == (512, 512), f"{mask_path}: expected 512x512, got {m_im.size}"
-    m_px = m_im.tobytes()
+    if zone.startswith("fmi_zone"):
+        import numpy as np
+        from scipy.ndimage import binary_closing
+        m_arr = np.array(m_im)
+        g_mask = m_arr[:, :, 1] > 128
+        b_mask = (m_arr[:, :, 2] > 180) & (m_arr[:, :, 0] < 80)
+        closed_g = binary_closing(g_mask, structure=np.ones((3, 3), dtype=bool))
+        m_arr[:, :, :] = 0
+        m_arr[closed_g & (~b_mask)] = (0, 255, 0)
+        m_arr[b_mask] = (0, 0, 255)
+        m_px = m_arr.tobytes()
+    else:
+        m_px = m_im.tobytes()
 
     rows = []
     walk_cnt = 0
