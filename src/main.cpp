@@ -6252,6 +6252,7 @@ namespace
             sea_island_idx = 29;
             if(zone_id == 1)
             {
+                bn::bg_palettes::set_transparent_color(bn::color(255, 0, 255));
                 coll = COLL_EH_ZONE1;
                 bg_item = &bn::regular_bg_items::bg_eh_zone1_harbor;
                 fg_item = &bn::regular_bg_items::bg_eh_zone1_harbor_fg;
