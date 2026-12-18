@@ -50,11 +50,13 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 TRANS_KEY = (255, 0, 255)
-# Adjusted perceptual weights for Egghead: reduce blue weight to prevent oversaturated blue/cyan dominance,
-# boost red for warm metallics, keep green moderate for foliage balance.
-# R=2.5, G=3.0, B=1.8 (was R=2.0, G=4.0, B=3.0)
-PERCEPTUAL_W = np.array([2.5, 3.0, 1.8], dtype=np.float32)
+PERCEPTUAL_W = np.array([2.0, 4.0, 3.0], dtype=np.float32)
 PERCEPTUAL_SQRT_W = np.sqrt(PERCEPTUAL_W).astype(np.float32)
+
+# Highlight protection: preserve pure white and near-white colors in palette
+# GBA 15-bit snapped white = (248, 248, 248), near-white threshold for protection
+HIGHLIGHT_LUM_THRESHOLD = 220  # Luminance above which colors are considered highlights
+HIGHLIGHT_CHROMA_MAX = 24      # Max chroma (max-min) for a color to be considered neutral highlight
 MAX_DUAL_LAYER_TILES = 1216
 
 
@@ -294,8 +296,13 @@ def _weighted_kmeans_15bit(
     k: int,
     rng: np.random.Generator,
     n_iter: int = 12,
+    protect_highlights: bool = True,
 ) -> np.ndarray:
-    """Weighted K-Means++ in perceptual RGB space, snapped to 15-bit GBA RGB."""
+    """Weighted K-Means++ in perceptual RGB space, snapped to 15-bit GBA RGB.
+
+    If protect_highlights=True, pre-seeds with white/near-white anchors to preserve
+    clouds, domes, and bright architectural elements from quantizing to blue/cyan.
+    """
     n = colors_rgb.shape[0]
     if n == 0:
         return np.zeros((k, 3), dtype=np.uint8)
@@ -311,6 +318,14 @@ def _weighted_kmeans_15bit(
             out[n:] = out[n - 1]
         return out
 
+    # Identify highlight colors (high luminance, low chroma) for protection
+    highlight_indices = np.array([], dtype=np.int32)
+    if protect_highlights:
+        lum = 0.299 * colors_rgb[:, 0] + 0.587 * colors_rgb[:, 1] + 0.114 * colors_rgb[:, 2]
+        chroma = colors_rgb.max(axis=1) - colors_rgb.min(axis=1)
+        highlight_mask = (lum >= HIGHLIGHT_LUM_THRESHOLD) & (chroma <= HIGHLIGHT_CHROMA_MAX)
+        highlight_indices = np.where(highlight_mask)[0]
+
     # Deterministic K-Means++ seeding: start from darkest/most-weighted anchor
     # so dark outlines always get a clean anchor, then furthest weighted points.
     lum = 0.299 * colors_rgb[:, 0] + 0.587 * colors_rgb[:, 1] + 0.114 * colors_rgb[:, 2]
@@ -322,8 +337,26 @@ def _weighted_kmeans_15bit(
         first_idx = int(np.argmax(w))
     centers[0] = pts[first_idx]
 
-    min_d2 = np.sum((pts - centers[0]) ** 2, axis=1)
-    for c_i in range(1, k):
+    # Pre-seed highlight anchors (white, light grey) if available and k allows
+    highlight_seeds_used = 0
+    if protect_highlights and highlight_indices.size > 0:
+        # Sort highlights by weight (descending) and add top ones as seeds
+        hl_weights = w[highlight_indices]
+        hl_order = highlight_indices[np.argsort(-hl_weights)]
+        for hl_idx in hl_order:
+            if highlight_seeds_used >= k - 1:  # Leave at least 1 slot for normal seeding
+                break
+            centers[1 + highlight_seeds_used] = pts[hl_idx]
+            highlight_seeds_used += 1
+
+    # Initialize min_d2 from all current centers (dark anchor + highlight seeds)
+    min_d2 = np.full(n, np.inf, dtype=np.float32)
+    for c_i in range(1 + highlight_seeds_used):
+        d2 = np.sum((pts - centers[c_i]) ** 2, axis=1)
+        min_d2 = np.minimum(min_d2, d2)
+
+    # Continue K-Means++ seeding from the next available slot
+    for c_i in range(1 + highlight_seeds_used, k):
         probs = w * min_d2
         total = float(probs.sum())
         if total <= 1e-12:
@@ -511,7 +544,7 @@ def quantize_4bpp_multibank(
             # Sublinear count weighting (c ** 0.55) preserves both smooth ramps AND crisp accents/ink!
             sub_w = counts[nz].astype(np.float64) ** 0.55
             bank_palettes[b] = _weighted_kmeans_15bit(
-                uniq_rgb[nz], sub_w, 15, rng, n_iter=10
+                uniq_rgb[nz], sub_w, 15, rng, n_iter=10, protect_highlights=True
             )
 
         # E-step: exact vectorized error of every tile under every bank!
