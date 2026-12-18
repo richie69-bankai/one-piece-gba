@@ -227,6 +227,7 @@
 #include "bn_regular_bg_items_bg_wano_zone7_onigashima_entrance_fg.h"
 #include "bn_regular_bg_items_bg_wano_zone8_onigashima_roof.h"
 #include "bn_regular_bg_items_bg_wano_zone8_onigashima_roof_fg.h"
+// EGGHEAD ISLAND (town_id == 30)
 #include "bn_regular_bg_items_bg_egghead_512.h"
 #include "bn_regular_bg_items_bg_eh_zone1_harbor.h"
 #include "bn_regular_bg_items_bg_eh_zone1_harbor_fg.h"
