@@ -6250,7 +6250,7 @@ namespace
         else // EGGHEAD (6 ZONES)
         {
             sea_island_idx = 29;
-            bn::bg_palettes::set_transparent_color(bn::color(31, 0, 31));
+            bn::bg_palettes::set_transparent_color(bn::colors::black);
             if(zone_id == 1)
             {
                 coll = COLL_EH_ZONE1;
