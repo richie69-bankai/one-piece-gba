@@ -50,7 +50,10 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 TRANS_KEY = (255, 0, 255)
-PERCEPTUAL_W = np.array([2.0, 4.0, 3.0], dtype=np.float32)
+# Adjusted perceptual weights for Egghead: reduce blue weight to prevent oversaturated blue/cyan dominance,
+# boost red for warm metallics, keep green moderate for foliage balance.
+# R=2.5, G=3.0, B=1.8 (was R=2.0, G=4.0, B=3.0)
+PERCEPTUAL_W = np.array([2.5, 3.0, 1.8], dtype=np.float32)
 PERCEPTUAL_SQRT_W = np.sqrt(PERCEPTUAL_W).astype(np.float32)
 MAX_DUAL_LAYER_TILES = 1216
 
