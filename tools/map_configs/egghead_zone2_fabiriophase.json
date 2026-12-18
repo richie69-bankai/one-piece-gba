@@ -1,0 +1,9 @@
+{
+  "map_name": "bg_eh_zone2_fabiriophase",
+  "strict_walkable": true,
+  "strict_water_thresh": 0.99,
+  "spawn": { "tx": 32, "ty": 32 },
+  "island_bounds": [{ "type": "rect", "units": "tile", "bounds": [0, 0, 64, 64] }],
+  "walkable_zones": [],
+  "force_walkable": [{ "type": "rect", "units": "tile", "bounds": [0, 0, 64, 64] }]
+}
