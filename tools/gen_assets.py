@@ -2840,7 +2840,7 @@ def _canonical_4bpp_tile_key(tile_4bit):
     return min(_all_4bpp_flips(tile_4bit))
 
 
-def save_bg_4bpp_multibank(name, rgb_img, palette_rgb, bank_lock_img=None, allow_transparent=False, max_tiles=650):
+def save_bg_4bpp_multibank(name, rgb_img, palette_rgb, bank_lock_img=None, allow_transparent=False, max_tiles=650, transparent_color=TRANS_KEY):
     """Encode an RGB canvas into a strictly valid GBA 4bpp multi-palette regular_bg (bpp_4_manual).
     - Every non-empty 8x8 tile is strictly encoded into ONE 16-color bank b:
       opaque pixels -> b*16 + local_idx (1..15), transparent pixels -> b*16 (high nibble == b!).
@@ -2851,14 +2851,14 @@ def save_bg_4bpp_multibank(name, rgb_img, palette_rgb, bank_lock_img=None, allow
     assert num_colors % 16 == 0 and 16 <= num_colors <= 256
     num_banks = num_colors // 16
     for b in range(num_banks):
-        assert palette_rgb[b * 16] == TRANS_KEY, f"Bank {b} index 0 must be TRANS_KEY!"
+        assert palette_rgb[b * 16] == transparent_color, f"Bank {b} index 0 must match transparent_color!"
 
     w, h = rgb_img.size
     assert (w % 8 == 0) and (h % 8 == 0)
     raw_rgb = rgb_img.tobytes()
     raw_lock = bank_lock_img.tobytes() if bank_lock_img is not None else None
 
-    trans_bytes_8 = bytes(TRANS_KEY) * 8
+    trans_bytes_8 = bytes(transparent_color) * 8
     trans_tile_bytes = trans_bytes_8 * 8
     zero_lock_tile = bytes(64)
 
@@ -2929,7 +2929,7 @@ def save_bg_4bpp_multibank(name, rgb_img, palette_rgb, bank_lock_img=None, allow
                 for i in range(64):
                     p3 = i * 3
                     c = (t_rgb[p3], t_rgb[p3 + 1], t_rgb[p3 + 2])
-                    if c != TRANS_KEY:
+                    if c != transparent_color:
                         opaque_pixels.append(c)
                     lv = t_lock[i]
                     if lv > 0:
@@ -2970,7 +2970,7 @@ def save_bg_4bpp_multibank(name, rgb_img, palette_rgb, bank_lock_img=None, allow
                 for i in range(64):
                     p3 = i * 3
                     c = (t_rgb[p3], t_rgb[p3 + 1], t_rgb[p3 + 2])
-                    if c == TRANS_KEY:
+                    if c == transparent_color:
                         loc = 0 if allow_transparent else 1
                     else:
                         loc = match_in_bank(best_bank, c)[0]
@@ -13019,7 +13019,7 @@ def build_iso_thriller_bark_1536(_legacy_pal=None):
     return rows
 
 
-def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, whisky_192, little_garden_192, drum_192, alabasta_192, jaya_192, skypiea_1536, water_7_1536, enies_lobby_1536, thriller_bark_1536, alvida_hold_64, alvida_galley_64, alvida_deck_64, shells_arena_64, marine_floor_64, morgan_chamber_64, sabaody_1536_coll=None, amazon_lily_1536_coll=None, impel_down_1536_coll=None, marineford_1536_coll=None, fmi_zones_coll=None, ph_zones_coll=None, dr_zones_coll=None, zou_zones_coll=None, wci_zones_coll=None, wano_zones_coll=None, egghead_zones_coll=None):
+def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, baratie_192, arlong_192, loguetown_192, whisky_192, little_garden_192, drum_192, alabasta_192, jaya_192, skypiea_1536, water_7_1536, enies_lobby_1536, thriller_bark_1536, alvida_hold_64, alvida_galley_64, alvida_deck_64, shells_arena_64, marine_floor_64, morgan_chamber_64, sabaody_1536_coll=None, amazon_lily_1536_coll=None, impel_down_1536_coll=None, marineford_1536_coll=None, fmi_zones_coll=None, ph_zones_coll=None, dr_zones_coll=None, zou_zones_coll=None, wci_zones_coll=None, wano_zones_coll=None, egghead_zones_coll=None, elbaf_zones_coll=None):
     os.makedirs(SRC_DIR, exist_ok=True)
     path = os.path.join(SRC_DIR, "world_maps.h")
 
@@ -13087,9 +13087,9 @@ def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, ba
         ),
         (
             "\n\n".join(fmt64(sym, rows) for sym, rows in (
-                (dr_zones_coll or []) + (zou_zones_coll or []) + (wci_zones_coll or []) + (wano_zones_coll or []) + (egghead_zones_coll or [])
+                (dr_zones_coll or []) + (zou_zones_coll or []) + (wci_zones_coll or []) + (wano_zones_coll or []) + (egghead_zones_coll or []) + (elbaf_zones_coll or [])
             ))
-            if (dr_zones_coll or zou_zones_coll or wci_zones_coll or wano_zones_coll or egghead_zones_coll) else ""
+            if (dr_zones_coll or zou_zones_coll or wci_zones_coll or wano_zones_coll or egghead_zones_coll or elbaf_zones_coll) else ""
         ),
         "",
         fmt64("COLL_ALVIDA_HOLD", alvida_hold_64),
@@ -20791,6 +20791,14 @@ def main():
         ("bg_eh_zone5_labophase",     "COLL_EH_ZONE5", "Egghead Zone 5 (Labophase)"),
         ("bg_eh_zone6_punk_records",  "COLL_EH_ZONE6", "Egghead Zone 6 (Punk Records)"),
     ))
+    elbaf_zones_coll = install_hybrid_nw_island("elbaf", "bg_elbaf_512", "Elbaf", (
+        ("bg_elbaf_zone1_harbor", "COLL_ELBAF_ZONE1", "Elbaf Zone 1 (Harbor)"),
+        ("bg_elbaf_zone2_village", "COLL_ELBAF_ZONE2", "Elbaf Zone 2 (Village)"),
+        ("bg_elbaf_zone3_bridges", "COLL_ELBAF_ZONE3", "Elbaf Zone 3 (Bridges)"),
+        ("bg_elbaf_zone4_roots", "COLL_ELBAF_ZONE4", "Elbaf Zone 4 (Roots)"),
+        ("bg_elbaf_zone5_canopy", "COLL_ELBAF_ZONE5", "Elbaf Zone 5 (Canopy)"),
+        ("bg_elbaf_zone6_hall", "COLL_ELBAF_ZONE6", "Elbaf Zone 6 (Hall)"),
+    ))
     generate_fishman_island_sea_128()
     generate_sabaody_sea_128()
     generate_sabaody_bubble_sheet()
@@ -20809,7 +20817,8 @@ foosha_coll, shells_town_coll,
         zou_zones_coll=zou_zones_coll,
         wci_zones_coll=wci_zones_coll,
         wano_zones_coll=wano_zones_coll,
-        egghead_zones_coll=egghead_zones_coll
+        egghead_zones_coll=egghead_zones_coll,
+        elbaf_zones_coll=elbaf_zones_coll
     )
     build_tps_sailing_bgs(iso_pal)
     build_world_sea_chart_bg(iso_pal)
