@@ -20791,6 +20791,7 @@ def main():
         ("bg_eh_zone5_labophase",     "COLL_EH_ZONE5", "Egghead Zone 5 (Labophase)"),
         ("bg_eh_zone6_punk_records",  "COLL_EH_ZONE6", "Egghead Zone 6 (Punk Records)"),
     ))
+    elbaf_zones_coll = None
     if os.path.exists("raw_maps/elbaf/bg_elbaf_512.bmp"):
         elbaf_zones_coll = install_hybrid_nw_island("elbaf", "bg_elbaf_512", "Elbaf", (
             ("bg_elbaf_zone1_harbor", "COLL_ELBAF_ZONE1", "Elbaf Zone 1 (Harbor)"),
