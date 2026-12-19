@@ -20791,14 +20791,15 @@ def main():
         ("bg_eh_zone5_labophase",     "COLL_EH_ZONE5", "Egghead Zone 5 (Labophase)"),
         ("bg_eh_zone6_punk_records",  "COLL_EH_ZONE6", "Egghead Zone 6 (Punk Records)"),
     ))
-    elbaf_zones_coll = install_hybrid_nw_island("elbaf", "bg_elbaf_512", "Elbaf", (
-        ("bg_elbaf_zone1_harbor", "COLL_ELBAF_ZONE1", "Elbaf Zone 1 (Harbor)"),
-        ("bg_elbaf_zone2_village", "COLL_ELBAF_ZONE2", "Elbaf Zone 2 (Village)"),
-        ("bg_elbaf_zone3_bridges", "COLL_ELBAF_ZONE3", "Elbaf Zone 3 (Bridges)"),
-        ("bg_elbaf_zone4_roots", "COLL_ELBAF_ZONE4", "Elbaf Zone 4 (Roots)"),
-        ("bg_elbaf_zone5_canopy", "COLL_ELBAF_ZONE5", "Elbaf Zone 5 (Canopy)"),
-        ("bg_elbaf_zone6_hall", "COLL_ELBAF_ZONE6", "Elbaf Zone 6 (Hall)"),
-    ))
+    if os.path.exists("raw_maps/elbaf/bg_elbaf_512.bmp"):
+        elbaf_zones_coll = install_hybrid_nw_island("elbaf", "bg_elbaf_512", "Elbaf", (
+            ("bg_elbaf_zone1_harbor", "COLL_ELBAF_ZONE1", "Elbaf Zone 1 (Harbor)"),
+            ("bg_elbaf_zone2_village", "COLL_ELBAF_ZONE2", "Elbaf Zone 2 (Village)"),
+            ("bg_elbaf_zone3_bridges", "COLL_ELBAF_ZONE3", "Elbaf Zone 3 (Bridges)"),
+            ("bg_elbaf_zone4_roots", "COLL_ELBAF_ZONE4", "Elbaf Zone 4 (Roots)"),
+            ("bg_elbaf_zone5_canopy", "COLL_ELBAF_ZONE5", "Elbaf Zone 5 (Canopy)"),
+            ("bg_elbaf_zone6_hall", "COLL_ELBAF_ZONE6", "Elbaf Zone 6 (Hall)"),
+        ))
     generate_fishman_island_sea_128()
     generate_sabaody_sea_128()
     generate_sabaody_bubble_sheet()
