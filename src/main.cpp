@@ -6926,8 +6926,9 @@ namespace
                 }
                 if(nw_only && isl.town_id == 31)
                 {
-                    set_sea_spawn_near_island(prog, 31, 165, 64);
-                    prog.log_pose_idx = 31;
+                    set_sea_spawn_near_island(prog, 30, 165, 64);
+                    prog.nw_entry_slot = 0;
+                    prog.log_pose_idx = 30;
                     fade_out(6);
                     return GameState::ELBAF_ARRIVAL_CUTSCENE;
                 }
