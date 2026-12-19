@@ -6681,7 +6681,7 @@ namespace
             append_str(top_l, p, ")");
 
             char bot_l[48];
-            bool is_live_nw = (isl.town_id >= 24 && isl.town_id <= 30);
+            bool is_live_nw = (isl.town_id >= 24 && isl.town_id <= 26);
             if(nw_only)
             {
                 if(is_live_nw)
@@ -6698,7 +6698,7 @@ namespace
             else
             {
                 int bp = append_str(bot_l, 0, "A:Pose R:Sail ");
-                append_str(bot_l, bp, ((isl.town_id >= 1 && isl.town_id <= 9) || (isl.town_id >= 12 && isl.town_id <= 24)) ? "[LIVE TOWN]" : isl.arc);
+                append_str(bot_l, bp, ((isl.town_id >= 1 && isl.town_id <= 9) || (isl.town_id >= 12 && isl.town_id <= 26)) ? "[LIVE TOWN]" : isl.arc);
             }
 
             hud.clear();
