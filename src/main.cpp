@@ -558,7 +558,7 @@ namespace
 
     void set_sea_spawn_near_island(WorldProgress& prog, int island_idx, int offset_z, int yaw)
     {
-        const IslandNode& isl = WORLD_ISLANDS[island_idx];
+        const IslandNode& isl = (island_idx >= 0 && island_idx < ISLAND_COUNT) ? WORLD_ISLANDS[island_idx] : WORLD_ISLANDS[0];
         prog.sea_x = wrap_world_x(isl.x);
         prog.sea_z = clamp_fx(bn::fixed(isl.z + offset_z), bn::fixed(WORLD_Z_MIN), bn::fixed(WORLD_Z_MAX));
         prog.sea_yaw = yaw & 255;
@@ -5954,20 +5954,24 @@ namespace
             (island_id == 27) ? bn::regular_bg_items::bg_zou_512 :
             ((island_id == 28) ? bn::regular_bg_items::bg_wci_512 :
             ((island_id == 29) ? bn::regular_bg_items::bg_wano_512 :
-                                 bn::regular_bg_items::bg_egghead_512));
+            ((island_id == 31) ? bn::regular_bg_items::bg_elbaf_512 :
+                                 bn::regular_bg_items::bg_egghead_512)));
         const char* title =
             (island_id == 27) ? "MOKOMO DUKEDOM - ZOU!" :
             ((island_id == 28) ? "WHOLE CAKE ISLAND!" :
-            ((island_id == 29) ? "WANO COUNTRY!" : "EGGHEAD ISLAND!"));
+            ((island_id == 29) ? "WANO COUNTRY!" :
+            ((island_id == 31) ? "ELBAF ISLAND!" : "EGGHEAD ISLAND!")));
         const char* sub =
             (island_id == 27) ? "Atop Zunesha - Land of Minks" :
             ((island_id == 28) ? "Totto Land - Big Mom's Kingdom" :
-            ((island_id == 29) ? "Land of Samurai & Onigashima" : "Future Island - Egghead"));
+            ((island_id == 29) ? "Land of Samurai & Onigashima" :
+            ((island_id == 31) ? "Warland of Giants" : "Future Island - Egghead")));
         const GameState target =
             (island_id == 27) ? GameState::ZOU_ZONE1_EXPLORE :
             ((island_id == 28) ? GameState::WCI_ZONE1_EXPLORE :
             ((island_id == 29) ? GameState::WANO_ZONE1_EXPLORE :
-                                 GameState::EGGHEAD_ZONE1_EXPLORE));
+            ((island_id == 31) ? GameState::ELBAF_ZONE1_EXPLORE :
+                                 GameState::EGGHEAD_ZONE1_EXPLORE)));
 
         bn::camera_ptr cam = bn::camera_ptr::create(0, 72);
         bn::regular_bg_ptr bg = bg_item.create_bg(0, 0);
@@ -18262,6 +18266,9 @@ int main()
                 break;
             case GameState::EGGHEAD_ARRIVAL_CUTSCENE:
                 state = run_nw_arrival_cutscene(text_gen, prog, 30);
+                break;
+            case GameState::ELBAF_ARRIVAL_CUTSCENE:
+                state = run_nw_arrival_cutscene(text_gen, prog, 31);
                 break;
             case GameState::EGGHEAD_ZONE1_EXPLORE:
                 state = run_nw_zone_explore(text_gen, prog, 30, 1);
