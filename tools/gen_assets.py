@@ -13451,7 +13451,7 @@ def write_world_registry_header():
         ("WHOLE CAKE IS.",  "NEW WORLD",  "BIG MOM / KATAKURI",  4750,   320, 0, 28, 0),
         ("WANO COUNTRY",    "NEW WORLD",  "KAIDO (ONIGASHIMA)",  5850,  -160, 4, 29, 0),
         ("EGGHEAD ISLAND",  "NEW WORLD",  "FUTURE ISLAND",       6400,    40, 5, 30, 0),
-        ("ELBAF",           "NEW WORLD",  "WARLAND OF GIANTS",   6950,   220, 5,  0, 0),
+        ("ELBAF",           "NEW WORLD",  "WARLAND OF GIANTS",   6950,   220, 5, 31, 0),
         ("LVNEEL KINGDOM",  "NORTH BLUE", "NOLAND'S HOMELAND",   3800, -2800, 2,  0, 0),
         ("OHARA RUINS",     "WEST BLUE",  "ROBIN'S HOMELAND",    3950,  2850, 5,  0, 0),
         ("BATERILLA",       "SOUTH BLUE", "ACE'S BIRTHPLACE",   12200,  2850, 2,  0, 0),

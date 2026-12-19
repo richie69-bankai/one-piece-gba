@@ -6298,7 +6298,7 @@ namespace
                 spawn_wx = 0; spawn_wy = 168; dir = Facing::UP;
                 if(prog.nw_entry_slot == 1) { spawn_wx = -188; spawn_wy = -88; dir = Facing::RIGHT; }
                 else if(prog.nw_entry_slot == 2) { spawn_wx = -136; spawn_wy = -184; dir = Facing::DOWN; }
-                warps.push_back({-256, -120, -216, -48, -228, -84, false, 1, GameState::ELBAF_ZONE1_EXPLORE, "HARBOR", "Returning to Zone 1..."});
+                warps.push_back({-16, 128, 16, 160, 0, 144, false, 1, GameState::ELBAF_ZONE1_EXPLORE, "HARBOR", "Returning to Zone 1..."});
                 warps.push_back({-256, -120, -216, -48, -228, -84, false, 1, GameState::ELBAF_ZONE3_EXPLORE, "ZONE 3", "Entering Zone 3..."});
                 lms.push_back({-12, 36, "ELBAF VILLAGE", "Home of the giant tribe!"});
             }
