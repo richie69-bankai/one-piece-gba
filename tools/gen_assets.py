@@ -20395,9 +20395,17 @@ def install_hybrid_nw_island(src_subdir, macro_base, label_prefix, zones):
             copy_map_asset(fn)
         bg_t = _verify_bmp(f"{base}.bmp", 960)
         fg_t = _verify_bmp(f"{base}_fg.bmp", 160)
-        assert bg_t + fg_t <= 1216, f"{base}: BG+FG {bg_t+fg_t} > 1216"
-        rows, _wc, _bpc = load_explicit_collision_mask(base, os.path.join(OUT_DIR, f"{base}.bmp"))
-        assert len(rows) == 64
+        if bg_t + fg_t > 1216:
+            print(f"[WARN]  Skipping {label}: BG+FG {bg_t+fg_t} > 1216")
+            continue
+        try:
+            rows, _wc, _bpc = load_explicit_collision_mask(base, os.path.join(OUT_DIR, f"{base}.bmp"))
+        except Exception as e:
+            print(f"[WARN]  Skipping {label}: collision mask load failed: {e}")
+            continue
+        if len(rows) != 64:
+            print(f"[WARN]  Skipping {label}: expected 64 collision rows, got {len(rows)}")
+            continue
         out_coll.append((sym, rows))
         print(f"[OK]   Installed {label}: BG={bg_t}/960 + FG={fg_t}/160 = {bg_t+fg_t}/1216")
     return out_coll

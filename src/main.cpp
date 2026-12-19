@@ -18187,6 +18187,24 @@ int main()
             case GameState::EGGHEAD_ZONE6_EXPLORE:
                 state = run_nw_zone_explore(text_gen, prog, 30, 6);
                 break;
+            case GameState::ELBAF_ZONE1_EXPLORE:
+                state = run_nw_zone_explore(text_gen, prog, 31, 1);
+                break;
+            case GameState::ELBAF_ZONE2_EXPLORE:
+                state = run_nw_zone_explore(text_gen, prog, 31, 2);
+                break;
+            case GameState::ELBAF_ZONE3_EXPLORE:
+                state = run_nw_zone_explore(text_gen, prog, 31, 3);
+                break;
+            case GameState::ELBAF_ZONE4_EXPLORE:
+                state = run_nw_zone_explore(text_gen, prog, 31, 4);
+                break;
+            case GameState::ELBAF_ZONE5_EXPLORE:
+                state = run_nw_zone_explore(text_gen, prog, 31, 5);
+                break;
+            case GameState::ELBAF_ZONE6_EXPLORE:
+                state = run_nw_zone_explore(text_gen, prog, 31, 6);
+                break;
             case GameState::VICTORY_SCREEN:
                 state = run_victory_screen(text_gen, stats, prog);
                 break;
