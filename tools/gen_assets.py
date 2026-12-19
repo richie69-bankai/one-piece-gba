@@ -20344,15 +20344,27 @@ def install_hybrid_nw_island(src_subdir, macro_base, label_prefix, zones):
     import json, shutil
     src_dir = os.path.join("raw_maps", src_subdir)
 
-    def soften_egghead_highlights(path):
-        """Clamp saturated blue/green highlights in Egghead's indexed 4bpp maps."""
+    def clean_egghead_palette(path):
+        """Clean Egghead Zones 4-6 palettes without altering indexes or tile layouts."""
         image = Image.open(path)
         assert image.mode == "P", f"{path}: expected indexed BMP, got {image.mode}"
         palette = image.getpalette()
         assert palette is not None, f"{path}: missing indexed palette"
+        used_indices = set(image.getdata())
         for i in range(0, min(len(palette), 768), 3):
+            palette_index = i // 3
+            if palette_index not in used_indices:
+                continue
             r, g, b = palette[i:i + 3]
             hue, lightness, saturation = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
+
+            # Keep neutral white/near-white highlights clean instead of tinting them blue/green.
+            chroma = max(r, g, b) - min(r, g, b)
+            if lightness >= 0.82 and chroma <= 28:
+                neutral = round(lightness * 248 / 8) * 8
+                palette[i:i + 3] = [neutral, neutral, neutral]
+                continue
+
             blue_highlight = 0.52 <= hue <= 0.72 and saturation >= 0.45 and (
                 lightness >= 0.55 or (b - r >= 120 and b >= 200)
             )
@@ -20360,20 +20372,25 @@ def install_hybrid_nw_island(src_subdir, macro_base, label_prefix, zones):
                 lightness >= 0.55 or (g >= 220 and r <= 32)
             )
             if blue_highlight:
-                softened = colorsys.hls_to_rgb(hue, max(lightness, 0.64), 0.28)
+                softened = colorsys.hls_to_rgb(hue, min(0.74, max(lightness, 0.64)), 0.18)
             elif green_highlight:
-                softened = colorsys.hls_to_rgb(hue, max(lightness, 0.60), 0.25)
+                softened = colorsys.hls_to_rgb(hue, min(0.70, max(lightness, 0.60)), 0.16)
             else:
                 continue
-            palette[i:i + 3] = [round(channel * 255) for channel in softened]
+            cleaned = [round(channel * 255) for channel in softened]
+            palette[i:i + 3] = [((channel >> 3) << 3) for channel in cleaned]
         image.putpalette(palette)
         image.save(path, format="BMP")
 
     def copy_map_asset(filename):
         dst = os.path.join(OUT_DIR, filename)
         shutil.copy2(os.path.join(src_dir, filename), dst)
-        if src_subdir == "egghead" and filename.endswith(".bmp"):
-            soften_egghead_highlights(dst)
+        if (
+            src_subdir == "egghead"
+            and filename.endswith(".bmp")
+            and any(filename.startswith(f"bg_eh_zone{zone}_") for zone in (4, 5, 6))
+        ):
+            clean_egghead_palette(dst)
 
     def _verify_bmp(fn, max_t):
         im = Image.open(os.path.join(OUT_DIR, fn))
