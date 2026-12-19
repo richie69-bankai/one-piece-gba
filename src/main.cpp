@@ -2438,7 +2438,7 @@ namespace
                 if(i == 1 && prog.alvida_cleared) continue;
                 int dx = wrap_dx(px_i, WORLD_ISLANDS[i].x);
                 int dz = WORLD_ISLANDS[i].z - pz_i;
-                if(dx > 880 || dx < -880 || dz > 880 || dz < -880) continue;
+                if((dx > 880 || dx < -880 || dz > 880 || dz < -880) && WORLD_ISLANDS[i].town_id != 31) continue;
 
                 int dist = isqrt_i(dx * dx + dz * dz);
                 int depth = (dx * fwd_x + dz * fwd_z) >> 8;
@@ -6925,8 +6925,8 @@ namespace
                 }
                 if(nw_only && isl.town_id == 31)
                 {
-                    set_sea_spawn_near_island(prog, 30, 165, 64);
-                    prog.log_pose_idx = 30;
+                    set_sea_spawn_near_island(prog, 31, 165, 64);
+                    prog.log_pose_idx = 31;
                     fade_out(6);
                     return GameState::ELBAF_ARRIVAL_CUTSCENE;
                 }
