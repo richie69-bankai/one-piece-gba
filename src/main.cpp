@@ -6725,7 +6725,7 @@ namespace
         auto to_map_y = [](int wz) -> int { return (wz * 52) >> 12; };
 
         constexpr int NW_MIN_IDX = 23; // FISH-MAN ISLAND (start of New World)
-        constexpr int NW_MAX_IDX = 30; // ELBAF (through end of New World)
+        constexpr int NW_MAX_IDX = 31; // ELBAF (through end of New World)
         const bool nw_only = prog.new_world_mode;
 
         bn::vector<bn::sprite_ptr, ISLAND_COUNT> pins;
