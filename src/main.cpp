@@ -6276,7 +6276,7 @@ namespace
         }
         else if(island_id == 31) // ELBAF (6 ZONES)
         {
-            sea_island_idx = 31;
+            sea_island_idx = 30;
             if(zone_id == 1)
             {
                 coll = COLL_ELBAF_ZONE1;
@@ -6922,6 +6922,13 @@ namespace
                     prog.nw_entry_slot = 0;
                     fade_out(6);
                     return GameState::EGGHEAD_ARRIVAL_CUTSCENE;
+                }
+                if(nw_only && isl.town_id == 31)
+                {
+                    set_sea_spawn_near_island(prog, 30, 165, 64);
+                    prog.log_pose_idx = 30;
+                    fade_out(6);
+                    return GameState::ELBAF_ARRIVAL_CUTSCENE;
                 }
                 fade_out(6);
                 return GameState::EAST_BLUE_SAILING;
