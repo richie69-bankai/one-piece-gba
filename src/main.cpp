@@ -6779,7 +6779,7 @@ namespace
             append_str(top_l, p, ")");
 
             char bot_l[48];
-            bool is_live_nw = (isl.town_id >= 24 && isl.town_id <= 26);
+            bool is_live_nw = (isl.town_id >= 24 && isl.town_id <= 31);
             if(nw_only)
             {
                 if(is_live_nw)
