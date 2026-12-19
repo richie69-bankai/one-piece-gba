@@ -6725,7 +6725,7 @@ namespace
         auto to_map_y = [](int wz) -> int { return (wz * 52) >> 12; };
 
         constexpr int NW_MIN_IDX = 23; // FISH-MAN ISLAND (start of New World)
-        constexpr int NW_MAX_IDX = 30; // ELBAF (through end of New World), town_id==31 mapped to idx 30
+        constexpr int NW_MAX_IDX = 31; // ELBAF (through end of New World)
         const bool nw_only = prog.new_world_mode;
 
         bn::vector<bn::sprite_ptr, ISLAND_COUNT> pins;
@@ -6850,13 +6850,14 @@ namespace
                 else if(sel < 20) sel = 20;
                 else if(sel < 23) sel = 23;
                 else if(sel < 28) sel = 28; // Straight to WANO COUNTRY!
-                else if(sel < 30) sel = 30;
-                else sel = 0;
+                else if(sel < 31) sel = 30;
+                else sel = 31; // ELBAF (idx 31) - keep selection
                 update_chart_hud();
             }
             else if(bn::keypad::up_pressed())
             {
-                if(sel >= 30) sel = 28;
+                if(sel == 31) sel = 30;
+                else if(sel >= 30) sel = 28;
                 else if(sel > 28) sel = 28;
                 else if(sel >= 23) sel = 20;
                 else if(sel >= 20) sel = 9;
