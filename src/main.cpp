@@ -6795,8 +6795,15 @@ namespace
             }
             else
             {
-                int bp = append_str(bot_l, 0, "A:Pose R:Sail ");
-                append_str(bot_l, bp, ((isl.town_id >= 1 && isl.town_id <= 9) || (isl.town_id >= 12 && isl.town_id <= 26)) ? "[LIVE TOWN]" : isl.arc);
+                if(isl.town_id == 31)
+                {
+                    append_str(bot_l, 0, "A:Enter Island R:Sail");
+                }
+                else
+                {
+                    int bp = append_str(bot_l, 0, "A:Pose R:Sail ");
+                    append_str(bot_l, bp, ((isl.town_id >= 1 && isl.town_id <= 9) || (isl.town_id >= 12 && isl.town_id <= 26)) ? "[LIVE TOWN]" : isl.arc);
+                }
             }
 
             hud.clear();
@@ -6924,7 +6931,7 @@ namespace
                     fade_out(6);
                     return GameState::EGGHEAD_ARRIVAL_CUTSCENE;
                 }
-                if(nw_only && isl.town_id == 31)
+                if(isl.town_id == 31)
                 {
                     set_sea_spawn_near_island(prog, 30, 165, 64);
                     prog.nw_entry_slot = 0;
