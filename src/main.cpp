@@ -2767,6 +2767,14 @@ namespace
                     fade_out();
                     return GameState::EGGHEAD_ARRIVAL_CUTSCENE;
                 }
+                else if(isl.town_id == 31)
+                {
+                    set_sea_hud("DOCKING AT ELBAF!", "Warland of Giants...");
+                    wait_frames(22);
+                    prog.nw_entry_slot = 0;
+                    fade_out();
+                    return GameState::ELBAF_ARRIVAL_CUTSCENE;
+                }
                 else if(isl.town_id == 19)
                 {
                     set_sea_hud("DOCKING AT THRILLER BARK!", "Florian Triangle Ghost Ship...");
