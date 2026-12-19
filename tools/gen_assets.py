@@ -20076,6 +20076,16 @@ def load_explicit_collision_mask(base, bmp_path):
     assert os.path.isfile(mask_path), f"Missing explicit collision mask: {mask_path}"
     m_im = Image.open(mask_path).convert("RGB")
     assert m_im.size == (512, 512), f"{mask_path}: expected 512x512, got {m_im.size}"
+    temporary_all_walkable = zone.startswith(
+        ("fmi_zone", "ph_zone", "dr_zone", "zou_zone", "wci_zone", "wano_zone")
+    )
+    if temporary_all_walkable:
+        import numpy as np
+        m_arr = np.array(m_im)
+        b_mask = (m_arr[:, :, 2] > 180) & (m_arr[:, :, 0] < 80)
+        m_arr[:, :, :] = (0, 255, 0)
+        m_arr[b_mask] = (0, 0, 255)
+        m_im = Image.fromarray(m_arr)
     _dr_closing_zones = {
         "dr_zone1_sebio_acacia",
         "dr_zone3_colosseum_smile",
@@ -20083,7 +20093,7 @@ def load_explicit_collision_mask(base, bmp_path):
         "dr_zone5_kings_plateau",
         "dr_zone6_green_bit",
     }
-    if (
+    if not temporary_all_walkable and (
         zone.startswith("fmi_zone")
         or zone.startswith("ph_zone")
         or zone in _dr_closing_zones
@@ -20135,6 +20145,10 @@ def load_explicit_collision_mask(base, bmp_path):
             else:
                 bits |= (1 << tx)
         rows.append(bits)
+
+    if temporary_all_walkable:
+        rows = [0] * 64
+        walk_cnt = 4096 - warp_cnt
 
     # Export debug_overlays/debug_col_<zone>.png per .antigravity/rules.md
     os.makedirs("debug_overlays", exist_ok=True)
