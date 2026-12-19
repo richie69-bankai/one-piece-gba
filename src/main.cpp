@@ -241,6 +241,20 @@
 #include "bn_regular_bg_items_bg_eh_zone5_labophase_fg.h"
 #include "bn_regular_bg_items_bg_eh_zone6_punk_records.h"
 #include "bn_regular_bg_items_bg_eh_zone6_punk_records_fg.h"
+// ELBAF ISLAND (town_id == 31)
+#include "bn_regular_bg_items_bg_elbaf_512.h"
+#include "bn_regular_bg_items_bg_elbaf_zone1_harbor.h"
+#include "bn_regular_bg_items_bg_elbaf_zone1_harbor_fg.h"
+#include "bn_regular_bg_items_bg_elbaf_zone2_village.h"
+#include "bn_regular_bg_items_bg_elbaf_zone2_village_fg.h"
+#include "bn_regular_bg_items_bg_elbaf_zone3_bridges.h"
+#include "bn_regular_bg_items_bg_elbaf_zone3_bridges_fg.h"
+#include "bn_regular_bg_items_bg_elbaf_zone4_roots.h"
+#include "bn_regular_bg_items_bg_elbaf_zone4_roots_fg.h"
+#include "bn_regular_bg_items_bg_elbaf_zone5_canopy.h"
+#include "bn_regular_bg_items_bg_elbaf_zone5_canopy_fg.h"
+#include "bn_regular_bg_items_bg_elbaf_zone6_hall.h"
+#include "bn_regular_bg_items_bg_elbaf_zone6_hall_fg.h"
 #include "bn_regular_bg_items_bg_alvida_hold.h"
 #include "bn_regular_bg_items_bg_alvida_galley.h"
 #include "bn_regular_bg_items_bg_alvida_deck.h"
@@ -2772,6 +2786,7 @@ namespace
                     set_sea_hud("DOCKING AT ELBAF!", "Warland of Giants...");
                     wait_frames(22);
                     prog.nw_entry_slot = 0;
+                    const bn::regular_bg_item* elbaf_bg = &bn::regular_bg_items::bg_elbaf_512;
                     fade_out();
                     return GameState::ELBAF_ARRIVAL_CUTSCENE;
                 }
@@ -6253,6 +6268,85 @@ namespace
                 warps.push_back({-192, 218, -64, 256, -128, 224, false, 1, GameState::WANO_ZONE7_EXPLORE, "SKULL ENTRANCE", "Descending to Skull Entrance (Z7)..."});
                 lms.push_back({-12, -4, "ROOFTOP BATTLEGROUND", "Site of the Raid on Onigashima climax!"});
                 lms.push_back({68, -116, "KAIDO'S PAVILION", "Performance Floor interior (Phase 1B)!"});
+            }
+        }
+        else if(island_id == 31) // ELBAF (6 ZONES)
+        {
+            sea_island_idx = 31;
+            if(zone_id == 1)
+            {
+                coll = COLL_ELBAF_ZONE1;
+                bg_item = &bn::regular_bg_items::bg_elbaf_zone1_harbor;
+                fg_item = &bn::regular_bg_items::bg_elbaf_zone1_harbor_fg;
+                banner_title = "ELBAF Z1: HARBOR";
+                spawn_wx = 0; spawn_wy = 0; dir = Facing::UP;
+                if(prog.nw_entry_slot == 1) { spawn_wx = 0; spawn_wy = -96; dir = Facing::DOWN; }
+                warps.push_back({-16, 128, 16, 160, 0, 144, true, 0, GameState::WORLD_SEA_CHART, "BOARDING SHIP...", "Leaving Elbaf Island!"});
+                warps.push_back({-16, -160, 16, -128, 0, -144, false, 0, GameState::ELBAF_ZONE2_EXPLORE, "ZONE 2", "Entering Zone 2..."});
+                lms.push_back({0, 48, "ELBAF HARBOR", "The island's giant entrance!"});
+            }
+            else if(zone_id == 2)
+            {
+                coll = COLL_ELBAF_ZONE2;
+                bg_item = &bn::regular_bg_items::bg_elbaf_zone2_village;
+                fg_item = &bn::regular_bg_items::bg_elbaf_zone2_village_fg;
+                banner_title = "ELBAF Z2: VILLAGE";
+                spawn_wx = 0; spawn_wy = 168; dir = Facing::UP;
+                if(prog.nw_entry_slot == 1) { spawn_wx = -188; spawn_wy = -88; dir = Facing::RIGHT; }
+                else if(prog.nw_entry_slot == 2) { spawn_wx = -136; spawn_wy = -184; dir = Facing::DOWN; }
+                warps.push_back({-256, -120, -216, -48, -228, -84, false, 1, GameState::ELBAF_ZONE1_EXPLORE, "HARBOR", "Returning to Zone 1..."});
+                warps.push_back({-256, -120, -216, -48, -228, -84, false, 1, GameState::ELBAF_ZONE3_EXPLORE, "ZONE 3", "Entering Zone 3..."});
+                lms.push_back({-12, 36, "ELBAF VILLAGE", "Home of the giant tribe!"});
+            }
+            else if(zone_id == 3)
+            {
+                coll = COLL_ELBAF_ZONE3;
+                bg_item = &bn::regular_bg_items::bg_elbaf_zone3_bridges;
+                fg_item = &bn::regular_bg_items::bg_elbaf_zone3_bridges_fg;
+                banner_title = "ELBAF Z3: BRIDGES";
+                spawn_wx = 0; spawn_wy = 168; dir = Facing::UP;
+                if(prog.nw_entry_slot == 1) { spawn_wx = 188; spawn_wy = 136; dir = Facing::LEFT; }
+                else if(prog.nw_entry_slot == 2) { spawn_wx = 136; spawn_wy = -88; dir = Facing::DOWN; }
+                warps.push_back({-28, 218, 28, 256, 0, 224, false, 2, GameState::ELBAF_ZONE2_EXPLORE, "VILLAGE", "Returning to Zone 2..."});
+                warps.push_back({-28, -256, 28, -218, 0, -226, false, 0, GameState::ELBAF_ZONE4_EXPLORE, "ROOTS", "Entering Zone 4..."});
+                lms.push_back({4, 68, "ELBAF BRIDGE", "Ancient giant construction!"});
+            }
+            else if(zone_id == 4)
+            {
+                coll = COLL_ELBAF_ZONE4;
+                bg_item = &bn::regular_bg_items::bg_elbaf_zone4_roots;
+                fg_item = &bn::regular_bg_items::bg_elbaf_zone4_roots_fg;
+                banner_title = "ELBAF Z4: ROOTS";
+                spawn_wx = 0; spawn_wy = 168; dir = Facing::UP;
+                if(prog.nw_entry_slot == 1) { spawn_wx = -184; spawn_wy = 36; dir = Facing::RIGHT; }
+                else if(prog.nw_entry_slot == 2) { spawn_wx = 184; spawn_wy = 0; dir = Facing::LEFT; }
+                warps.push_back({-44, 218, 44, 256, 0, 224, false, 1, GameState::ELBAF_ZONE3_EXPLORE, "BRIDGES", "Returning to Zone 3..."});
+                warps.push_back({-256, -120, -216, -48, -228, -84, false, 1, GameState::ELBAF_ZONE5_EXPLORE, "CANOPY", "Entering Zone 5..."});
+                lms.push_back({-4, 24, "ELBAF ROOT CHAMBER", "Giant root system!"});
+            }
+            else if(zone_id == 5)
+            {
+                coll = COLL_ELBAF_ZONE5;
+                bg_item = &bn::regular_bg_items::bg_elbaf_zone5_canopy;
+                fg_item = &bn::regular_bg_items::bg_elbaf_zone5_canopy_fg;
+                banner_title = "ELBAF Z5: CANOPY";
+                spawn_wx = 0; spawn_wy = 168; dir = Facing::UP;
+                if(prog.nw_entry_slot == 1) { spawn_wx = -52; spawn_wy = -184; dir = Facing::DOWN; }
+                else if(prog.nw_entry_slot == 2) { spawn_wx = 188; spawn_wy = 56; dir = Facing::LEFT; }
+                warps.push_back({-88, 218, -16, 256, -56, 224, false, 2, GameState::ELBAF_ZONE4_EXPLORE, "ROOTS", "Returning to Zone 4..."});
+                warps.push_back({-256, -172, -216, -116, -228, -144, false, 0, GameState::ELBAF_ZONE6_EXPLORE, "HALL", "Entering Zone 6..."});
+                lms.push_back({80, -40, "ELBAF CANOPY PLATFORM", "Giant tree top!"});
+            }
+            else if(zone_id == 6)
+            {
+                coll = COLL_ELBAF_ZONE6;
+                bg_item = &bn::regular_bg_items::bg_elbaf_zone6_hall;
+                fg_item = &bn::regular_bg_items::bg_elbaf_zone6_hall_fg;
+                banner_title = "ELBAF Z6: HALL";
+                spawn_wx = 0; spawn_wy = 168; dir = Facing::UP;
+                if(prog.nw_entry_slot == 1) { spawn_wx = -140; spawn_wy = -184; dir = Facing::DOWN; }
+                warps.push_back({-144, 218, -24, 256, -84, 224, false, 1, GameState::ELBAF_ZONE5_EXPLORE, "CANOPY", "Returning to Zone 5..."});
+                lms.push_back({68, -116, "ELBAF GRAND HALL", "Hall of the giant king!"});
             }
         }
         else // EGGHEAD (6 ZONES)
