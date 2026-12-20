@@ -1,0 +1,30 @@
+# One Piece GBA — OpenCode Repo Rules
+
+Lead-developer rules for the Butano/C++ + Python asset pipeline GBA homebrew.
+Repo root: `/home/antigravity/one-piece-gba` (git branch `main`).
+
+## 1. Mandatory pre-task reading
+Before editing anything, read:
+- `tools/gen_assets.py` — single source of truth for 4bpp BG/FG maps, sprite quantization, collision packing, BFS walkability.
+- Existing map/warp definitions in `src/` (e.g. `world_registry.h`, `sea_tps.h`, `iso_town.h`, `main.cpp`) — so edits stay surgical and do not break sea-view, docking, or world-registry wiring.
+
+## 2. 4bpp / VRAM discipline (never violate)
+- Never drop unquantized PNGs directly into `graphics/`. All map/sprite assets must go through `tools/gen_assets.py` / the quantization pipeline so they are 4bpp, 15-bit GBA-snapped, magenta `(255,0,255)` at index 0 of every bank, and tile-deduplicated.
+- Never break 4bpp/VRAM limits: BG <= 960 tiles, FG <= 256 tiles, BG + FG <= 1216 per dual-layer island; every opaque BG pixel must use local index 1..15 (index 0 is reserved `TRANS_KEY`).
+- Verify generated maps with `verify_gba_4bpp_bmp()` and inspect `map_previews/bg_<map_name>/` before committing.
+
+## 3. Git hygiene (never violate)
+- Never run `git add .`.
+- Never commit unintended `graphics/` regenerations.
+- Never commit `tools/__pycache__/`.
+- Commit only the specific files requested, with a concise message.
+
+## 4. Verification loop (every task)
+1. Read `tools/gen_assets.py` and relevant `src/` map/warp definitions.
+2. Make the surgical edit.
+3. Run `python3 -m py_compile tools/gen_assets.py`.
+4. Inspect `git diff --stat` to confirm only intended files changed (no stray `graphics/` churn, no `tools/__pycache__/`).
+5. Commit the staged files only.
+6. Push to `main`.
+7. Verify the GitHub Actions `Build GBA ROM` workflow passes.
+   - Do NOT require local `make -j4` if `devkitARM` is not installed; CI builds the ROM.

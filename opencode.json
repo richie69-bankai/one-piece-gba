@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "bash": {
+      "allow": [
+        "python*",
+        "ls*",
+        "git status*",
+        "git diff*",
+        "gh run*"
+      ]
+    }
+  }
+}
