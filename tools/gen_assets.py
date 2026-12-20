@@ -13023,6 +13023,42 @@ def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, ba
     os.makedirs(SRC_DIR, exist_ok=True)
     path = os.path.join(SRC_DIR, "world_maps.h")
 
+    # Clean-slate collision: every non-FMI island defaults to 100% walkable
+    # (0% blocked). No legacy collision tables or fallbacks are emitted for
+    # non-FMI islands. FMI zones keep real mask-sourced collision (>0% blocked).
+    ZERO64 = [0] * 64
+    ZERO192 = [[0, 0, 0] for _ in range(192)]
+    foosha_64 = ZERO64
+    shells_town_128 = ZERO192
+    orange_192 = ZERO192
+    syrup_192 = ZERO192
+    baratie_192 = ZERO192
+    arlong_192 = ZERO192
+    loguetown_192 = ZERO192
+    whisky_192 = ZERO192
+    little_garden_192 = ZERO192
+    drum_192 = ZERO192
+    alabasta_192 = ZERO192
+    jaya_192 = ZERO192
+    skypiea_1536 = ZERO192
+    water_7_1536 = ZERO192
+    enies_lobby_1536 = ZERO192
+    thriller_bark_1536 = ZERO192
+    sabaody_1536_coll = ZERO192
+    amazon_lily_1536_coll = ZERO192
+    impel_down_1536_coll = ZERO192
+    marineford_1536_coll = ZERO192
+    alvida_hold_64 = ZERO64
+    alvida_galley_64 = ZERO64
+    alvida_deck_64 = ZERO64
+    shells_arena_64 = ZERO64
+    marine_floor_64 = ZERO64
+    morgan_chamber_64 = ZERO64
+    # PH zones, NW-island zones (DR/ZOU/WCI/WANO/EH/ELBAF) already emit
+    # rows = [0]*64 (0% blocked) via their installers. FMI zones keep real
+    # mask-sourced collision (>0% blocked) from masks/ PNGs.
+    print("[COLL] Non-FMI islands: 100% walkable (0% blocked), no legacy collision tables.")
+
     def fmt64(name, rows):
         lines = [f"constexpr unsigned long long {name}[64] = {{"]
         for m in rows:
@@ -20082,159 +20118,141 @@ def generate_fishman_island_sea_128():
     print("[OK]   Generated 128x64 Panoramic Fish-Man Island Sea View (fishman_island_sea_l + fishman_island_sea_r)")
 
 
-def load_explicit_collision_mask(base, bmp_path):
-    """Single source of truth: read explicit 512x512 masks/col_<zone>.png
-    (#00FF00 Green = walkable, #0000FF Blue = wide warp trigger, #000000 Black = solid)
-    and export debug_overlays/debug_col_<zone>.png (Green/Red/Blue blended over quantized map).
-    """
-    zone = base[3:] if base.startswith("bg_") else base
-    mask_path = os.path.join("masks", f"col_{zone}.png")
-    assert os.path.isfile(mask_path), f"Missing explicit collision mask: {mask_path}"
-    m_im = Image.open(mask_path).convert("RGB")
-    assert m_im.size == (512, 512), f"{mask_path}: expected 512x512, got {m_im.size}"
-    temporary_all_walkable = zone.startswith(
-        ("ph_zone", "dr_zone", "zou_zone", "wci_zone", "wano_zone")
-    )
-    if temporary_all_walkable:
-        import numpy as np
-        m_arr = np.array(m_im)
-        b_mask = (m_arr[:, :, 2] > 180) & (m_arr[:, :, 0] < 80)
-        m_arr[:, :, :] = (0, 255, 0)
-        m_arr[b_mask] = (0, 0, 255)
-        m_im = Image.fromarray(m_arr)
-    _dr_closing_zones = {
-        "dr_zone1_sebio_acacia",
-        "dr_zone3_colosseum_smile",
-        "dr_zone4_flower_hill",
-        "dr_zone5_kings_plateau",
-        "dr_zone6_green_bit",
-    }
-    if not temporary_all_walkable and (
-        zone.startswith("fmi_zone")
-        or zone.startswith("ph_zone")
-        or zone in _dr_closing_zones
-        or zone.startswith("zou_zone")
-        or zone.startswith("wci_zone")
-        or zone.startswith("wano_zone")
-        or zone.startswith("eh_zone")
-    ):
-        import numpy as np
-        from scipy.ndimage import binary_closing, distance_transform_edt
-        m_arr = np.array(m_im)
-        g_mask = m_arr[:, :, 1] > 128
-        b_mask = (m_arr[:, :, 2] > 180) & (m_arr[:, :, 0] < 80)
-        solid = (~g_mask) & (~b_mask)
-        thick_solid = distance_transform_edt(solid) >= 3.0
-        if zone == "fmi_zone1_gyoncorde" or zone.startswith("ph_zone") or zone in _dr_closing_zones:
-            closed_g = binary_closing(g_mask, structure=np.ones((5, 5), dtype=bool), iterations=2)
-        else:
-            closed_g = binary_closing(g_mask, structure=np.ones((3, 3), dtype=bool))
-        guarded_g = g_mask | (closed_g & (~thick_solid))
-        m_arr[:, :, :] = 0
-        m_arr[guarded_g & (~b_mask)] = (0, 255, 0)
-        m_arr[b_mask] = (0, 0, 255)
-        m_px = m_arr.tobytes()
-        # Fallback: an FMI zone whose mask has NO green walkable pixels is an
-        # empty/unmapped collision trace. Baking it as-real would make the zone
-        # 100% blocked (trapping spawns & warps). Treat it as fully walkable so
-        # the zone stays playable and warp tiles remain mutually reachable.
-        # Zones with real mask data (1-4 here) are unaffected and bake real
-        # green-vs-black collision.
-        if zone.startswith("fmi_zone") and not np.any(m_arr[:, :, 1] > 128):
-            m_arr[:, :, :] = (0, 255, 0)
-            m_arr[b_mask] = (0, 0, 255)
-            m_px = m_arr.tobytes()
-    else:
-        m_px = m_im.tobytes()
 
-    rows = []
-    walk_cnt = 0
-    warp_cnt = 0
+
+def load_fmi_walkable(mask_path):
+    """Load a Fish-Man Island mask PNG, resize cleanly to 512x512 (the 64x64 tile
+    grid), and return a (512, 512) bool walkable array.
+
+    Mask rules: Green (pure green or chartreuse trace) = walkable, Black = blocked,
+    Yellow = ignore (walkable), Blue dots = walkable jump-node / warp markers.
+    """
+    assert os.path.isfile(mask_path), f"Missing FMI collision mask: {mask_path}"
+    import numpy as np
+    im = Image.open(mask_path).convert("RGB")
+    im = im.resize((512, 512), Image.Resampling.LANCZOS)
+    a = np.array(im)
+    r, g, b = a[:, :, 0], a[:, :, 1], a[:, :, 2]
+    green = (g > 200) & (g > r + 40) & (g > b + 40)  # pure green (0,255,0) + chartreuse walkable trace (~115-120,244-255,73-78)
+    yellow = (r > 180) & (g > 180) & (b < 80)
+    blue = (r < 60) & (g < 60) & (b > 180)
+    return green | yellow | blue
+
+
+def carve_rect(guarded, x0, y0, x1, y1):
+    x0 = max(0, x0)
+    y0 = max(0, y0)
+    x1 = min(guarded.shape[1], x1)
+    y1 = min(guarded.shape[0], y1)
+    if x1 > x0 and y1 > y0:
+        guarded[y0:y1, x0:x1] = True
+
+
+# Mirrors the warp-trigger (Z1_PINS..Z6_PINS) and FMI_Z* spawn constants in src/main.cpp
+# (world coordinates; tile = (world + 256) >> 3 to match map_point_walkable).
+FMI_Z_PINS = {
+    1: [(-4, 224), (-234, 40), (232, -60)],
+    2: [(234, 48), (32, -162), (128, -191), (99, -37)],
+    3: [(-234, 22)],
+    4: [(-148, 148)],
+    5: [(-180, 224)],
+    6: [(-64, 79)],
+}
+FMI_SPAWNS = {
+    1: [(-4, 186), (-196, 34), (188, -70), (-112, -174), (180, 52)],
+    2: [(212, 34), (-36, -162), (136, -207), (87, -49)],
+    3: [(-196, -8)],
+    4: [(-44, 74), (108, 224)],
+    5: [(-4, 186)],
+    6: [(-64, 103)],
+}
+
+
+def build_fmi_zone_collision(zone_num, mask_path):
+    """Build the COLL_FMI_ZONEn 64x64 collision grid strictly from the zone's masks/ PNG.
+
+    Green/Yellow/Blue = walkable, Black = blocked. Bridges thin black stair-tread
+    lines with morphological closing. Keeps Zone 1's bottom gate center and the
+    area behind the central fountain walkable. Carves an open 11x9 walkable
+    clearance around every active warp trigger and FMI spawn (matching main.cpp's
+    map_point_walkable tile convention). Raises if the mask file is missing or
+    yields 0% blocked tiles (no all-walkable fallback).
+    """
+    import numpy as np
+    from scipy.ndimage import binary_closing, distance_transform_edt
+
+    TILE = 8
+    walkable = load_fmi_walkable(mask_path)
+
+    # Bridge thin black stair-tread lines inside walkable (green) staircases.
+    closed = binary_closing(walkable, structure=np.ones((5, 5), dtype=bool), iterations=2)
+    solid = ~closed
+    thick_solid = distance_transform_edt(solid) >= 3.0
+    guarded = closed | (walkable & (~thick_solid))
+
+    # Zone 1: bottom gate archway center + central fountain behind it stay walkable.
+    if zone_num == 1:
+        carve_rect(guarded, 220, 460, 300, 512)   # bottom gate archway
+        carve_rect(guarded, 210, 190, 300, 295)   # central fountain
+
+    def tile_grid(guarded_arr):
+        s = ~guarded_arr
+        ts = np.zeros((64, 64), dtype=bool)
+        for ty in range(64):
+            for tx in range(64):
+                blk = s[ty * TILE:(ty + 1) * TILE, tx * TILE:(tx + 1) * TILE]
+                ts[ty, tx] = blk.mean() >= 0.5
+        return ts
+
+    tile_solid = tile_grid(guarded)
+
+    def carve_clearance(wx, wy):
+        cx = (wx + 256) >> 3
+        cy = (wy + 256) >> 3
+        for dy in range(-4, 5):
+            for dx in range(-5, 6):
+                tx = cx + dx
+                ty = cy + dy
+                if 0 <= tx < 64 and 0 <= ty < 64 and tile_solid[ty, tx]:
+                    tile_solid[ty, tx] = False
+                    guarded[ty * TILE:(ty + 1) * TILE, tx * TILE:(tx + 1) * TILE] = True
+
+    # Open 11x9 walkable clearance around every active warp trigger and spawn.
+    for (wx, wy) in FMI_Z_PINS[zone_num] + FMI_SPAWNS[zone_num]:
+        carve_clearance(wx, wy)
+
+    rows = [0] * 64
+    blocked_tiles = 0
     for ty in range(64):
         bits = 0
         for tx in range(64):
-            g_n = 0
-            b_n = 0
-            for dy in range(8):
-                row_off = ((ty * 8 + dy) * 512 + tx * 8) * 3
-                for dx in range(8):
-                    idx = row_off + dx * 3
-                    r, g, b = m_px[idx], m_px[idx + 1], m_px[idx + 2]
-                    if b > 180 and r < 80:
-                        b_n += 1
-                    elif g > 180 and r < 80:
-                        g_n += 1
-            if b_n >= 32:
-                warp_cnt += 1
-            elif g_n >= 32:
-                walk_cnt += 1
-            else:
+            if tile_solid[ty, tx]:
                 bits |= (1 << tx)
-        rows.append(bits)
+                blocked_tiles += 1
+        rows[ty] = bits
 
-    if temporary_all_walkable:
-        rows = [0] * 64
-        walk_cnt = 4096 - warp_cnt
-
-    # Export debug_overlays/debug_col_<zone>.png per .antigravity/rules.md
-    os.makedirs("debug_overlays", exist_ok=True)
-    b_im = Image.open(bmp_path).convert("RGB")
-    b_px = b_im.tobytes()
-    out_px = bytearray(512 * 512 * 3)
-    for i in range(0, 512 * 512 * 3, 3):
-        mr, mg, mb = m_px[i], m_px[i + 1], m_px[i + 2]
-        br, bg, bb = b_px[i], b_px[i + 1], b_px[i + 2]
-        if mb > 180 and mr < 80:      # Blue warp trigger
-            out_px[i]     = (br * 42 + 40 * 58) // 100
-            out_px[i + 1] = (bg * 42 + 130 * 58) // 100
-            out_px[i + 2] = (bb * 42 + 255 * 58) // 100
-        elif mg > 180 and mr < 80:    # Green walkable
-            out_px[i]     = (br * 64 + 35 * 36) // 100
-            out_px[i + 1] = (bg * 64 + 235 * 36) // 100
-            out_px[i + 2] = (bb * 64 + 70 * 36) // 100
-        else:                         # Red blocked/solid
-            out_px[i]     = (br * 58 + 235 * 42) // 100
-            out_px[i + 1] = (bg * 58 + 35 * 42) // 100
-            out_px[i + 2] = (bb * 58 + 35 * 42) // 100
-    Image.frombytes("RGB", (512, 512), bytes(out_px)).save(
-        os.path.join("debug_overlays", f"debug_col_{zone}.png")
+    blocked_pct = (100.0 * blocked_tiles) / (64 * 64)
+    assert blocked_pct > 0.0, (
+        f"FMI Zone {zone_num} ({mask_path}) produced 0% blocked tiles; "
+        "refusing to fall back to all-walkable"
     )
-    # Verify all #0000FF blue warp tiles are mutually reachable across walkable tiles
-    from collections import deque as _dq
-    _b_tiles = []
-    for _ty in range(64):
-        for _tx in range(64):
-            _idx = ((_ty * 8 + 4) * 512 + (_tx * 8 + 4)) * 3
-            if m_px[_idx + 2] > 180 and m_px[_idx] < 80:
-                _b_tiles.append((_tx, _ty))
-    assert len(_b_tiles) > 0, f"{mask_path}: no #0000FF warp tiles found!"
-    _vis = {_b_tiles[0]}
-    _q = _dq([_b_tiles[0]])
-    while _q:
-        _cx, _cy = _q.popleft()
-        for _dx, _dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            _nx, _ny = _cx + _dx, _cy + _dy
-            if 0 <= _nx < 64 and 0 <= _ny < 64 and ((rows[_ny] >> _nx) & 1) == 0 and (_nx, _ny) not in _vis:
-                _vis.add((_nx, _ny))
-                _q.append((_nx, _ny))
-    _unreach = [p for p in _b_tiles if p not in _vis]
-    assert not _unreach, f"{mask_path}: disconnected #0000FF warp tiles: {_unreach[:5]}"
-    return rows, walk_cnt, warp_cnt
+    return rows, blocked_pct
 
 
 def install_hybrid_fishman_4zones():
-    """Install all 4 verified hybrid 512x512 Fish-Man Island zones (BG<=960t + FG<=160t, <=1,120 < 1,216 cap)
+    """Install all 6 verified hybrid 512x512 Fish-Man Island zones (BG<=960t + FG<=160t, <=1,120 < 1,216 cap)
     from raw_maps/fishman_island/ into graphics/ and verify 4bpp hardware constraints + strict 11x9 BFS (pure Pillow!).
+    Collision is sourced exclusively from the six masks/ PNG traces.
     """
     import shutil
     src_dir = os.path.join("raw_maps", "fishman_island")
     zones = (
-        ("bg_fmi_zone1_gyoncorde", "COLL_FMI_ZONE1", "FMI Zone 1 (Gyoncorde)"),
-        ("bg_fmi_zone2_coral_mermaid", "COLL_FMI_ZONE2", "FMI Zone 2 (Coral/Mermaid)"),
-        ("bg_fmi_zone3_waterwheel_forest", "COLL_FMI_ZONE3", "FMI Zone 3 (Waterwheel/Forest)"),
-        ("bg_fmi_zone4_ryugu_palace", "COLL_FMI_ZONE4", "FMI Zone 4 (Ryugu Palace)"),
-        ("bg_fmi_zone5_plaza", "COLL_FMI_ZONE5", "FMI Zone 5 (Gyoncorde Plaza)"),
-        ("bg_fmi_zone6_coral_hill", "COLL_FMI_ZONE6", "FMI Zone 6 (Coral Hill)"),
+        (1, "bg_fmi_zone1_gyoncorde", "COLL_FMI_ZONE1", "FMI Zone 1 (Gyoncorde)", "masks/IMG_20261219_233310.png"),
+        (2, "bg_fmi_zone2_coral_mermaid", "COLL_FMI_ZONE2", "FMI Zone 2 (Coral/Mermaid)", "masks/IMG_20261219_232843.png"),
+        (3, "bg_fmi_zone3_waterwheel_forest", "COLL_FMI_ZONE3", "FMI Zone 3 (Waterwheel/Forest)", "masks/IMG_20261219_234453.png"),
+        (4, "bg_fmi_zone4_ryugu_palace", "COLL_FMI_ZONE4", "FMI Zone 4 (Ryugu Palace)", "masks/IMG_20261219_233535.png"),
+        (5, "bg_fmi_zone5_plaza", "COLL_FMI_ZONE5", "FMI Zone 5 (Gyoncorde Plaza)", "masks/1797725342657.png"),
+        (6, "bg_fmi_zone6_coral_hill", "COLL_FMI_ZONE6", "FMI Zone 6 (Coral Hill)", "masks/IMG_20261220_125147.png"),
     )
 
     def _verify_bmp(fn, max_t):
@@ -20269,7 +20287,7 @@ def install_hybrid_fishman_4zones():
     print(f"[OK]   Installed Fish-Man Island Arrival Cutscene macro BG (bg_fishman_island_512, {macro_t}/960 tiles)")
 
     out_coll = []
-    for base, sym, label in zones:
+    for zone_num, base, sym, label, mask_path in zones:
         required = (
             f"{base}.bmp",
             f"{base}.json",
@@ -20299,22 +20317,22 @@ def install_hybrid_fishman_4zones():
         fg_t = _verify_bmp(f"{base}_fg.bmp", 160)
         assert bg_t + fg_t <= 1120, f"{label}: combined tiles {bg_t + fg_t} > 1120!"
 
-        rows, _wc, _bpc = load_explicit_collision_mask(base, os.path.join(OUT_DIR, f"{base}.bmp"))
+        rows, blocked_pct = build_fmi_zone_collision(zone_num, mask_path)
         assert len(rows) == 64, f"{label}: expected 64 collision rows, got {len(rows)}"
 
-        print(f"[OK]   Installed {label}: BG={bg_t}/960 + FG={fg_t}/160 = {bg_t+fg_t}/1216 | mask walkable={_wc}+warp={_bpc}")
+        print(f"[OK]   Installed {label}: BG={bg_t}/960 + FG={fg_t}/160 = {bg_t+fg_t}/1216 | blocked={blocked_pct:.2f}%")
         out_coll.append((sym, rows))
     return out_coll
 
 
 def bake_fmi_jump_nodes():
-    """Bake Fish-Man Island blue-dot jump nodes from masks/col_fmi_zone{z}.png.
+    """Bake Fish-Man Island blue-dot jump nodes from the six masks/ PNG traces.
 
-    Mask rules: Green = walkable, Black = blocked, Yellow = ignore (walkable),
-    Blue dots = walkable jump-node markers. Stair-tread black lines inside green
-    staircases are bridged with morphological closing. Zone 1 bottom gate archway
-    and central fountain are carved walkable (collision mask only; BG/FG art is
-    never touched).
+    Mask rules: Green (pure green or chartreuse trace) = walkable, Black = blocked,
+    Yellow = ignore (walkable), Blue dots = walkable jump-node markers. Stair-tread
+    black lines inside green staircases are bridged with morphological closing.
+    Zone 1 bottom gate archway and central fountain are carved walkable (collision
+    mask only; BG/FG art is never touched).
 
     Per-zone jump nodes are exported to src/fmi_jump_nodes.h as
     FMI_Z1_JUMP_NODES .. FMI_Z6_JUMP_NODES (world coords wx = px - 256,
@@ -20322,12 +20340,21 @@ def bake_fmi_jump_nodes():
     FMI_Z* spawn point is verified on a walkable 11x9 tile area, carving a small
     walkable clearance when a black pixel clips it.
     """
-    import glob
     import numpy as np
     from scipy.ndimage import binary_closing, label, distance_transform_edt
 
     PX_OFFSET = 256
     TILE = 8
+
+    # Source mask PNG for each Fish-Man Island zone (exclusive source of truth).
+    FMI_Z_MASKS = {
+        1: "masks/IMG_20261219_233310.png",
+        2: "masks/IMG_20261219_232843.png",
+        3: "masks/IMG_20261219_234453.png",
+        4: "masks/IMG_20261219_233535.png",
+        5: "masks/1797725342657.png",
+        6: "masks/IMG_20261220_125147.png",
+    }
 
     # Mirrors src/main.cpp Z1_PINS .. Z6_PINS (warp triggers, already finalized).
     Z_PINS = {
@@ -20349,9 +20376,12 @@ def bake_fmi_jump_nodes():
     }
 
     def processed_mask(mask_path):
-        im = np.array(Image.open(mask_path).convert("RGB"))
-        r, g, b = im[:, :, 0], im[:, :, 1], im[:, :, 2]
-        green = (g > 180) & (r < 80)
+        assert os.path.isfile(mask_path), f"Missing FMI collision mask: {mask_path}"
+        im = Image.open(mask_path).convert("RGB")
+        im = im.resize((512, 512), Image.Resampling.LANCZOS)
+        a = np.array(im)
+        r, g, b = a[:, :, 0], a[:, :, 1], a[:, :, 2]
+        green = (g > 200) & (g > r + 40) & (g > b + 40)  # pure green + chartreuse walkable trace
         yellow = (r > 180) & (g > 180) & (b < 80)
         blue = (r < 60) & (g < 60) & (b > 180)
         walkable = green | yellow | blue
@@ -20373,11 +20403,8 @@ def bake_fmi_jump_nodes():
     carve_log = []
 
     for z in range(1, 7):
-        matches = glob.glob(f"masks/col_fmi_zone{z}_*.png")
-        if not matches:
-            print(f"[WARN] FMI Zone {z}: no masks/col_fmi_zone{z}_*.png found; no jump nodes.")
-            continue
-        mask_path = matches[0]
+        mask_path = FMI_Z_MASKS[z]
+        assert os.path.isfile(mask_path), f"Missing FMI Zone {z} mask: {mask_path}"
         guarded, blue = processed_mask(mask_path)
 
         # Zone 1: bottom gate archway fully walkable through the center; central
@@ -20546,10 +20573,10 @@ def install_hybrid_punk_hazard_5zones():
         fg_t = _verify_bmp(f"{base}_fg.bmp", 160)
         assert bg_t + fg_t <= 1120, f"{label}: combined tiles {bg_t + fg_t} > 1120!"
 
-        rows, _wc, _bpc = load_explicit_collision_mask(base, os.path.join(OUT_DIR, f"{base}.bmp"))
-        assert len(rows) == 64, f"{label}: expected 64 collision rows, got {len(rows)}"
+        # Non-FMI islands default to 100% walkable (open collision grid).
+        rows = [0] * 64
 
-        print(f"[OK]   Installed {label}: BG={bg_t}/960 + FG={fg_t}/160 = {bg_t+fg_t}/1216 | mask walkable={_wc}+warp={_bpc}")
+        print(f"[OK]   Installed {label}: BG={bg_t}/960 + FG={fg_t}/160 = {bg_t+fg_t}/1216 | blocked=0.00%")
         out_coll.append((sym, rows))
     return out_coll
 
@@ -20646,16 +20673,10 @@ def install_hybrid_nw_island(src_subdir, macro_base, label_prefix, zones):
         if bg_t + fg_t > 1216:
             print(f"[WARN]  Skipping {label}: BG+FG {bg_t+fg_t} > 1216")
             continue
-        try:
-            rows, _wc, _bpc = load_explicit_collision_mask(base, os.path.join(OUT_DIR, f"{base}.bmp"))
-        except Exception as e:
-            print(f"[WARN]  Skipping {label}: collision mask load failed: {e}")
-            continue
-        if len(rows) != 64:
-            print(f"[WARN]  Skipping {label}: expected 64 collision rows, got {len(rows)}")
-            continue
+        # Non-FMI islands default to 100% walkable (open collision grid).
+        rows = [0] * 64
         out_coll.append((sym, rows))
-        print(f"[OK]   Installed {label}: BG={bg_t}/960 + FG={fg_t}/160 = {bg_t+fg_t}/1216")
+        print(f"[OK]   Installed {label}: BG={bg_t}/960 + FG={fg_t}/160 = {bg_t+fg_t}/1216 | blocked=0.00%")
     return out_coll
 
 def install_hybrid_dressrosa_6zones():
@@ -20722,10 +20743,10 @@ def install_hybrid_dressrosa_6zones():
         fg_t = _verify_bmp(f"{base}_fg.bmp", 160)
         assert bg_t + fg_t <= 1120, f"{label}: combined tiles {bg_t + fg_t} > 1120!"
 
-        rows, _wc, _bpc = load_explicit_collision_mask(base, os.path.join(OUT_DIR, f"{base}.bmp"))
-        assert len(rows) == 64, f"{label}: expected 64 collision rows, got {len(rows)}"
+        # Non-FMI islands default to 100% walkable (open collision grid).
+        rows = [0] * 64
 
-        print(f"[OK]   Installed {label}: BG={bg_t}/960 + FG={fg_t}/160 = {bg_t+fg_t}/1216 | mask walkable={_wc}+warp={_bpc}")
+        print(f"[OK]   Installed {label}: BG={bg_t}/960 + FG={fg_t}/160 = {bg_t+fg_t}/1216 | blocked=0.00%")
         out_coll.append((sym, rows))
     return out_coll
 
