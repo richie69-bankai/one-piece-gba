@@ -28,3 +28,8 @@ Before editing anything, read:
 6. Push to `main`.
 7. Verify the GitHub Actions `Build GBA ROM` workflow passes.
    - Do NOT require local `make -j4` if `devkitARM` is not installed; CI builds the ROM.
+
+## 5. Debugging & known fixes (never violate)
+- Before debugging anything in `tools/gen_assets.py` or `src/`, read `Bugs/known_fixes.md` and apply any matching root-cause fix first.
+- After solving a bug, append a new entry to `Bugs/known_fixes.md` (symptom → root cause → fix → verification).
+- Never leave active islands in `temporary_all_walkable`; never use standalone dilation on collision masks; never commit unintended `graphics/*.bmp` regenerations or `tools/__pycache__/`.

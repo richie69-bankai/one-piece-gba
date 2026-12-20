@@ -9,5 +9,17 @@
         "gh run*"
       ]
     }
+  },
+  "subagents": {
+    "gba-auditor": {
+      "description": "Audits GBA asset pipeline changes for 4bpp/VRAM violations, missing asset configs, unintended graphics changes, and Python/C++ collision mismatches before commits.",
+      "checks": [
+        "git diff for 4bpp/VRAM violations (BG <= 960 tiles, FG <= 256 tiles, BG + FG <= 1216 dual-layer cap)",
+        "missing .json asset configs for any graphics/*.bmp",
+        "unintended graphics/ changes (stray regenerations not part of the task)",
+        "Python/C++ collision mismatches (mask packing vs src/ lookup alignment, temporary_all_walkable leftovers)"
+      ],
+      "trigger": "pre-commit"
+    }
   }
 }
