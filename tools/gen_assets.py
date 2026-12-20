@@ -20196,54 +20196,80 @@ def build_fmi_zone_collision(zone_num, mask_path):
     solid = ~closed
     guarded = closed.copy()
 
-    # Zone 1: enforce structure collision rules, then re-carve walkable areas.
+    # Zone 1: enforce structure collision rules from mask geometry (no rigid axis-aligned
+    # boxes that cut across curved walls, bridge mouths, or open paths).
     if zone_num == 1:
         # --- Block structures that should NOT be walkable ---
 
-        # Right/east colonnade ring wall overlooking the arched stone bridge and right water canal.
-        guarded[120:240, 300:440] = False   # right/east colonnade ring wall
+        # Central fountain basin: block as an ellipse tightly matching the stone rim.
+        # Surrounding circular floor stays walkable (.).
+        cy, cx = 200, 243          # ellipse center (y, x) in pixels
+        ry, rx = 28, 50            # ellipse radii
+        yy, xx = np.ogrid[:guarded.shape[0], :guarded.shape[1]]
+        fountain_ellipse = ((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2 <= 1.0
+        guarded[fountain_ellipse] = False
 
-        # Front-right/south-east curved colonnade arches.
-        guarded[160:224, 200:360] = False   # south-east curved colonnade arches
-
-        # Elevated upper-left ledge behind the ring structure = fully blocked.
-        guarded[110:220, 120:240] = False
+        # East & south-east colonnade ring wall: continuous curved arc/band along the
+        # solid stone parapet and pillar bases. Do NOT block archway doorways.
+        for y in range(100, 321):
+            t = (y - 100) / 220.0
+            x_edge = int(440 - t * 60)   # curve from x=440 (top) to x=380 (bottom)
+            if not (128 <= y <= 156 or 216 <= y <= 232):   # archway gaps stay open
+                if x_edge < 512:
+                    guarded[y, x_edge:512] = False
 
         # Right water canal above/below the right stone bridge = fully blocked.
-        # Stone bridge deck stays walkable (carved below).
         guarded[140:160, 350:440] = False   # water canal upper
         guarded[224:240, 350:440] = False   # water canal lower
-        # Stone bridge deck stays walkable over the right canal.
-        carve_rect(guarded, 160, 350, 224, 440)   # bridge deck over right canal
 
         # Bottom gate: block ONLY pillar ground bases, NEVER the curved arch overhead.
-        # Left gate pillar ground base (x=220-240) = blocked.
-        guarded[460:512, 220:240] = False
-        # Right gate pillar ground base (x=272-300) = blocked.
-        guarded[460:512, 272:300] = False
+        guarded[460:512, 220:240] = False   # left gate pillar ground base
+        guarded[460:512, 272:300] = False   # right gate pillar ground base
 
         # --- Re-carve walkable areas (overrides any blocking above) ---
 
-        # Central fountain behind the gate stays walkable.
-        carve_rect(guarded, 210, 190, 300, 295)   # central fountain
+        # Stone bridge deck over right canal + both entry mouths = continuous corridor.
+        carve_rect(guarded, 160, 350, 224, 440)   # bridge deck over right canal
+        carve_rect(guarded, 140, 340, 224, 460)   # left entry mouth
+        carve_rect(guarded, 350, 340, 460, 460)   # right entry mouth
+
         # Gate center vertical corridor: continuously walkable from bottom edge,
         # north past the top of the arch curve onto the main stone plaza.
         carve_rect(guarded, 236, 380, 276, 512)   # gate center corridor (full arch height)
+
         # Amphitheater ring archway doorways: clear corridors between pillar bases
         # into/out of the ring interior (exterior <-> courtyard).
         carve_rect(guarded, 236, 128, 276, 156)   # top archway corridor
         carve_rect(guarded, 236, 216, 276, 232)   # bottom archway corridor
         carve_rect(guarded, 156, 184, 192, 216)   # left archway corridor
         carve_rect(guarded, 296, 184, 320, 216)   # right archway corridor
+
         # Amphitheater interior (fountain courtyard, tiered steps) walkable.
         carve_rect(guarded, 192, 156, 296, 220)   # colonnade interior
 
-    # Zone 2: clear diagonal staircase pinch points in Seashell-House Village.
-    # Lower diagonal striped staircase pinch at middle gap (pixel x=160-199, y=320-327).
+    # Zone 2: clear diagonal staircase corridors in Seashell-House Village.
+    # Diagonal polygon corridors (not axis-aligned boxes) extending 2+ cells past
+    # both top and bottom landing lips.
     if zone_num == 2:
-        carve_rect(guarded, 160, 320, 200, 328)   # lower staircase middle gap
-        # Upper diagonal striped staircase pinch (connect left column to right side).
-        carve_rect(guarded, 160, 288, 264, 304)   # upper staircase gap
+        # Lower diagonal striped staircase: bottom sandy floor -> pink coral terrace
+        # Diagonal band from bottom-right (x~170, y=512) up-left to (x~70, y=300).
+        for y in range(300, 512):
+            t = (512 - y) / 212.0
+            cx_stair = int(170 - t * 100)
+            half_w = 35
+            x0 = max(0, cx_stair - half_w)
+            x1 = min(guarded.shape[1], cx_stair + half_w)
+            guarded[y, x0:x1] = True
+
+        # Upper diagonal striped staircase: pink coral terrace -> upper shell terrace
+        # Diagonal band from bottom-left (x~35, y=400) up-right to (x~240, y=200).
+        for y in range(200, 400):
+            t = (400 - y) / 200.0
+            cx_stair = int(35 + t * 205)
+            half_w = 30
+            x0 = max(0, cx_stair - half_w)
+            x1 = min(guarded.shape[1], cx_stair + half_w)
+            guarded[y, x0:x1] = True
 
     def tile_grid(guarded_arr):
         s = ~guarded_arr
