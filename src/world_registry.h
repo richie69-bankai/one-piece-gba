@@ -168,18 +168,18 @@ constexpr int FMI_Z2_EAST_WX = 212;
 constexpr int FMI_Z2_EAST_WY = 34;
 constexpr int FMI_Z2_TUBE_WX = -36;
 constexpr int FMI_Z2_TUBE_WY = -162;
-constexpr int FMI_Z2_MUSH_WX = 180;
-constexpr int FMI_Z2_MUSH_WY = 52;
-constexpr int FMI_Z2_BRIDGE_WX = 100;
-constexpr int FMI_Z2_BRIDGE_WY = 160;
+constexpr int FMI_Z2_MUSH_WX = 136;
+constexpr int FMI_Z2_MUSH_WY = -207;
+constexpr int FMI_Z2_BRIDGE_WX = 87;
+constexpr int FMI_Z2_BRIDGE_WY = -49;
 constexpr int FMI_Z3_WEST_WX = -196;
 constexpr int FMI_Z3_WEST_WY = -8;
 constexpr int FMI_Z4_PORTAL_WX = -44;
 constexpr int FMI_Z4_PORTAL_WY = 74;
 constexpr int FMI_Z5_MAIN_WX = -4;
 constexpr int FMI_Z5_MAIN_WY = 186;
-constexpr int FMI_Z6_MAIN_WX = -4;
-constexpr int FMI_Z6_MAIN_WY = 186;
+constexpr int FMI_Z6_MAIN_WX = -64;
+constexpr int FMI_Z6_MAIN_WY = 103;
 // Fish-Man Island Zone 1<->6 mushroom-house right-side stair & Zone 4<->5 right-side stair
 // (feet = WY + 10, 11x9 BFS verified, >=3 tiles from warps):
 constexpr int FMI_Z1_STAIR_WX = 180;

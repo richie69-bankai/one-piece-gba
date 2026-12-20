@@ -4435,16 +4435,15 @@ namespace
                 {FMI_Z1_MAIN_WX, 224, true},      // Return to Sea
                 {-234, 40, false},                 // Zone 2 (West road)
                 {232, -60, false},                 // Zone 3 (East bridge)
-                {80, -140, false},                 // Zone 5 (Gyoncorde Plaza entry)
             };
-            static constexpr ExitPinDef Z2_PINS[] = { {234, 48, false}, {32, -162, false}, {180, 52, false}, {100, 160, false} };
+            static constexpr ExitPinDef Z2_PINS[] = { {234, 48, false}, {32, -162, false}, {128, -191, false}, {99, -37, false} };
             static constexpr ExitPinDef Z3_PINS[] = { {-234, 22, false} };
             static constexpr ExitPinDef Z4_PINS[] = { {-148, 148, false} };
             static constexpr ExitPinDef Z5_PINS[] = {
                 {-180, 224, false},                // Zone 2 (wooden bridge return)
             };
-            static constexpr ExitPinDef Z6_PINS[] = { {180, 52, false} };
-            if(zone_id == 1) exit_pins.init(Z1_PINS, 4, cam);
+            static constexpr ExitPinDef Z6_PINS[] = { {-64, 79, false} };
+            if(zone_id == 1) exit_pins.init(Z1_PINS, 3, cam);
             else if(zone_id == 2) exit_pins.init(Z2_PINS, 4, cam);
             else if(zone_id == 3) exit_pins.init(Z3_PINS, 1, cam);
             else if(zone_id == 4) exit_pins.init(Z4_PINS, 1, cam);
@@ -4721,8 +4720,7 @@ namespace
                     (feet_x <= -224 && feet_y >= 0 && feet_y <= 80) ||
                     (feet_x >= 220 && feet_y >= -96 && feet_y <= -24) ||
                     (feet_x <= -184 && feet_y >= -212 && feet_y <= -148) ||
-                    (feet_x >= -156 && feet_x <= -88 && feet_y <= -218) ||
-                    (feet_x >= 70 && feet_x <= 90 && feet_y >= -150 && feet_y <= -130);
+                    (feet_x >= -156 && feet_x <= -88 && feet_y <= -218);
             }
             else if(zone_id == 2)
             {
@@ -4752,8 +4750,7 @@ namespace
             else if(zone_id == 6)
             {
                 in_walk_warp = in_walk_warp ||
-                    (feet_x >= 228 && feet_y >= 32 && feet_y <= 64) ||
-                    (feet_x >= 16 && feet_x <= 48 && feet_y <= -156);
+                    (feet_x >= -74 && feet_x <= -54 && feet_y >= 69 && feet_y <= 89);
             }
             if(warp_cooldown == 0 && !in_walk_warp)
             {
@@ -4788,8 +4785,6 @@ namespace
                         return do_warp("CORAL HILLS & COVE", "Entering Fish-Man Zone 2...", 0, GameState::FMI_ZONE2_EXPLORE);
                     if(warp_armed && feet_x >= 220 && feet_y >= -96 && feet_y <= -24)
                         return do_warp("WATERWHEEL & FOREST", "Entering Fish-Man Zone 3...", 0, GameState::FMI_ZONE3_EXPLORE);
-                    if(warp_armed && feet_x >= 70 && feet_x <= 90 && feet_y >= -150 && feet_y <= -130)
-                        return do_warp("GYONCORDE PLAZA (Z5)", "Entering Fish-Man Zone 5...", 0, GameState::FMI_ZONE5_EXPLORE);
                 }
                 else if(zone_id == 2)
                 {
@@ -4802,9 +4797,9 @@ namespace
                         prog.fmi_palace_return_zone = 2;
                         return do_warp("RYUGU PALACE!", "Riding bubble tube to Zone 4...", 0, GameState::FMI_ZONE4_EXPLORE);
                     }
-                    if(warp_armed && feet_x >= 170 && feet_x <= 190 && feet_y >= 42 && feet_y <= 62)
+                    if(warp_armed && feet_x >= 118 && feet_x <= 138 && feet_y >= -201 && feet_y <= -181)
                         return do_warp("CORAL HILL", "Entering Fish-Man Zone 6...", 0, GameState::FMI_ZONE6_EXPLORE);
-                    if(warp_armed && feet_x >= 90 && feet_x <= 110 && feet_y >= 150 && feet_y <= 170)
+                    if(warp_armed && feet_x >= 89 && feet_x <= 109 && feet_y >= -47 && feet_y <= -27)
                         return do_warp("GYONCORDE PLAZA", "Entering Fish-Man Zone 5...", 0, GameState::FMI_ZONE5_EXPLORE);
                 }
                 else if(zone_id == 3)
@@ -4831,7 +4826,7 @@ namespace
                 }
                 else if(zone_id == 6)
                 {
-                    if(warp_armed && feet_x >= 170 && feet_x <= 190 && feet_y >= 42 && feet_y <= 62)
+                    if(warp_armed && feet_x >= -74 && feet_x <= -54 && feet_y >= 69 && feet_y <= 89)
                         return do_warp("MUSHROOM HOUSE", "Returning to Fish-Man Zone 2...", 4, GameState::FMI_ZONE2_EXPLORE);
                 }
             }
