@@ -172,6 +172,10 @@ constexpr int FMI_Z3_WEST_WX = -196;
 constexpr int FMI_Z3_WEST_WY = -8;
 constexpr int FMI_Z4_PORTAL_WX = -44;
 constexpr int FMI_Z4_PORTAL_WY = 74;
+constexpr int FMI_Z5_MAIN_WX = -4;
+constexpr int FMI_Z5_MAIN_WY = 186;
+constexpr int FMI_Z6_MAIN_WX = -4;
+constexpr int FMI_Z6_MAIN_WY = 186;
 constexpr int PH_CAM_MIN_X = -136;
 constexpr int PH_CAM_MAX_X = 136;
 constexpr int PH_CAM_MIN_Y = -176;
@@ -268,8 +272,12 @@ constexpr int JAYA_CAM_MAX_Y = 640;
 constexpr int SKYPIEA_SPAWN_WX = 64;
 constexpr int SKYPIEA_SPAWN_WY = 144;
 constexpr int SKYPIEA_CAM_MIN_X = -640;
-constexpr int SKYPIEA_CAM_MAX_X = 640;
-constexpr int SKYPIEA_CAM_MIN_Y = -640;
-constexpr int SKYPIEA_CAM_MAX_Y = 640;
+ constexpr int SKYPIEA_CAM_MAX_X = 640;
+ constexpr int SKYPIEA_CAM_MIN_Y = -640;
+ constexpr int SKYPIEA_CAM_MAX_Y = 640;
+ constexpr int ELBAF_CAM_MIN_X = -800;
+ constexpr int ELBAF_CAM_MAX_X = 800;
+ constexpr int ELBAF_CAM_MIN_Y = -800;
+ constexpr int ELBAF_CAM_MAX_Y = 800;
 
 #endif

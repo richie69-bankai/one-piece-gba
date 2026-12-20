@@ -166,6 +166,10 @@
 #include "bn_regular_bg_items_bg_fmi_zone3_waterwheel_forest_fg.h"
 #include "bn_regular_bg_items_bg_fmi_zone4_ryugu_palace.h"
 #include "bn_regular_bg_items_bg_fmi_zone4_ryugu_palace_fg.h"
+#include "bn_regular_bg_items_bg_fmi_zone5_plaza.h"
+#include "bn_regular_bg_items_bg_fmi_zone5_plaza_fg.h"
+#include "bn_regular_bg_items_bg_fmi_zone6_coral_hill.h"
+#include "bn_regular_bg_items_bg_fmi_zone6_coral_hill_fg.h"
 #include "bn_regular_bg_items_bg_punk_hazard_512.h"
 #include "bn_regular_bg_items_bg_ph_zone1_burning_factory.h"
 #include "bn_regular_bg_items_bg_ph_zone1_burning_factory_fg.h"
@@ -328,8 +332,10 @@ namespace
         FMI_ZONE1_EXPLORE,
         FMI_ZONE2_EXPLORE,
         FMI_ZONE3_EXPLORE,
-        FMI_ZONE4_EXPLORE,
-        PH_ARRIVAL_CUTSCENE,
+FMI_ZONE4_EXPLORE,
+         FMI_ZONE5_EXPLORE,
+         FMI_ZONE6_EXPLORE,
+         PH_ARRIVAL_CUTSCENE,
         PH_ZONE1_EXPLORE,
         PH_ZONE2_EXPLORE,
         PH_ZONE3_EXPLORE,
@@ -4348,7 +4354,8 @@ namespace
         const unsigned long long (&coll)[64] =
             (zone_id == 1) ? COLL_FMI_ZONE1 :
             ((zone_id == 2) ? COLL_FMI_ZONE2 :
-            ((zone_id == 3) ? COLL_FMI_ZONE3 : COLL_FMI_ZONE4));
+            ((zone_id == 3) ? COLL_FMI_ZONE3 : ((zone_id == 4) ? COLL_FMI_ZONE4 :
+            ((zone_id == 5) ? COLL_FMI_ZONE5 : COLL_FMI_ZONE6)))));
 
         int spawn_wx = FMI_Z1_MAIN_WX;
         int spawn_wy = FMI_Z1_MAIN_WY;
@@ -4369,9 +4376,17 @@ namespace
         {
             spawn_wx = FMI_Z3_WEST_WX; spawn_wy = FMI_Z3_WEST_WY; dir = Facing::RIGHT;
         }
-        else
+        else if(zone_id == 4)
         {
             spawn_wx = FMI_Z4_PORTAL_WX; spawn_wy = FMI_Z4_PORTAL_WY; dir = Facing::UP;
+        }
+        else if(zone_id == 5)
+        {
+            spawn_wx = FMI_Z5_MAIN_WX; spawn_wy = FMI_Z5_MAIN_WY; dir = Facing::UP;
+        }
+        else
+        {
+            spawn_wx = FMI_Z6_MAIN_WX; spawn_wy = FMI_Z6_MAIN_WY; dir = Facing::UP;
         }
 
         bn::fixed lx = bn::fixed(spawn_wx);
@@ -4391,12 +4406,15 @@ namespace
             (zone_id == 1) ? bn::regular_bg_items::bg_fmi_zone1_gyoncorde :
             ((zone_id == 2) ? bn::regular_bg_items::bg_fmi_zone2_coral_mermaid :
             ((zone_id == 3) ? bn::regular_bg_items::bg_fmi_zone3_waterwheel_forest :
-                              bn::regular_bg_items::bg_fmi_zone4_ryugu_palace));
+                              bn::regular_bg_items::bg_fmi_zone4_ryugu_palace :
+                              ((zone_id == 4) ? bn::regular_bg_items::bg_fmi_zone5_plaza :
+                              bn::regular_bg_items::bg_fmi_zone6_coral_hill))));
         const bn::regular_bg_item& fg_item =
             (zone_id == 1) ? bn::regular_bg_items::bg_fmi_zone1_gyoncorde_fg :
             ((zone_id == 2) ? bn::regular_bg_items::bg_fmi_zone2_coral_mermaid_fg :
             ((zone_id == 3) ? bn::regular_bg_items::bg_fmi_zone3_waterwheel_forest_fg :
-                              bn::regular_bg_items::bg_fmi_zone4_ryugu_palace_fg));
+                              ((zone_id == 4) ? bn::regular_bg_items::bg_fmi_zone4_ryugu_palace_fg :
+                              bn::regular_bg_items::bg_fmi_zone6_coral_hill_fg))));
 
         bn::regular_bg_ptr bg = bg_item.create_bg(0, 0);
         bg.set_camera(cam);
@@ -4415,10 +4433,14 @@ namespace
             static constexpr ExitPinDef Z2_PINS[] = { {234, 48, false}, {32, -162, false} };
             static constexpr ExitPinDef Z3_PINS[] = { {-234, 22, false} };
             static constexpr ExitPinDef Z4_PINS[] = { {-148, 148, false}, {108, 224, false} };
+            static constexpr ExitPinDef Z5_PINS[] = { {-180, 224, false}, {232, -60, false}, {-200, -180, false} };
+            static constexpr ExitPinDef Z6_PINS[] = { {234, 48, false}, {32, -162, false} };
             if(zone_id == 1) exit_pins.init(Z1_PINS, 5, cam);
             else if(zone_id == 2) exit_pins.init(Z2_PINS, 2, cam);
             else if(zone_id == 3) exit_pins.init(Z3_PINS, 1, cam);
-            else exit_pins.init(Z4_PINS, 2, cam);
+            else if(zone_id == 4) exit_pins.init(Z4_PINS, 2, cam);
+            else if(zone_id == 5) exit_pins.init(Z5_PINS, 3, cam);
+            else exit_pins.init(Z6_PINS, 2, cam);
         }
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
@@ -6436,8 +6458,17 @@ namespace
         place_crew_safe_64(coll, lx, ly, ux_p, uy_p, 3);
         place_crew_safe_64(coll, lx, ly, sx_p, sy_p, 4);
 
-        bn::fixed cx = clamp_fx(lx, bn::fixed(-136), bn::fixed(136));
-        bn::fixed cy = clamp_fx(ly, bn::fixed(-176), bn::fixed(176));
+        bn::fixed cam_min_x = bn::fixed(-136), cam_max_x = bn::fixed(136);
+        bn::fixed cam_min_y = bn::fixed(-176), cam_max_y = bn::fixed(176);
+        if(island_id == 31)
+        {
+            cam_min_x = bn::fixed(ELBAF_CAM_MIN_X);
+            cam_max_x = bn::fixed(ELBAF_CAM_MAX_X);
+            cam_min_y = bn::fixed(ELBAF_CAM_MIN_Y);
+            cam_max_y = bn::fixed(ELBAF_CAM_MAX_Y);
+        }
+        bn::fixed cx = clamp_fx(lx, cam_min_x, cam_max_x);
+        bn::fixed cy = clamp_fx(ly, cam_min_y, cam_max_y);
         bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
 
         bn::regular_bg_ptr bg = bg_item->create_bg(0, 0);
@@ -18184,6 +18215,12 @@ int main()
                 break;
             case GameState::FMI_ZONE4_EXPLORE:
                 state = run_fmi_zone_explore(text_gen, prog, 4);
+                break;
+            case GameState::FMI_ZONE5_EXPLORE:
+                state = run_fmi_zone_explore(text_gen, prog, 5);
+                break;
+            case GameState::FMI_ZONE6_EXPLORE:
+                state = run_fmi_zone_explore(text_gen, prog, 6);
                 break;
             case GameState::PH_ARRIVAL_CUTSCENE:
                 state = run_ph_arrival_cutscene(text_gen, prog);
