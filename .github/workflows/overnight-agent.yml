@@ -6,7 +6,7 @@ on:
       task_prompt:
         description: "Task prompt sent to OpenCode"
         required: true
-        default: "Verify FMI Zone 1 bottom gate is unblocked and Luffy can exit south"
+        default: "Read TASK.md first. Run the overnight New World handoff: scope is Fish-Man Island through Elbaf ONLY (FISH-MAN ISLAND, PUNK HAZARD, DRESSROSA, ZOU, WHOLE CAKE IS., WANO COUNTRY, EGGHEAD ISLAND, ELBAF). Follow the 4 workflows in TASK.md in order: (1) update TASK.md checkboxes per island/zone so crashes never redo completed work, (2) quantization audit via tools/audit_quantization.py --map <name> per AGENTS.md §10, flag/fix only where raw_maps/ sources exist and log absent sources as MISSING SOURCE (never fabricate art), (3) collision/spawn validation via python3 tools/check_masks.py --map <name>, fixing hard ERRORs with curved/diagonal geometry only (never giant axis-aligned rectangles, never block overhead arch openings), (4) playtest remaining FMI bugs (Fountain Amphitheater basin ellipse, curved east/SE colonnade ring walls, lower arched stone bridge mouth from Bugs/fmi zone 1.mp4, Seashell-House Village diagonal staircases if screenshot available) using PIL/numpy/ffmpeg/cv2 only, saving ASCII ./# slices and reports to tmp_playtest/. Nightly gate: git diff --name-only touches only allowlisted FMI->Elbaf files (revert out-of-scope immediately), py_compile any edited Python tool, run check_masks.py, upload tmp_playtest/ artifacts (quantization_report.md, mask_report.md, playtest slices) for morning review. Never git add -A or git add .; never touch masks/*.png or src/world_registry.h."
       test_zone:
         description: "Numeric zone id for AUTO_PLAYTEST_ZONE (1 = FMI_Z1)"
         required: false
@@ -100,6 +100,16 @@ jobs:
         run: python3 tools/audit_quantization.py
         continue-on-error: true
 
+      - name: Show quantization report
+        run: |
+          if [ -f tmp_playtest/quantization_report.md ]; then
+            echo "===== tmp_playtest/quantization_report.md ====="
+            cat tmp_playtest/quantization_report.md || true
+          else
+            echo "::warning::tmp_playtest/quantization_report.md not produced"
+          fi
+        continue-on-error: true
+
       - name: Validate collision masks and spawns
         run: python3 tools/check_masks.py
         continue-on-error: true
@@ -141,6 +151,13 @@ jobs:
           path: |
             tmp_playtest/
           retention-days: 7
+
+      - name: Log changed files before push
+        run: |
+          echo "===== unstaged changes ====="
+          git diff --name-only || true
+          echo "===== staged changes ====="
+          git diff --cached --name-only || true
 
       - name: Reset graphics and push overnight branch
         run: |
