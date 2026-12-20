@@ -32,7 +32,7 @@ jobs:
         run: |
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y \
-            xvfb tesseract-ocr python3-pip mgba nodejs npm
+            xvfb tesseract-ocr python3-pip mgba-sdl nodejs npm
           python3 -m pip install --break-system-packages pillow || python3 -m pip install pillow
 
       - name: Verify mGBA supports Lua --script
