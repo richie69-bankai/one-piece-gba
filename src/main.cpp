@@ -4713,7 +4713,8 @@ namespace
                     (feet_x <= -224 && feet_y >= 0 && feet_y <= 80) ||
                     (feet_x >= 220 && feet_y >= -96 && feet_y <= -24) ||
                     (feet_x <= -184 && feet_y >= -212 && feet_y <= -148) ||
-                    (feet_x >= -156 && feet_x <= -88 && feet_y <= -218);
+                    (feet_x >= -156 && feet_x <= -88 && feet_y <= -218) ||
+                    (feet_x >= 70 && feet_x <= 90 && feet_y >= -150 && feet_y <= -130);
             }
             else if(zone_id == 2)
             {
@@ -4737,7 +4738,8 @@ namespace
                 in_walk_warp = in_walk_warp ||
                     (feet_x <= -184 && feet_y >= 212) ||
                     (feet_x >= 220 && feet_y >= -76 && feet_y <= -44) ||
-                    (feet_x <= -204 && feet_y >= -184 && feet_y <= -152);
+                    (feet_x <= -204 && feet_y >= -184 && feet_y <= -152) ||
+                    (feet_x >= -110 && feet_x <= -90 && feet_y >= 90 && feet_y <= 110);
             }
             else if(zone_id == 6)
             {
@@ -4778,6 +4780,8 @@ namespace
                         return do_warp("CORAL HILLS & COVE", "Entering Fish-Man Zone 2...", 0, GameState::FMI_ZONE2_EXPLORE);
                     if(warp_armed && feet_x >= 220 && feet_y >= -96 && feet_y <= -24)
                         return do_warp("WATERWHEEL & FOREST", "Entering Fish-Man Zone 3...", 0, GameState::FMI_ZONE3_EXPLORE);
+                    if(warp_armed && feet_x >= 70 && feet_x <= 90 && feet_y >= -150 && feet_y <= -130)
+                        return do_warp("GYONCORDE PLAZA (Z5)", "Entering Fish-Man Zone 5...", 0, GameState::FMI_ZONE5_EXPLORE);
                     bool nw_tube = (warp_armed && feet_x <= -184 && feet_y >= -212 && feet_y <= -148) ||
                                    (bn::keypad::a_pressed() && abs_fx(bn::fixed(feet_x - (-204))) <= 24 && abs_fx(bn::fixed(feet_y - (-180))) <= 24);
                     bool nw_stairs = (warp_armed && feet_x >= -156 && feet_x <= -88 && feet_y <= -218) ||
@@ -4824,10 +4828,13 @@ namespace
                     bool to_zone4 = (warp_armed && feet_x <= -184 && feet_y >= 212) ||
                                     (warp_armed && feet_x <= -204 && feet_y >= -184 && feet_y <= -152);
                     bool to_zone6 = (warp_armed && feet_x >= 220 && feet_y >= -76 && feet_y <= -44);
+                    bool to_zone1 = (warp_armed && feet_x >= -110 && feet_x <= -90 && feet_y >= 90 && feet_y <= 110);
                     if(to_zone4)
                         return do_warp("RYUGU PALACE", "Descending to Fish-Man Zone 4...", 0, GameState::FMI_ZONE4_EXPLORE);
                     if(to_zone6)
                         return do_warp("CORAL HILL", "Entering Fish-Man Zone 6...", 0, GameState::FMI_ZONE6_EXPLORE);
+                    if(to_zone1)
+                        return do_warp("GYONCORDE PLAZA", "Returning to Fish-Man Zone 1...", 0, GameState::FMI_ZONE1_EXPLORE);
                 }
                 else if(zone_id == 6)
                 {
