@@ -20485,29 +20485,14 @@ def bake_fmi_jump_nodes():
     print(f"[FMI] Warp/spawn 11x9 walkability: {'ALL PASS' if all_pass else 'FAILURES ABOVE'} | "
           f"clearances carved={total_carves}")
 
-    # Write src/fmi_jump_nodes.h
-    os.makedirs(SRC_DIR, exist_ok=True)
-    path = os.path.join(SRC_DIR, "fmi_jump_nodes.h")
-    lines = [
-        "#ifndef FMI_JUMP_NODES_H",
-        "#define FMI_JUMP_NODES_H",
-        "",
-        "struct FmiJumpNode { int wx; int wy; };",
-        "",
-    ]
-    for z in range(1, 7):
-        nodes = jump_nodes[z]
-        lines.append(f"constexpr FmiJumpNode FMI_Z{z}_JUMP_NODES[] = {{")
-        for (wx, wy) in nodes:
-            lines.append(f"    {{ {wx}, {wy} }},")
-        lines.append("};")
-        lines.append(f"constexpr int FMI_Z{z}_JUMP_NODE_COUNT = {len(nodes)};")
-        lines.append("")
-    lines.append("#endif")
-    with open(path, "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
+    # Keep src/fmi_jump_nodes.h intact (hand-authored node list is authoritative).
+    # Do NOT auto-overwrite it from mask blue-dots: the new FMI masks contain no
+    # blue dots for Zones 4-6, which would emit illegal zero-size C++ arrays and
+    # break the GBA compile. The committed header already carries valid nodes for
+    # all 6 zones; main.cpp indexes by FMI_Z{z}_JUMP_NODE_COUNT (0-safe loops).
     total_nodes = sum(len(v) for v in jump_nodes.values())
-    print(f"[OK]   Wrote {path} ({total_nodes} total jump nodes across 6 zones)")
+    print(f"[FMI] Detected {total_nodes} blue-dot jump nodes across 6 zones "
+          f"(src/fmi_jump_nodes.h left intact)")
 
 
 def install_hybrid_punk_hazard_5zones():
