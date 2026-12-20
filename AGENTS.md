@@ -48,3 +48,12 @@ Before editing anything, read:
 
 ## 9. Overhead arch rule (never violate)
 - For any overhead gate, tunnel, or archway, block ONLY pillar ground bases and solid flanking walls; NEVER block the curved overhead arch pixels — the corridor between pillar bases must stay continuously walkable past the arch roof.
+
+## 10. Map visual quality rule (never violate)
+- When adding or re-quantizing a map, run `python3 tools/audit_quantization.py --map <name>` and inspect `tmp_playtest/quantization_report.md` (never use `Read` on `.png`/`.bmp`).
+- Fix "dirty/scraggy" colors in this order:
+  (a) test `dither=Image.Dither.NONE` (or light ordered dithering) instead of Floyd-Steinberg,
+  (b) quantize in perceptual LAB color space with BGR555-aware rounding and reserved index-0 transparency,
+  (c) evaluate per-tile 4bpp multi-palette packing (checking shared 16-palette budget), and
+  (d) only propose `bpp_8` or extra BG layers when explicitly requested or verified safe against VRAM/BG-pool limits (`bn_bgs_manager.cpp:581`) via build + playtest.
+- When committing a targeted map quantization fix, revert unrelated files under `graphics/` and stage only the target map's assets.

@@ -95,6 +95,10 @@ jobs:
         run: python3 tools/analyze_playtest.py
         continue-on-error: true
 
+      - name: Audit GBA map quantization quality
+        run: python3 tools/audit_quantization.py
+        continue-on-error: true
+
       - name: Auto-fix pass + rebuild + re-test if CRASH/FAIL
         continue-on-error: true
         run: |
