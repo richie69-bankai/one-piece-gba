@@ -304,7 +304,7 @@ namespace
         int can_move;
         int tick;
     };
-    volatile AutoPlaytestTelemetry g_auto_playtest_telemetry{0, 0, 0, 0, 0};
+    extern "C" volatile AutoPlaytestTelemetry g_auto_playtest_telemetry{0, 0, 0, 0, 0};
     int g_auto_playtest_prev_wx = 0;
     int g_auto_playtest_prev_wy = 0;
 #endif

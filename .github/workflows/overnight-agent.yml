@@ -44,16 +44,12 @@ jobs:
           mgba --version
 
       - name: Install OpenCode CLI
-        run: npm install -g @opencode/opencode
-        env:
-          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+        run: npm install -g opencode-ai
 
       - name: Run OpenCode task
-        run: opencode "${{ inputs.task_prompt }}"
+        run: opencode run "${{ inputs.task_prompt }}" -m opencode/nemotron-3.5-super-vl-free
         env:
-          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
-          # NOTE: exact OpenCode CLI run subcommand may vary by version;
-          # adjust `opencode ...` above to match the installed CLI.
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
 
       - name: Build GBA ROM with AUTO_PLAYTEST
         run: |
@@ -71,7 +67,6 @@ jobs:
             echo "::error::g_auto_playtest_telemetry not found in .elf"
             exit 1
           fi
-          echo "AUTO_PLAYTEST_ADDR=$ADDR" >> $GITHUB_ENV
           echo "telemetry symbol address: $ADDR"
 
       - name: Run headless mGBA playtest (attempt 1)
@@ -80,13 +75,19 @@ jobs:
         run: |
           mkdir -p tmp_playtest
           set +e
-          timeout 120 xvfb-run -a mgba build/one-piece-gba.gba --script tools/auto_playtest.lua \
-            AUTO_PLAYTEST_ROM=build/one-piece-gba.gba \
-            AUTO_PLAYTEST_ADDR=${AUTO_PLAYTEST_ADDR:-0} \
-            AUTO_PLAYTEST_ZONE=${{ inputs.test_zone }} \
-            AUTO_PLAYTEST_FRAMES=300 \
-            AUTO_PLAYTEST_OUT=tmp_playtest/playtest.log \
-            AUTO_PLAYTEST_DIR=tmp_playtest
+          ADDR=$(arm-none-eabi-nm build/one-piece-gba.elf \
+                 | grep -w g_auto_playtest_telemetry | awk '{print $1}')
+          if [ -z "$ADDR" ]; then
+            echo "::error::g_auto_playtest_telemetry not found in .elf"
+            exit 1
+          fi
+          export AUTO_PLAYTEST_ROM=build/one-piece-gba.gba
+          export AUTO_PLAYTEST_ADDR="$ADDR"
+          export AUTO_PLAYTEST_ZONE="${{ inputs.test_zone }}"
+          export AUTO_PLAYTEST_FRAMES=300
+          export AUTO_PLAYTEST_OUT=tmp_playtest/playtest.log
+          export AUTO_PLAYTEST_DIR=tmp_playtest
+          timeout 120 xvfb-run -a mgba build/one-piece-gba.gba --script tools/auto_playtest.lua
           RC=$?
           echo "mgba_rc=$RC" >> $GITHUB_OUTPUT
           if [ $RC -ne 0 ]; then echo "::warning::mGBA exited non-zero ($RC)"; fi
@@ -104,7 +105,7 @@ jobs:
         run: |
           if grep -qiE 'CRASH|FAIL' tmp_playtest/PLAYTEST_REPORT.md; then
             echo "Report contains CRASH/FAIL; running 1 OpenCode auto-fix pass"
-            opencode "The overnight playtest report contains CRASH or FAIL. Fix the issue so FMI Zone 1 gate exit works, then rebuild and re-test." \
+            opencode run "The overnight playtest report contains CRASH or FAIL. Fix the issue so the ${{ inputs.test_zone }} zone playtest passes, then rebuild and re-test." -m opencode/nemotron-3.5-super-vl-free \
               || echo "::warning::auto-fix opencode run failed"
             FLAGS="-DAUTO_PLAYTEST"
             if [ -n "${{ inputs.test_zone }}" ]; then
@@ -113,14 +114,17 @@ jobs:
             make -j$(nproc) USERCXXFLAGS="$FLAGS"
             ADDR=$(arm-none-eabi-nm build/one-piece-gba.elf \
                    | grep -w g_auto_playtest_telemetry | awk '{print $1}')
-            echo "AUTO_PLAYTEST_ADDR=$ADDR" >> $GITHUB_ENV
+            if [ -z "$ADDR" ]; then
+              echo "::error::g_auto_playtest_telemetry not found in .elf after rebuild"
+              exit 1
+            fi
+            export AUTO_PLAYTEST_ROM=build/one-piece-gba.gba
+            export AUTO_PLAYTEST_ADDR="$ADDR"
+            export AUTO_PLAYTEST_ZONE="${{ inputs.test_zone }}"
+            export AUTO_PLAYTEST_FRAMES=300
+            export AUTO_PLAYTEST_OUT=tmp_playtest/playtest.log
+            export AUTO_PLAYTEST_DIR=tmp_playtest
             timeout 120 xvfb-run -a mgba build/one-piece-gba.gba --script tools/auto_playtest.lua \
-              AUTO_PLAYTEST_ROM=build/one-piece-gba.gba \
-              AUTO_PLAYTEST_ADDR=${AUTO_PLAYTEST_ADDR:-0} \
-              AUTO_PLAYTEST_ZONE=${{ inputs.test_zone }} \
-              AUTO_PLAYTEST_FRAMES=300 \
-              AUTO_PLAYTEST_OUT=tmp_playtest/playtest.log \
-              AUTO_PLAYTEST_DIR=tmp_playtest \
               || echo "::warning::re-test mGBA exited non-zero"
             python3 tools/analyze_playtest.py || echo "::warning::re-test analyze failed"
           fi
