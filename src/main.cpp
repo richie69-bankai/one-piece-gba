@@ -4355,7 +4355,7 @@ FMI_ZONE4_EXPLORE,
             (zone_id == 1) ? COLL_FMI_ZONE1 :
             ((zone_id == 2) ? COLL_FMI_ZONE2 :
             ((zone_id == 3) ? COLL_FMI_ZONE3 : ((zone_id == 4) ? COLL_FMI_ZONE4 :
-            ((zone_id == 5) ? COLL_FMI_ZONE5 : COLL_FMI_ZONE6)))));
+            ((zone_id == 5) ? COLL_FMI_ZONE5 : COLL_FMI_ZONE6))));
 
         int spawn_wx = FMI_Z1_MAIN_WX;
         int spawn_wy = FMI_Z1_MAIN_WY;
