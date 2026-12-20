@@ -57,3 +57,11 @@ Before editing anything, read:
   (c) evaluate per-tile 4bpp multi-palette packing (checking shared 16-palette budget), and
   (d) only propose `bpp_8` or extra BG layers when explicitly requested or verified safe against VRAM/BG-pool limits (`bn_bgs_manager.cpp:581`) via build + playtest.
 - When committing a targeted map quantization fix, revert unrelated files under `graphics/` and stage only the target map's assets.
+
+## 11. Collision mask & spawn validation (never violate)
+- Before committing any map, mask, collision, or spawn change, run `python3 tools/check_masks.py`
+  (or `python3 tools/check_masks.py --map <name>` for a single map) and fix all hard `ERROR`s
+  before pushing. `MISSING MASK` is a warning unless `--strict-missing` is passed.
+- The report is written to `tmp_playtest/mask_report.md` (gitignored) and totals are printed to stdout.
+- Exit code is non-zero when any hard `ERROR` occurs (dimension mismatch, blocked/out-of-bounds spawn,
+  failed 3x3 walkable-box check, or trapped spawn pocket below `MIN_POCKET_ABS`).
