@@ -38,3 +38,10 @@ Before editing anything, read:
 - Before any multi-step task, write a short checklist to `TASK.md` in the repo root and check off items (`[x]`) as they finish.
 - If a session crashes, resume by reading `TASK.md` and `git status`.
 - Never commit `TASK.md` unless asked (it is gitignored along with `tools/__pycache__/`).
+
+## 7. Image-inspection rule (never violate)
+- NEVER use the `Read` tool on `.png` or `.bmp` files (triggers API image-screening errors and bloats context). Inspect images only via Python (`PIL`/`numpy`) through bash or via `tools/read_bugs.py` (tesseract OCR).
+
+## 8. New map/sprite loader rule (never violate)
+- For any new map or sprite loader added to `src/`, wrap it with a `BN_ASSERT` check.
+- When hunting recent regressions, use `git log -n 5 --stat`.
