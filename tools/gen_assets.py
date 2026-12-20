@@ -20093,7 +20093,7 @@ def load_explicit_collision_mask(base, bmp_path):
     m_im = Image.open(mask_path).convert("RGB")
     assert m_im.size == (512, 512), f"{mask_path}: expected 512x512, got {m_im.size}"
     temporary_all_walkable = zone.startswith(
-        ("fmi_zone", "ph_zone", "dr_zone", "zou_zone", "wci_zone", "wano_zone")
+        ("ph_zone", "dr_zone", "zou_zone", "wci_zone", "wano_zone")
     )
     if temporary_all_walkable:
         import numpy as np
@@ -20134,6 +20134,16 @@ def load_explicit_collision_mask(base, bmp_path):
         m_arr[guarded_g & (~b_mask)] = (0, 255, 0)
         m_arr[b_mask] = (0, 0, 255)
         m_px = m_arr.tobytes()
+        # Fallback: an FMI zone whose mask has NO green walkable pixels is an
+        # empty/unmapped collision trace. Baking it as-real would make the zone
+        # 100% blocked (trapping spawns & warps). Treat it as fully walkable so
+        # the zone stays playable and warp tiles remain mutually reachable.
+        # Zones with real mask data (1-4 here) are unaffected and bake real
+        # green-vs-black collision.
+        if zone.startswith("fmi_zone") and not np.any(m_arr[:, :, 1] > 128):
+            m_arr[:, :, :] = (0, 255, 0)
+            m_arr[b_mask] = (0, 0, 255)
+            m_px = m_arr.tobytes()
     else:
         m_px = m_im.tobytes()
 
