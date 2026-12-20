@@ -4404,17 +4404,18 @@ FMI_ZONE4_EXPLORE,
         // Dual-layer 4bpp Fish-Man Island Zone (shared 9-bank 144c palette; static to preserve quantized banks!)
         const bn::regular_bg_item& bg_item =
             (zone_id == 1) ? bn::regular_bg_items::bg_fmi_zone1_gyoncorde :
-            ((zone_id == 2) ? bn::regular_bg_items::bg_fmi_zone2_coral_mermaid :
-            ((zone_id == 3) ? bn::regular_bg_items::bg_fmi_zone3_waterwheel_forest :
-                              bn::regular_bg_items::bg_fmi_zone4_ryugu_palace :
-                              ((zone_id == 4) ? bn::regular_bg_items::bg_fmi_zone5_plaza :
-                              bn::regular_bg_items::bg_fmi_zone6_coral_hill))));
+        (zone_id == 2) ? bn::regular_bg_items::bg_fmi_zone2_coral_mermaid :
+        (zone_id == 3) ? bn::regular_bg_items::bg_fmi_zone3_waterwheel_forest :
+        (zone_id == 4) ? bn::regular_bg_items::bg_fmi_zone4_ryugu_palace :
+        (zone_id == 5) ? bn::regular_bg_items::bg_fmi_zone5_plaza :
+        bn::regular_bg_items::bg_fmi_zone6_coral_hill;
         const bn::regular_bg_item& fg_item =
             (zone_id == 1) ? bn::regular_bg_items::bg_fmi_zone1_gyoncorde_fg :
-            ((zone_id == 2) ? bn::regular_bg_items::bg_fmi_zone2_coral_mermaid_fg :
-            ((zone_id == 3) ? bn::regular_bg_items::bg_fmi_zone3_waterwheel_forest_fg :
-                              ((zone_id == 4) ? bn::regular_bg_items::bg_fmi_zone4_ryugu_palace_fg :
-                              bn::regular_bg_items::bg_fmi_zone6_coral_hill_fg))));
+        (zone_id == 2) ? bn::regular_bg_items::bg_fmi_zone2_coral_mermaid_fg :
+        (zone_id == 3) ? bn::regular_bg_items::bg_fmi_zone3_waterwheel_forest_fg :
+        (zone_id == 4) ? bn::regular_bg_items::bg_fmi_zone4_ryugu_palace_fg :
+        (zone_id == 5) ? bn::regular_bg_items::bg_fmi_zone5_plaza_fg :
+        bn::regular_bg_items::bg_fmi_zone6_coral_hill_fg;
 
         bn::regular_bg_ptr bg = bg_item.create_bg(0, 0);
         bg.set_camera(cam);
@@ -6462,10 +6463,10 @@ FMI_ZONE4_EXPLORE,
         bn::fixed cam_min_y = bn::fixed(-176), cam_max_y = bn::fixed(176);
         if(island_id == 31)
         {
-            cam_min_x = bn::fixed(ELBAF_CAM_MIN_X);
-            cam_max_x = bn::fixed(ELBAF_CAM_MAX_X);
-            cam_min_y = bn::fixed(ELBAF_CAM_MIN_Y);
-            cam_max_y = bn::fixed(ELBAF_CAM_MAX_Y);
+            cam_min_x = bn::fixed(-136);
+            cam_max_x = bn::fixed(136);
+            cam_min_y = bn::fixed(-176);
+            cam_max_y = bn::fixed(176);
         }
         bn::fixed cx = clamp_fx(lx, cam_min_x, cam_max_x);
         bn::fixed cy = clamp_fx(ly, cam_min_y, cam_max_y);
