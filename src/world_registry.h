@@ -284,12 +284,8 @@ constexpr int JAYA_CAM_MAX_Y = 640;
 constexpr int SKYPIEA_SPAWN_WX = 64;
 constexpr int SKYPIEA_SPAWN_WY = 144;
 constexpr int SKYPIEA_CAM_MIN_X = -640;
- constexpr int SKYPIEA_CAM_MAX_X = 640;
- constexpr int SKYPIEA_CAM_MIN_Y = -640;
- constexpr int SKYPIEA_CAM_MAX_Y = 640;
- constexpr int ELBAF_CAM_MIN_X = -800;
- constexpr int ELBAF_CAM_MAX_X = 800;
- constexpr int ELBAF_CAM_MIN_Y = -800;
- constexpr int ELBAF_CAM_MAX_Y = 800;
+constexpr int SKYPIEA_CAM_MAX_X = 640;
+constexpr int SKYPIEA_CAM_MIN_Y = -640;
+constexpr int SKYPIEA_CAM_MAX_Y = 640;
 
 #endif
