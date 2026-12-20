@@ -20207,6 +20207,8 @@ def install_hybrid_fishman_4zones():
         ("bg_fmi_zone2_coral_mermaid", "COLL_FMI_ZONE2", "FMI Zone 2 (Coral/Mermaid)"),
         ("bg_fmi_zone3_waterwheel_forest", "COLL_FMI_ZONE3", "FMI Zone 3 (Waterwheel/Forest)"),
         ("bg_fmi_zone4_ryugu_palace", "COLL_FMI_ZONE4", "FMI Zone 4 (Ryugu Palace)"),
+        ("bg_fmi_zone5_plaza", "COLL_FMI_ZONE5", "FMI Zone 5 (Gyoncorde Plaza)"),
+        ("bg_fmi_zone6_coral_hill", "COLL_FMI_ZONE6", "FMI Zone 6 (Coral Hill)"),
     )
 
     def _verify_bmp(fn, max_t):
