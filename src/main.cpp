@@ -4428,19 +4428,28 @@ namespace
         ExitSignifiers exit_pins;
         {
             static constexpr ExitPinDef Z1_PINS[] = {
-                {FMI_Z1_MAIN_WX, 224, true}, {-234, 40, false}, {232, -60, false},
-                {-200, -180, false}, {-124, -224, false}
+                {FMI_Z1_MAIN_WX, 224, true},      // Return to Sea
+                {-234, 40, false},                 // Zone 2 (West road)
+                {232, -60, false},                 // Zone 3 (East bridge)
+                {-200, -180, false},               // Zone 4 (NW bubble tube)
+                {-124, -224, false},               // Zone 4 (NW coral stairs)
+                {80, -140, false}                  // Zone 5 (Gyoncorde Plaza entry)
             };
             static constexpr ExitPinDef Z2_PINS[] = { {234, 48, false}, {32, -162, false} };
             static constexpr ExitPinDef Z3_PINS[] = { {-234, 22, false} };
             static constexpr ExitPinDef Z4_PINS[] = { {-148, 148, false}, {108, 224, false} };
-            static constexpr ExitPinDef Z5_PINS[] = { {-180, 224, false}, {232, -60, false}, {-200, -180, false} };
+            static constexpr ExitPinDef Z5_PINS[] = {
+                {-180, 224, false},                // Zone 4 (portal)
+                {232, -60, false},                 // Zone 6 (bridge)
+                {-200, -180, false},               // Zone 4 (altar stairs)
+                {-100, 100, false}                 // Zone 1 (plaza return)
+            };
             static constexpr ExitPinDef Z6_PINS[] = { {234, 48, false}, {32, -162, false} };
-            if(zone_id == 1) exit_pins.init(Z1_PINS, 5, cam);
+            if(zone_id == 1) exit_pins.init(Z1_PINS, 6, cam);
             else if(zone_id == 2) exit_pins.init(Z2_PINS, 2, cam);
             else if(zone_id == 3) exit_pins.init(Z3_PINS, 1, cam);
             else if(zone_id == 4) exit_pins.init(Z4_PINS, 2, cam);
-            else if(zone_id == 5) exit_pins.init(Z5_PINS, 3, cam);
+            else if(zone_id == 5) exit_pins.init(Z5_PINS, 4, cam);
             else exit_pins.init(Z6_PINS, 2, cam);
         }
 
