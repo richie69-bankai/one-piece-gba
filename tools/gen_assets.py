@@ -13630,8 +13630,8 @@ def write_world_registry_header():
         "constexpr int FMI_Z3_WEST_WY = -8;",
         "constexpr int FMI_Z4_PORTAL_WX = -44;",
         "constexpr int FMI_Z4_PORTAL_WY = 74;",
-        "constexpr int FMI_Z5_MAIN_WX = -4;",
-        "constexpr int FMI_Z5_MAIN_WY = 186;",
+        "constexpr int FMI_Z5_MAIN_WX = -176;",
+        "constexpr int FMI_Z5_MAIN_WY = 224;",
         "constexpr int FMI_Z6_MAIN_WX = -64;",
         "constexpr int FMI_Z6_MAIN_WY = 103;",
         "// Fish-Man Island Zone 1<->6 mushroom-house right-side stair & Zone 4<->5 right-side stair",
@@ -20163,7 +20163,7 @@ FMI_SPAWNS = {
     2: [(212, 34), (-36, -162), (136, -207), (87, -49)],
     3: [(-196, -8)],
     4: [(-44, 74), (108, 224)],
-    5: [(-4, 186)],
+    5: [(-176, 224)],
     6: [(-64, 103)],
 }
 
@@ -20200,23 +20200,21 @@ def build_fmi_zone_collision(zone_num, mask_path):
     if zone_num == 1:
         # --- Block structures that should NOT be walkable ---
 
-        # Amphitheater colonnade ring wall: block the colonnade wall structures
-        # so Luffy cannot walk on top of the wall, but do NOT seal archway
-        # doorways — every archway needs a clear ground corridor between pillar
-        # bases (overhead arch curve never blocked).
-        guarded[128:232, 160:320] = False   # whole colonnade ring area blocked
+        # Right/east colonnade ring wall overlooking the arched stone bridge and right water canal.
+        guarded[120:240, 300:440] = False   # right/east colonnade ring wall
 
-        # Right amphitheater colonnade = blocked.
-        guarded[156:192, 310:370] = False   # right colonnade upper
-        guarded[192:216, 390:440] = False   # right colonnade lower
+        # Front-right/south-east curved colonnade arches.
+        guarded[160:224, 200:360] = False   # south-east curved colonnade arches
 
         # Elevated upper-left ledge behind the ring structure = fully blocked.
         guarded[110:220, 120:240] = False
 
         # Right water canal above/below the right stone bridge = fully blocked.
-        # Stone bridge deck stays walkable (existing mask trace keeps it green).
+        # Stone bridge deck stays walkable (carved below).
         guarded[140:160, 350:440] = False   # water canal upper
         guarded[224:240, 350:440] = False   # water canal lower
+        # Stone bridge deck stays walkable over the right canal.
+        carve_rect(guarded, 160, 350, 224, 440)   # bridge deck over right canal
 
         # Bottom gate: block ONLY pillar ground bases, NEVER the curved arch overhead.
         # Left gate pillar ground base (x=220-240) = blocked.
@@ -20239,6 +20237,13 @@ def build_fmi_zone_collision(zone_num, mask_path):
         carve_rect(guarded, 296, 184, 320, 216)   # right archway corridor
         # Amphitheater interior (fountain courtyard, tiered steps) walkable.
         carve_rect(guarded, 192, 156, 296, 220)   # colonnade interior
+
+    # Zone 2: clear diagonal staircase pinch points in Seashell-House Village.
+    # Lower diagonal striped staircase pinch at middle gap (pixel x=160-199, y=320-327).
+    if zone_num == 2:
+        carve_rect(guarded, 160, 320, 200, 328)   # lower staircase middle gap
+        # Upper diagonal striped staircase pinch (connect left column to right side).
+        carve_rect(guarded, 160, 288, 264, 304)   # upper staircase gap
 
     def tile_grid(guarded_arr):
         s = ~guarded_arr
@@ -20413,7 +20418,7 @@ def bake_fmi_jump_nodes():
         2: [(212, 34), (-36, -162), (136, -207), (87, -49)],
         3: [(-196, -8)],
         4: [(-44, 74), (108, 224)],
-        5: [(-4, 186)],
+        5: [(-176, 224)],
         6: [(-64, 103)],
     }
 

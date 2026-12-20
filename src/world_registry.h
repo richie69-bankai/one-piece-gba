@@ -176,8 +176,8 @@ constexpr int FMI_Z3_WEST_WX = -196;
 constexpr int FMI_Z3_WEST_WY = -8;
 constexpr int FMI_Z4_PORTAL_WX = -44;
 constexpr int FMI_Z4_PORTAL_WY = 74;
-constexpr int FMI_Z5_MAIN_WX = -4;
-constexpr int FMI_Z5_MAIN_WY = 186;
+constexpr int FMI_Z5_MAIN_WX = -176;
+constexpr int FMI_Z5_MAIN_WY = 224;
 constexpr int FMI_Z6_MAIN_WX = -64;
 constexpr int FMI_Z6_MAIN_WY = 103;
 // Fish-Man Island Zone 1<->6 mushroom-house right-side stair & Zone 4<->5 right-side stair
