@@ -37,15 +37,23 @@ jobs:
 
       - name: Verify mGBA supports Lua --script
         run: |
-          MGBA_BIN="$(command -v mgba-sdl || command -v mgba || true)"
+          export PATH="$PATH:/usr/games"
+          MGBA_BIN="$(command -v mgba-sdl || command -v mgba || dpkg -L mgba-sdl 2>/dev/null | grep -E '/(s?bin|games)/mgba(-sdl)?$' | head -n 1 || true)"
           echo "MGBA_BIN=$MGBA_BIN" >> "$GITHUB_ENV"
-          if [ -n "$MGBA_BIN" ] && "$MGBA_BIN" --help 2>&1 | grep -qi -- "--script"; then
-            echo "MGBA_LUA=true" >> "$GITHUB_ENV"
-            "$MGBA_BIN" --version || true
+          if [ -n "$MGBA_BIN" ] && [ -f "$MGBA_BIN" ] && [ -x "$MGBA_BIN" ]; then
+            echo "$(dirname "$MGBA_BIN")" >> "$GITHUB_PATH"
+            if "$MGBA_BIN" --help 2>&1 | grep -qi -- "--script"; then
+              echo "MGBA_LUA=true" >> "$GITHUB_ENV"
+              "$MGBA_BIN" --version || true
+            else
+              echo "MGBA_LUA=false" >> "$GITHUB_ENV"
+              echo "::warning::mGBA ($MGBA_BIN) lacks Lua --script"
+              "$MGBA_BIN" --help 2>&1 | head -n 25 || true
+            fi
           else
             echo "MGBA_LUA=false" >> "$GITHUB_ENV"
-            echo "::warning::mGBA binary (${MGBA_BIN:-missing}) missing or lacks Lua --script"
-            [ -n "$MGBA_BIN" ] && ("$MGBA_BIN" --help 2>&1 | head -n 30 || true)
+            echo "::warning::mGBA binary not found"
+            dpkg -L mgba-sdl 2>/dev/null | head -n 20 || true
           fi
 
       - name: Install OpenCode CLI
