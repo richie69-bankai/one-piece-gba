@@ -21,5 +21,11 @@
       ],
       "trigger": "pre-commit"
     }
-  }
+  },
+  "instructions": [
+    "AGENTS.md",
+    "GBA_QUANTIZATION_RULES.md",
+    "Bugs/known_fixes.md",
+    "Bugs/butano_errors.md"
+  ]
 }

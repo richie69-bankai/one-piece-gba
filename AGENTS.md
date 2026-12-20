@@ -33,3 +33,8 @@ Before editing anything, read:
 - Before debugging anything in `tools/gen_assets.py` or `src/`, read `Bugs/known_fixes.md` and apply any matching root-cause fix first.
 - After solving a bug, append a new entry to `Bugs/known_fixes.md` (symptom → root cause → fix → verification).
 - Never leave active islands in `temporary_all_walkable`; never use standalone dilation on collision masks; never commit unintended `graphics/*.bmp` regenerations or `tools/__pycache__/`.
+
+## 6. Live TASK.md Scratchpad (never violate)
+- Before any multi-step task, write a short checklist to `TASK.md` in the repo root and check off items (`[x]`) as they finish.
+- If a session crashes, resume by reading `TASK.md` and `git status`.
+- Never commit `TASK.md` unless asked (it is gitignored along with `tools/__pycache__/`).
