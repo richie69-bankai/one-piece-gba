@@ -4365,6 +4365,7 @@ namespace
             if(prog.fmi_entry_slot == 1) { spawn_wx = FMI_Z1_WEST_WX; spawn_wy = FMI_Z1_WEST_WY; dir = Facing::RIGHT; }
             else if(prog.fmi_entry_slot == 2) { spawn_wx = FMI_Z1_EAST_WX; spawn_wy = FMI_Z1_EAST_WY; dir = Facing::LEFT; }
             else if(prog.fmi_entry_slot == 3) { spawn_wx = FMI_Z1_NW_WX; spawn_wy = FMI_Z1_NW_WY; dir = Facing::DOWN; }
+            else if(prog.fmi_entry_slot == 4) { spawn_wx = FMI_Z6_TO_Z1_WX; spawn_wy = FMI_Z6_TO_Z1_WY; dir = Facing::UP; }
             else { spawn_wx = FMI_Z1_MAIN_WX; spawn_wy = FMI_Z1_MAIN_WY; dir = Facing::UP; }
         }
         else if(zone_id == 2)
@@ -4378,7 +4379,8 @@ namespace
         }
         else if(zone_id == 4)
         {
-            spawn_wx = FMI_Z4_PORTAL_WX; spawn_wy = FMI_Z4_PORTAL_WY; dir = Facing::UP;
+            if(prog.fmi_entry_slot == 4) { spawn_wx = FMI_Z4_STAIR_WX; spawn_wy = FMI_Z4_STAIR_WY; dir = Facing::UP; }
+            else { spawn_wx = FMI_Z4_PORTAL_WX; spawn_wy = FMI_Z4_PORTAL_WY; dir = Facing::UP; }
         }
         else if(zone_id == 5)
         {
@@ -4433,7 +4435,8 @@ namespace
                 {232, -60, false},                 // Zone 3 (East bridge)
                 {-200, -180, false},               // Zone 4 (NW bubble tube)
                 {-124, -224, false},               // Zone 4 (NW coral stairs)
-                {80, -140, false}                  // Zone 5 (Gyoncorde Plaza entry)
+                {80, -140, false},                 // Zone 5 (Gyoncorde Plaza entry)
+                {FMI_Z1_STAIR_WX, FMI_Z1_STAIR_WY, false}  // Zone 6 (mushroom-house right-side stair)
             };
             static constexpr ExitPinDef Z2_PINS[] = { {234, 48, false}, {32, -162, false} };
             static constexpr ExitPinDef Z3_PINS[] = { {-234, 22, false} };
@@ -4442,14 +4445,15 @@ namespace
                 {-180, 224, false},                // Zone 4 (portal)
                 {232, -60, false},                 // Zone 6 (bridge)
                 {-200, -180, false},               // Zone 4 (altar stairs)
-                {-100, 100, false}                 // Zone 1 (plaza return)
+                {-100, 100, false},                // Zone 1 (plaza return)
+                {180, 180, false}                  // Zone 4 (right-side stair return)
             };
-            static constexpr ExitPinDef Z6_PINS[] = { {234, 48, false}, {32, -162, false} };
-            if(zone_id == 1) exit_pins.init(Z1_PINS, 6, cam);
+            static constexpr ExitPinDef Z6_PINS[] = { {234, 48, false}, {32, -162, false}, {180, 52, false} };
+            if(zone_id == 1) exit_pins.init(Z1_PINS, 7, cam);
             else if(zone_id == 2) exit_pins.init(Z2_PINS, 2, cam);
             else if(zone_id == 3) exit_pins.init(Z3_PINS, 1, cam);
             else if(zone_id == 4) exit_pins.init(Z4_PINS, 2, cam);
-            else if(zone_id == 5) exit_pins.init(Z5_PINS, 4, cam);
+            else if(zone_id == 5) exit_pins.init(Z5_PINS, 5, cam);
             else exit_pins.init(Z6_PINS, 2, cam);
         }
 
@@ -4791,6 +4795,8 @@ namespace
                         return do_warp("WATERWHEEL & FOREST", "Entering Fish-Man Zone 3...", 0, GameState::FMI_ZONE3_EXPLORE);
                     if(warp_armed && feet_x >= 70 && feet_x <= 90 && feet_y >= -150 && feet_y <= -130)
                         return do_warp("GYONCORDE PLAZA (Z5)", "Entering Fish-Man Zone 5...", 0, GameState::FMI_ZONE5_EXPLORE);
+                    if(warp_armed && feet_x >= 170 && feet_x <= 190 && feet_y >= 42 && feet_y <= 62)
+                        return do_warp("CORAL HILL", "Entering Fish-Man Zone 6...", 4, GameState::FMI_ZONE6_EXPLORE);
                     bool nw_tube = (warp_armed && feet_x <= -184 && feet_y >= -212 && feet_y <= -148) ||
                                    (bn::keypad::a_pressed() && abs_fx(bn::fixed(feet_x - (-204))) <= 24 && abs_fx(bn::fixed(feet_y - (-180))) <= 24);
                     bool nw_stairs = (warp_armed && feet_x >= -156 && feet_x <= -88 && feet_y <= -218) ||
@@ -4830,7 +4836,7 @@ namespace
                         return do_warp("GYONCORDE PLAZA", "Descending to Fish-Man Zone 1...", 3, GameState::FMI_ZONE1_EXPLORE);
                     }
                     if(garden_exit)
-                        return do_warp("GYONCORDE PLAZA", "Descending to Fish-Man Zone 1...", 3, GameState::FMI_ZONE1_EXPLORE);
+                        return do_warp("GYONCORDE PLAZA", "Descending to Fish-Man Zone 5...", 0, GameState::FMI_ZONE5_EXPLORE);
                 }
                 else if(zone_id == 5)
                 {
@@ -4838,8 +4844,11 @@ namespace
                                     (warp_armed && feet_x <= -204 && feet_y >= -184 && feet_y <= -152);
                     bool to_zone6 = (warp_armed && feet_x >= 220 && feet_y >= -76 && feet_y <= -44);
                     bool to_zone1 = (warp_armed && feet_x >= -110 && feet_x <= -90 && feet_y >= 90 && feet_y <= 110);
+                    bool to_zone4_stair = (warp_armed && feet_x >= 170 && feet_x <= 190 && feet_y >= 170 && feet_y <= 190);
                     if(to_zone4)
                         return do_warp("RYUGU PALACE", "Descending to Fish-Man Zone 4...", 0, GameState::FMI_ZONE4_EXPLORE);
+                    if(to_zone4_stair)
+                        return do_warp("RYUGU PALACE STAIR", "Returning to Ryugu Palace right stair...", 4, GameState::FMI_ZONE4_EXPLORE);
                     if(to_zone6)
                         return do_warp("CORAL HILL", "Entering Fish-Man Zone 6...", 0, GameState::FMI_ZONE6_EXPLORE);
                     if(to_zone1)
@@ -4849,8 +4858,11 @@ namespace
                 {
                     bool to_zone5 = (warp_armed && feet_x >= 228 && feet_y >= 32 && feet_y <= 64) ||
                                     (warp_armed && feet_x >= 16 && feet_x <= 48 && feet_y <= -156);
+                    bool to_zone1 = (warp_armed && feet_x >= 170 && feet_x <= 190 && feet_y >= 42 && feet_y <= 62);
                     if(to_zone5)
                         return do_warp("PLAZA", "Returning to Fish-Man Zone 5...", 0, GameState::FMI_ZONE5_EXPLORE);
+                    if(to_zone1)
+                        return do_warp("GYONCORDE PLAZA", "Returning to Fish-Man Zone 1...", 4, GameState::FMI_ZONE1_EXPLORE);
                 }
             }
 

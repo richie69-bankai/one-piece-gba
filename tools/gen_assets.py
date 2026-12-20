@@ -13594,6 +13594,14 @@ def write_world_registry_header():
         "constexpr int FMI_Z5_MAIN_WY = 186;",
         "constexpr int FMI_Z6_MAIN_WX = -4;",
         "constexpr int FMI_Z6_MAIN_WY = 186;",
+        "// Fish-Man Island Zone 1<->6 mushroom-house right-side stair & Zone 4<->5 right-side stair",
+        "// (feet = WY + 10, 11x9 BFS verified, >=3 tiles from warps):",
+        "constexpr int FMI_Z1_STAIR_WX = 180;",
+        "constexpr int FMI_Z1_STAIR_WY = 52;",
+        "constexpr int FMI_Z6_TO_Z1_WX = 180;",
+        "constexpr int FMI_Z6_TO_Z1_WY = 76;",
+        "constexpr int FMI_Z4_STAIR_WX = 108;",
+        "constexpr int FMI_Z4_STAIR_WY = 224;",
         "constexpr int PH_CAM_MIN_X = -136;",
         "constexpr int PH_CAM_MAX_X = 136;",
         "constexpr int PH_CAM_MIN_Y = -176;",
@@ -20259,6 +20267,19 @@ def install_hybrid_fishman_4zones():
             assert os.path.isfile(full), f"Missing staged Fish-Man Island hybrid asset: {full}"
         for fn in required[:4]:
             shutil.copy2(os.path.join(src_dir, fn), os.path.join(OUT_DIR, fn))
+
+        # Force BG/FG palettes to be byte-for-byte identical so Butano shares
+        # one 144-color BPP4 palette across both layers (prevents "no more
+        # available colors" crash allocating 288 colors).
+        bg_path = os.path.join(OUT_DIR, f"{base}.bmp")
+        fg_path = os.path.join(OUT_DIR, f"{base}_fg.bmp")
+        with open(bg_path, "rb") as fh:
+            bg_data = bytearray(fh.read())
+        with open(fg_path, "rb") as fh:
+            fg_data = bytearray(fh.read())
+        fg_data[54:54 + 144 * 4] = bg_data[54:54 + 144 * 4]
+        with open(fg_path, "wb") as fh:
+            fh.write(fg_data)
 
         bg_t = _verify_bmp(f"{base}.bmp", 960)
         fg_t = _verify_bmp(f"{base}_fg.bmp", 160)
