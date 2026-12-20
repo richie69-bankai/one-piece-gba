@@ -20130,12 +20130,12 @@ def load_fmi_walkable(mask_path):
     assert os.path.isfile(mask_path), f"Missing FMI collision mask: {mask_path}"
     import numpy as np
     im = Image.open(mask_path).convert("RGB")
-    im = im.resize((512, 512), Image.Resampling.LANCZOS)
+    im = im.resize((512, 512), Image.Resampling.NEAREST)
     a = np.array(im)
     r, g, b = a[:, :, 0], a[:, :, 1], a[:, :, 2]
-    green = (g > 200) & (g > r + 40) & (g > b + 40)  # pure green (0,255,0) + chartreuse walkable trace (~115-120,244-255,73-78)
-    yellow = (r > 180) & (g > 180) & (b < 80)
-    blue = (r < 60) & (g < 60) & (b > 180)
+    green = (g > 120) & (g > r + 40) & (g > b + 40)
+    yellow = (r > 150) & (g > 150) & (b < 100)
+    blue = (b > 120) & (b > r + 40) & (b > g + 40)
     return green | yellow | blue
 
 
@@ -20172,28 +20172,65 @@ def build_fmi_zone_collision(zone_num, mask_path):
     """Build the COLL_FMI_ZONEn 64x64 collision grid strictly from the zone's masks/ PNG.
 
     Green/Yellow/Blue = walkable, Black = blocked. Bridges thin black stair-tread
-    lines with morphological closing. Keeps Zone 1's bottom gate center and the
-    area behind the central fountain walkable. Carves an open 11x9 walkable
-    clearance around every active warp trigger and FMI spawn (matching main.cpp's
-    map_point_walkable tile convention). Raises if the mask file is missing or
-    yields 0% blocked tiles (no all-walkable fallback).
+    lines with morphological closing (dilate 2px, erode 2px) — fills thin black
+    stair-tread lines inside green areas while keeping the outer green-to-water
+    boundary in its exact original position (no standalone dilation bleed).
+    Keeps Zone 1's bottom gate center corridor walkable and its left/right gate
+    pillars blocked. Ensures only the single tile at each warp trigger and FMI
+    spawn is walkable (no huge 11x9 clearance boxes). Raises if the mask file is
+    missing or yields 0% blocked tiles (no all-walkable fallback).
     """
     import numpy as np
-    from scipy.ndimage import binary_closing, distance_transform_edt
+    from scipy.ndimage import binary_dilation, binary_erosion
 
     TILE = 8
     walkable = load_fmi_walkable(mask_path)
 
-    # Bridge thin black stair-tread lines inside walkable (green) staircases.
-    closed = binary_closing(walkable, structure=np.ones((5, 5), dtype=bool), iterations=2)
-    solid = ~closed
-    thick_solid = distance_transform_edt(solid) >= 3.0
-    guarded = closed | (walkable & (~thick_solid))
+    # Morphological closing: dilate by 2px then erode back by 2px.
+    # Fills thin 1-4px black stair-tread lines inside green areas while keeping
+    # the outer green-to-water boundary in its exact original position.
+    struct = np.ones((5, 5), dtype=bool)  # 2px radius
+    dilated = binary_dilation(walkable, structure=struct, iterations=1)
+    closed = binary_erosion(dilated, structure=struct, iterations=1)
 
-    # Zone 1: bottom gate archway center + central fountain behind it stay walkable.
+    solid = ~closed
+    guarded = closed.copy()
+
+    # Zone 1: enforce structure collision rules, then re-carve walkable areas.
     if zone_num == 1:
-        carve_rect(guarded, 220, 460, 300, 512)   # bottom gate archway
+        # --- Block structures that should NOT be walkable ---
+
+        # Amphitheater colonnade ring wall: block the entire ring structure area
+        # so Luffy cannot walk on top of the colonnade. Interior + archways
+        # are re-carved walkable below.
+        guarded[128:232, 160:320] = False   # whole colonnade ring area
+
+        # Elevated upper-left ledge behind the ring structure = fully blocked.
+        guarded[110:220, 120:240] = False
+
+        # Right water canal above/below the right stone bridge = fully blocked.
+        # Stone bridge deck stays walkable (existing mask trace keeps it green).
+        guarded[140:160, 350:440] = False   # water canal upper
+        guarded[224:240, 350:440] = False   # water canal lower
+
+        # Right amphitheater colonnade = blocked.
+        guarded[156:192, 310:370] = False   # right colonnade upper
+        guarded[192:216, 390:440] = False   # right colonnade lower
+
+        # Bottom gate: curved top arch blocked, center arch opening walkable.
+        guarded[400:456, 210:302] = False   # gate top arch blocked
+
+        # --- Re-carve walkable areas (overrides any blocking above) ---
+
+        # Central fountain behind the gate stays walkable.
         carve_rect(guarded, 210, 190, 300, 295)   # central fountain
+        # Gate center vertical corridor (x=240-272) = 100% walkable.
+        carve_rect(guarded, 240, 460, 272, 512)   # gate center corridor
+        # Left gate pillar (x=220-240) and right gate pillar (x=272-300) = blocked.
+        guarded[460:512, 220:240] = False
+        guarded[460:512, 272:300] = False
+        # Amphitheater interior (fountain courtyard, tiered steps, archways) walkable.
+        carve_rect(guarded, 192, 156, 296, 220)   # colonnade interior
 
     def tile_grid(guarded_arr):
         s = ~guarded_arr
@@ -20201,25 +20238,22 @@ def build_fmi_zone_collision(zone_num, mask_path):
         for ty in range(64):
             for tx in range(64):
                 blk = s[ty * TILE:(ty + 1) * TILE, tx * TILE:(tx + 1) * TILE]
-                ts[ty, tx] = blk.mean() >= 0.5
+                ts[ty, tx] = blk.mean() >= 0.40   # >= 40% walkable pixels = walkable tile
         return ts
 
     tile_solid = tile_grid(guarded)
 
-    def carve_clearance(wx, wy):
+    def carve_single_tile(wx, wy):
+        """Ensure only the single tile at this warp/spawn is walkable."""
         cx = (wx + 256) >> 3
         cy = (wy + 256) >> 3
-        for dy in range(-4, 5):
-            for dx in range(-5, 6):
-                tx = cx + dx
-                ty = cy + dy
-                if 0 <= tx < 64 and 0 <= ty < 64 and tile_solid[ty, tx]:
-                    tile_solid[ty, tx] = False
-                    guarded[ty * TILE:(ty + 1) * TILE, tx * TILE:(tx + 1) * TILE] = True
+        if 0 <= cx < 64 and 0 <= cy < 64 and tile_solid[cy, cx]:
+            tile_solid[cy, cx] = False
+            guarded[cy * TILE:(cy + 1) * TILE, cx * TILE:(cx + 1) * TILE] = True
 
-    # Open 11x9 walkable clearance around every active warp trigger and spawn.
+    # Ensure the single tile at each warp trigger and FMI spawn is walkable.
     for (wx, wy) in FMI_Z_PINS[zone_num] + FMI_SPAWNS[zone_num]:
-        carve_clearance(wx, wy)
+        carve_single_tile(wx, wy)
 
     rows = [0] * 64
     blocked_tiles = 0

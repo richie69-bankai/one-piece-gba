@@ -1,13 +1,12 @@
 {
-  "permissions": {
+  "$schema": "https://opencode.ai/config.json",
+  "permission": {
     "bash": {
-      "allow": [
-        "python*",
-        "ls*",
-        "git status*",
-        "git diff*",
-        "gh run*"
-      ]
+      "python*": "allow",
+      "ls*": "allow",
+      "git status*": "allow",
+      "git diff*": "allow",
+      "gh run*": "allow"
     }
   },
   "subagents": {
