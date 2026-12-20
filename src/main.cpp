@@ -4542,8 +4542,17 @@ FMI_ZONE4_EXPLORE,
             { -196,   28, "WATERFALL GARDEN:",    "Tranquil koi ponds & falls!"     },
             {  108,  228, "SOUTH GARDEN STAIRS:", "Steps descending to Zone 1!"     }
         };
-        const LandmarkInfo* lms = (zone_id == 1) ? lm_z1 : ((zone_id == 2) ? lm_z2 : ((zone_id == 3) ? lm_z3 : lm_z4));
-        const int lm_count = (zone_id == 1) ? 8 : ((zone_id == 2) ? 7 : ((zone_id == 3) ? 6 : 7));
+        const LandmarkInfo lm_z5[3] = {
+            { -180, 224, "PORTAL -> ZONE 4:",   "Descending to Ryugu Palace!"        },
+            {  232, -60, "BRIDGE -> ZONE 6:",   "Coral Hill & Sunken Garden!"        },
+            { -200, -180,"ALTAR STAIRS -> Z4:", "Alternate descent to Palace!"       }
+        };
+        const LandmarkInfo lm_z6[2] = {
+            {  234,  48, "BRIDGE -> ZONE 5:",   "Back to the Plaza!"                 },
+            {   32, -162,"TUBE ENTRANCE -> Z5:", "Ascending back to the Plaza!"     }
+        };
+        const LandmarkInfo* lms = (zone_id == 1) ? lm_z1 : ((zone_id == 2) ? lm_z2 : ((zone_id == 3) ? lm_z3 : ((zone_id == 5) ? lm_z5 : ((zone_id == 6) ? lm_z6 : lm_z4))));
+        const int lm_count = (zone_id == 1) ? 8 : ((zone_id == 2) ? 7 : ((zone_id == 3) ? 6 : ((zone_id == 5) ? 3 : ((zone_id == 6) ? 2 : 7))));
 
         int walk_t = 0, walk_s = 0, tick = 0, dust_t = 0, dialog_cooldown = 0, warp_cooldown = 36;
         bool dialog_open = false;
@@ -4723,6 +4732,19 @@ FMI_ZONE4_EXPLORE,
                     (feet_x <= -136 && feet_y >= 132) ||
                     (feet_x >= 68 && feet_x <= 148 && feet_y >= 220);
             }
+            else if(zone_id == 5)
+            {
+                in_walk_warp = in_walk_warp ||
+                    (feet_x <= -184 && feet_y >= 212) ||
+                    (feet_x >= 220 && feet_y >= -76 && feet_y <= -44) ||
+                    (feet_x <= -204 && feet_y >= -184 && feet_y <= -152);
+            }
+            else if(zone_id == 6)
+            {
+                in_walk_warp = in_walk_warp ||
+                    (feet_x >= 228 && feet_y >= 32 && feet_y <= 64) ||
+                    (feet_x >= 16 && feet_x <= 48 && feet_y <= -156);
+            }
             if(warp_cooldown == 0 && !in_walk_warp)
             {
                 warp_armed = true;
@@ -4796,6 +4818,23 @@ FMI_ZONE4_EXPLORE,
                     }
                     if(garden_exit)
                         return do_warp("GYONCORDE PLAZA", "Descending to Fish-Man Zone 1...", 3, GameState::FMI_ZONE1_EXPLORE);
+                }
+                else if(zone_id == 5)
+                {
+                    bool to_zone4 = (warp_armed && feet_x <= -184 && feet_y >= 212) ||
+                                    (warp_armed && feet_x <= -204 && feet_y >= -184 && feet_y <= -152);
+                    bool to_zone6 = (warp_armed && feet_x >= 220 && feet_y >= -76 && feet_y <= -44);
+                    if(to_zone4)
+                        return do_warp("RYUGU PALACE", "Descending to Fish-Man Zone 4...", 0, GameState::FMI_ZONE4_EXPLORE);
+                    if(to_zone6)
+                        return do_warp("CORAL HILL", "Entering Fish-Man Zone 6...", 0, GameState::FMI_ZONE6_EXPLORE);
+                }
+                else if(zone_id == 6)
+                {
+                    bool to_zone5 = (warp_armed && feet_x >= 228 && feet_y >= 32 && feet_y <= 64) ||
+                                    (warp_armed && feet_x >= 16 && feet_x <= 48 && feet_y <= -156);
+                    if(to_zone5)
+                        return do_warp("PLAZA", "Returning to Fish-Man Zone 5...", 0, GameState::FMI_ZONE5_EXPLORE);
                 }
             }
 
