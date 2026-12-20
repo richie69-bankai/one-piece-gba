@@ -45,3 +45,6 @@ Before editing anything, read:
 ## 8. New map/sprite loader rule (never violate)
 - For any new map or sprite loader added to `src/`, wrap it with a `BN_ASSERT` check.
 - When hunting recent regressions, use `git log -n 5 --stat`.
+
+## 9. Overhead arch rule (never violate)
+- For any overhead gate, tunnel, or archway, block ONLY pillar ground bases and solid flanking walls; NEVER block the curved overhead arch pixels — the corridor between pillar bases must stay continuously walkable past the arch roof.

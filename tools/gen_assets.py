@@ -20200,10 +20200,15 @@ def build_fmi_zone_collision(zone_num, mask_path):
     if zone_num == 1:
         # --- Block structures that should NOT be walkable ---
 
-        # Amphitheater colonnade ring wall: block the entire ring structure area
-        # so Luffy cannot walk on top of the colonnade. Interior + archways
-        # are re-carved walkable below.
-        guarded[128:232, 160:320] = False   # whole colonnade ring area
+        # Amphitheater colonnade ring wall: block the colonnade wall structures
+        # so Luffy cannot walk on top of the wall, but do NOT seal archway
+        # doorways — every archway needs a clear ground corridor between pillar
+        # bases (overhead arch curve never blocked).
+        guarded[128:232, 160:320] = False   # whole colonnade ring area blocked
+
+        # Right amphitheater colonnade = blocked.
+        guarded[156:192, 310:370] = False   # right colonnade upper
+        guarded[192:216, 390:440] = False   # right colonnade lower
 
         # Elevated upper-left ledge behind the ring structure = fully blocked.
         guarded[110:220, 120:240] = False
@@ -20213,23 +20218,26 @@ def build_fmi_zone_collision(zone_num, mask_path):
         guarded[140:160, 350:440] = False   # water canal upper
         guarded[224:240, 350:440] = False   # water canal lower
 
-        # Right amphitheater colonnade = blocked.
-        guarded[156:192, 310:370] = False   # right colonnade upper
-        guarded[192:216, 390:440] = False   # right colonnade lower
-
-        # Bottom gate: curved top arch blocked, center arch opening walkable.
-        guarded[400:456, 210:302] = False   # gate top arch blocked
+        # Bottom gate: block ONLY pillar ground bases, NEVER the curved arch overhead.
+        # Left gate pillar ground base (x=220-240) = blocked.
+        guarded[460:512, 220:240] = False
+        # Right gate pillar ground base (x=272-300) = blocked.
+        guarded[460:512, 272:300] = False
 
         # --- Re-carve walkable areas (overrides any blocking above) ---
 
         # Central fountain behind the gate stays walkable.
         carve_rect(guarded, 210, 190, 300, 295)   # central fountain
-        # Gate center vertical corridor (x=240-272) = 100% walkable.
-        carve_rect(guarded, 240, 460, 272, 512)   # gate center corridor
-        # Left gate pillar (x=220-240) and right gate pillar (x=272-300) = blocked.
-        guarded[460:512, 220:240] = False
-        guarded[460:512, 272:300] = False
-        # Amphitheater interior (fountain courtyard, tiered steps, archways) walkable.
+        # Gate center vertical corridor: continuously walkable from bottom edge,
+        # north past the top of the arch curve onto the main stone plaza.
+        carve_rect(guarded, 236, 380, 276, 512)   # gate center corridor (full arch height)
+        # Amphitheater ring archway doorways: clear corridors between pillar bases
+        # into/out of the ring interior (exterior <-> courtyard).
+        carve_rect(guarded, 236, 128, 276, 156)   # top archway corridor
+        carve_rect(guarded, 236, 216, 276, 232)   # bottom archway corridor
+        carve_rect(guarded, 156, 184, 192, 216)   # left archway corridor
+        carve_rect(guarded, 296, 184, 320, 216)   # right archway corridor
+        # Amphitheater interior (fountain courtyard, tiered steps) walkable.
         carve_rect(guarded, 192, 156, 296, 220)   # colonnade interior
 
     def tile_grid(guarded_arr):
