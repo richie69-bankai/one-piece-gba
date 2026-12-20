@@ -2,3 +2,4 @@ debug_overlays/
 TASK.md
 tools/__pycache__/
 Bugs/ocr_report.txt
+tmp_playtest/

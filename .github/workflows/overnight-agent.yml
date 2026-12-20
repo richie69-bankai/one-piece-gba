@@ -1,0 +1,150 @@
+name: Overnight Agent Playtest
+
+on:
+  workflow_dispatch:
+    inputs:
+      task_prompt:
+        description: "Task prompt sent to OpenCode"
+        required: true
+        default: "Verify FMI Zone 1 bottom gate is unblocked and Luffy can exit south"
+      test_zone:
+        description: "Numeric zone id for AUTO_PLAYTEST_ZONE (1 = FMI_Z1)"
+        required: false
+        default: "1"
+
+permissions:
+  contents: write
+
+jobs:
+  playtest:
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkitarm:latest   # reuses Build GBA ROM devkitARM/Butano toolchain
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install xvfb, tesseract-ocr, pillow, mGBA, nodejs/npm
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            xvfb tesseract-ocr python3-pip mgba nodejs npm
+          python3 -m pip install --break-system-packages pillow || python3 -m pip install pillow
+
+      - name: Verify mGBA supports Lua --script
+        run: |
+          if ! mgba --help 2>&1 | grep -qi -- "--script"; then
+            echo "::error::installed mGBA does not support Lua --script"
+            exit 1
+          fi
+          mgba --version
+
+      - name: Install OpenCode CLI
+        run: npm install -g @opencode/opencode
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+
+      - name: Run OpenCode task
+        run: opencode "${{ inputs.task_prompt }}"
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          # NOTE: exact OpenCode CLI run subcommand may vary by version;
+          # adjust `opencode ...` above to match the installed CLI.
+
+      - name: Build GBA ROM with AUTO_PLAYTEST
+        run: |
+          FLAGS="-DAUTO_PLAYTEST"
+          if [ -n "${{ inputs.test_zone }}" ]; then
+            FLAGS="$FLAGS -DAUTO_PLAYTEST_ZONE=${{ inputs.test_zone }}"
+          fi
+          make -j$(nproc) USERCXXFLAGS="$FLAGS"
+
+      - name: Resolve telemetry address from .elf
+        run: |
+          ADDR=$(arm-none-eabi-nm build/one-piece-gba.elf \
+                 | grep -w g_auto_playtest_telemetry | awk '{print $1}')
+          if [ -z "$ADDR" ]; then
+            echo "::error::g_auto_playtest_telemetry not found in .elf"
+            exit 1
+          fi
+          echo "AUTO_PLAYTEST_ADDR=$ADDR" >> $GITHUB_ENV
+          echo "telemetry symbol address: $ADDR"
+
+      - name: Run headless mGBA playtest (attempt 1)
+        id: playtest1
+        continue-on-error: true
+        run: |
+          mkdir -p tmp_playtest
+          set +e
+          timeout 120 xvfb-run -a mgba build/one-piece-gba.gba --script tools/auto_playtest.lua \
+            AUTO_PLAYTEST_ROM=build/one-piece-gba.gba \
+            AUTO_PLAYTEST_ADDR=${AUTO_PLAYTEST_ADDR:-0} \
+            AUTO_PLAYTEST_ZONE=${{ inputs.test_zone }} \
+            AUTO_PLAYTEST_FRAMES=300 \
+            AUTO_PLAYTEST_OUT=tmp_playtest/playtest.log \
+            AUTO_PLAYTEST_DIR=tmp_playtest
+          RC=$?
+          echo "mgba_rc=$RC" >> $GITHUB_OUTPUT
+          if [ $RC -ne 0 ]; then echo "::warning::mGBA exited non-zero ($RC)"; fi
+
+      - name: Analyze playtest (attempt 1)
+        run: python3 tools/analyze_playtest.py
+        continue-on-error: true
+
+      - name: Auto-fix pass + rebuild + re-test if CRASH/FAIL
+        continue-on-error: true
+        run: |
+          if grep -qiE 'CRASH|FAIL' tmp_playtest/PLAYTEST_REPORT.md; then
+            echo "Report contains CRASH/FAIL; running 1 OpenCode auto-fix pass"
+            opencode "The overnight playtest report contains CRASH or FAIL. Fix the issue so FMI Zone 1 gate exit works, then rebuild and re-test." \
+              || echo "::warning::auto-fix opencode run failed"
+            FLAGS="-DAUTO_PLAYTEST"
+            if [ -n "${{ inputs.test_zone }}" ]; then
+              FLAGS="$FLAGS -DAUTO_PLAYTEST_ZONE=${{ inputs.test_zone }}"
+            fi
+            make -j$(nproc) USERCXXFLAGS="$FLAGS"
+            ADDR=$(arm-none-eabi-nm build/one-piece-gba.elf \
+                   | grep -w g_auto_playtest_telemetry | awk '{print $1}')
+            echo "AUTO_PLAYTEST_ADDR=$ADDR" >> $GITHUB_ENV
+            timeout 120 xvfb-run -a mgba build/one-piece-gba.gba --script tools/auto_playtest.lua \
+              AUTO_PLAYTEST_ROM=build/one-piece-gba.gba \
+              AUTO_PLAYTEST_ADDR=${AUTO_PLAYTEST_ADDR:-0} \
+              AUTO_PLAYTEST_ZONE=${{ inputs.test_zone }} \
+              AUTO_PLAYTEST_FRAMES=300 \
+              AUTO_PLAYTEST_OUT=tmp_playtest/playtest.log \
+              AUTO_PLAYTEST_DIR=tmp_playtest \
+              || echo "::warning::re-test mGBA exited non-zero"
+            python3 tools/analyze_playtest.py || echo "::warning::re-test analyze failed"
+          fi
+
+      - name: Upload playtest artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: overnight-playtest-run-${{ github.run_id }}
+          path: |
+            tmp_playtest/
+          retention-days: 7
+
+      - name: Reset graphics and push overnight branch
+        run: |
+          git checkout -- graphics/
+          if ! git diff --quiet && ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git checkout -b "overnight/${{ github.run_id }}"
+            git add src/ tools/ .github/workflows/overnight-agent.yml .gitignore
+            git commit -m "Overnight playtest run ${RUN_ID}" \
+              -m "Auto-fix + telemetry changes from overnight agent" \
+              || echo "::warning::nothing to commit"
+            git push origin "overnight/${{ github.run_id }}" \
+              || echo "::warning::push to overnight branch failed"
+          else
+            echo "No source changes to push"
+          fi
+        env:
+          RUN_ID: ${{ github.run_id }}

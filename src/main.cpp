@@ -292,6 +292,22 @@
 
 namespace
 {
+#ifdef AUTO_PLAYTEST
+    // Optional headless playtest telemetry (0 impact when AUTO_PLAYTEST undefined).
+    // Stable global so tools/auto_playtest.lua can resolve its RAM address via
+    // arm-none-eabi-nm and read (zone_id, wx, wy, can_move) each frame.
+    struct AutoPlaytestTelemetry
+    {
+        int zone_id;
+        int wx;
+        int wy;
+        int can_move;
+        int tick;
+    };
+    volatile AutoPlaytestTelemetry g_auto_playtest_telemetry{0, 0, 0, 0, 0};
+    int g_auto_playtest_prev_wx = 0;
+    int g_auto_playtest_prev_wy = 0;
+#endif
     enum class GameState
     {
         TITLE_MENU,
@@ -4394,6 +4410,16 @@ namespace
             spawn_wx = FMI_Z6_MAIN_WX; spawn_wy = FMI_Z6_MAIN_WY; dir = Facing::UP;
         }
 
+#ifdef AUTO_PLAYTEST
+        #ifdef AUTO_PLAYTEST_ZONE
+            // Optional test spawn override: force a safe spawn for the target zone.
+            if(zone_id == AUTO_PLAYTEST_ZONE)
+            {
+                if(AUTO_PLAYTEST_ZONE == 1) { spawn_wx = 0; spawn_wy = 440; dir = Facing::UP; }
+            }
+        #endif
+#endif
+
         bn::fixed lx = bn::fixed(spawn_wx);
         bn::fixed ly = bn::fixed(spawn_wy);
         bn::fixed zx = lx, zy = ly, nx_p = lx, ny_p = ly, ux_p = lx, uy_p = ly, sx_p = lx, sy_p = ly;
@@ -4711,6 +4737,16 @@ namespace
                 else if(prog.active_char == 3) { set_usopp_walk(usopp, dir, 0, false); apply_breath(usopp, tick, 0); }
                 else { set_sanji_walk(sanji, dir, 0, false); apply_breath(sanji, tick, 0); }
             }
+
+#ifdef AUTO_PLAYTEST
+            g_auto_playtest_telemetry.zone_id = zone_id;
+            g_auto_playtest_telemetry.wx = lx.integer();
+            g_auto_playtest_telemetry.wy = ly.integer();
+            g_auto_playtest_telemetry.can_move = (lx.integer() != g_auto_playtest_prev_wx || ly.integer() != g_auto_playtest_prev_wy) ? 1 : 0;
+            g_auto_playtest_prev_wx = lx.integer();
+            g_auto_playtest_prev_wy = ly.integer();
+            g_auto_playtest_telemetry.tick = tick;
+#endif
 
             // Blue-dot jump trigger (B): nearest blue-dot jump node in the facing direction.
             if(jump_t == 0 && bn::keypad::b_pressed() && warp_cooldown == 0 && prog.active_char == 0)
