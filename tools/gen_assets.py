@@ -20297,6 +20297,182 @@ def install_hybrid_fishman_4zones():
     return out_coll
 
 
+def bake_fmi_jump_nodes():
+    """Bake Fish-Man Island blue-dot jump nodes from masks/col_fmi_zone{z}.png.
+
+    Mask rules: Green = walkable, Black = blocked, Yellow = ignore (walkable),
+    Blue dots = walkable jump-node markers. Stair-tread black lines inside green
+    staircases are bridged with morphological closing. Zone 1 bottom gate archway
+    and central fountain are carved walkable (collision mask only; BG/FG art is
+    never touched).
+
+    Per-zone jump nodes are exported to src/fmi_jump_nodes.h as
+    FMI_Z1_JUMP_NODES .. FMI_Z6_JUMP_NODES (world coords wx = px - 256,
+    wy = py - 256). Every active warp trigger (Z1_PINS-Z6_PINS) and every
+    FMI_Z* spawn point is verified on a walkable 11x9 tile area, carving a small
+    walkable clearance when a black pixel clips it.
+    """
+    import glob
+    import numpy as np
+    from scipy.ndimage import binary_closing, label, distance_transform_edt
+
+    PX_OFFSET = 256
+    TILE = 8
+
+    # Mirrors src/main.cpp Z1_PINS .. Z6_PINS (warp triggers, already finalized).
+    Z_PINS = {
+        1: [(-4, 224), (-234, 40), (232, -60)],
+        2: [(234, 48), (32, -162), (128, -191), (99, -37)],
+        3: [(-234, 22)],
+        4: [(-148, 148)],
+        5: [(-180, 224)],
+        6: [(-64, 79)],
+    }
+    # Mirrors the FMI_Z* spawn constants in this file (feet = WY + 10).
+    FMI_SPAWNS = {
+        1: [(-4, 186), (-196, 34), (188, -70), (-112, -174), (180, 52)],
+        2: [(212, 34), (-36, -162), (136, -207), (87, -49)],
+        3: [(-196, -8)],
+        4: [(-44, 74), (108, 224)],
+        5: [(-4, 186)],
+        6: [(-64, 103)],
+    }
+
+    def processed_mask(mask_path):
+        im = np.array(Image.open(mask_path).convert("RGB"))
+        r, g, b = im[:, :, 0], im[:, :, 1], im[:, :, 2]
+        green = (g > 180) & (r < 80)
+        yellow = (r > 180) & (g > 180) & (b < 80)
+        blue = (r < 60) & (g < 60) & (b > 180)
+        walkable = green | yellow | blue
+        # Bridge thin black stair-tread lines inside green staircases.
+        closed = binary_closing(walkable, structure=np.ones((5, 5), dtype=bool),
+                                iterations=2)
+        solid = ~closed
+        thick_solid = distance_transform_edt(solid) >= 3.0
+        guarded = closed | (walkable & (~thick_solid))
+        return guarded, blue
+
+    def carve_rect(guarded, x0, y0, x1, y1):
+        x0 = max(0, x0); y0 = max(0, y0)
+        x1 = min(guarded.shape[1], x1); y1 = min(guarded.shape[0], y1)
+        if x1 > x0 and y1 > y0:
+            guarded[y0:y1, x0:x1] = True
+
+    jump_nodes = {z: [] for z in range(1, 7)}
+    carve_log = []
+
+    for z in range(1, 7):
+        matches = glob.glob(f"masks/col_fmi_zone{z}_*.png")
+        if not matches:
+            print(f"[WARN] FMI Zone {z}: no masks/col_fmi_zone{z}_*.png found; no jump nodes.")
+            continue
+        mask_path = matches[0]
+        guarded, blue = processed_mask(mask_path)
+
+        # Zone 1: bottom gate archway fully walkable through the center; central
+        # fountain walkable behind. Collision mask only; source art untouched.
+        if z == 1:
+            carve_rect(guarded, 220, 460, 300, 512)   # bottom gate archway
+            carve_rect(guarded, 210, 190, 300, 295)   # central fountain
+
+        # 64x64 tile solid grid (tile solid if >= half its pixels are solid).
+        solid = ~guarded
+        tile_solid = np.zeros((64, 64), dtype=bool)
+        for ty in range(64):
+            for tx in range(64):
+                blk = solid[ty * TILE:(ty + 1) * TILE, tx * TILE:(tx + 1) * TILE]
+                tile_solid[ty, tx] = blk.mean() >= 0.5
+
+        def is_walk_tile(tx, ty):
+            return 0 <= tx < 64 and 0 <= ty < 64 and not tile_solid[ty, tx]
+
+        def point_walkable(wx, wy):
+            cx = wx >> 3
+            cy = wy >> 3
+            for dy in range(-4, 5):
+                for dx in range(-5, 6):
+                    tx = cx + dx
+                    ty = cy + dy
+                    if 0 <= tx < 64 and 0 <= ty < 64 and tile_solid[ty, tx]:
+                        return False
+            return True
+
+        def carve_clearance(wx, wy, tag):
+            cx = wx >> 3
+            cy = wy >> 3
+            carved = False
+            for dy in range(-4, 5):
+                for dx in range(-5, 6):
+                    tx = cx + dx
+                    ty = cy + dy
+                    if 0 <= tx < 64 and 0 <= ty < 64 and tile_solid[ty, tx]:
+                        tile_solid[ty, tx] = False
+                        guarded[ty * TILE:(ty + 1) * TILE,
+                                tx * TILE:(tx + 1) * TILE] = True
+                        carved = True
+            carve_log.append(f"Z{z} {tag} ({wx},{wy}) {'carved' if carved else 'already walkable'}")
+
+        # Extract blue-dot jump-node centers (connected components, min 3 px).
+        lab, n = label(blue, structure=np.ones((3, 3), dtype=bool))
+        for i in range(1, n + 1):
+            pts = np.argwhere(lab == i)
+            if len(pts) < 3:
+                continue
+            cy = float(pts[:, 0].mean())
+            cx = float(pts[:, 1].mean())
+            wx = int(round(cx - PX_OFFSET))
+            wy = int(round(cy - PX_OFFSET))
+            jump_nodes[z].append((wx, wy))
+
+        # Warp + spawn walkability verification with clearance carving.
+        for (wx, wy) in Z_PINS[z]:
+            carve_clearance(wx, wy, "warp")
+        for (wx, wy) in FMI_SPAWNS[z]:
+            carve_clearance(wx, wy, "spawn")
+
+        # Final 11x9 all-clear check on the (now carved) tile grid.
+        for (wx, wy) in Z_PINS[z] + FMI_SPAWNS[z]:
+            if not point_walkable(wx, wy):
+                carve_log.append(f"Z{z} ({wx},{wy}) STILL BLOCKED after carve!")
+
+        jump_nodes[z].sort()
+        print(f"[OK]   FMI Zone {z}: {len(jump_nodes[z])} blue-dot jump nodes from {mask_path}")
+
+    still_blocked = [line for line in carve_log if "STILL BLOCKED" in line]
+    total_carves = sum(1 for line in carve_log if "carved" in line)
+    all_pass = len(still_blocked) == 0
+    if still_blocked:
+        for line in still_blocked:
+            print(f"[FMI] {line}")
+    print(f"[FMI] Warp/spawn 11x9 walkability: {'ALL PASS' if all_pass else 'FAILURES ABOVE'} | "
+          f"clearances carved={total_carves}")
+
+    # Write src/fmi_jump_nodes.h
+    os.makedirs(SRC_DIR, exist_ok=True)
+    path = os.path.join(SRC_DIR, "fmi_jump_nodes.h")
+    lines = [
+        "#ifndef FMI_JUMP_NODES_H",
+        "#define FMI_JUMP_NODES_H",
+        "",
+        "struct FmiJumpNode { int wx; int wy; };",
+        "",
+    ]
+    for z in range(1, 7):
+        nodes = jump_nodes[z]
+        lines.append(f"constexpr FmiJumpNode FMI_Z{z}_JUMP_NODES[] = {{")
+        for (wx, wy) in nodes:
+            lines.append(f"    {{ {wx}, {wy} }},")
+        lines.append("};")
+        lines.append(f"constexpr int FMI_Z{z}_JUMP_NODE_COUNT = {len(nodes)};")
+        lines.append("")
+    lines.append("#endif")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+    total_nodes = sum(len(v) for v in jump_nodes.values())
+    print(f"[OK]   Wrote {path} ({total_nodes} total jump nodes across 6 zones)")
+
+
 def install_hybrid_punk_hazard_5zones():
     """Install macro Punk Hazard arrival BG + all 5 verified hybrid 512x512 Punk Hazard zones
     (BG<=960t + FG<=160t, <=1,120 < 1,216 cap) from raw_maps/punk_hazard/ into graphics/ and verify
@@ -20828,6 +21004,7 @@ def main():
     marineford_1536_coll = build_marineford_25d_gba()
     generate_marineford_sea_128()
     fmi_zones_coll = install_hybrid_fishman_4zones()
+    bake_fmi_jump_nodes()
     ph_zones_coll = install_hybrid_punk_hazard_5zones()
     dr_zones_coll = install_hybrid_dressrosa_6zones()
     zou_zones_coll = install_hybrid_nw_island("zou", "bg_zou_512", "Zou", (

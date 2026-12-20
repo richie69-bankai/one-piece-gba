@@ -15,6 +15,7 @@
 
 #include "common_variable_8x16_sprite_font.h"
 #include "world_maps.h"
+#include "fmi_jump_nodes.h"
 #include "world_registry.h"
 #include "save_data.h"
 
@@ -4562,6 +4563,14 @@ namespace
         const int lm_count = (zone_id == 1) ? 8 : ((zone_id == 2) ? 7 : ((zone_id == 3) ? 6 : ((zone_id == 5) ? 3 : ((zone_id == 6) ? 2 : 7))));
 
         int walk_t = 0, walk_s = 0, tick = 0, dust_t = 0, dialog_cooldown = 0, warp_cooldown = 36;
+
+        // Blue-dot jump (B button) state: smooth arc to the nearest blue-dot jump
+        // node in the facing direction. Luffy-only while exploring Fish-Man Island.
+        int jump_t = 0;
+        bn::fixed jump_from_x = 0, jump_from_y = 0;
+        bn::fixed jump_to_x = 0, jump_to_y = 0;
+        constexpr int JUMP_DURATION = 24;
+        constexpr int JUMP_MAX_DIST = 150;
         bool dialog_open = false;
         bool warp_armed = false;
 
@@ -4665,7 +4674,7 @@ namespace
             if(bn::keypad::up_held()) { dy = bn::fixed(-1.5); dir = Facing::UP; }
             else if(bn::keypad::down_held()) { dy = bn::fixed(1.5); dir = Facing::DOWN; }
 
-            if(dx != 0 || dy != 0)
+            if(jump_t == 0 && (dx != 0 || dy != 0))
             {
                 bn::fixed nx = clamp_fx(px + dx, bn::fixed(-248), bn::fixed(248));
                 bn::fixed ny = clamp_fx(py + dy, bn::fixed(-248), bn::fixed(248));
@@ -4689,6 +4698,10 @@ namespace
                 else if(prog.active_char == 3) { set_usopp_walk(usopp, dir, walk_s, true); usopp.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
                 else { set_sanji_walk(sanji, dir, walk_s, true); sanji.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
             }
+            else if(jump_t > 0)
+            {
+                // Mid-air jump arc: keep facing direction, no ground movement this frame.
+            }
             else
             {
                 walk_t = 0; walk_s = 0;
@@ -4698,7 +4711,93 @@ namespace
                 else if(prog.active_char == 3) { set_usopp_walk(usopp, dir, 0, false); apply_breath(usopp, tick, 0); }
                 else { set_sanji_walk(sanji, dir, 0, false); apply_breath(sanji, tick, 0); }
             }
-            luffy.set_position(lx, ly);
+
+            // Blue-dot jump trigger (B): nearest blue-dot jump node in the facing direction.
+            if(jump_t == 0 && bn::keypad::b_pressed() && warp_cooldown == 0 && prog.active_char == 0)
+            {
+                int fdx = 0, fdy = 0;
+                if(dir == Facing::RIGHT) { fdx = 1; fdy = 0; }
+                else if(dir == Facing::LEFT) { fdx = -1; fdy = 0; }
+                else if(dir == Facing::UP) { fdx = 0; fdy = -1; }
+                else { fdx = 0; fdy = 1; }
+
+                const FmiJumpNode* nodes = nullptr;
+                int node_count = 0;
+                if(zone_id == 1) { nodes = FMI_Z1_JUMP_NODES; node_count = FMI_Z1_JUMP_NODE_COUNT; }
+                else if(zone_id == 2) { nodes = FMI_Z2_JUMP_NODES; node_count = FMI_Z2_JUMP_NODE_COUNT; }
+                else if(zone_id == 3) { nodes = FMI_Z3_JUMP_NODES; node_count = FMI_Z3_JUMP_NODE_COUNT; }
+                else if(zone_id == 4) { nodes = FMI_Z4_JUMP_NODES; node_count = FMI_Z4_JUMP_NODE_COUNT; }
+                else if(zone_id == 5) { nodes = FMI_Z5_JUMP_NODES; node_count = FMI_Z5_JUMP_NODE_COUNT; }
+                else { nodes = FMI_Z6_JUMP_NODES; node_count = FMI_Z6_JUMP_NODE_COUNT; }
+
+                int px0 = lx.integer();
+                int py0 = ly.integer();
+                int best_dist = 1 << 29;
+                int best_wx = 0, best_wy = 0;
+                bool jump_found = false;
+                for(int i = 0; i < node_count; ++i)
+                {
+                    int ddx = nodes[i].wx - px0;
+                    int ddy = nodes[i].wy - py0;
+                    int dist = ddx * ddx + ddy * ddy;
+                    if(dist == 0 || dist > JUMP_MAX_DIST * JUMP_MAX_DIST)
+                        continue;
+                    int dot = ddx * fdx + ddy * fdy;
+                    if(dot <= 0)
+                        continue;
+                    // Directional facing cone: within ~45 degrees of the facing vector.
+                    if(dot * dot < dist / 2)
+                        continue;
+                    if(dist < best_dist)
+                    {
+                        best_dist = dist;
+                        best_wx = nodes[i].wx;
+                        best_wy = nodes[i].wy;
+                        jump_found = true;
+                    }
+                }
+                if(jump_found)
+                {
+                    dust.set_visible(false);
+                    jump_from_x = lx;
+                    jump_from_y = ly;
+                    jump_to_x = bn::fixed(best_wx);
+                    jump_to_y = bn::fixed(best_wy);
+                    jump_t = JUMP_DURATION;
+                    int jdx = best_wx - px0;
+                    int jdy = best_wy - py0;
+                    int adx = jdx < 0 ? -jdx : jdx;
+                    int ady = jdy < 0 ? -jdy : jdy;
+                    if(adx >= ady)
+                        dir = (jdx >= 0) ? Facing::RIGHT : Facing::LEFT;
+                    else
+                        dir = (jdy >= 0) ? Facing::DOWN : Facing::UP;
+                }
+            }
+
+            // Apply smooth jump arc or normal sprite positioning.
+            if(jump_t > 0)
+            {
+                bn::fixed t = bn::fixed(JUMP_DURATION - jump_t) / bn::fixed(JUMP_DURATION);
+                bn::fixed ease = t * (bn::fixed(2) - t);
+                lx = jump_from_x + (jump_to_x - jump_from_x) * ease;
+                ly = jump_from_y + (jump_to_y - jump_from_y) * ease;
+                bn::fixed hop = bn::fixed(4) * t * (bn::fixed(1) - t) * bn::fixed(30);
+                luffy.set_position(lx, ly - hop);
+                luffy_sh.set_position(lx, ly - hop + 13);
+                luffy_sh.set_z_order(200);
+                if(--jump_t == 0)
+                {
+                    lx = jump_to_x;
+                    ly = jump_to_y;
+                    luffy.set_position(lx, ly);
+                    luffy_sh.set_position(lx, ly + 13);
+                }
+            }
+            else
+            {
+                luffy.set_position(lx, ly);
+            }
             zoro.set_position(zx, zy);
             if(prog.nami_joined) nami.set_position(nx_p, ny_p);
             if(prog.usopp_joined) usopp.set_position(ux_p, uy_p);
