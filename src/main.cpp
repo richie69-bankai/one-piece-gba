@@ -161,6 +161,7 @@
 #include "bn_regular_bg_items_bg_fishman_island_512.h"
 #include "bn_regular_bg_items_bg_fmi_zone1_gyoncorde.h"
 #include "bn_regular_bg_items_bg_fmi_zone1_gyoncorde_fg.h"
+#include "bn_regular_bg_items_bg_fmi_entrance.h"
 #include "bn_regular_bg_items_bg_fmi_zone2_coral_mermaid.h"
 #include "bn_regular_bg_items_bg_fmi_zone2_coral_mermaid_fg.h"
 #include "bn_regular_bg_items_bg_fmi_zone3_waterwheel_forest.h"
@@ -4383,6 +4384,7 @@ namespace
             else if(prog.fmi_entry_slot == 2) { spawn_wx = FMI_Z1_EAST_WX; spawn_wy = FMI_Z1_EAST_WY; dir = Facing::LEFT; }
             else if(prog.fmi_entry_slot == 3) { spawn_wx = FMI_Z1_NW_WX; spawn_wy = FMI_Z1_NW_WY; dir = Facing::DOWN; }
             else if(prog.fmi_entry_slot == 4) { spawn_wx = FMI_Z6_TO_Z1_WX; spawn_wy = FMI_Z6_TO_Z1_WY; dir = Facing::UP; }
+            else if(prog.fmi_entry_slot == 5) { spawn_wx = FMI_Z1_STAIR_WX; spawn_wy = FMI_Z1_STAIR_WY; dir = Facing::UP; }
             else { spawn_wx = FMI_Z1_MAIN_WX; spawn_wy = FMI_Z1_MAIN_WY; dir = Facing::UP; }
         }
         else if(zone_id == 2)
@@ -4434,6 +4436,7 @@ namespace
 
         // Dual-layer 4bpp Fish-Man Island Zone (shared 9-bank 144c palette; static to preserve quantized banks!)
         const bn::regular_bg_item& bg_item =
+            (zone_id == 1 && prog.fmi_entry_slot == 5) ? bn::regular_bg_items::bg_fmi_entrance :
             (zone_id == 1) ? bn::regular_bg_items::bg_fmi_zone1_gyoncorde :
         (zone_id == 2) ? bn::regular_bg_items::bg_fmi_zone2_coral_mermaid :
         (zone_id == 3) ? bn::regular_bg_items::bg_fmi_zone3_waterwheel_forest :
@@ -4441,7 +4444,8 @@ namespace
         (zone_id == 5) ? bn::regular_bg_items::bg_fmi_zone5_plaza :
         bn::regular_bg_items::bg_fmi_zone6_coral_hill;
         const bn::regular_bg_item& fg_item =
-            (zone_id == 1) ? bn::regular_bg_items::bg_fmi_zone1_gyoncorde_fg :
+            (zone_id == 1 && prog.fmi_entry_slot == 5) ? bn::regular_bg_items::bg_fmi_zone1_gyoncorde_fg :
+        (zone_id == 1) ? bn::regular_bg_items::bg_fmi_zone1_gyoncorde_fg :
         (zone_id == 2) ? bn::regular_bg_items::bg_fmi_zone2_coral_mermaid_fg :
         (zone_id == 3) ? bn::regular_bg_items::bg_fmi_zone3_waterwheel_forest_fg :
         (zone_id == 4) ? bn::regular_bg_items::bg_fmi_zone4_ryugu_palace_fg :
@@ -4452,9 +4456,14 @@ namespace
         bg.set_camera(cam);
         bg.set_priority(3);
 
-        bn::regular_bg_ptr bg_fg = fg_item.create_bg(0, 0);
-        bg_fg.set_camera(cam);
-        bg_fg.set_priority(1);
+        bn::regular_bg_ptr bg_fg;
+        if(!(zone_id == 1 && prog.fmi_entry_slot == 5))
+        {
+            bg_fg = fg_item.create_bg(0, 0);
+            bg_fg.set_camera(cam);
+            bg_fg.set_priority(1);
+        }
+
         AmbientMotes motes(0);
         ExitSignifiers exit_pins;
         {
@@ -4854,6 +4863,7 @@ namespace
                 in_walk_warp = in_walk_warp ||
                     (feet_x <= -224 && feet_y >= 0 && feet_y <= 80) ||
                     (feet_x >= 220 && feet_y >= -96 && feet_y <= -24) ||
+                    (feet_x >= 174 && feet_x <= 186 && feet_y >= 46 && feet_y <= 58) ||
                     (feet_x <= -184 && feet_y >= -212 && feet_y <= -148) ||
                     (feet_x >= -156 && feet_x <= -88 && feet_y <= -218);
             }
@@ -4920,6 +4930,8 @@ namespace
                         return do_warp("CORAL HILLS & COVE", "Entering Fish-Man Zone 2...", 0, GameState::FMI_ZONE2_EXPLORE);
                     if(warp_armed && feet_x >= 220 && feet_y >= -96 && feet_y <= -24)
                         return do_warp("WATERWHEEL & FOREST", "Entering Fish-Man Zone 3...", 0, GameState::FMI_ZONE3_EXPLORE);
+                    if(warp_armed && feet_x >= 174 && feet_x <= 186 && feet_y >= 46 && feet_y <= 58)
+                        return do_warp("ENTRANCE SUB-ZONE", "Entering Fish-Man Island entrance...", 5, GameState::FMI_ZONE1_EXPLORE);
                 }
                 else if(zone_id == 2)
                 {
