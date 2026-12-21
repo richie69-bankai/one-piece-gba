@@ -162,6 +162,7 @@
 #include "bn_regular_bg_items_bg_fmi_zone1_gyoncorde.h"
 #include "bn_regular_bg_items_bg_fmi_zone1_gyoncorde_fg.h"
 #include "bn_regular_bg_items_bg_fmi_entrance.h"
+#include "bn_regular_bg_items_bg_fmi_entrance_sbz2.h"
 #include "bn_regular_bg_items_bg_fmi_zone2_coral_mermaid.h"
 #include "bn_regular_bg_items_bg_fmi_zone2_coral_mermaid_fg.h"
 #include "bn_regular_bg_items_bg_fmi_zone3_waterwheel_forest.h"
@@ -4369,10 +4370,12 @@ namespace
     {
         bn::bg_palettes::set_transparent_color(bn::colors::black);
 
-        const bool is_fmi_entrance = (zone_id == 1 && prog.fmi_entry_slot == 5);
+        const bool is_fmi_entrance = (zone_id == 1 && (prog.fmi_entry_slot == 5 || prog.fmi_entry_slot == 8));
+        const bool is_fmi_sbz2 = (zone_id == 1 && prog.fmi_entry_slot == 7);
+        const bool is_fmi_subzone = (is_fmi_entrance || is_fmi_sbz2);
         static constexpr unsigned long long COLL_EMPTY_64[64] = {};
         const unsigned long long (&coll)[64] =
-            is_fmi_entrance ? COLL_EMPTY_64 : ((zone_id == 1) ? COLL_FMI_ZONE1 :
+            is_fmi_subzone ? COLL_EMPTY_64 : ((zone_id == 1) ? COLL_FMI_ZONE1 :
             ((zone_id == 2) ? COLL_FMI_ZONE2 :
             ((zone_id == 3) ? COLL_FMI_ZONE3 : ((zone_id == 4) ? COLL_FMI_ZONE4 :
             ((zone_id == 5) ? COLL_FMI_ZONE5 : COLL_FMI_ZONE6)))));
@@ -4388,6 +4391,8 @@ namespace
             else if(prog.fmi_entry_slot == 4) { spawn_wx = FMI_Z6_TO_Z1_WX; spawn_wy = FMI_Z6_TO_Z1_WY; dir = Facing::UP; }
             else if(prog.fmi_entry_slot == 5) { spawn_wx = 0; spawn_wy = 90; dir = Facing::UP; }
             else if(prog.fmi_entry_slot == 6) { spawn_wx = -52; spawn_wy = 36; dir = Facing::DOWN; }
+            else if(prog.fmi_entry_slot == 7) { spawn_wx = 0; spawn_wy = 90; dir = Facing::UP; }
+            else if(prog.fmi_entry_slot == 8) { spawn_wx = 0; spawn_wy = 68; dir = Facing::DOWN; }
             else { spawn_wx = FMI_Z1_MAIN_WX; spawn_wy = FMI_Z1_MAIN_WY; dir = Facing::UP; }
         }
         else if(zone_id == 2)
@@ -4433,13 +4438,13 @@ namespace
         place_crew_safe_64(coll, lx, ly, ux_p, uy_p, 3);
         place_crew_safe_64(coll, lx, ly, sx_p, sy_p, 4);
 
-        bn::fixed cx = is_fmi_entrance ? clamp_fx(lx, bn::fixed(-8), bn::fixed(8)) : clamp_fx(lx, bn::fixed(FMI_CAM_MIN_X), bn::fixed(FMI_CAM_MAX_X));
-        bn::fixed cy = is_fmi_entrance ? clamp_fx(ly, bn::fixed(-48), bn::fixed(48)) : clamp_fx(ly, bn::fixed(FMI_CAM_MIN_Y), bn::fixed(FMI_CAM_MAX_Y));
+        bn::fixed cx = is_fmi_subzone ? clamp_fx(lx, bn::fixed(-8), bn::fixed(8)) : clamp_fx(lx, bn::fixed(FMI_CAM_MIN_X), bn::fixed(FMI_CAM_MAX_X));
+        bn::fixed cy = is_fmi_subzone ? clamp_fx(ly, bn::fixed(-48), bn::fixed(48)) : clamp_fx(ly, bn::fixed(FMI_CAM_MIN_Y), bn::fixed(FMI_CAM_MAX_Y));
         bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
 
         // Dual-layer 4bpp Fish-Man Island Zone (shared 9-bank 144c palette; static to preserve quantized banks!)
         const bn::regular_bg_item& bg_item =
-            (zone_id == 1 && prog.fmi_entry_slot == 5) ? bn::regular_bg_items::bg_fmi_entrance :
+            is_fmi_sbz2 ? bn::regular_bg_items::bg_fmi_entrance_sbz2 : is_fmi_entrance ? bn::regular_bg_items::bg_fmi_entrance :
             (zone_id == 1) ? bn::regular_bg_items::bg_fmi_zone1_gyoncorde :
         (zone_id == 2) ? bn::regular_bg_items::bg_fmi_zone2_coral_mermaid :
         (zone_id == 3) ? bn::regular_bg_items::bg_fmi_zone3_waterwheel_forest :
@@ -4447,7 +4452,7 @@ namespace
         (zone_id == 5) ? bn::regular_bg_items::bg_fmi_zone5_plaza :
         bn::regular_bg_items::bg_fmi_zone6_coral_hill;
         const bn::regular_bg_item& fg_item =
-            (zone_id == 1 && prog.fmi_entry_slot == 5) ? bn::regular_bg_items::bg_fmi_zone1_gyoncorde_fg :
+            is_fmi_subzone ? bn::regular_bg_items::bg_fmi_zone1_gyoncorde_fg :
         (zone_id == 1) ? bn::regular_bg_items::bg_fmi_zone1_gyoncorde_fg :
         (zone_id == 2) ? bn::regular_bg_items::bg_fmi_zone2_coral_mermaid_fg :
         (zone_id == 3) ? bn::regular_bg_items::bg_fmi_zone3_waterwheel_forest_fg :
@@ -4460,7 +4465,7 @@ namespace
         bg.set_priority(3);
 
         bn::optional<bn::regular_bg_ptr> bg_fg;
-        if(!(zone_id == 1 && prog.fmi_entry_slot == 5))
+        if(!is_fmi_subzone)
         {
             bg_fg = fg_item.create_bg(0, 0);
             bg_fg->set_camera(cam);
@@ -4688,7 +4693,7 @@ namespace
 
             bn::fixed look_x = (dir == Facing::RIGHT) ? 14 : (dir == Facing::LEFT ? -14 : 0);
             bn::fixed look_y = (dir == Facing::DOWN) ? 16 : (dir == Facing::UP ? -8 : 6);
-            if(is_fmi_entrance) { cx = clamp_fx(px + look_x, bn::fixed(-8), bn::fixed(8)); cy = clamp_fx(py + look_y, bn::fixed(-48), bn::fixed(48)); cam.set_position(cx, cy); } else { update_camera_512(cam, cx, cy, px + look_x, py + look_y); }
+            if(is_fmi_subzone) { cx = clamp_fx(px + look_x, bn::fixed(-8), bn::fixed(8)); cy = clamp_fx(py + look_y, bn::fixed(-48), bn::fixed(48)); cam.set_position(cx, cy); } else { update_camera_512(cam, cx, cy, px + look_x, py + look_y); }
 
             if(dialog_open)
             {
@@ -4714,8 +4719,8 @@ namespace
 
             if(jump_t == 0 && (dx != 0 || dy != 0))
             {
-                bn::fixed nx = is_fmi_entrance ? clamp_fx(px + dx, bn::fixed(-40), bn::fixed(40)) : clamp_fx(px + dx, bn::fixed(-248), bn::fixed(248));
-                bn::fixed ny = is_fmi_entrance ? clamp_fx(py + dy, bn::fixed(20), bn::fixed(108)) : clamp_fx(py + dy, bn::fixed(-248), bn::fixed(248));
+                bn::fixed nx = is_fmi_subzone ? clamp_fx(px + dx, bn::fixed(-40), bn::fixed(40)) : clamp_fx(px + dx, bn::fixed(-248), bn::fixed(248));
+                bn::fixed ny = is_fmi_subzone ? clamp_fx(py + dy, bn::fixed(20), bn::fixed(108)) : clamp_fx(py + dy, bn::fixed(-248), bn::fixed(248));
                 if(map_box_walkable(coll, nx.integer(), (py + 11).integer(), 5, 3)) px = nx;
                 if(map_box_walkable(coll, px.integer(), (ny + 11).integer(), 5, 3)) py = ny;
                 if(++walk_t >= TICKS_PER_WALK_FRAME)
@@ -4931,11 +4936,15 @@ namespace
                 {
                     if(is_fmi_entrance && py.integer() >= 104)
                         return do_warp("GYONCORDE PLAZA", "Returning to Fish-Man Island...", 6, GameState::FMI_ZONE1_EXPLORE);
+                    if(is_fmi_entrance && py.integer() <= 38)
+                        return do_warp("RING STRUCTURE", "Entering the Ring Structure...", 7, GameState::FMI_ZONE1_EXPLORE);
+                    if(is_fmi_sbz2 && py.integer() >= 104)
+                        return do_warp("ENTRANCE GATE", "Returning to Entrance Gate...", 8, GameState::FMI_ZONE1_EXPLORE);
                     if(warp_armed && feet_x <= -224 && feet_y >= 0 && feet_y <= 80)
                         return do_warp("CORAL HILLS & COVE", "Entering Fish-Man Zone 2...", 0, GameState::FMI_ZONE2_EXPLORE);
                     if(warp_armed && feet_x >= 220 && feet_y >= -96 && feet_y <= -24)
                         return do_warp("WATERWHEEL & FOREST", "Entering Fish-Man Zone 3...", 0, GameState::FMI_ZONE3_EXPLORE);
-                    if(warp_armed && prog.fmi_entry_slot != 5 && feet_x >= -68 && feet_x <= -40 && feet_y >= 8 && feet_y <= 40)
+                    if(warp_armed && !is_fmi_subzone && feet_x >= -68 && feet_x <= -40 && feet_y >= 8 && feet_y <= 40)
                         return do_warp("ENTRANCE SUB-ZONE", "Entering Fish-Man Island entrance...", 5, GameState::FMI_ZONE1_EXPLORE);
                 }
                 else if(zone_id == 2)

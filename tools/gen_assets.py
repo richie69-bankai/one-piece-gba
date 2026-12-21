@@ -20460,6 +20460,7 @@ def install_hybrid_fishman_4zones():
 
     # Install FMI Zone 1 slot-5 gate entrance sub-zone (8bpp indexed, never wiped)
     install_fmi_entrance()
+    install_fmi_entrance_sbz2()
 
     out_coll = []
     for zone_num, base, sym, label, mask_path in zones:
@@ -21264,6 +21265,80 @@ foosha_coll, shells_town_coll,
     build_world_sea_chart_bg(iso_pal)
     write_world_registry_header()
     print("[DONE] Step 4 COMPLETE: 100% Sword of Mana 4bpp Worlds, Cel-Shaded Sprites & Combat VFX Verified!")
+
+
+def install_fmi_entrance_sbz2():
+    """Encode raw_maps/fishman_island/fmi_entrance_sbz2.bmp (32bpp RGBA) into 9-bank 144c 4bpp BG."""
+    src_path = os.path.join(
+        os.path.dirname(os.path.abspath(OUT_DIR)),
+        "raw_maps", "fishman_island", "fmi_entrance_sbz2.bmp",
+    )
+    if not os.path.isfile(src_path):
+        raise FileNotFoundError(f"Missing raw sub-zone 2 BMP: {src_path}")
+
+    im = Image.open(src_path).convert("RGBA")
+    w, h = im.size
+    rgb = im.convert("RGB")
+    px_rgb = rgb.load()
+
+    tile_avgs = []
+    tile_coords = []
+    for ty in range(0, (h // 8) * 8, 8):
+        for tx in range(0, (w // 8) * 8, 8):
+            rs = gs = bs = 0
+            for j in range(8):
+                for i in range(8):
+                    r, g, b = px_rgb[tx + i, ty + j]
+                    rs += r
+                    gs += g
+                    bs += b
+            tile_avgs.append((rs // 64, gs // 64, bs // 64))
+            tile_coords.append((tx, ty))
+
+    avg_img = Image.new("RGB", (w // 8, h // 8))
+    avg_img.putdata(tile_avgs)
+    q_banks = avg_img.quantize(colors=9, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    bank_assign = list(q_banks.get_flattened_data() if hasattr(q_banks, "get_flattened_data") else q_banks.getdata())
+
+    buckets = [[] for _ in range(9)]
+    for (tx, ty), b in zip(tile_coords, bank_assign):
+        bi = b % 9
+        for j in range(8):
+            for i in range(8):
+                buckets[bi].append(px_rgb[tx + i, ty + j])
+
+    palette = []
+    for b in range(9):
+        bank = [TRANS_KEY]
+        pixels = buckets[b]
+        if pixels:
+            b_img = Image.new("RGB", (64, len(pixels) // 64))
+            b_img.putdata(pixels)
+            qb = b_img.quantize(colors=15, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+            qpal = qb.getpalette() or []
+            qdata = qb.get_flattened_data() if hasattr(qb, "get_flattened_data") else qb.getdata()
+            for idx in sorted(set(qdata))[:15]:
+                base = idx * 3
+                if base + 2 < len(qpal):
+                    bank.append(snap_gba_rgb(qpal[base], qpal[base + 1], qpal[base + 2]))
+        while len(bank) < 16:
+            bank.append((0, 0, 0))
+        palette.extend(bank)
+
+    _unique_tiles = save_bg_4bpp_multibank(
+        "bg_fmi_entrance_sbz2",
+        rgb,
+        palette,
+        allow_transparent=False,
+        max_tiles=940,
+    )
+    out_bmp = os.path.join(OUT_DIR, "bg_fmi_entrance_sbz2.bmp")
+    with open(out_bmp, "rb") as fh:
+        head = fh.read(30)
+    assert head[:2] == b"BM", f"{out_bmp}: not a BMP"
+    bpp = head[28] | (head[29] << 8)
+    assert bpp == 8, f"{out_bmp}: expected 8bpp, got {bpp}bpp"
+    print(f"[OK]   Installed FMI ring structure (slot 7): {out_bmp} ({w}x{h}, 8bpp indexed, unique_tiles={_unique_tiles}/940, colors_count=144)")
 
 
 if __name__ == "__main__":
