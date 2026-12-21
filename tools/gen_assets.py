@@ -20365,6 +20365,56 @@ def install_fmi_entrance():
     palette = [snap_gba_rgb(*c) for c in palette]
     while len(palette) < 256:
         palette.append((0, 0, 0))
+    # Merge closest pairs of 8x8 blocks until unique tiles <= 940 (butano cap: 1024).
+    # Palette colors are used for the RGB squared error; index 0 stays TRANS_KEY and
+    # pure-transparent (all index-0) blocks are never replaced by opaque pixels.
+    import numpy as _np
+
+    _TILE = 8
+    _MAX_UNIQUE_TILES = 940
+    _ZERO_KEY = b"\x00" * (_TILE * _TILE)
+    _pal_arr = _np.array(palette, dtype=_np.float32)
+
+    def _block_key(_ty, _tx):
+        return b"".join(
+            indices[(_ty + _dy) * w + _tx : (_ty + _dy) * w + _tx + _TILE] for _dy in range(_TILE)
+        )
+
+    def _is_pure0(key):
+        return key == _ZERO_KEY
+
+    _pos = {}
+    for _ty in range(0, h, _TILE):
+        for _tx in range(0, w, _TILE):
+            _pos.setdefault(_block_key(_ty, _tx), []).append((_ty, _tx))
+
+    while len(_pos) > _MAX_UNIQUE_TILES:
+        _keys = list(_pos.keys())
+        _n = len(_keys)
+        _B = _np.array([_np.frombuffer(k, dtype=_np.uint8) for k in _keys], dtype=_np.int32)
+        _PB = _pal_arr[_B]  # (_n, 64, 3)
+        _PB2 = (_PB * _PB).sum(axis=(1, 2))
+        _flat = _PB.reshape(_n, -1)
+        _D = _PB2[:, None] + _PB2[None, :] - 2.0 * (_flat @ _flat.T)
+        _D[_np.diag_indices_from(_D)] = _np.inf
+        # Never replace a pure-transparent block with an opaque one.
+        for _i in range(_n):
+            if _is_pure0(_keys[_i]):
+                for _j in range(_n):
+                    if not _is_pure0(_keys[_j]):
+                        _D[_i, _j] = _np.inf
+        _i, _j = divmod(int(_np.argmin(_D)), _n)
+        if _D[_i, _j] == _np.inf:
+            break
+        _src_key, _dst_key = _keys[_i], _keys[_j]
+        _dst_pattern = _np.frombuffer(_dst_key, dtype=_np.uint8).reshape(_TILE, _TILE)
+        for _ty, _tx in _pos[_src_key]:
+            for _dy in range(_TILE):
+                indices[(_ty + _dy) * w + _tx : (_ty + _dy) * w + _tx + _TILE] = bytes(_dst_pattern[_dy])
+        _pos[_dst_key].extend(_pos[_src_key])
+        del _pos[_src_key]
+
+    _unique_tiles = len(_pos)
     out_bmp = os.path.join(OUT_DIR, "bg_fmi_entrance.bmp")
     write_bmp_8bpp(out_bmp, bytes(indices), w, h, palette)
     out_json = os.path.join(OUT_DIR, "bg_fmi_entrance.json")
@@ -20377,7 +20427,7 @@ def install_fmi_entrance():
     assert head[:2] == b"BM", f"{out_bmp}: not a BMP"
     bpp = head[28] | (head[29] << 8)
     assert bpp == 8, f"{out_bmp}: expected 8bpp, got {bpp}bpp"
-    print(f"[OK]   Installed FMI gate entrance (slot 5): {out_bmp} ({w}x{h}, 8bpp indexed, colors_count=256)")
+    print(f"[OK]   Installed FMI gate entrance (slot 5): {out_bmp} ({w}x{h}, 8bpp indexed, unique_tiles={_unique_tiles}/940, colors_count=256)")
 
 
 def install_hybrid_fishman_4zones():
