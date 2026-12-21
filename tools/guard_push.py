@@ -16,12 +16,15 @@ if os.environ.get("ALLOW_ASSET_DROP") != "1":
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
     if chk != 0:
-        rng = "HEAD~1..HEAD"
+        chk = subprocess.call(["git", "rev-parse", "--verify", "HEAD~1"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        rng = "HEAD~1..HEAD" if chk == 0 else None
     dirs = [d for d in ("src/", "include/") if Path(d).is_dir()]
     diff = subprocess.check_output(
         ["git", "diff", rng, "-U0", "--", *dirs],
         text=True, errors="ignore",
-    )
+    ) if rng else ""
+    if not rng:
+        print("[GUARD WARN] Shallow clone; skipped dropped-include diff.")
     rem = {
         m.group(1) for ln in diff.splitlines()
         if ln.startswith("-") and not ln.startswith("---")

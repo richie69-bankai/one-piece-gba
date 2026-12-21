@@ -20383,6 +20383,12 @@ def install_hybrid_fishman_4zones():
     macro_t = _verify_bmp("bg_fishman_island_512.bmp", 960)
     print(f"[OK]   Installed Fish-Man Island Arrival Cutscene macro BG (bg_fishman_island_512, {macro_t}/960 tiles)")
 
+    # Preserve bg_fmi_entrance (slot 5 entrance sub-zone) so gen_assets.py never wipes it
+    for fn in ("bg_fmi_entrance.bmp", "bg_fmi_entrance.json"):
+        full = os.path.join(src_dir, fn)
+        assert os.path.isfile(full), f"Missing Fish-Man Island entrance asset: {full}"
+        shutil.copy2(full, os.path.join(OUT_DIR, fn))
+
     out_coll = []
     for zone_num, base, sym, label, mask_path in zones:
         required = (

@@ -28,6 +28,7 @@ jobs:
       - name: Convert raw_png Sheets & Generate GBA Maps
         run: |
           python3 tools/gen_assets.py
+          python3 tools/guard_push.py
 
       - name: Compile GBA ROM
         run: |

@@ -70,7 +70,9 @@ jobs:
           git clone --depth 1 https://github.com/GValiente/butano.git butano
 
       - name: Convert raw_png Sheets & Generate GBA Maps
-        run: python3 tools/gen_assets.py
+        run: |
+          python3 tools/gen_assets.py
+          python3 tools/guard_push.py
 
       - name: Build GBA ROM with AUTO_PLAYTEST
         run: |
