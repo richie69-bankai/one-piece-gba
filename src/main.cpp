@@ -4470,7 +4470,7 @@ namespace
                 {FMI_Z1_MAIN_WX, 224, true},      // Return to Sea
                 {-234, 40, false},                 // Zone 2 (West road)
                 {232, -60, false},                 // Zone 3 (East bridge)
-                {180, 60, false},                  // Stair to Entrance Sub-Zone
+                {-52, 24, false},                  // Stair to Entrance Sub-Zone
             };
             static constexpr ExitPinDef Z2_PINS[] = { {234, 48, false}, {32, -162, false}, {128, -191, false}, {99, -37, false} };
             static constexpr ExitPinDef Z3_PINS[] = { {-234, 22, false} };
@@ -4863,7 +4863,7 @@ namespace
                 in_walk_warp = in_walk_warp ||
                     (feet_x <= -224 && feet_y >= 0 && feet_y <= 80) ||
                     (feet_x >= 220 && feet_y >= -96 && feet_y <= -24) ||
-                    (feet_x >= 174 && feet_x <= 186 && feet_y >= 56 && feet_y <= 68) ||
+                    (prog.fmi_entry_slot != 5 && feet_x >= -68 && feet_x <= -40 && feet_y >= 8 && feet_y <= 40) ||
                     (feet_x <= -184 && feet_y >= -212 && feet_y <= -148) ||
                     (feet_x >= -156 && feet_x <= -88 && feet_y <= -218);
             }
@@ -4930,7 +4930,7 @@ namespace
                         return do_warp("CORAL HILLS & COVE", "Entering Fish-Man Zone 2...", 0, GameState::FMI_ZONE2_EXPLORE);
                     if(warp_armed && feet_x >= 220 && feet_y >= -96 && feet_y <= -24)
                         return do_warp("WATERWHEEL & FOREST", "Entering Fish-Man Zone 3...", 0, GameState::FMI_ZONE3_EXPLORE);
-                    if(warp_armed && feet_x >= 174 && feet_x <= 186 && feet_y >= 56 && feet_y <= 68)
+                    if(warp_armed && prog.fmi_entry_slot != 5 && feet_x >= -68 && feet_x <= -40 && feet_y >= 8 && feet_y <= 40)
                         return do_warp("ENTRANCE SUB-ZONE", "Entering Fish-Man Island entrance...", 5, GameState::FMI_ZONE1_EXPLORE);
                 }
                 else if(zone_id == 2)
