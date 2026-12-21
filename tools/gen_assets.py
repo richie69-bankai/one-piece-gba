@@ -20290,9 +20290,27 @@ def build_fmi_zone_collision(zone_num, mask_path):
             tile_solid[cy, cx] = False
             guarded[cy * TILE:(cy + 1) * TILE, cx * TILE:(cx + 1) * TILE] = True
 
-    # Ensure the single tile at each warp trigger and FMI spawn is walkable.
-    for (wx, wy) in FMI_Z_PINS[zone_num] + FMI_SPAWNS[zone_num]:
+    # Warp triggers: ensure the single tile at each is walkable.
+    for (wx, wy) in FMI_Z_PINS[zone_num]:
         carve_single_tile(wx, wy)
+    # Spawns: zones 5 (Plaza) & 6 (Coral Hill) need a 3x3 walkable box around
+    # the spawn so the player's hitbox never spawns adjacent to a solid cell;
+    # other zones keep the original single-tile spawn carve.
+    for (wx, wy) in FMI_SPAWNS[zone_num]:
+        if zone_num in (5, 6):
+            cx = (wx + 256) >> 3
+            cy = (wy + 256) >> 3
+            if not (0 <= cx < 64 and 0 <= cy < 64):
+                continue
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    tx, ty = cx + dx, cy + dy
+                    if 0 <= tx < 64 and 0 <= ty < 64 and tile_solid[ty, tx]:
+                        tile_solid[ty, tx] = False
+                        guarded[ty * TILE:(ty + 1) * TILE,
+                                tx * TILE:(tx + 1) * TILE] = True
+        else:
+            carve_single_tile(wx, wy)
 
     rows = [0] * 64
     blocked_tiles = 0
