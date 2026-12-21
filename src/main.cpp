@@ -4470,6 +4470,7 @@ namespace
                 {FMI_Z1_MAIN_WX, 224, true},      // Return to Sea
                 {-234, 40, false},                 // Zone 2 (West road)
                 {232, -60, false},                 // Zone 3 (East bridge)
+                {180, 60, false},                  // Stair to Entrance Sub-Zone
             };
             static constexpr ExitPinDef Z2_PINS[] = { {234, 48, false}, {32, -162, false}, {128, -191, false}, {99, -37, false} };
             static constexpr ExitPinDef Z3_PINS[] = { {-234, 22, false} };
