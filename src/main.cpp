@@ -4456,12 +4456,12 @@ namespace
         bg.set_camera(cam);
         bg.set_priority(3);
 
-        bn::regular_bg_ptr bg_fg;
+        bn::optional<bn::regular_bg_ptr> bg_fg;
         if(!(zone_id == 1 && prog.fmi_entry_slot == 5))
         {
             bg_fg = fg_item.create_bg(0, 0);
-            bg_fg.set_camera(cam);
-            bg_fg.set_priority(1);
+            bg_fg->set_camera(cam);
+            bg_fg->set_priority(1);
         }
 
         AmbientMotes motes(0);
