@@ -161,7 +161,6 @@
 #include "bn_regular_bg_items_bg_fishman_island_512.h"
 #include "bn_regular_bg_items_bg_fmi_zone1_gyoncorde.h"
 #include "bn_regular_bg_items_bg_fmi_zone1_gyoncorde_fg.h"
-#include "bn_regular_bg_items_bg_fmi_entrance.h"
 #include "bn_regular_bg_items_bg_fmi_zone2_coral_mermaid.h"
 #include "bn_regular_bg_items_bg_fmi_zone2_coral_mermaid_fg.h"
 #include "bn_regular_bg_items_bg_fmi_zone3_waterwheel_forest.h"
@@ -4436,7 +4435,7 @@ namespace
 
         // Dual-layer 4bpp Fish-Man Island Zone (shared 9-bank 144c palette; static to preserve quantized banks!)
         const bn::regular_bg_item& bg_item =
-            (zone_id == 1 && prog.fmi_entry_slot == 5) ? bn::regular_bg_items::bg_fmi_entrance :
+            (zone_id == 1 && prog.fmi_entry_slot == 5) ? bn::regular_bg_items::bg_fmi_zone1_gyoncorde :
             (zone_id == 1) ? bn::regular_bg_items::bg_fmi_zone1_gyoncorde :
         (zone_id == 2) ? bn::regular_bg_items::bg_fmi_zone2_coral_mermaid :
         (zone_id == 3) ? bn::regular_bg_items::bg_fmi_zone3_waterwheel_forest :
