@@ -4719,8 +4719,29 @@ namespace
 
             if(jump_t == 0 && (dx != 0 || dy != 0))
             {
-                bn::fixed nx = is_fmi_subzone ? clamp_fx(px + dx, bn::fixed(-40), bn::fixed(40)) : clamp_fx(px + dx, bn::fixed(-248), bn::fixed(248));
-                bn::fixed ny = is_fmi_subzone ? clamp_fx(py + dy, bn::fixed(20), bn::fixed(108)) : clamp_fx(py + dy, bn::fixed(-248), bn::fixed(248));
+                bn::fixed nx = is_fmi_sbz2 ? clamp_fx(px + dx, bn::fixed(-86), bn::fixed(86)) : is_fmi_entrance ? clamp_fx(px + dx, bn::fixed(-40), bn::fixed(40)) : clamp_fx(px + dx, bn::fixed(-248), bn::fixed(248));
+                bn::fixed ny = is_fmi_sbz2 ? clamp_fx(py + dy, bn::fixed(-32), bn::fixed(108)) : is_fmi_entrance ? clamp_fx(py + dy, bn::fixed(20), bn::fixed(108)) : clamp_fx(py + dy, bn::fixed(-248), bn::fixed(248));
+                if(is_fmi_sbz2)
+                {
+                    if(nx.integer() < 28 && ny.integer() < -14)
+                    {
+                        if(py.integer() >= -14) ny = bn::fixed(-14);
+                        else nx = bn::fixed(28);
+                    }
+                    int fx = nx.integer();
+                    int fy = ny.integer() + 13 - 39;
+                    if(fx * fx * 196 + fy * fy * 1156 < 196 * 1156)
+                    {
+                        int ofx = px.integer();
+                        int ofy = py.integer() + 13 - 39;
+                        if(ofx * ofx * 196 + ofy * ofy * 1156 >= 196 * 1156)
+                        {
+                            if(fx * fx * 196 + ofy * ofy * 1156 >= 196 * 1156) ny = py;
+                            else if(ofx * ofx * 196 + fy * fy * 1156 >= 196 * 1156) nx = px;
+                            else { nx = px; ny = py; }
+                        }
+                    }
+                }
                 if(map_box_walkable(coll, nx.integer(), (py + 11).integer(), 5, 3)) px = nx;
                 if(map_box_walkable(coll, px.integer(), (ny + 11).integer(), 5, 3)) py = ny;
                 if(++walk_t >= TICKS_PER_WALK_FRAME)
@@ -4855,6 +4876,22 @@ namespace
             if(prog.nami_joined) nami.set_position(nx_p, ny_p);
             if(prog.usopp_joined) usopp.set_position(ux_p, uy_p);
             if(prog.sanji_joined) sanji.set_position(sx_p, sy_p);
+            if(is_fmi_subzone)
+            {
+                auto apply_persp = [](bn::sprite_ptr& spr) {
+                    int sc64 = 40 + ((spr.y().integer() + 32) * 24) / 124;
+                    if(sc64 < 40) sc64 = 40;
+                    if(sc64 > 64) sc64 = 64;
+                    bn::fixed sc = bn::fixed(sc64) / bn::fixed(64);
+                    spr.set_scale(sc, sc);
+                    spr.set_y(spr.y() + bn::fixed((64 - sc64) * 13) / bn::fixed(64));
+                };
+                apply_persp(luffy);
+                apply_persp(zoro);
+                if(prog.nami_joined) apply_persp(nami);
+                if(prog.usopp_joined) apply_persp(usopp);
+                if(prog.sanji_joined) apply_persp(sanji);
+            }
 
             const int feet_x = px.integer();
             const int feet_y = (py + 11).integer();
@@ -4940,6 +4977,8 @@ namespace
                         return do_warp("RING STRUCTURE", "Entering the Ring Structure...", 7, GameState::FMI_ZONE1_EXPLORE);
                     if(is_fmi_sbz2 && py.integer() >= 104)
                         return do_warp("ENTRANCE GATE", "Returning to Entrance Gate...", 8, GameState::FMI_ZONE1_EXPLORE);
+                    if(is_fmi_sbz2 && px.integer() >= 36 && py.integer() <= -18)
+                        return do_warp("SEA FOREST BRIDGE", "Ascending toward Sea Forest...", 0, GameState::FMI_ZONE3_EXPLORE);
                     if(warp_armed && feet_x <= -224 && feet_y >= 0 && feet_y <= 80)
                         return do_warp("CORAL HILLS & COVE", "Entering Fish-Man Zone 2...", 0, GameState::FMI_ZONE2_EXPLORE);
                     if(warp_armed && feet_x >= 220 && feet_y >= -96 && feet_y <= -24)
