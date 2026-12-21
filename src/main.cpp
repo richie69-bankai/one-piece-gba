@@ -4387,6 +4387,7 @@ namespace
             else if(prog.fmi_entry_slot == 3) { spawn_wx = FMI_Z1_NW_WX; spawn_wy = FMI_Z1_NW_WY; dir = Facing::DOWN; }
             else if(prog.fmi_entry_slot == 4) { spawn_wx = FMI_Z6_TO_Z1_WX; spawn_wy = FMI_Z6_TO_Z1_WY; dir = Facing::UP; }
             else if(prog.fmi_entry_slot == 5) { spawn_wx = 0; spawn_wy = 90; dir = Facing::UP; }
+            else if(prog.fmi_entry_slot == 6) { spawn_wx = -52; spawn_wy = 36; dir = Facing::DOWN; }
             else { spawn_wx = FMI_Z1_MAIN_WX; spawn_wy = FMI_Z1_MAIN_WY; dir = Facing::UP; }
         }
         else if(zone_id == 2)
@@ -4928,6 +4929,8 @@ namespace
 
                 if(zone_id == 1)
                 {
+                    if(is_fmi_entrance && py.integer() >= 104)
+                        return do_warp("GYONCORDE PLAZA", "Returning to Fish-Man Island...", 6, GameState::FMI_ZONE1_EXPLORE);
                     if(warp_armed && feet_x <= -224 && feet_y >= 0 && feet_y <= 80)
                         return do_warp("CORAL HILLS & COVE", "Entering Fish-Man Zone 2...", 0, GameState::FMI_ZONE2_EXPLORE);
                     if(warp_armed && feet_x >= 220 && feet_y >= -96 && feet_y <= -24)
