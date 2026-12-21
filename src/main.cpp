@@ -4369,11 +4369,13 @@ namespace
     {
         bn::bg_palettes::set_transparent_color(bn::colors::black);
 
+        const bool is_fmi_entrance = (zone_id == 1 && prog.fmi_entry_slot == 5);
+        static constexpr unsigned long long COLL_EMPTY_64[64] = {};
         const unsigned long long (&coll)[64] =
-            (zone_id == 1) ? COLL_FMI_ZONE1 :
+            is_fmi_entrance ? COLL_EMPTY_64 : ((zone_id == 1) ? COLL_FMI_ZONE1 :
             ((zone_id == 2) ? COLL_FMI_ZONE2 :
             ((zone_id == 3) ? COLL_FMI_ZONE3 : ((zone_id == 4) ? COLL_FMI_ZONE4 :
-            ((zone_id == 5) ? COLL_FMI_ZONE5 : COLL_FMI_ZONE6))));
+            ((zone_id == 5) ? COLL_FMI_ZONE5 : COLL_FMI_ZONE6)))));
 
         int spawn_wx = FMI_Z1_MAIN_WX;
         int spawn_wy = FMI_Z1_MAIN_WY;
@@ -4384,7 +4386,7 @@ namespace
             else if(prog.fmi_entry_slot == 2) { spawn_wx = FMI_Z1_EAST_WX; spawn_wy = FMI_Z1_EAST_WY; dir = Facing::LEFT; }
             else if(prog.fmi_entry_slot == 3) { spawn_wx = FMI_Z1_NW_WX; spawn_wy = FMI_Z1_NW_WY; dir = Facing::DOWN; }
             else if(prog.fmi_entry_slot == 4) { spawn_wx = FMI_Z6_TO_Z1_WX; spawn_wy = FMI_Z6_TO_Z1_WY; dir = Facing::UP; }
-            else if(prog.fmi_entry_slot == 5) { spawn_wx = FMI_Z1_STAIR_WX; spawn_wy = FMI_Z1_STAIR_WY; dir = Facing::UP; }
+            else if(prog.fmi_entry_slot == 5) { spawn_wx = 0; spawn_wy = 90; dir = Facing::UP; }
             else { spawn_wx = FMI_Z1_MAIN_WX; spawn_wy = FMI_Z1_MAIN_WY; dir = Facing::UP; }
         }
         else if(zone_id == 2)
@@ -4430,8 +4432,8 @@ namespace
         place_crew_safe_64(coll, lx, ly, ux_p, uy_p, 3);
         place_crew_safe_64(coll, lx, ly, sx_p, sy_p, 4);
 
-        bn::fixed cx = clamp_fx(lx, bn::fixed(FMI_CAM_MIN_X), bn::fixed(FMI_CAM_MAX_X));
-        bn::fixed cy = clamp_fx(ly, bn::fixed(FMI_CAM_MIN_Y), bn::fixed(FMI_CAM_MAX_Y));
+        bn::fixed cx = is_fmi_entrance ? clamp_fx(lx, bn::fixed(-8), bn::fixed(8)) : clamp_fx(lx, bn::fixed(FMI_CAM_MIN_X), bn::fixed(FMI_CAM_MAX_X));
+        bn::fixed cy = is_fmi_entrance ? clamp_fx(ly, bn::fixed(-48), bn::fixed(48)) : clamp_fx(ly, bn::fixed(FMI_CAM_MIN_Y), bn::fixed(FMI_CAM_MAX_Y));
         bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
 
         // Dual-layer 4bpp Fish-Man Island Zone (shared 9-bank 144c palette; static to preserve quantized banks!)
@@ -4685,7 +4687,7 @@ namespace
 
             bn::fixed look_x = (dir == Facing::RIGHT) ? 14 : (dir == Facing::LEFT ? -14 : 0);
             bn::fixed look_y = (dir == Facing::DOWN) ? 16 : (dir == Facing::UP ? -8 : 6);
-            update_camera_512(cam, cx, cy, px + look_x, py + look_y);
+            if(is_fmi_entrance) { cx = clamp_fx(px + look_x, bn::fixed(-8), bn::fixed(8)); cy = clamp_fx(py + look_y, bn::fixed(-48), bn::fixed(48)); cam.set_position(cx, cy); } else { update_camera_512(cam, cx, cy, px + look_x, py + look_y); }
 
             if(dialog_open)
             {
@@ -4711,8 +4713,8 @@ namespace
 
             if(jump_t == 0 && (dx != 0 || dy != 0))
             {
-                bn::fixed nx = clamp_fx(px + dx, bn::fixed(-248), bn::fixed(248));
-                bn::fixed ny = clamp_fx(py + dy, bn::fixed(-248), bn::fixed(248));
+                bn::fixed nx = is_fmi_entrance ? clamp_fx(px + dx, bn::fixed(-40), bn::fixed(40)) : clamp_fx(px + dx, bn::fixed(-248), bn::fixed(248));
+                bn::fixed ny = is_fmi_entrance ? clamp_fx(py + dy, bn::fixed(20), bn::fixed(108)) : clamp_fx(py + dy, bn::fixed(-248), bn::fixed(248));
                 if(map_box_walkable(coll, nx.integer(), (py + 11).integer(), 5, 3)) px = nx;
                 if(map_box_walkable(coll, px.integer(), (ny + 11).integer(), 5, 3)) py = ny;
                 if(++walk_t >= TICKS_PER_WALK_FRAME)
