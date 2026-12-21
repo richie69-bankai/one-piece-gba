@@ -20336,6 +20336,50 @@ def build_fmi_zone_collision(zone_num, mask_path):
     return rows, blocked_pct
 
 
+def install_fmi_entrance():
+    """Convert raw_maps/fishman_island/fmi_entry.bmp (32bpp RGBA) into an
+    8bpp indexed graphics/bg_fmi_entrance.bmp + .json (bpp_4_manual) for the
+    FMI Zone 1 slot-5 gate entrance sub-zone. Index 0 is reserved TRANS_KEY.
+    Runs standalone so a full gen_assets.py pass never overwrites it."""
+    import json as _json
+    src_dir = os.path.join("raw_maps", "fishman_island")
+    src_path = os.path.join(src_dir, "fmi_entry.bmp")
+    assert os.path.isfile(src_path), f"Missing FMI entrance source: {src_path}"
+    im = Image.open(src_path).convert("RGBA")
+    w, h = im.size
+    # Quantize opaque RGB to 255 colors; index 0 reserved for TRANS_KEY.
+    rgb = im.convert("RGB")
+    q = rgb.quantize(colors=255, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    pal = q.getpalette() or []
+    q_indices = list(q.getdata())
+    indices = bytearray(w * h)
+    for i in range(w * h):
+        indices[i] = q_indices[i] + 1  # shift into 1..255, keep 0 = TRANS_KEY
+    palette = [(255, 0, 255)]  # index 0 = TRANS_KEY (magenta), reserved
+    for i in range(255):
+        base = i * 3
+        if base + 2 < len(pal):
+            palette.append((pal[base], pal[base + 1], pal[base + 2]))
+        else:
+            palette.append((0, 0, 0))
+    palette = [snap_gba_rgb(*c) for c in palette]
+    while len(palette) < 256:
+        palette.append((0, 0, 0))
+    out_bmp = os.path.join(OUT_DIR, "bg_fmi_entrance.bmp")
+    write_bmp_8bpp(out_bmp, bytes(indices), w, h, palette)
+    out_json = os.path.join(OUT_DIR, "bg_fmi_entrance.json")
+    with open(out_json, "w") as fh:
+        _json.dump({"type": "regular_bg", "bpp_mode": "bpp_4_manual", "colors_count": 256}, fh, indent=4)
+        fh.write("\n")
+    # Verify 8bpp header
+    with open(out_bmp, "rb") as fh:
+        head = fh.read(30)
+    assert head[:2] == b"BM", f"{out_bmp}: not a BMP"
+    bpp = head[28] | (head[29] << 8)
+    assert bpp == 8, f"{out_bmp}: expected 8bpp, got {bpp}bpp"
+    print(f"[OK]   Installed FMI gate entrance (slot 5): {out_bmp} ({w}x{h}, 8bpp indexed, colors_count=256)")
+
+
 def install_hybrid_fishman_4zones():
     """Install all 6 verified hybrid 512x512 Fish-Man Island zones (BG<=960t + FG<=160t, <=1,120 < 1,216 cap)
     from raw_maps/fishman_island/ into graphics/ and verify 4bpp hardware constraints + strict 11x9 BFS (pure Pillow!).
@@ -20383,11 +20427,8 @@ def install_hybrid_fishman_4zones():
     macro_t = _verify_bmp("bg_fishman_island_512.bmp", 960)
     print(f"[OK]   Installed Fish-Man Island Arrival Cutscene macro BG (bg_fishman_island_512, {macro_t}/960 tiles)")
 
-    # Preserve bg_fmi_entrance (slot 5 entrance sub-zone) so gen_assets.py never wipes it
-    for fn in ("bg_fmi_entrance.bmp", "bg_fmi_entrance.json"):
-        full = os.path.join(src_dir, fn)
-        assert os.path.isfile(full), f"Missing Fish-Man Island entrance asset: {full}"
-        shutil.copy2(full, os.path.join(OUT_DIR, fn))
+    # Install FMI Zone 1 slot-5 gate entrance sub-zone (8bpp indexed, never wiped)
+    install_fmi_entrance()
 
     out_coll = []
     for zone_num, base, sym, label, mask_path in zones:
