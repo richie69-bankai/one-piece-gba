@@ -4862,7 +4862,7 @@ namespace
                 in_walk_warp = in_walk_warp ||
                     (feet_x <= -224 && feet_y >= 0 && feet_y <= 80) ||
                     (feet_x >= 220 && feet_y >= -96 && feet_y <= -24) ||
-                    (feet_x >= 174 && feet_x <= 186 && feet_y >= 46 && feet_y <= 58) ||
+                    (feet_x >= 174 && feet_x <= 186 && feet_y >= 56 && feet_y <= 68) ||
                     (feet_x <= -184 && feet_y >= -212 && feet_y <= -148) ||
                     (feet_x >= -156 && feet_x <= -88 && feet_y <= -218);
             }
@@ -4929,7 +4929,7 @@ namespace
                         return do_warp("CORAL HILLS & COVE", "Entering Fish-Man Zone 2...", 0, GameState::FMI_ZONE2_EXPLORE);
                     if(warp_armed && feet_x >= 220 && feet_y >= -96 && feet_y <= -24)
                         return do_warp("WATERWHEEL & FOREST", "Entering Fish-Man Zone 3...", 0, GameState::FMI_ZONE3_EXPLORE);
-                    if(warp_armed && feet_x >= 174 && feet_x <= 186 && feet_y >= 46 && feet_y <= 58)
+                    if(warp_armed && feet_x >= 174 && feet_x <= 186 && feet_y >= 56 && feet_y <= 68)
                         return do_warp("ENTRANCE SUB-ZONE", "Entering Fish-Man Island entrance...", 5, GameState::FMI_ZONE1_EXPLORE);
                 }
                 else if(zone_id == 2)
