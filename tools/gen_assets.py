@@ -20349,79 +20349,60 @@ def install_fmi_entrance():
     w, h = im.size
     # Quantize opaque RGB to 143 colors; index 0 reserved for TRANS_KEY.
     rgb = im.convert("RGB")
-    q = rgb.quantize(colors=143, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
-    pal = q.getpalette() or []
-    q_indices = list(q.getdata())
-    indices = bytearray(w * h)
-    for i in range(w * h):
-        indices[i] = q_indices[i] + 1  # shift into 1..143, keep 0 = TRANS_KEY
-    palette = [(255, 0, 255)]  # index 0 = TRANS_KEY (magenta), reserved
-    for i in range(143):
-        base = i * 3
-        if base + 2 < len(pal):
-            palette.append((pal[base], pal[base + 1], pal[base + 2]))
-        else:
-            palette.append((0, 0, 0))
-    palette = [snap_gba_rgb(*c) for c in palette]
-    while len(palette) < 256:
-        palette.append((0, 0, 0))
-    # Merge closest pairs of 8x8 blocks until unique tiles <= 940 (butano cap: 1024).
-    # Palette colors are used for the RGB squared error; index 0 stays TRANS_KEY and
-    # pure-transparent (all index-0) blocks are never replaced by opaque pixels.
-    import numpy as _np
+    # Tile-cluster into 9 coherent 16-color banks (144 colors total; slot 0 = TRANS_KEY)
+    # and encode via save_bg_4bpp_multibank so no 8x8 tile mixes banks or hits slot 0.
+    px_rgb = rgb.load()
+    tile_avgs = []
+    tile_coords = []
+    for ty in range(0, (h // 8) * 8, 8):
+        for tx in range(0, (w // 8) * 8, 8):
+            rs = gs = bs = 0
+            for j in range(8):
+                for i in range(8):
+                    r, g, b = px_rgb[tx + i, ty + j]
+                    rs += r
+                    gs += g
+                    bs += b
+            tile_avgs.append((rs // 64, gs // 64, bs // 64))
+            tile_coords.append((tx, ty))
 
-    _TILE = 8
-    _MAX_UNIQUE_TILES = 940
-    _ZERO_KEY = b"\x00" * (_TILE * _TILE)
-    _pal_arr = _np.array(palette, dtype=_np.float32)
+    avg_img = Image.new("RGB", (w // 8, h // 8))
+    avg_img.putdata(tile_avgs)
+    q_banks = avg_img.quantize(colors=9, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    bank_assign = list(q_banks.getdata())
 
-    def _block_key(_ty, _tx):
-        return b"".join(
-            indices[(_ty + _dy) * w + _tx : (_ty + _dy) * w + _tx + _TILE] for _dy in range(_TILE)
-        )
+    buckets = [[] for _ in range(9)]
+    for (tx, ty), b in zip(tile_coords, bank_assign):
+        bi = b % 9
+        for j in range(8):
+            for i in range(8):
+                buckets[bi].append(px_rgb[tx + i, ty + j])
 
-    def _is_pure0(key):
-        return key == _ZERO_KEY
+    palette = []
+    for b in range(9):
+        bank = [TRANS_KEY]
+        pixels = buckets[b]
+        if pixels:
+            b_img = Image.new("RGB", (64, len(pixels) // 64))
+            b_img.putdata(pixels)
+            qb = b_img.quantize(colors=15, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+            qpal = qb.getpalette() or []
+            for idx in sorted(set(qb.getdata()))[:15]:
+                base = idx * 3
+                if base + 2 < len(qpal):
+                    bank.append(snap_gba_rgb(qpal[base], qpal[base + 1], qpal[base + 2]))
+        while len(bank) < 16:
+            bank.append((0, 0, 0))
+        palette.extend(bank)
 
-    _pos = {}
-    for _ty in range(0, h, _TILE):
-        for _tx in range(0, w, _TILE):
-            _pos.setdefault(_block_key(_ty, _tx), []).append((_ty, _tx))
-
-    while len(_pos) > _MAX_UNIQUE_TILES:
-        _keys = list(_pos.keys())
-        _n = len(_keys)
-        _B = _np.array([_np.frombuffer(k, dtype=_np.uint8) for k in _keys], dtype=_np.int32)
-        _PB = _pal_arr[_B]  # (_n, 64, 3)
-        _PB2 = (_PB * _PB).sum(axis=(1, 2))
-        _flat = _PB.reshape(_n, -1)
-        _D = _PB2[:, None] + _PB2[None, :] - 2.0 * (_flat @ _flat.T)
-        _D[_np.diag_indices_from(_D)] = _np.inf
-        # Never replace a pure-transparent block with an opaque one.
-        for _i in range(_n):
-            if _is_pure0(_keys[_i]):
-                for _j in range(_n):
-                    if not _is_pure0(_keys[_j]):
-                        _D[_i, _j] = _np.inf
-        _i, _j = divmod(int(_np.argmin(_D)), _n)
-        if _D[_i, _j] == _np.inf:
-            break
-        _src_key, _dst_key = _keys[_i], _keys[_j]
-        _dst_pattern = _np.frombuffer(_dst_key, dtype=_np.uint8).reshape(_TILE, _TILE)
-        for _ty, _tx in _pos[_src_key]:
-            for _dy in range(_TILE):
-                indices[(_ty + _dy) * w + _tx : (_ty + _dy) * w + _tx + _TILE] = bytes(_dst_pattern[_dy])
-        _pos[_dst_key].extend(_pos[_src_key])
-        del _pos[_src_key]
-
-    _unique_tiles = len(_pos)
+    _unique_tiles = save_bg_4bpp_multibank(
+        "bg_fmi_entrance",
+        rgb,
+        palette,
+        allow_transparent=False,
+        max_tiles=940,
+    )
     out_bmp = os.path.join(OUT_DIR, "bg_fmi_entrance.bmp")
-    write_bmp_8bpp(out_bmp, bytes(indices), w, h, palette)
-    out_json = os.path.join(OUT_DIR, "bg_fmi_entrance.json")
-    with open(out_json, "w") as fh:
-        _json.dump({"type": "regular_bg", "bpp_mode": "bpp_4_manual", "colors_count": 144}, fh, indent=4)
-        fh.write("\n")
-    # Verify 8bpp header
     with open(out_bmp, "rb") as fh:
         head = fh.read(30)
     assert head[:2] == b"BM", f"{out_bmp}: not a BMP"
