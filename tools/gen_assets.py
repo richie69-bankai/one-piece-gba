@@ -20271,6 +20271,12 @@ def build_fmi_zone_collision(zone_num, mask_path):
             x1 = min(guarded.shape[1], cx_stair + half_w)
             guarded[y, x0:x1] = True
 
+        # Stair-top tread lip to upper coral terrace (Zone 2, tiles (27-29,14-16)).
+        # Marginal-green tread steps blocked by the 40% walkable threshold pinch the
+        # diagonal passage up-left past the teal mushroom house; carve them walkable.
+        for (stx, sty) in ((27, 14), (28, 14), (29, 14), (28, 15), (29, 16)):
+            guarded[sty * TILE:(sty + 1) * TILE, stx * TILE:(stx + 1) * TILE] = True
+
     def tile_grid(guarded_arr):
         s = ~guarded_arr
         ts = np.zeros((64, 64), dtype=bool)
