@@ -4371,7 +4371,7 @@ namespace
         bn::bg_palettes::set_transparent_color(bn::colors::black);
 
         const bool is_fmi_entrance = (zone_id == 1 && (prog.fmi_entry_slot == 5 || prog.fmi_entry_slot == 8));
-        const bool is_fmi_sbz2 = (zone_id == 1 && prog.fmi_entry_slot == 7);
+        const bool is_fmi_sbz2 = (zone_id == 1 && (prog.fmi_entry_slot == 7 || prog.fmi_entry_slot == 9));
         const bool is_fmi_subzone = (is_fmi_entrance || is_fmi_sbz2);
         static constexpr unsigned long long COLL_EMPTY_64[64] = {};
         const unsigned long long (&coll)[64] =
@@ -4393,6 +4393,7 @@ namespace
             else if(prog.fmi_entry_slot == 6) { spawn_wx = -52; spawn_wy = 36; dir = Facing::DOWN; }
             else if(prog.fmi_entry_slot == 7) { spawn_wx = 0; spawn_wy = 90; dir = Facing::UP; }
             else if(prog.fmi_entry_slot == 8) { spawn_wx = 0; spawn_wy = 68; dir = Facing::DOWN; }
+            else if(prog.fmi_entry_slot == 9) { spawn_wx = 52; spawn_wy = -6; dir = Facing::DOWN; }
             else { spawn_wx = FMI_Z1_MAIN_WX; spawn_wy = FMI_Z1_MAIN_WY; dir = Facing::UP; }
         }
         else if(zone_id == 2)
@@ -4693,7 +4694,7 @@ namespace
 
             bn::fixed look_x = (dir == Facing::RIGHT) ? 14 : (dir == Facing::LEFT ? -14 : 0);
             bn::fixed look_y = (dir == Facing::DOWN) ? 16 : (dir == Facing::UP ? -8 : 6);
-            if(is_fmi_subzone) { cx = clamp_fx(px + look_x, bn::fixed(-8), bn::fixed(8)); cy = clamp_fx(py + look_y, bn::fixed(-48), bn::fixed(48)); cam.set_position(cx, cy); } else { update_camera_512(cam, cx, cy, px + look_x, py + look_y); }
+            if(is_fmi_subzone) { cx = bn::fixed(0); cy = clamp_fx(py + look_y, bn::fixed(-48), bn::fixed(48)); cam.set_position(cx, cy); } else { update_camera_512(cam, cx, cy, px + look_x, py + look_y); }
 
             if(dialog_open)
             {
@@ -5005,7 +5006,7 @@ namespace
                 else if(zone_id == 3)
                 {
                     if(warp_armed && feet_x <= -224 && feet_y >= -24 && feet_y <= 68)
-                        return do_warp("GYONCORDE PLAZA", "Returning to Fish-Man Zone 1...", 2, GameState::FMI_ZONE1_EXPLORE);
+                        return do_warp("RING STRUCTURE", "Returning to Ring Structure...", 9, GameState::FMI_ZONE1_EXPLORE);
                 }
                 else if(zone_id == 4)
                 {
