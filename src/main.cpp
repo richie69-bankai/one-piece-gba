@@ -4378,6 +4378,10 @@ namespace
         const bool is_fmi_entrance = (zone_id == 1 && (prog.fmi_entry_slot == 5 || prog.fmi_entry_slot == 8));
         const bool is_fmi_sbz2 = (zone_id == 1 && (prog.fmi_entry_slot == 7 || prog.fmi_entry_slot == 9));
         const bool is_fmi_subzone = (is_fmi_entrance || is_fmi_sbz2);
+        const bool is_z2_plaza = (zone_id == 2 && prog.fmi_entry_slot == 10);
+        const bool is_z2_tube  = (zone_id == 2 && prog.fmi_entry_slot == 12);
+        const bool is_z2_coral = (zone_id == 2 && prog.fmi_entry_slot == 14);
+        const bool is_z2_subzone = (is_z2_plaza || is_z2_tube || is_z2_coral);
         static constexpr unsigned long long COLL_EMPTY_64[64] = {};
         const unsigned long long (&coll)[64] =
             is_fmi_subzone ? COLL_EMPTY_64 : ((zone_id == 1) ? COLL_EMPTY_64 :
@@ -4390,7 +4394,7 @@ namespace
         Facing dir = Facing::UP;
         if(zone_id == 1)
         {
-            if(prog.fmi_entry_slot == 1) { spawn_wx = FMI_Z1_WEST_WX; spawn_wy = FMI_Z1_WEST_WY; dir = Facing::RIGHT; }
+            if(prog.fmi_entry_slot == 1) { spawn_wx = -56; spawn_wy = 0; dir = Facing::DOWN; }
             else if(prog.fmi_entry_slot == 2) { spawn_wx = FMI_Z1_EAST_WX; spawn_wy = FMI_Z1_EAST_WY; dir = Facing::LEFT; }
             else if(prog.fmi_entry_slot == 3) { spawn_wx = FMI_Z1_NW_WX; spawn_wy = FMI_Z1_NW_WY; dir = Facing::DOWN; }
             else if(prog.fmi_entry_slot == 4) { spawn_wx = FMI_Z6_TO_Z1_WX; spawn_wy = FMI_Z6_TO_Z1_WY; dir = Facing::UP; }
@@ -4403,10 +4407,11 @@ namespace
         }
         else if(zone_id == 2)
         {
-            if(prog.fmi_entry_slot == 3) { spawn_wx = FMI_Z2_TUBE_WX; spawn_wy = FMI_Z2_TUBE_WY; dir = Facing::DOWN; }
-            else if(prog.fmi_entry_slot == 4) { spawn_wx = FMI_Z2_MUSH_WX; spawn_wy = FMI_Z2_MUSH_WY; dir = Facing::LEFT; }
-            else if(prog.fmi_entry_slot == 5) { spawn_wx = FMI_Z2_BRIDGE_WX; spawn_wy = FMI_Z2_BRIDGE_WY; dir = Facing::LEFT; }
-            else { spawn_wx = FMI_Z2_EAST_WX; spawn_wy = FMI_Z2_EAST_WY; dir = Facing::LEFT; }
+            if(is_z2_subzone) { spawn_wx = 0; spawn_wy = 90; dir = Facing::UP; }
+            else if(prog.fmi_entry_slot == 11) { spawn_wx = 58; spawn_wy = 34; dir = Facing::LEFT; }
+            else if(prog.fmi_entry_slot == 13) { spawn_wx = 24; spawn_wy = -8; dir = Facing::DOWN; }
+            else if(prog.fmi_entry_slot == 15) { spawn_wx = -56; spawn_wy = -2; dir = Facing::DOWN; }
+            else { spawn_wx = 0; spawn_wy = 92; dir = Facing::UP; }
         }
         else if(zone_id == 3)
         {
@@ -4452,7 +4457,7 @@ namespace
         const bn::regular_bg_item& bg_item =
             is_fmi_sbz2 ? bn::regular_bg_items::bg_fmi_entrance_sbz2 : is_fmi_entrance ? bn::regular_bg_items::bg_fmi_entrance :
             (zone_id == 1) ? bn::regular_bg_items::bg_fmi_spawn :
-        (zone_id == 2) ? bn::regular_bg_items::fmi_mermaid_cove :
+        (is_z2_plaza) ? bn::regular_bg_items::plaza_bridge : (is_z2_tube) ? bn::regular_bg_items::ryuga_tube : (is_z2_coral) ? bn::regular_bg_items::coral_heels : (zone_id == 2) ? bn::regular_bg_items::fmi_mermaid_cove :
         (zone_id == 3) ? bn::regular_bg_items::bg_fmi_zone3_waterwheel_forest :
         (zone_id == 4) ? bn::regular_bg_items::bg_fmi_zone4_ryugu_palace :
         (zone_id == 5) ? bn::regular_bg_items::bg_fmi_zone5_plaza :
@@ -4494,7 +4499,7 @@ namespace
             };
             static constexpr ExitPinDef Z6_PINS[] = { {-64, 79, false} };
             if(zone_id == 1) exit_pins.init(Z1_PINS, 3, cam);
-            else if(zone_id == 2) exit_pins.init(Z2_PINS, 4, cam);
+            // else if(zone_id == 2) exit_pins.init(Z2_PINS, 4, cam);
             else if(zone_id == 3) exit_pins.init(Z3_PINS, 1, cam);
             else if(zone_id == 4) exit_pins.init(Z4_PINS, 1, cam);
             else if(zone_id == 5) exit_pins.init(Z5_PINS, 1, cam);
@@ -4700,9 +4705,7 @@ namespace
             bn::fixed look_x = (dir == Facing::RIGHT) ? 14 : (dir == Facing::LEFT ? -14 : 0);
             bn::fixed look_y = (dir == Facing::DOWN) ? 16 : (dir == Facing::UP ? -8 : 6);
             if((zone_id == 1 || zone_id == 2) && !is_fmi_subzone) { cx = 0; cy = 0; }
-            if(tick == 0 && zone_id == 1 && prog.fmi_entry_slot == 6) { px = bn::fixed(0); py = bn::fixed(-30); }
-        if(tick == 0 && zone_id == 2) { px = bn::fixed(0); py = bn::fixed(64); }
-        if(zone_id == 1 && !is_fmi_subzone) { px = clamp_fx(px, bn::fixed(-108), bn::fixed(108)); py = clamp_fx(py, bn::fixed(-68), bn::fixed(68)); } else if(zone_id == 2) { px = clamp_fx(px, bn::fixed(-108), bn::fixed(108)); py = clamp_fx(py, bn::fixed(-108), bn::fixed(108)); }
+if(zone_id == 1 && !is_fmi_subzone) { px = clamp_fx(px, bn::fixed(-108), bn::fixed(108)); py = clamp_fx(py, bn::fixed(-68), bn::fixed(68)); } else if(zone_id == 2) { px = clamp_fx(px, bn::fixed(-108), bn::fixed(108)); py = clamp_fx(py, bn::fixed(-108), bn::fixed(108)); }
         if(is_fmi_subzone || zone_id == 2) { cx = bn::fixed(0); cy = clamp_fx(py + look_y, bn::fixed(-48), bn::fixed(48)); cam.set_position(cx, cy); } else if(zone_id == 1) { cx = bn::fixed(0); cy = bn::fixed(0); cam.set_position(cx, cy); } else { update_camera_512(cam, cx, cy, px + look_x, py + look_y); }
 
             if(dialog_open)
@@ -4921,9 +4924,18 @@ namespace
             }
             else if(zone_id == 2)
             {
-                in_walk_warp = in_walk_warp ||
-                    (feet_x >= 224 && feet_y >= 4 && feet_y <= 92) ||
-                    (feet_x >= 0 && feet_x <= 64 && feet_y <= -152);
+                if(is_z2_subzone)
+                {
+                    in_walk_warp = in_walk_warp || (py.integer() >= 104);
+                }
+                else
+                {
+                    in_walk_warp = in_walk_warp ||
+                        (feet_x >= -28 && feet_x <= 28 && feet_y >= 104) ||
+                        (feet_x >= 72 && feet_x <= 108 && feet_y >= 16 && feet_y <= 56) ||
+                        (feet_x >= 0 && feet_x <= 48 && feet_y >= -64 && feet_y <= -24) ||
+                        (feet_x >= -96 && feet_x <= -40 && feet_y >= -64 && feet_y <= -16);
+                }
             }
             else if(zone_id == 3)
             {
@@ -4995,19 +5007,20 @@ namespace
                 }
                 else if(zone_id == 2)
                 {
-                    if(warp_armed && feet_x >= 224 && feet_y >= 4 && feet_y <= 92)
+                    if(is_z2_plaza && warp_armed && py.integer() >= 104)
+                        return do_warp("MERMAID COVE", "Returning to Mermaid Cove...", 11, GameState::FMI_ZONE2_EXPLORE);
+                    if(is_z2_tube && warp_armed && py.integer() >= 104)
+                        return do_warp("MERMAID COVE", "Returning to Mermaid Cove...", 13, GameState::FMI_ZONE2_EXPLORE);
+                    if(is_z2_coral && warp_armed && py.integer() >= 104)
+                        return do_warp("MERMAID COVE", "Returning to Mermaid Cove...", 15, GameState::FMI_ZONE2_EXPLORE);
+                    if(!is_z2_subzone && warp_armed && feet_x >= -28 && feet_x <= 28 && feet_y >= 104)
                         return do_warp("GYONCORDE PLAZA", "Returning to Fish-Man Zone 1...", 1, GameState::FMI_ZONE1_EXPLORE);
-                    bool top_tube = (warp_armed && feet_x >= 0 && feet_x <= 64 && feet_y <= -152) ||
-                                    (bn::keypad::a_pressed() && abs_fx(bn::fixed(feet_x - 28)) <= 26 && abs_fx(bn::fixed(feet_y - (-156))) <= 22);
-                    if(top_tube)
-                    {
-                        prog.fmi_palace_return_zone = 2;
-                        return do_warp("RYUGU PALACE!", "Riding bubble tube to Zone 4...", 0, GameState::FMI_ZONE4_EXPLORE);
-                    }
-                    if(warp_armed && feet_x >= 118 && feet_x <= 138 && feet_y >= -201 && feet_y <= -181)
-                        return do_warp("CORAL HILL", "Entering Fish-Man Zone 6...", 0, GameState::FMI_ZONE6_EXPLORE);
-                    if(warp_armed && feet_x >= 89 && feet_x <= 109 && feet_y >= -47 && feet_y <= -27)
-                        return do_warp("GYONCORDE PLAZA", "Entering Fish-Man Zone 5...", 0, GameState::FMI_ZONE5_EXPLORE);
+                    if(!is_z2_subzone && warp_armed && feet_x >= 72 && feet_x <= 108 && feet_y >= 16 && feet_y <= 56)
+                        return do_warp("PLAZA PATH", "Entering Plaza Bridge...", 10, GameState::FMI_ZONE2_EXPLORE);
+                    if(!is_z2_subzone && warp_armed && feet_x >= 0 && feet_x <= 48 && feet_y >= -64 && feet_y <= -24)
+                        return do_warp("RYUGU TUBE", "Entering Ryugu Bubble Tube...", 12, GameState::FMI_ZONE2_EXPLORE);
+                    if(!is_z2_subzone && warp_armed && feet_x >= -96 && feet_x <= -40 && feet_y >= -64 && feet_y <= -16)
+                        return do_warp("CORAL HILLS", "Ascending to Coral Hills...", 14, GameState::FMI_ZONE2_EXPLORE);
                 }
                 else if(zone_id == 3)
                 {
