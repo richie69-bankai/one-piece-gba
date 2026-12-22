@@ -1,5 +1,6 @@
 
 
+import os, shutil
 for _z2 in ["fmi_mermaid_cove", "ryuga_tube", "plaza_bridge", "coral_heels"]:
     _src = f"raw_maps/fishman_island/{_z2}.bmp"
     _dst = f"graphics/{_z2}.bmp"
