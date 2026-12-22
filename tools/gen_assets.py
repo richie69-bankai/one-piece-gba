@@ -21407,9 +21407,9 @@ def _gen_fmi_spawn():
     for _, _, t in tiles:
         unique[t] = unique.get(t, 0) + 1
 
-    if len(unique) > 900:
+    if len(unique) > 450:
         keys = sorted(unique.keys(), key=lambda t: -unique[t])
-        kept = keys[:900]
+        kept = keys[:450]
         kept_avgs = []
         for t in kept:
             rs = gs = bs = 0
@@ -21417,7 +21417,7 @@ def _gen_fmi_spawn():
                 rs += pal[c * 3]; gs += pal[c * 3 + 1]; bs += pal[c * 3 + 2]
             kept_avgs.append((rs // 64, gs // 64, bs // 64))
         remap = {t: t for t in kept}
-        for t in keys[900:]:
+        for t in keys[450:]:
             rs = gs = bs = 0
             for c in t:
                 rs += pal[c * 3]; gs += pal[c * 3 + 1]; bs += pal[c * 3 + 2]
@@ -21437,6 +21437,6 @@ def _gen_fmi_spawn():
     with open(out_json, "w") as f:
         json.dump({"type": "regular_bg"}, f, indent=2)
     final_u = len({tuple(out_px[tx + i, ty + j] for j in range(8) for i in range(8)) for ty in range(0, h, 8) for tx in range(0, w, 8)})
-    print(f"[OK] {out_bmp} ({w}x{h}, 8bpp, 64c/4b, unique_tiles={final_u}/900)")
+    print(f"[OK] {out_bmp} ({w}x{h}, 8bpp, 64c/4b, unique_tiles={final_u}/450)")
 
 _gen_fmi_spawn()
