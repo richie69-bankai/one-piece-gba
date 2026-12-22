@@ -22,8 +22,9 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Verify 6 FMI sub-zone BMPs (40B DIB, 4/8bpp, 256x256)
-        shell: python3 {0}
+        shell: bash
         run: |
+          python3 - <<'PYEOF'
           import struct
           maps = [
               "cake_factory_town",
@@ -45,6 +46,7 @@ jobs:
               assert abs(w) == 256 and abs(h) == 256, f"{p}: expected 256x256"
               assert dib == 40, f"{p}: expected 40-byte DIB, got {dib}"
               assert bpp in (4, 8), f"{p}: expected 4/8bpp, got {bpp}"
+PYEOF
 
       - name: Check src/main.cpp FMI 16-21 wiring
         run: |
