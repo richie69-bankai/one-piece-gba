@@ -4407,7 +4407,8 @@ namespace
         }
         else if(zone_id == 2)
         {
-            if(is_z2_subzone) { spawn_wx = 0; spawn_wy = 90; dir = Facing::UP; }
+            if(is_z2_plaza || is_z2_coral) { spawn_wx = -76; spawn_wy = 84; dir = Facing::RIGHT; }
+            else if(is_z2_tube) { spawn_wx = 0; spawn_wy = 90; dir = Facing::UP; }
             else if(prog.fmi_entry_slot == 11) { spawn_wx = 58; spawn_wy = 34; dir = Facing::LEFT; }
             else if(prog.fmi_entry_slot == 13) { spawn_wx = 24; spawn_wy = -8; dir = Facing::DOWN; }
             else if(prog.fmi_entry_slot == 15) { spawn_wx = -56; spawn_wy = -2; dir = Facing::DOWN; }
@@ -4498,7 +4499,7 @@ namespace
                 {-180, 224, false},                // Zone 2 (wooden bridge return)
             };
             static constexpr ExitPinDef Z6_PINS[] = { {-64, 79, false} };
-            if(zone_id == 1) exit_pins.init(Z1_PINS, 3, cam);
+            if(false && zone_id == 1) exit_pins.init(Z1_PINS, 3, cam);
             // else if(zone_id == 2) exit_pins.init(Z2_PINS, 4, cam);
             else if(zone_id == 3) exit_pins.init(Z3_PINS, 1, cam);
             else if(zone_id == 4) exit_pins.init(Z4_PINS, 1, cam);
@@ -4889,10 +4890,12 @@ if(zone_id == 1 && !is_fmi_subzone) { px = clamp_fx(px, bn::fixed(-108), bn::fix
             if(prog.nami_joined) nami.set_position(nx_p, ny_p);
             if(prog.usopp_joined) usopp.set_position(ux_p, uy_p);
             if(prog.sanji_joined) sanji.set_position(sx_p, sy_p);
-            if(is_fmi_subzone)
+            if(is_fmi_subzone || zone_id == 1 || zone_id == 2)
             {
-                auto apply_persp = [](bn::sprite_ptr& spr) {
-                    int sc64 = 40 + ((spr.y().integer() + 32) * 24) / 124;
+                const int p_min_y = is_fmi_subzone ? -32 : ((zone_id == 1) ? -68 : -108);
+                const int p_span  = is_fmi_subzone ? 124 : ((zone_id == 1) ? 136 : 216);
+                auto apply_persp = [&](bn::sprite_ptr& spr) {
+                    int sc64 = 40 + ((spr.y().integer() - p_min_y) * 24) / p_span;
                     if(sc64 < 40) sc64 = 40;
                     if(sc64 > 64) sc64 = 64;
                     bn::fixed sc = bn::fixed(sc64) / bn::fixed(64);
