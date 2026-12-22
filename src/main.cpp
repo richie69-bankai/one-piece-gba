@@ -4699,6 +4699,7 @@ namespace
 
             bn::fixed look_x = (dir == Facing::RIGHT) ? 14 : (dir == Facing::LEFT ? -14 : 0);
             bn::fixed look_y = (dir == Facing::DOWN) ? 16 : (dir == Facing::UP ? -8 : 6);
+            if((zone_id == 1 || zone_id == 2) && !is_fmi_subzone) { cx = 0; cy = 0; }
             if(is_fmi_subzone) { cx = bn::fixed(0); cy = clamp_fx(py + look_y, bn::fixed(-48), bn::fixed(48)); cam.set_position(cx, cy); } else { update_camera_512(cam, cx, cy, px + look_x, py + look_y); }
 
             if(dialog_open)
