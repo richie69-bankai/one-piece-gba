@@ -4700,7 +4700,8 @@ namespace
             bn::fixed look_x = (dir == Facing::RIGHT) ? 14 : (dir == Facing::LEFT ? -14 : 0);
             bn::fixed look_y = (dir == Facing::DOWN) ? 16 : (dir == Facing::UP ? -8 : 6);
             if((zone_id == 1 || zone_id == 2) && !is_fmi_subzone) { cx = 0; cy = 0; }
-            if(is_fmi_subzone) { cx = bn::fixed(0); cy = clamp_fx(py + look_y, bn::fixed(-48), bn::fixed(48)); cam.set_position(cx, cy); } else if(zone_id == 1 || zone_id == 2) { cx = bn::fixed(0); cy = bn::fixed(0); cam.set_position(cx, cy); } else { update_camera_512(cam, cx, cy, px + look_x, py + look_y); }
+            if((zone_id == 1 || zone_id == 2) && !is_fmi_subzone) { px = clamp_fx(px, bn::fixed(-108), bn::fixed(108)); py = clamp_fx(py, bn::fixed(-68), bn::fixed(68)); }
+        if(is_fmi_subzone) { cx = bn::fixed(0); cy = clamp_fx(py + look_y, bn::fixed(-48), bn::fixed(48)); cam.set_position(cx, cy); } else if(zone_id == 1 || zone_id == 2) { cx = bn::fixed(0); cy = bn::fixed(0); cam.set_position(cx, cy); } else { update_camera_512(cam, cx, cy, px + look_x, py + look_y); }
 
             if(dialog_open)
             {
@@ -4904,7 +4905,7 @@ namespace
             const int feet_y = (py + 11).integer();
 
             // [R] Return to Sea / New World Chart (or strictly bottom edge of southern Main Entrance tunnel y >= 225)
-            bool z1_arch_walk = (zone_id == 1 && feet_x >= -24 && feet_x <= 24 && feet_y >= -72 && feet_y <= -38);
+            bool z1_arch_walk = (zone_id == 1 && !is_fmi_subzone && feet_x >= -32 && feet_x <= 32 && feet_y >= 56);
             bool z1_arch_btn  = (z1_arch_walk && bn::keypad::a_pressed());
 
             // Evaluate walk-in warp zones for the current zone so warp_armed only latches
@@ -4913,7 +4914,8 @@ namespace
             if(zone_id == 1)
             {
                 in_walk_warp = in_walk_warp ||
-                    (feet_x >= -76 && feet_x <= -34 && feet_y >= -46 && feet_y <= -10);
+                    (!is_fmi_subzone && feet_x >= -76 && feet_x <= -34 && feet_y >= -46 && feet_y <= -10) ||
+                    (!is_fmi_subzone && feet_x >= -24 && feet_x <= 24 && feet_y >= -72 && feet_y <= -38);
             }
             else if(zone_id == 2)
             {
@@ -4982,11 +4984,11 @@ namespace
                         return do_warp("ENTRANCE GATE", "Returning to Entrance Gate...", 8, GameState::FMI_ZONE1_EXPLORE);
                     if(is_fmi_sbz2 && px.integer() >= 36 && py.integer() <= -18)
                         return do_warp("SEA FOREST BRIDGE", "Ascending toward Sea Forest...", 0, GameState::FMI_ZONE3_EXPLORE);
-                    if(warp_armed && feet_x <= -224 && feet_y >= 0 && feet_y <= 80)
+                    if(warp_armed && !is_fmi_subzone && feet_x >= -76 && feet_x <= -34 && feet_y >= -46 && feet_y <= -10)
                         return do_warp("CORAL HILLS & COVE", "Entering Fish-Man Zone 2...", 0, GameState::FMI_ZONE2_EXPLORE);
                     if(warp_armed && feet_x >= 220 && feet_y >= -96 && feet_y <= -24)
                         return do_warp("WATERWHEEL & FOREST", "Entering Fish-Man Zone 3...", 0, GameState::FMI_ZONE3_EXPLORE);
-                    if(warp_armed && !is_fmi_subzone && feet_x >= -68 && feet_x <= -40 && feet_y >= 8 && feet_y <= 40)
+                    if(warp_armed && !is_fmi_subzone && feet_x >= -24 && feet_x <= 24 && feet_y >= -72 && feet_y <= -38)
                         return do_warp("ENTRANCE SUB-ZONE", "Entering Fish-Man Island entrance...", 5, GameState::FMI_ZONE1_EXPLORE);
                 }
                 else if(zone_id == 2)
