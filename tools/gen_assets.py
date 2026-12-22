@@ -21345,98 +21345,17 @@ if __name__ == "__main__":
     main()
 
 
-# --- FMI Zone 1 Spawn BG (fmi_spawn.bmp -> 4-bank 64c 8bpp, <=900 unique tiles) ---
+# --- FMI Zone 1 Spawn BG (preserve manual quantized BMP) ---
 def _gen_fmi_spawn():
     import os, json
-    from PIL import Image
-    src = os.path.join("raw_maps", "fishman_island", "fmi_spawn.bmp")
     out_bmp = os.path.join("graphics", "bg_fmi_spawn.bmp")
     out_json = os.path.join("graphics", "bg_fmi_spawn.json")
-    img = Image.open(src).convert("RGB")
-    w, h = img.size
-    px_rgb = img.load()
-
-    # 1. Quantize to 4 palette banks (15 colors each + index 0 = 64 colors max)
-    NUM_BANKS = 4
-    tile_avgs, tile_coords = [], []
-    for ty in range(0, (h // 8) * 8, 8):
-        for tx in range(0, (w // 8) * 8, 8):
-            rs = gs = bs = 0
-            for j in range(8):
-                for i in range(8):
-                    r, g, b = px_rgb[tx + i, ty + j]
-                    rs += r; gs += g; bs += b
-            tile_avgs.append((rs // 64, gs // 64, bs // 64))
-            tile_coords.append((tx, ty))
-    avg_img = Image.new("RGB", (w // 8, h // 8))
-    avg_img.putdata(tile_avgs)
-    q_banks = avg_img.quantize(colors=NUM_BANKS, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
-    bank_assign = list(q_banks.get_flattened_data() if hasattr(q_banks, "get_flattened_data") else q_banks.getdata())
-
-    buckets = [[] for _ in range(NUM_BANKS)]
-    for (tx, ty), b in zip(tile_coords, bank_assign):
-        buckets[b % NUM_BANKS].append((tx, ty))
-
-    out = Image.new("P", (w, h))
-    pal = [0] * 768
-    out_px = out.load()
-    for bi, coords in enumerate(buckets):
-        if not coords:
-            continue
-        strip = Image.new("RGB", (len(coords) * 8, 8))
-        for k, (tx, ty) in enumerate(coords):
-            strip.paste(img.crop((tx, ty, tx + 8, ty + 8)), (k * 8, 0))
-        q = strip.quantize(colors=15, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
-        qp = q.getpalette()[:45]
-        base = bi * 16 + 1
-        pal[base * 3 : base * 3 + len(qp)] = qp
-        qpx = q.load()
-        for k, (tx, ty) in enumerate(coords):
-            for j in range(8):
-                for i in range(8):
-                    out_px[tx + i, ty + j] = base + (qpx[k * 8 + i, j] % 15)
-
-    # 2. Reduce unique 8x8 tiles to <= 900 so Butano never hits >1024 tiles
-    tiles = []
-    for ty in range(0, h, 8):
-        for tx in range(0, w, 8):
-            t = tuple(out_px[tx + i, ty + j] for j in range(8) for i in range(8))
-            tiles.append((tx, ty, t))
-
-    unique = {}
-    for _, _, t in tiles:
-        unique[t] = unique.get(t, 0) + 1
-
-    if len(unique) > 900:
-        keys = sorted(unique.keys(), key=lambda t: -unique[t])
-        kept = keys[:900]
-        kept_avgs = []
-        for t in kept:
-            rs = gs = bs = 0
-            for c in t:
-                rs += pal[c * 3]; gs += pal[c * 3 + 1]; bs += pal[c * 3 + 2]
-            kept_avgs.append((rs // 64, gs // 64, bs // 64))
-        remap = {t: t for t in kept}
-        for t in keys[900:]:
-            rs = gs = bs = 0
-            for c in t:
-                rs += pal[c * 3]; gs += pal[c * 3 + 1]; bs += pal[c * 3 + 2]
-            ar, ag, ab = rs // 64, gs // 64, bs // 64
-            best_i = min(range(len(kept_avgs)), key=lambda i: (kept_avgs[i][0]-ar)**2 + (kept_avgs[i][1]-ag)**2 + (kept_avgs[i][2]-ab)**2)
-            remap[t] = kept[best_i]
-        for tx, ty, t in tiles:
-            rt = remap[t]
-            idx = 0
-            for j in range(8):
-                for i in range(8):
-                    out_px[tx + i, ty + j] = rt[idx]
-                    idx += 1
-
-    out.putpalette(pal)
-    out.save(out_bmp, format="BMP")
-    with open(out_json, "w") as f:
-        json.dump({"type": "regular_bg"}, f, indent=2)
-    final_u = len({tuple(out_px[tx + i, ty + j] for j in range(8) for i in range(8)) for ty in range(0, h, 8) for tx in range(0, w, 8)})
-    print(f"[OK] {out_bmp} ({w}x{h}, 8bpp, 64c/4b, unique_tiles={final_u}/900)")
+    if os.path.exists(out_bmp):
+        if not os.path.exists(out_json):
+            with open(out_json, "w") as f:
+                json.dump({"type": "regular_bg"}, f, indent=2)
+        print(f"[OK] Keeping manual {out_bmp} (skipping auto-quantize)")
+        return
+    print(f"[WARN] Missing manual {out_bmp}")
 
 _gen_fmi_spawn()
