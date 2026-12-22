@@ -4440,8 +4440,8 @@ namespace
         place_crew_safe_64(coll, lx, ly, ux_p, uy_p, 3);
         place_crew_safe_64(coll, lx, ly, sx_p, sy_p, 4);
 
-        bn::fixed cx = (zone_id == 1 && !is_fmi_subzone) ? bn::fixed(0) : is_fmi_subzone ? clamp_fx(lx, bn::fixed(-8), bn::fixed(8)) : clamp_fx(lx, bn::fixed(FMI_CAM_MIN_X), bn::fixed(FMI_CAM_MAX_X));
-        bn::fixed cy = (zone_id == 1 && !is_fmi_subzone) ? bn::fixed(0) : is_fmi_subzone ? clamp_fx(ly, bn::fixed(-48), bn::fixed(48)) : clamp_fx(ly, bn::fixed(FMI_CAM_MIN_Y), bn::fixed(FMI_CAM_MAX_Y));
+        bn::fixed cx = (zone_id == 1 && !is_fmi_subzone) ? clamp_fx(lx, bn::fixed(-8), bn::fixed(8)) : is_fmi_subzone ? clamp_fx(lx, bn::fixed(-8), bn::fixed(8)) : clamp_fx(lx, bn::fixed(FMI_CAM_MIN_X), bn::fixed(FMI_CAM_MAX_X));
+        bn::fixed cy = (zone_id == 1 && !is_fmi_subzone) ? clamp_fx(ly, bn::fixed(-48), bn::fixed(48)) : is_fmi_subzone ? clamp_fx(ly, bn::fixed(-48), bn::fixed(48)) : clamp_fx(ly, bn::fixed(FMI_CAM_MIN_Y), bn::fixed(FMI_CAM_MAX_Y));
         bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
 
         // Dual-layer 4bpp Fish-Man Island Zone (shared 9-bank 144c palette; static to preserve quantized banks!)
