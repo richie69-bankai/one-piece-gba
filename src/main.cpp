@@ -4784,7 +4784,7 @@ if(zone_id == 1 && !is_fmi_subzone && fmi_new_zone == 0) { px = clamp_fx(px, bn:
             if(jump_t == 0 && (dx != 0 || dy != 0))
             {
                 bn::fixed nx = is_fmi_sbz2 ? clamp_fx(px + dx, bn::fixed(-86), bn::fixed(86)) : is_fmi_entrance ? clamp_fx(px + dx, bn::fixed(-40), bn::fixed(40)) : (fmi_new_zone != 0) ? clamp_fx(px + dx, bn::fixed(-108), bn::fixed(108)) : clamp_fx(px + dx, bn::fixed(-248), bn::fixed(248));
-                bn::fixed ny = is_fmi_sbz2 ? clamp_fx(py + dy, bn::fixed(-32), bn::fixed(108)) : is_fmi_entrance ? clamp_fx(py + dy, bn::fixed(20), bn::fixed(108)) : clamp_fx(py + dy, bn::fixed(-248), bn::fixed(248));
+                bn::fixed ny = is_fmi_sbz2 ? clamp_fx(py + dy, bn::fixed(-32), bn::fixed(108)) : is_fmi_entrance ? clamp_fx(py + dy, bn::fixed(20), bn::fixed(108)) : (fmi_new_zone != 0) ? clamp_fx(py + dy, bn::fixed(-108), bn::fixed(108)) : clamp_fx(py + dy, bn::fixed(-248), bn::fixed(248));
                 if(is_fmi_sbz2)
                 {
                     if(nx.integer() < 28 && ny.integer() < -14)
@@ -5019,7 +5019,7 @@ if(zone_id == 1 && !is_fmi_subzone && fmi_new_zone == 0) { px = clamp_fx(px, bn:
                 warp_armed = true;
             }
 
-            if(dialog_cooldown == 0 && (bn::keypad::r_pressed() || z1_arch_btn || (warp_armed && z1_arch_walk)))
+            if(fmi_new_zone == 0 && dialog_cooldown == 0 && (bn::keypad::r_pressed() || z1_arch_btn || (warp_armed && z1_arch_walk)))
             {
                 show_hud("BOARDING SHIP...",
                          prog.new_world_mode ? "Returning to New World Chart!" : "Sailing from Fish-Man Island!",
