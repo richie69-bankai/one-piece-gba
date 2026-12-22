@@ -38,5 +38,11 @@ for _z2 in ["fmi_mermaid_cove", "ryuga_tube", "plaza_bridge", "coral_heels"]:
                     break
             else:
                 _im = _cand
+        # Reserve palette index 0 as unused magenta so no real pixel turns transparent/black in Butano
+        _pal = _im.getpalette() or []
+        _pal = [255, 0, 255] + _pal[:255 * 3]
+        _px = [min(p + 1, 255) for p in _im.getdata()]
+        _im.putdata(_px)
+        _im.putpalette(_pal)
         _im.save(_p, format="BMP")
         print(f"[OK] Normalized 40-byte BMP header: {_p} ({_im.size}, {_im.mode})")
