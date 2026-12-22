@@ -168,12 +168,22 @@
 #include "bn_regular_bg_items_ryuga_tube.h"
 #include "bn_regular_bg_items_plaza_bridge.h"
 #include "bn_regular_bg_items_coral_heels.h"
+#if __has_include("bn_regular_bg_items_ryuga_palace.h")
 #include "bn_regular_bg_items_ryuga_palace.h"
+#endif
+#if __has_include("bn_regular_bg_items_groverly_hills.h")
 #include "bn_regular_bg_items_groverly_hills.h"
+#endif
+#if __has_include("bn_regular_bg_items_cake_factory_town.h")
 #include "bn_regular_bg_items_cake_factory_town.h"
+#endif
 #include "bn_regular_bg_items_sea_forest.h"
+#if __has_include("bn_regular_bg_items_noah.h")
 #include "bn_regular_bg_items_noah.h"
+#endif
+#if __has_include("bn_regular_bg_items_gynoclaude_plaza.h")
 #include "bn_regular_bg_items_gynoclaude_plaza.h"
+#endif
 #include "bn_regular_bg_items_bg_fmi_zone2_coral_mermaid.h"
 #include "bn_regular_bg_items_bg_fmi_zone2_coral_mermaid_fg.h"
 #include "bn_regular_bg_items_bg_fmi_zone3_waterwheel_forest.h"
