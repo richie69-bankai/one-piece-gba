@@ -29,11 +29,11 @@ for _z2 in ["fmi_mermaid_cove", "ryuga_tube", "plaza_bridge", "coral_heels"]:
                     tile = tuple(px[(ty + dy) * w + (tx + dx)] for dy in range(8) for dx in range(8))
                     seen.add(tile)
             return len(seen)
-        if _count_tiles(_im) > 600:
+        if _count_tiles(_im) > 480:
             _rgb = _im.convert("RGB")
             for _cols in (48, 32, 24, 16):
                 _cand = _rgb.convert("P", palette=_PILImage.ADAPTIVE, colors=_cols, dither=_PILImage.Dither.NONE)
-                if _count_tiles(_cand) <= 600:
+                if _count_tiles(_cand) <= 480:
                     _im = _cand
                     break
             else:
