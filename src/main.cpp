@@ -4622,6 +4622,8 @@ namespace
         constexpr int JUMP_MAX_DIST = 150;
         bool dialog_open = false;
         bool warp_armed = false;
+        if(zone_id == 1 && prog.fmi_entry_slot == 6) { px = bn::fixed(0); py = bn::fixed(-30); }
+        if(zone_id == 2) { px = bn::fixed(0); py = bn::fixed(64); }
 
         // Zone title banner on initial entry to Zone 1 (or quick zone banner on arrival)
         if(zone_id == 1 && prog.fmi_entry_slot == 0)
@@ -4700,8 +4702,8 @@ namespace
             bn::fixed look_x = (dir == Facing::RIGHT) ? 14 : (dir == Facing::LEFT ? -14 : 0);
             bn::fixed look_y = (dir == Facing::DOWN) ? 16 : (dir == Facing::UP ? -8 : 6);
             if((zone_id == 1 || zone_id == 2) && !is_fmi_subzone) { cx = 0; cy = 0; }
-            if((zone_id == 1 || zone_id == 2) && !is_fmi_subzone) { px = clamp_fx(px, bn::fixed(-108), bn::fixed(108)); py = clamp_fx(py, bn::fixed(-68), bn::fixed(68)); }
-        if(is_fmi_subzone) { cx = bn::fixed(0); cy = clamp_fx(py + look_y, bn::fixed(-48), bn::fixed(48)); cam.set_position(cx, cy); } else if(zone_id == 1 || zone_id == 2) { cx = bn::fixed(0); cy = bn::fixed(0); cam.set_position(cx, cy); } else { update_camera_512(cam, cx, cy, px + look_x, py + look_y); }
+            if(zone_id == 1 && !is_fmi_subzone) { px = clamp_fx(px, bn::fixed(-108), bn::fixed(108)); py = clamp_fx(py, bn::fixed(-68), bn::fixed(68)); } else if(zone_id == 2) { px = clamp_fx(px, bn::fixed(-108), bn::fixed(108)); py = clamp_fx(py, bn::fixed(-108), bn::fixed(108)); }
+        if(is_fmi_subzone || zone_id == 2) { cx = bn::fixed(0); cy = clamp_fx(py + look_y, bn::fixed(-48), bn::fixed(48)); cam.set_position(cx, cy); } else if(zone_id == 1) { cx = bn::fixed(0); cy = bn::fixed(0); cam.set_position(cx, cy); } else { update_camera_512(cam, cx, cy, px + look_x, py + look_y); }
 
             if(dialog_open)
             {
