@@ -4473,7 +4473,7 @@ namespace
         bn::optional<bn::regular_bg_ptr> bg_fg;
         if(!is_fmi_subzone && zone_id != 1 && zone_id != 2)
         {
-            bg_fg = fg_item.create_bg(0, 0);
+            if(zone_id != 2) { bg_fg = fg_item.create_bg(0, 0); }
             bg_fg->set_camera(cam);
             bg_fg->set_priority(1);
         }
