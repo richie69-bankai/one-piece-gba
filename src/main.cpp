@@ -4390,16 +4390,8 @@ namespace
         Facing dir = Facing::UP;
         if(zone_id == 1)
         {
-            if(prog.fmi_entry_slot == 1) { spawn_wx = FMI_Z1_WEST_WX; spawn_wy = FMI_Z1_WEST_WY; dir = Facing::RIGHT; }
-            else if(prog.fmi_entry_slot == 2) { spawn_wx = FMI_Z1_EAST_WX; spawn_wy = FMI_Z1_EAST_WY; dir = Facing::LEFT; }
-            else if(prog.fmi_entry_slot == 3) { spawn_wx = FMI_Z1_NW_WX; spawn_wy = FMI_Z1_NW_WY; dir = Facing::DOWN; }
-            else if(prog.fmi_entry_slot == 4) { spawn_wx = FMI_Z6_TO_Z1_WX; spawn_wy = FMI_Z6_TO_Z1_WY; dir = Facing::UP; }
-            else if(prog.fmi_entry_slot == 5) { spawn_wx = 0; spawn_wy = 90; dir = Facing::UP; }
-            else if(prog.fmi_entry_slot == 6) { spawn_wx = -52; spawn_wy = 36; dir = Facing::DOWN; }
-            else if(prog.fmi_entry_slot == 7) { spawn_wx = 0; spawn_wy = 90; dir = Facing::UP; }
-            else if(prog.fmi_entry_slot == 8) { spawn_wx = 0; spawn_wy = 68; dir = Facing::DOWN; }
-            else if(prog.fmi_entry_slot == 9) { spawn_wx = 52; spawn_wy = -6; dir = Facing::DOWN; }
-            else { spawn_wx = 0; spawn_wy = 90; dir = Facing::UP; }
+                in_walk_warp = in_walk_warp ||
+                    (feet_x >= -76 && feet_x <= -34 && feet_y >= -46 && feet_y <= -10);
         }
         else if(zone_id == 2)
         {
@@ -4700,7 +4692,7 @@ namespace
             bn::fixed look_x = (dir == Facing::RIGHT) ? 14 : (dir == Facing::LEFT ? -14 : 0);
             bn::fixed look_y = (dir == Facing::DOWN) ? 16 : (dir == Facing::UP ? -8 : 6);
             if((zone_id == 1 || zone_id == 2) && !is_fmi_subzone) { cx = 0; cy = 0; }
-            if(is_fmi_subzone) { cx = bn::fixed(0); cy = clamp_fx(py + look_y, bn::fixed(-48), bn::fixed(48)); cam.set_position(cx, cy); } else { update_camera_512(cam, cx, cy, px + look_x, py + look_y); }
+            if(is_fmi_subzone) { cx = bn::fixed(0); cy = clamp_fx(py + look_y, bn::fixed(-48), bn::fixed(48)); cam.set_position(cx, cy); } else if(zone_id == 1 || zone_id == 2) { cx = bn::fixed(0); cy = bn::fixed(0); cam.set_position(cx, cy); } else { update_camera_512(cam, cx, cy, px + look_x, py + look_y); }
 
             if(dialog_open)
             {
@@ -4904,7 +4896,7 @@ namespace
             const int feet_y = (py + 11).integer();
 
             // [R] Return to Sea / New World Chart (or strictly bottom edge of southern Main Entrance tunnel y >= 225)
-            bool z1_arch_walk = (zone_id == 1 && abs_fx(bn::fixed(feet_x - FMI_Z1_MAIN_WX)) <= 36 && feet_y >= 220);
+            bool z1_arch_walk = (zone_id == 1 && feet_x >= -24 && feet_x <= 24 && feet_y >= -72 && feet_y <= -38);
             bool z1_arch_btn  = (z1_arch_walk && bn::keypad::a_pressed());
 
             // Evaluate walk-in warp zones for the current zone so warp_armed only latches
