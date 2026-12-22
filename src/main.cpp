@@ -4482,13 +4482,37 @@ namespace
             is_fmi_sbz2 ? bn::regular_bg_items::bg_fmi_entrance_sbz2 : is_fmi_entrance ? bn::regular_bg_items::bg_fmi_entrance :
             (zone_id == 1) ? bn::regular_bg_items::bg_fmi_spawn :
         (is_z2_plaza) ? bn::regular_bg_items::plaza_bridge : (is_z2_tube) ? bn::regular_bg_items::ryuga_tube : (is_z2_coral) ? bn::regular_bg_items::coral_heels : (zone_id == 2) ? bn::regular_bg_items::fmi_mermaid_cove :
+#if __has_include("bn_regular_bg_items_ryuga_palace.h")
         (fmi_new_zone == 16) ? bn::regular_bg_items::ryuga_palace :
+#else
+        (fmi_new_zone == 16) ? bn::regular_bg_items::sea_forest :
+#endif
+#if __has_include("bn_regular_bg_items_groverly_hills.h")
         (fmi_new_zone == 17) ? bn::regular_bg_items::groverly_hills :
+#else
+        (fmi_new_zone == 17) ? bn::regular_bg_items::sea_forest :
+#endif
+#if __has_include("bn_regular_bg_items_cake_factory_town.h")
         (fmi_new_zone == 18) ? bn::regular_bg_items::cake_factory_town :
+#else
+        (fmi_new_zone == 18) ? bn::regular_bg_items::sea_forest :
+#endif
         (fmi_new_zone == 19) ? bn::regular_bg_items::sea_forest :
+#if __has_include("bn_regular_bg_items_noah.h")
         (fmi_new_zone == 20) ? bn::regular_bg_items::noah :
+#else
+        (fmi_new_zone == 20) ? bn::regular_bg_items::sea_forest :
+#endif
+#if __has_include("bn_regular_bg_items_gynoclaude_plaza.h")
         (fmi_new_zone == 21) ? bn::regular_bg_items::gynoclaude_plaza :
+#else
+        (fmi_new_zone == 21) ? bn::regular_bg_items::sea_forest :
+#endif
+#if __has_include("bn_regular_bg_items_ryuga_palace.h")
         bn::regular_bg_items::ryuga_palace;
+#else
+        bn::regular_bg_items::sea_forest;
+#endif
         const bn::regular_bg_item& fg_item =
             is_fmi_subzone ? bn::regular_bg_items::bg_fmi_zone1_gyoncorde_fg :
         (zone_id == 1) ? bn::regular_bg_items::bg_fmi_spawn :
