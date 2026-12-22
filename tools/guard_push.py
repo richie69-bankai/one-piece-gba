@@ -54,7 +54,7 @@ for name in sorted(refs):
     bmps = list(gdir.rglob(f"{name}.bmp"))
     jsons = list(gdir.rglob(f"{name}.json"))
     if not bmps or not jsons:
-        if name in {"cake_factory_town", "groverly_hills", "gynoclaude_plaza", "noah", "ryuga_palace"}:
+        if name in {"cake_factory_town", "groverly_hills", "gynoclaude_plaza", "noah"}:
             print(f"[GUARD WARN] Deferred FMI sub-zone missing graphics/{name}.bmp; continuing single-zone test.")
         else:
             fail(f"Missing graphics/{name}.{{bmp,json}} after gen_assets.py.")
