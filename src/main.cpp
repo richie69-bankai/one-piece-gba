@@ -4455,7 +4455,7 @@ namespace
         bn::regular_bg_items::bg_fmi_zone6_coral_hill;
         const bn::regular_bg_item& fg_item =
             is_fmi_subzone ? bn::regular_bg_items::bg_fmi_zone1_gyoncorde_fg :
-        (zone_id == 1) ? bn::regular_bg_items::bg_fmi_zone1_gyoncorde_fg :
+        (zone_id == 1) ? bn::regular_bg_items::bg_fmi_spawn :
         (zone_id == 2) ? bn::regular_bg_items::bg_fmi_zone2_coral_mermaid_fg :
         (zone_id == 3) ? bn::regular_bg_items::bg_fmi_zone3_waterwheel_forest_fg :
         (zone_id == 4) ? bn::regular_bg_items::bg_fmi_zone4_ryugu_palace_fg :
@@ -5107,6 +5107,7 @@ namespace
             bn::fixed t = bn::fixed(pf) / bn::fixed(pan_frames);
             bn::fixed cx = start_x + (end_x - start_x) * t;
             bn::fixed cy = start_y + (end_y - start_y) * t;
+            if(zone_id == 1 && !is_fmi_subzone) { cx = 0; cy = 0; }
             cam.set_position(cx, cy);
 
             if(f >= 12 && (bn::keypad::a_pressed() || bn::keypad::start_pressed()))
