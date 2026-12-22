@@ -4392,7 +4392,7 @@ namespace
         bn::bg_palettes::set_transparent_color(bn::colors::black);
 
         const bool is_fmi_entrance = (zone_id == 1 && (prog.fmi_entry_slot == 5 || prog.fmi_entry_slot == 8));
-        const bool is_fmi_sbz2 = (zone_id == 1 && (prog.fmi_entry_slot == 7 || prog.fmi_entry_slot == 9));
+        const bool is_fmi_sbz2 = (zone_id == 1 && prog.fmi_entry_slot == 7);
         const bool is_fmi_subzone = (is_fmi_entrance || is_fmi_sbz2);
         const int fmi_new_zone =
             (prog.fmi_entry_slot == 16) ? 16 :
