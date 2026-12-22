@@ -21345,7 +21345,7 @@ if __name__ == "__main__":
     main()
 
 
-# --- FMI Zone 1 Spawn BG (fmi_spawn.bmp -> 9-bank 144c 8bpp, <=900 unique tiles) ---
+# --- FMI Zone 1 Spawn BG (fmi_spawn.bmp -> 4-bank 64c 8bpp, <=900 unique tiles) ---
 def _gen_fmi_spawn():
     import os, json
     from PIL import Image
@@ -21356,7 +21356,8 @@ def _gen_fmi_spawn():
     w, h = img.size
     px_rgb = img.load()
 
-    # 1. Quantize to 9 palette banks (15 colors each + index 0)
+    # 1. Quantize to 4 palette banks (15 colors each + index 0 = 64 colors max)
+    NUM_BANKS = 4
     tile_avgs, tile_coords = [], []
     for ty in range(0, (h // 8) * 8, 8):
         for tx in range(0, (w // 8) * 8, 8):
@@ -21369,12 +21370,12 @@ def _gen_fmi_spawn():
             tile_coords.append((tx, ty))
     avg_img = Image.new("RGB", (w // 8, h // 8))
     avg_img.putdata(tile_avgs)
-    q_banks = avg_img.quantize(colors=9, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    q_banks = avg_img.quantize(colors=NUM_BANKS, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
     bank_assign = list(q_banks.get_flattened_data() if hasattr(q_banks, "get_flattened_data") else q_banks.getdata())
 
-    buckets = [[] for _ in range(9)]
+    buckets = [[] for _ in range(NUM_BANKS)]
     for (tx, ty), b in zip(tile_coords, bank_assign):
-        buckets[b % 9].append((tx, ty))
+        buckets[b % NUM_BANKS].append((tx, ty))
 
     out = Image.new("P", (w, h))
     pal = [0] * 768
@@ -21406,11 +21407,7 @@ def _gen_fmi_spawn():
     for _, _, t in tiles:
         unique[t] = unique.get(t, 0) + 1
 
-    # Merge least-common tiles into their closest RGB neighbor until <= 900 unique
     if len(unique) > 900:
-        def tile_rgb(t):
-            return [pal[c * 3:c * 3 + 3] for c in t]
-        # Simple fast merge: reuse already-seen tile with smallest mean RGB diff
         keys = sorted(unique.keys(), key=lambda t: -unique[t])
         kept = keys[:900]
         kept_avgs = []
@@ -21440,6 +21437,6 @@ def _gen_fmi_spawn():
     with open(out_json, "w") as f:
         json.dump({"type": "regular_bg"}, f, indent=2)
     final_u = len({tuple(out_px[tx + i, ty + j] for j in range(8) for i in range(8)) for ty in range(0, h, 8) for tx in range(0, w, 8)})
-    print(f"[OK] {out_bmp} ({w}x{h}, 8bpp, unique_tiles={final_u}/900)")
+    print(f"[OK] {out_bmp} ({w}x{h}, 8bpp, 64c/4b, unique_tiles={final_u}/900)")
 
 _gen_fmi_spawn()
