@@ -21345,7 +21345,7 @@ if __name__ == "__main__":
     main()
 
 
-# --- FMI Zone 1 Spawn BG (fmi_spawn.bmp -> 9-bank 144c 8bpp) ---
+# --- FMI Zone 1 Spawn BG (fmi_spawn.bmp -> 9-bank 144c 8bpp, <=900 unique tiles) ---
 def _gen_fmi_spawn():
     import os, json
     from PIL import Image
@@ -21355,6 +21355,8 @@ def _gen_fmi_spawn():
     img = Image.open(src).convert("RGB")
     w, h = img.size
     px_rgb = img.load()
+
+    # 1. Quantize to 9 palette banks (15 colors each + index 0)
     tile_avgs, tile_coords = [], []
     for ty in range(0, (h // 8) * 8, 8):
         for tx in range(0, (w // 8) * 8, 8):
@@ -21369,9 +21371,11 @@ def _gen_fmi_spawn():
     avg_img.putdata(tile_avgs)
     q_banks = avg_img.quantize(colors=9, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
     bank_assign = list(q_banks.get_flattened_data() if hasattr(q_banks, "get_flattened_data") else q_banks.getdata())
+
     buckets = [[] for _ in range(9)]
     for (tx, ty), b in zip(tile_coords, bank_assign):
         buckets[b % 9].append((tx, ty))
+
     out = Image.new("P", (w, h))
     pal = [0] * 768
     out_px = out.load()
@@ -21390,10 +21394,52 @@ def _gen_fmi_spawn():
             for j in range(8):
                 for i in range(8):
                     out_px[tx + i, ty + j] = base + (qpx[k * 8 + i, j] % 15)
+
+    # 2. Reduce unique 8x8 tiles to <= 900 so Butano never hits >1024 tiles
+    tiles = []
+    for ty in range(0, h, 8):
+        for tx in range(0, w, 8):
+            t = tuple(out_px[tx + i, ty + j] for j in range(8) for i in range(8))
+            tiles.append((tx, ty, t))
+
+    unique = {}
+    for _, _, t in tiles:
+        unique[t] = unique.get(t, 0) + 1
+
+    # Merge least-common tiles into their closest RGB neighbor until <= 900 unique
+    if len(unique) > 900:
+        def tile_rgb(t):
+            return [pal[c * 3:c * 3 + 3] for c in t]
+        # Simple fast merge: reuse already-seen tile with smallest mean RGB diff
+        keys = sorted(unique.keys(), key=lambda t: -unique[t])
+        kept = keys[:900]
+        kept_avgs = []
+        for t in kept:
+            rs = gs = bs = 0
+            for c in t:
+                rs += pal[c * 3]; gs += pal[c * 3 + 1]; bs += pal[c * 3 + 2]
+            kept_avgs.append((rs // 64, gs // 64, bs // 64))
+        remap = {t: t for t in kept}
+        for t in keys[900:]:
+            rs = gs = bs = 0
+            for c in t:
+                rs += pal[c * 3]; gs += pal[c * 3 + 1]; bs += pal[c * 3 + 2]
+            ar, ag, ab = rs // 64, gs // 64, bs // 64
+            best_i = min(range(len(kept_avgs)), key=lambda i: (kept_avgs[i][0]-ar)**2 + (kept_avgs[i][1]-ag)**2 + (kept_avgs[i][2]-ab)**2)
+            remap[t] = kept[best_i]
+        for tx, ty, t in tiles:
+            rt = remap[t]
+            idx = 0
+            for j in range(8):
+                for i in range(8):
+                    out_px[tx + i, ty + j] = rt[idx]
+                    idx += 1
+
     out.putpalette(pal)
     out.save(out_bmp, format="BMP")
     with open(out_json, "w") as f:
         json.dump({"type": "regular_bg"}, f, indent=2)
-    print(f"[OK] {out_bmp} ({w}x{h}, 8bpp)")
+    final_u = len({tuple(out_px[tx + i, ty + j] for j in range(8) for i in range(8)) for ty in range(0, h, 8) for tx in range(0, w, 8)})
+    print(f"[OK] {out_bmp} ({w}x{h}, 8bpp, unique_tiles={final_u}/900)")
 
 _gen_fmi_spawn()
