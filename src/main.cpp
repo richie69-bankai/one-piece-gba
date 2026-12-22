@@ -168,6 +168,12 @@
 #include "bn_regular_bg_items_ryuga_tube.h"
 #include "bn_regular_bg_items_plaza_bridge.h"
 #include "bn_regular_bg_items_coral_heels.h"
+#include "bn_regular_bg_items_ryuga_palace.h"
+#include "bn_regular_bg_items_groverly_hills.h"
+#include "bn_regular_bg_items_cake_factory_town.h"
+#include "bn_regular_bg_items_sea_forest.h"
+#include "bn_regular_bg_items_noah.h"
+#include "bn_regular_bg_items_gynoclaude_plaza.h"
 #include "bn_regular_bg_items_bg_fmi_zone2_coral_mermaid.h"
 #include "bn_regular_bg_items_bg_fmi_zone2_coral_mermaid_fg.h"
 #include "bn_regular_bg_items_bg_fmi_zone3_waterwheel_forest.h"
@@ -4378,6 +4384,13 @@ namespace
         const bool is_fmi_entrance = (zone_id == 1 && (prog.fmi_entry_slot == 5 || prog.fmi_entry_slot == 8));
         const bool is_fmi_sbz2 = (zone_id == 1 && (prog.fmi_entry_slot == 7 || prog.fmi_entry_slot == 9));
         const bool is_fmi_subzone = (is_fmi_entrance || is_fmi_sbz2);
+        const int fmi_new_zone =
+            (prog.fmi_entry_slot == 16) ? 16 :
+            (prog.fmi_entry_slot == 17) ? 17 :
+            (prog.fmi_entry_slot == 18) ? 18 :
+            (prog.fmi_entry_slot == 19) ? 19 :
+            (prog.fmi_entry_slot == 20) ? 20 :
+            (prog.fmi_entry_slot == 21) ? 21 : 0;
         const bool is_z2_plaza = (zone_id == 2 && prog.fmi_entry_slot == 10);
         const bool is_z2_tube  = (zone_id == 2 && prog.fmi_entry_slot == 12);
         const bool is_z2_coral = (zone_id == 2 && prog.fmi_entry_slot == 14);
@@ -4459,10 +4472,13 @@ namespace
             is_fmi_sbz2 ? bn::regular_bg_items::bg_fmi_entrance_sbz2 : is_fmi_entrance ? bn::regular_bg_items::bg_fmi_entrance :
             (zone_id == 1) ? bn::regular_bg_items::bg_fmi_spawn :
         (is_z2_plaza) ? bn::regular_bg_items::plaza_bridge : (is_z2_tube) ? bn::regular_bg_items::ryuga_tube : (is_z2_coral) ? bn::regular_bg_items::coral_heels : (zone_id == 2) ? bn::regular_bg_items::fmi_mermaid_cove :
-        (zone_id == 3) ? bn::regular_bg_items::bg_fmi_zone3_waterwheel_forest :
-        (zone_id == 4) ? bn::regular_bg_items::bg_fmi_zone4_ryugu_palace :
-        (zone_id == 5) ? bn::regular_bg_items::bg_fmi_zone5_plaza :
-        bn::regular_bg_items::bg_fmi_zone6_coral_hill;
+        (fmi_new_zone == 16) ? bn::regular_bg_items::ryuga_palace :
+        (fmi_new_zone == 17) ? bn::regular_bg_items::groverly_hills :
+        (fmi_new_zone == 18) ? bn::regular_bg_items::cake_factory_town :
+        (fmi_new_zone == 19) ? bn::regular_bg_items::sea_forest :
+        (fmi_new_zone == 20) ? bn::regular_bg_items::noah :
+        (fmi_new_zone == 21) ? bn::regular_bg_items::gynoclaude_plaza :
+        bn::regular_bg_items::ryuga_palace;
         const bn::regular_bg_item& fg_item =
             is_fmi_subzone ? bn::regular_bg_items::bg_fmi_zone1_gyoncorde_fg :
         (zone_id == 1) ? bn::regular_bg_items::bg_fmi_spawn :
@@ -4477,7 +4493,7 @@ namespace
         bg.set_priority(3);
 
         bn::optional<bn::regular_bg_ptr> bg_fg;
-        if(!is_fmi_subzone && zone_id != 1 && zone_id != 2)
+        if(!is_fmi_subzone && fmi_new_zone == 0 && zone_id != 1 && zone_id != 2)
         {
             if(zone_id != 2) { bg_fg = fg_item.create_bg(0, 0); }
             bg_fg->set_camera(cam);
@@ -5000,7 +5016,7 @@ if(zone_id == 1 && !is_fmi_subzone) { px = clamp_fx(px, bn::fixed(-108), bn::fix
                     if(is_fmi_sbz2 && py.integer() >= 104)
                         return do_warp("ENTRANCE GATE", "Returning to Entrance Gate...", 8, GameState::FMI_ZONE1_EXPLORE);
                     if(is_fmi_sbz2 && px.integer() >= 36 && py.integer() <= -18)
-                        return do_warp("SEA FOREST BRIDGE", "Ascending toward Sea Forest...", 0, GameState::FMI_ZONE3_EXPLORE);
+                        return do_warp("SEA FOREST", "Climbing Ring stairs to Sea Forest...", 19, GameState::FMI_ZONE1_EXPLORE);
                     if(warp_armed && !is_fmi_subzone && feet_x >= -76 && feet_x <= -34 && feet_y >= -46 && feet_y <= -10)
                         return do_warp("CORAL HILLS & COVE", "Entering Fish-Man Zone 2...", 0, GameState::FMI_ZONE2_EXPLORE);
                     if(warp_armed && feet_x >= 220 && feet_y >= -96 && feet_y <= -24)
@@ -5025,10 +5041,45 @@ if(zone_id == 1 && !is_fmi_subzone) { px = clamp_fx(px, bn::fixed(-108), bn::fix
                     if(!is_z2_subzone && warp_armed && feet_x >= -96 && feet_x <= -40 && feet_y >= -64 && feet_y <= -16)
                         return do_warp("CORAL HILLS", "Ascending to Coral Hills...", 14, GameState::FMI_ZONE2_EXPLORE);
                 }
-                else if(zone_id == 3)
+                else if(fmi_new_zone == 16) // Ryugu Palace -> Groverly Hills / Mermaid Cove
                 {
-                    if(warp_armed && feet_x <= -224 && feet_y >= -24 && feet_y <= 68)
+                    if(warp_armed && py.integer() >= 104)
+                        return do_warp("MERMAID COVE", "Returning to Mermaid Cove...", 13, GameState::FMI_ZONE2_EXPLORE);
+                    if(warp_armed && feet_x >= 72 && py.integer() <= -20)
+                        return do_warp("GROVERLY HILLS", "Heading to Groverly Hills...", 17, GameState::FMI_ZONE1_EXPLORE);
+                }
+                else if(fmi_new_zone == 17) // Groverly Hills -> Cake Factory Town / Ryugu Palace
+                {
+                    if(warp_armed && py.integer() >= 104)
+                        return do_warp("RYUGU PALACE", "Returning to Ryugu Palace...", 16, GameState::FMI_ZONE1_EXPLORE);
+                    if(warp_armed && feet_x >= 72 && py.integer() <= -20)
+                        return do_warp("CANDY FACTORY TOWN", "Heading to Candy Factory Town...", 18, GameState::FMI_ZONE1_EXPLORE);
+                }
+                else if(fmi_new_zone == 18) // Candy Factory Town -> Gynoclaude Plaza / Groverly Hills
+                {
+                    if(warp_armed && py.integer() >= 104)
+                        return do_warp("GROVERLY HILLS", "Returning to Groverly Hills...", 17, GameState::FMI_ZONE1_EXPLORE);
+                    if(warp_armed && py.integer() <= -56)
+                        return do_warp("GYONCORDE PLAZA", "Entering Hody Arena...", 21, GameState::FMI_ZONE1_EXPLORE);
+                }
+                else if(fmi_new_zone == 19) // Sea Forest -> Noah / Ring Structure
+                {
+                    if(warp_armed && py.integer() >= 104)
                         return do_warp("RING STRUCTURE", "Returning to Ring Structure...", 9, GameState::FMI_ZONE1_EXPLORE);
+                    if(warp_armed && py.integer() <= -56)
+                        return do_warp("ARK NOAH", "Approaching Ark of Promise...", 20, GameState::FMI_ZONE1_EXPLORE);
+                }
+                else if(fmi_new_zone == 20) // Noah -> Gynoclaude Plaza / Sea Forest
+                {
+                    if(warp_armed && py.integer() >= 104)
+                        return do_warp("SEA FOREST", "Returning to Sea Forest...", 19, GameState::FMI_ZONE1_EXPLORE);
+                    if(warp_armed && py.integer() <= -56)
+                        return do_warp("GYONCORDE PLAZA", "Heading to Gyoncorde Plaza...", 21, GameState::FMI_ZONE1_EXPLORE);
+                }
+                else if(fmi_new_zone == 21) // Gynoclaude Plaza -> Candy Factory Town
+                {
+                    if(warp_armed && py.integer() >= 104)
+                        return do_warp("CANDY FACTORY TOWN", "Returning to Candy Factory Town...", 18, GameState::FMI_ZONE1_EXPLORE);
                 }
                 else if(zone_id == 4)
                 {
