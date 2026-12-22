@@ -4722,8 +4722,8 @@ namespace
             bn::fixed look_x = (dir == Facing::RIGHT) ? 14 : (dir == Facing::LEFT ? -14 : 0);
             bn::fixed look_y = (dir == Facing::DOWN) ? 16 : (dir == Facing::UP ? -8 : 6);
             if((zone_id == 1 || zone_id == 2) && !is_fmi_subzone) { cx = 0; cy = 0; }
-if(zone_id == 1 && !is_fmi_subzone) { px = clamp_fx(px, bn::fixed(-108), bn::fixed(108)); py = clamp_fx(py, bn::fixed(-68), bn::fixed(68)); } else if(zone_id == 2) { px = clamp_fx(px, bn::fixed(-108), bn::fixed(108)); py = clamp_fx(py, bn::fixed(-108), bn::fixed(108)); }
-        if(is_fmi_subzone || zone_id == 2) { cx = bn::fixed(0); cy = clamp_fx(py + look_y, bn::fixed(-48), bn::fixed(48)); cam.set_position(cx, cy); } else if(zone_id == 1) { cx = bn::fixed(0); cy = bn::fixed(0); cam.set_position(cx, cy); } else { update_camera_512(cam, cx, cy, px + look_x, py + look_y); }
+if(zone_id == 1 && !is_fmi_subzone && fmi_new_zone == 0) { px = clamp_fx(px, bn::fixed(-108), bn::fixed(108)); py = clamp_fx(py, bn::fixed(-68), bn::fixed(68)); } else if(zone_id == 2) { px = clamp_fx(px, bn::fixed(-108), bn::fixed(108)); py = clamp_fx(py, bn::fixed(-108), bn::fixed(108)); }
+        if(fmi_new_zone != 0) { update_camera_512(cam, cx, cy, px + look_x, py + look_y); } else if(is_fmi_subzone || zone_id == 2) { cx = bn::fixed(0); cy = clamp_fx(py + look_y, bn::fixed(-48), bn::fixed(48)); cam.set_position(cx, cy); } else if(zone_id == 1) { cx = bn::fixed(0); cy = bn::fixed(0); cam.set_position(cx, cy); } else { update_camera_512(cam, cx, cy, px + look_x, py + look_y); }
 
             if(dialog_open)
             {
@@ -5007,7 +5007,47 @@ if(zone_id == 1 && !is_fmi_subzone) { px = clamp_fx(px, bn::fixed(-108), bn::fix
                     return target;
                 };
 
-                if(zone_id == 1)
+                if(fmi_new_zone == 16)
+                {
+                    if(warp_armed && py.integer() >= 104)
+                        return do_warp("MERMAID COVE", "Returning to Mermaid Cove...", 13, GameState::FMI_ZONE2_EXPLORE);
+                    if(warp_armed && feet_x >= 72 && py.integer() <= -20)
+                        return do_warp("GROVERLY HILLS", "Heading to Groverly Hills...", 17, GameState::FMI_ZONE1_EXPLORE);
+                }
+                else if(fmi_new_zone == 17)
+                {
+                    if(warp_armed && py.integer() >= 104)
+                        return do_warp("RYUGU PALACE", "Returning to Ryugu Palace...", 16, GameState::FMI_ZONE1_EXPLORE);
+                    if(warp_armed && feet_x >= 72 && py.integer() <= -20)
+                        return do_warp("CANDY FACTORY TOWN", "Heading to Candy Factory Town...", 18, GameState::FMI_ZONE1_EXPLORE);
+                }
+                else if(fmi_new_zone == 18)
+                {
+                    if(warp_armed && py.integer() >= 104)
+                        return do_warp("GROVERLY HILLS", "Returning to Groverly Hills...", 17, GameState::FMI_ZONE1_EXPLORE);
+                    if(warp_armed && py.integer() <= -56)
+                        return do_warp("GYONCORDE PLAZA", "Entering Hody Arena...", 21, GameState::FMI_ZONE1_EXPLORE);
+                }
+                else if(fmi_new_zone == 19)
+                {
+                    if(warp_armed && py.integer() >= 104)
+                        return do_warp("RING STRUCTURE", "Returning to Ring Structure...", 9, GameState::FMI_ZONE1_EXPLORE);
+                    if(warp_armed && py.integer() <= -56)
+                        return do_warp("ARK NOAH", "Approaching Ark of Promise...", 20, GameState::FMI_ZONE1_EXPLORE);
+                }
+                else if(fmi_new_zone == 20)
+                {
+                    if(warp_armed && py.integer() >= 104)
+                        return do_warp("SEA FOREST", "Returning to Sea Forest...", 19, GameState::FMI_ZONE1_EXPLORE);
+                    if(warp_armed && py.integer() <= -56)
+                        return do_warp("GYONCORDE PLAZA", "Heading to Gyoncorde Plaza...", 21, GameState::FMI_ZONE1_EXPLORE);
+                }
+                else if(fmi_new_zone == 21)
+                {
+                    if(warp_armed && py.integer() >= 104)
+                        return do_warp("CANDY FACTORY TOWN", "Returning to Candy Factory Town...", 18, GameState::FMI_ZONE1_EXPLORE);
+                }
+                else if(zone_id == 1)
                 {
                     if(is_fmi_entrance && py.integer() >= 104)
                         return do_warp("GYONCORDE PLAZA", "Returning to Fish-Man Island...", 6, GameState::FMI_ZONE1_EXPLORE);
