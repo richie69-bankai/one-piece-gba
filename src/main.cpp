@@ -4390,8 +4390,16 @@ namespace
         Facing dir = Facing::UP;
         if(zone_id == 1)
         {
-                in_walk_warp = in_walk_warp ||
-                    (feet_x >= -76 && feet_x <= -34 && feet_y >= -46 && feet_y <= -10);
+            if(prog.fmi_entry_slot == 1) { spawn_wx = FMI_Z1_WEST_WX; spawn_wy = FMI_Z1_WEST_WY; dir = Facing::RIGHT; }
+            else if(prog.fmi_entry_slot == 2) { spawn_wx = FMI_Z1_EAST_WX; spawn_wy = FMI_Z1_EAST_WY; dir = Facing::LEFT; }
+            else if(prog.fmi_entry_slot == 3) { spawn_wx = FMI_Z1_NW_WX; spawn_wy = FMI_Z1_NW_WY; dir = Facing::DOWN; }
+            else if(prog.fmi_entry_slot == 4) { spawn_wx = FMI_Z6_TO_Z1_WX; spawn_wy = FMI_Z6_TO_Z1_WY; dir = Facing::UP; }
+            else if(prog.fmi_entry_slot == 5) { spawn_wx = 0; spawn_wy = 90; dir = Facing::UP; }
+            else if(prog.fmi_entry_slot == 6) { spawn_wx = -52; spawn_wy = 36; dir = Facing::DOWN; }
+            else if(prog.fmi_entry_slot == 7) { spawn_wx = 0; spawn_wy = 90; dir = Facing::UP; }
+            else if(prog.fmi_entry_slot == 8) { spawn_wx = 0; spawn_wy = 68; dir = Facing::DOWN; }
+            else if(prog.fmi_entry_slot == 9) { spawn_wx = 52; spawn_wy = -6; dir = Facing::DOWN; }
+            else { spawn_wx = 0; spawn_wy = 90; dir = Facing::UP; }
         }
         else if(zone_id == 2)
         {
@@ -4905,11 +4913,7 @@ namespace
             if(zone_id == 1)
             {
                 in_walk_warp = in_walk_warp ||
-                    (feet_x <= -224 && feet_y >= 0 && feet_y <= 80) ||
-                    (feet_x >= 220 && feet_y >= -96 && feet_y <= -24) ||
-                    (prog.fmi_entry_slot != 5 && feet_x >= -68 && feet_x <= -40 && feet_y >= 8 && feet_y <= 40) ||
-                    (feet_x <= -184 && feet_y >= -212 && feet_y <= -148) ||
-                    (feet_x >= -156 && feet_x <= -88 && feet_y <= -218);
+                    (feet_x >= -76 && feet_x <= -34 && feet_y >= -46 && feet_y <= -10);
             }
             else if(zone_id == 2)
             {
