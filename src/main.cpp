@@ -4395,7 +4395,7 @@ namespace
             else if(prog.fmi_entry_slot == 3) { spawn_wx = FMI_Z1_NW_WX; spawn_wy = FMI_Z1_NW_WY; dir = Facing::DOWN; }
             else if(prog.fmi_entry_slot == 4) { spawn_wx = FMI_Z6_TO_Z1_WX; spawn_wy = FMI_Z6_TO_Z1_WY; dir = Facing::UP; }
             else if(prog.fmi_entry_slot == 5) { spawn_wx = 0; spawn_wy = 90; dir = Facing::UP; }
-            else if(prog.fmi_entry_slot == 6) { spawn_wx = -52; spawn_wy = 36; dir = Facing::DOWN; }
+            else if(prog.fmi_entry_slot == 6) { spawn_wx = 0; spawn_wy = -30; dir = Facing::DOWN; }
             else if(prog.fmi_entry_slot == 7) { spawn_wx = 0; spawn_wy = 90; dir = Facing::UP; }
             else if(prog.fmi_entry_slot == 8) { spawn_wx = 0; spawn_wy = 68; dir = Facing::DOWN; }
             else if(prog.fmi_entry_slot == 9) { spawn_wx = 52; spawn_wy = -6; dir = Facing::DOWN; }
