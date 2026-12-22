@@ -21343,3 +21343,57 @@ def install_fmi_entrance_sbz2():
 
 if __name__ == "__main__":
     main()
+
+
+# --- FMI Zone 1 Spawn BG (fmi_spawn.bmp -> 9-bank 144c 8bpp) ---
+def _gen_fmi_spawn():
+    import os, json
+    from PIL import Image
+    src = os.path.join("raw_maps", "fishman_island", "fmi_spawn.bmp")
+    out_bmp = os.path.join("graphics", "bg_fmi_spawn.bmp")
+    out_json = os.path.join("graphics", "bg_fmi_spawn.json")
+    img = Image.open(src).convert("RGB")
+    w, h = img.size
+    px_rgb = img.load()
+    tile_avgs, tile_coords = [], []
+    for ty in range(0, (h // 8) * 8, 8):
+        for tx in range(0, (w // 8) * 8, 8):
+            rs = gs = bs = 0
+            for j in range(8):
+                for i in range(8):
+                    r, g, b = px_rgb[tx + i, ty + j]
+                    rs += r; gs += g; bs += b
+            tile_avgs.append((rs // 64, gs // 64, bs // 64))
+            tile_coords.append((tx, ty))
+    avg_img = Image.new("RGB", (w // 8, h // 8))
+    avg_img.putdata(tile_avgs)
+    q_banks = avg_img.quantize(colors=9, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    bank_assign = list(q_banks.get_flattened_data() if hasattr(q_banks, "get_flattened_data") else q_banks.getdata())
+    buckets = [[] for _ in range(9)]
+    for (tx, ty), b in zip(tile_coords, bank_assign):
+        buckets[b % 9].append((tx, ty))
+    out = Image.new("P", (w, h))
+    pal = [0] * 768
+    out_px = out.load()
+    for bi, coords in enumerate(buckets):
+        if not coords:
+            continue
+        strip = Image.new("RGB", (len(coords) * 8, 8))
+        for k, (tx, ty) in enumerate(coords):
+            strip.paste(img.crop((tx, ty, tx + 8, ty + 8)), (k * 8, 0))
+        q = strip.quantize(colors=15, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+        qp = q.getpalette()[:45]
+        base = bi * 16 + 1
+        pal[base * 3 : base * 3 + len(qp)] = qp
+        qpx = q.load()
+        for k, (tx, ty) in enumerate(coords):
+            for j in range(8):
+                for i in range(8):
+                    out_px[tx + i, ty + j] = base + (qpx[k * 8 + i, j] % 15)
+    out.putpalette(pal)
+    out.save(out_bmp, format="BMP")
+    with open(out_json, "w") as f:
+        json.dump({"type": "regular_bg"}, f, indent=2)
+    print(f"[OK] {out_bmp} ({w}x{h}, 8bpp)")
+
+_gen_fmi_spawn()
