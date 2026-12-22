@@ -4376,7 +4376,7 @@ namespace
         const bool is_fmi_subzone = (is_fmi_entrance || is_fmi_sbz2);
         static constexpr unsigned long long COLL_EMPTY_64[64] = {};
         const unsigned long long (&coll)[64] =
-            is_fmi_subzone ? COLL_EMPTY_64 : ((zone_id == 1) ? COLL_FMI_ZONE1 :
+            is_fmi_subzone ? COLL_EMPTY_64 : ((zone_id == 1) ? COLL_EMPTY_64 :
             ((zone_id == 2) ? COLL_FMI_ZONE2 :
             ((zone_id == 3) ? COLL_FMI_ZONE3 : ((zone_id == 4) ? COLL_FMI_ZONE4 :
             ((zone_id == 5) ? COLL_FMI_ZONE5 : COLL_FMI_ZONE6)))));
