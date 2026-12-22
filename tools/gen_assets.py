@@ -21345,17 +21345,21 @@ if __name__ == "__main__":
     main()
 
 
-# --- FMI Zone 1 Spawn BG (preserve manual quantized BMP) ---
+# --- FMI Zone 1 Spawn BG (preserve manual BMP even if graphics/ is cleared) ---
 def _gen_fmi_spawn():
-    import os, json
+    import os, json, shutil
+    src = os.path.join("raw_maps", "fishman_island", "fmi_spawn.bmp")
     out_bmp = os.path.join("graphics", "bg_fmi_spawn.bmp")
     out_json = os.path.join("graphics", "bg_fmi_spawn.json")
+    if not os.path.exists(out_bmp) and os.path.exists(src):
+        shutil.copy2(src, out_bmp)
+        print(f"[OK] Restored manual {out_bmp} from {src}")
     if os.path.exists(out_bmp):
         if not os.path.exists(out_json):
             with open(out_json, "w") as f:
                 json.dump({"type": "regular_bg"}, f, indent=2)
         print(f"[OK] Keeping manual {out_bmp} (skipping auto-quantize)")
         return
-    print(f"[WARN] Missing manual {out_bmp}")
+    print(f"[WARN] Missing manual {out_bmp} and {src}")
 
 _gen_fmi_spawn()
