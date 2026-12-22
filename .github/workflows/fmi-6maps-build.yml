@@ -1,0 +1,78 @@
+name: FMI 6-Maps Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/fmi-fixed-tps-test
+    paths:
+      - '.github/workflows/fmi-6maps-build.yml'
+      - 'graphics/cake_factory_town.bmp'
+      - 'graphics/groverly_hills.bmp'
+      - 'graphics/gynoclaude_plaza.bmp'
+      - 'graphics/noah.bmp'
+      - 'graphics/ryuga_palace.bmp'
+      - 'graphics/sea_forest.bmp'
+      - 'src/main.cpp'
+
+jobs:
+  verify-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify 6 FMI sub-zone BMPs (40B DIB, 4/8bpp, 256x256)
+        shell: python3 {0}
+        run: |
+          import struct
+          maps = [
+              "cake_factory_town",
+              "groverly_hills",
+              "gynoclaude_plaza",
+              "noah",
+              "ryuga_palace",
+              "sea_forest",
+          ]
+          for m in maps:
+              p = f"graphics/{m}.bmp"
+              with open(p, "rb") as f:
+                  raw = f.read()
+              assert raw[:2] == b"BM", f"{p}: missing BM header"
+              dib = struct.unpack("<I", raw[14:18])[0]
+              w, h = struct.unpack("<ii", raw[18:26])
+              bpp = struct.unpack("<H", raw[28:30])[0]
+              print(f"{p}: {len(raw)}B {abs(w)}x{abs(h)} dib={dib} bpp={bpp}")
+              assert abs(w) == 256 and abs(h) == 256, f"{p}: expected 256x256"
+              assert dib == 40, f"{p}: expected 40-byte DIB, got {dib}"
+              assert bpp in (4, 8), f"{p}: expected 4/8bpp, got {bpp}"
+
+      - name: Check src/main.cpp FMI 16-21 wiring
+        run: |
+          grep -n "fmi_new_zone" src/main.cpp
+          for m in cake_factory_town groverly_hills gynoclaude_plaza noah ryuga_palace sea_forest; do
+            grep -rn "$m" src/ graphics/ | head -n 5
+          done
+
+      - name: Build GBA ROM via existing Makefile / devkitPro action
+        uses: devkitpro/actions-setup@v1
+        with:
+          components: gba-dev
+
+      - name: Compile ROM & report generated 6-map gfx symbols
+        run: |
+          make -j"$(nproc)"
+          ls -lh *.gba || true
+          find build -maxdepth 3 \( -name '*cake_factory_town*' -o -name '*groverly_hills*' -o -name '*gynoclaude_plaza*' -o -name '*noah*' -o -name '*ryuga_palace*' -o -name '*sea_forest*' \) | sort
+
+      - name: Upload ROM + 6-map gfx manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: one-piece-gba-fmi-6maps
+          path: |
+            *.gba
+            build/**/*cake_factory_town*
+            build/**/*groverly_hills*
+            build/**/*gynoclaude_plaza*
+            build/**/*noah*
+            build/**/*ryuga_palace*
+            build/**/*sea_forest*
