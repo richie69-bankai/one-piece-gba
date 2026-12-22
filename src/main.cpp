@@ -4395,7 +4395,7 @@ namespace
             else if(prog.fmi_entry_slot == 7) { spawn_wx = 0; spawn_wy = 90; dir = Facing::UP; }
             else if(prog.fmi_entry_slot == 8) { spawn_wx = 0; spawn_wy = 68; dir = Facing::DOWN; }
             else if(prog.fmi_entry_slot == 9) { spawn_wx = 52; spawn_wy = -6; dir = Facing::DOWN; }
-            else { spawn_wx = FMI_Z1_MAIN_WX; spawn_wy = FMI_Z1_MAIN_WY; dir = Facing::UP; }
+            else { spawn_wx = 0; spawn_wy = 90; dir = Facing::UP; }
         }
         else if(zone_id == 2)
         {
@@ -4440,8 +4440,8 @@ namespace
         place_crew_safe_64(coll, lx, ly, ux_p, uy_p, 3);
         place_crew_safe_64(coll, lx, ly, sx_p, sy_p, 4);
 
-        bn::fixed cx = is_fmi_subzone ? clamp_fx(lx, bn::fixed(-8), bn::fixed(8)) : clamp_fx(lx, bn::fixed(FMI_CAM_MIN_X), bn::fixed(FMI_CAM_MAX_X));
-        bn::fixed cy = is_fmi_subzone ? clamp_fx(ly, bn::fixed(-48), bn::fixed(48)) : clamp_fx(ly, bn::fixed(FMI_CAM_MIN_Y), bn::fixed(FMI_CAM_MAX_Y));
+        bn::fixed cx = (zone_id == 1 && !is_fmi_subzone) ? bn::fixed(0) : is_fmi_subzone ? clamp_fx(lx, bn::fixed(-8), bn::fixed(8)) : clamp_fx(lx, bn::fixed(FMI_CAM_MIN_X), bn::fixed(FMI_CAM_MAX_X));
+        bn::fixed cy = (zone_id == 1 && !is_fmi_subzone) ? bn::fixed(0) : is_fmi_subzone ? clamp_fx(ly, bn::fixed(-48), bn::fixed(48)) : clamp_fx(ly, bn::fixed(FMI_CAM_MIN_Y), bn::fixed(FMI_CAM_MAX_Y));
         bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
 
         // Dual-layer 4bpp Fish-Man Island Zone (shared 9-bank 144c palette; static to preserve quantized banks!)
@@ -4467,7 +4467,7 @@ namespace
         bg.set_priority(3);
 
         bn::optional<bn::regular_bg_ptr> bg_fg;
-        if(!is_fmi_subzone)
+        if(!is_fmi_subzone && zone_id != 1)
         {
             bg_fg = fg_item.create_bg(0, 0);
             bg_fg->set_camera(cam);
