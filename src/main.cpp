@@ -164,6 +164,10 @@
 #include "bn_regular_bg_items_bg_fmi_entrance.h"
 #include "bn_regular_bg_items_bg_fmi_entrance_sbz2.h"
 #include "bn_regular_bg_items_bg_fmi_spawn.h"
+#include "bn_regular_bg_items_fmi_mermaid_cove.h"
+#include "bn_regular_bg_items_ryuga_tube.h"
+#include "bn_regular_bg_items_plaza_bridge.h"
+#include "bn_regular_bg_items_coral_heels.h"
 #include "bn_regular_bg_items_bg_fmi_zone2_coral_mermaid.h"
 #include "bn_regular_bg_items_bg_fmi_zone2_coral_mermaid_fg.h"
 #include "bn_regular_bg_items_bg_fmi_zone3_waterwheel_forest.h"
@@ -4377,7 +4381,7 @@ namespace
         static constexpr unsigned long long COLL_EMPTY_64[64] = {};
         const unsigned long long (&coll)[64] =
             is_fmi_subzone ? COLL_EMPTY_64 : ((zone_id == 1) ? COLL_EMPTY_64 :
-            ((zone_id == 2) ? COLL_FMI_ZONE2 :
+            ((zone_id == 2) ? COLL_EMPTY_64 :
             ((zone_id == 3) ? COLL_FMI_ZONE3 : ((zone_id == 4) ? COLL_FMI_ZONE4 :
             ((zone_id == 5) ? COLL_FMI_ZONE5 : COLL_FMI_ZONE6)))));
 
@@ -4448,7 +4452,7 @@ namespace
         const bn::regular_bg_item& bg_item =
             is_fmi_sbz2 ? bn::regular_bg_items::bg_fmi_entrance_sbz2 : is_fmi_entrance ? bn::regular_bg_items::bg_fmi_entrance :
             (zone_id == 1) ? bn::regular_bg_items::bg_fmi_spawn :
-        (zone_id == 2) ? bn::regular_bg_items::bg_fmi_zone2_coral_mermaid :
+        (zone_id == 2) ? bn::regular_bg_items::fmi_mermaid_cove :
         (zone_id == 3) ? bn::regular_bg_items::bg_fmi_zone3_waterwheel_forest :
         (zone_id == 4) ? bn::regular_bg_items::bg_fmi_zone4_ryugu_palace :
         (zone_id == 5) ? bn::regular_bg_items::bg_fmi_zone5_plaza :
@@ -4467,7 +4471,7 @@ namespace
         bg.set_priority(3);
 
         bn::optional<bn::regular_bg_ptr> bg_fg;
-        if(!is_fmi_subzone && zone_id != 1)
+        if(!is_fmi_subzone && zone_id != 1 && zone_id != 2)
         {
             bg_fg = fg_item.create_bg(0, 0);
             bg_fg->set_camera(cam);
@@ -5107,8 +5111,7 @@ namespace
             bn::fixed t = bn::fixed(pf) / bn::fixed(pan_frames);
             bn::fixed cx = start_x + (end_x - start_x) * t;
             bn::fixed cy = start_y + (end_y - start_y) * t;
-            if(zone_id == 1 && !is_fmi_subzone) { cx = 0; cy = 0; }
-            cam.set_position(cx, cy);
+                        cam.set_position(cx, cy);
 
             if(f >= 12 && (bn::keypad::a_pressed() || bn::keypad::start_pressed()))
             {
