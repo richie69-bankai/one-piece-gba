@@ -4756,8 +4756,8 @@ namespace
             bn::fixed look_x = (dir == Facing::RIGHT) ? 14 : (dir == Facing::LEFT ? -14 : 0);
             bn::fixed look_y = (dir == Facing::DOWN) ? 16 : (dir == Facing::UP ? -8 : 6);
             if((zone_id == 1 || zone_id == 2) && !is_fmi_subzone) { cx = 0; cy = 0; }
-if(zone_id == 1 && !is_fmi_subzone && fmi_new_zone == 0) { px = clamp_fx(px, bn::fixed(-108), bn::fixed(108)); py = clamp_fx(py, bn::fixed(-68), bn::fixed(68)); } else if(zone_id == 2) { px = clamp_fx(px, bn::fixed(-108), bn::fixed(108)); py = clamp_fx(py, bn::fixed(-108), bn::fixed(108)); }
-        if(fmi_new_zone != 0) { update_camera_512(cam, cx, cy, px + look_x, py + look_y); } else if(is_fmi_subzone || zone_id == 2) { cx = bn::fixed(0); cy = clamp_fx(py + look_y, bn::fixed(-48), bn::fixed(48)); cam.set_position(cx, cy); } else if(zone_id == 1) { cx = bn::fixed(0); cy = bn::fixed(0); cam.set_position(cx, cy); } else { update_camera_512(cam, cx, cy, px + look_x, py + look_y); }
+if(zone_id == 1 && !is_fmi_subzone && fmi_new_zone == 0) { px = clamp_fx(px, bn::fixed(-108), bn::fixed(108)); py = clamp_fx(py, bn::fixed(-68), bn::fixed(68)); } else if(zone_id == 2 || fmi_new_zone != 0) { px = clamp_fx(px, bn::fixed(-108), bn::fixed(108)); py = clamp_fx(py, bn::fixed(-108), bn::fixed(108)); }
+        if(fmi_new_zone != 0) { cx = bn::fixed(0); cy = clamp_fx(py + look_y, bn::fixed(-48), bn::fixed(48)); cam.set_position(cx, cy); } else if(is_fmi_subzone || zone_id == 2) { cx = bn::fixed(0); cy = clamp_fx(py + look_y, bn::fixed(-48), bn::fixed(48)); cam.set_position(cx, cy); } else if(zone_id == 1) { cx = bn::fixed(0); cy = bn::fixed(0); cam.set_position(cx, cy); } else { update_camera_512(cam, cx, cy, px + look_x, py + look_y); }
 
             if(dialog_open)
             {
@@ -4783,7 +4783,7 @@ if(zone_id == 1 && !is_fmi_subzone && fmi_new_zone == 0) { px = clamp_fx(px, bn:
 
             if(jump_t == 0 && (dx != 0 || dy != 0))
             {
-                bn::fixed nx = is_fmi_sbz2 ? clamp_fx(px + dx, bn::fixed(-86), bn::fixed(86)) : is_fmi_entrance ? clamp_fx(px + dx, bn::fixed(-40), bn::fixed(40)) : clamp_fx(px + dx, bn::fixed(-248), bn::fixed(248));
+                bn::fixed nx = is_fmi_sbz2 ? clamp_fx(px + dx, bn::fixed(-86), bn::fixed(86)) : is_fmi_entrance ? clamp_fx(px + dx, bn::fixed(-40), bn::fixed(40)) : (fmi_new_zone != 0) ? clamp_fx(px + dx, bn::fixed(-108), bn::fixed(108)) : clamp_fx(px + dx, bn::fixed(-248), bn::fixed(248));
                 bn::fixed ny = is_fmi_sbz2 ? clamp_fx(py + dy, bn::fixed(-32), bn::fixed(108)) : is_fmi_entrance ? clamp_fx(py + dy, bn::fixed(20), bn::fixed(108)) : clamp_fx(py + dy, bn::fixed(-248), bn::fixed(248));
                 if(is_fmi_sbz2)
                 {
