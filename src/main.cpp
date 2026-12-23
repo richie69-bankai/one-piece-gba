@@ -5270,6 +5270,7 @@ if(fmi_new_zone != 0)
         BN_ASSERT(zone_id >= 0 && zone_id < PH_ZONE_COUNT, "Invalid Punk Hazard zone_id: ", zone_id);
         bn::bg_palettes::set_transparent_color(bn::colors::black);
         bn::bg_palettes::set_fade(bn::colors::black, 0);
+        bn::sprite_palettes::set_fade(bn::colors::black, 0);
         bn::blending::set_fade_alpha(0);
 
         struct PhZoneDef
