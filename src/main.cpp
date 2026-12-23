@@ -4,6 +4,7 @@
 #include "bn_color.h"
 #include "bn_colors.h"
 #include "bn_bg_palettes.h"
+#include "bn_blending.h"
 #include "bn_bg_palette_ptr.h"
 #include "bn_sprite_palettes.h"
 #include "bn_sprite_palette_ptr.h"
