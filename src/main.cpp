@@ -1625,6 +1625,509 @@ namespace
     GameState run_fmi_zone_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog, int zone_id);
     GameState run_ph_arrival_cutscene(bn::sprite_text_generator& text_gen, WorldProgress& prog);
     GameState run_ph_zone_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog, int zone_id);
+    GameState run_ph_arrival_cutscene(bn::sprite_text_generator& text_gen, WorldProgress& prog)
+    {
+        bn::bg_palettes::set_transparent_color(bn::colors::black);
+
+        const bn::fixed start_x(78);
+        const bn::fixed start_y(-92);
+        const bn::fixed end_x(-76);
+        const bn::fixed end_y(84);
+        bn::camera_ptr cam = bn::camera_ptr::create(start_x, start_y);
+
+        bn::regular_bg_ptr bg = bn::regular_bg_items::bg_punk_hazard_512.create_bg(0, 0);
+        bg.set_camera(cam);
+        bg.set_priority(3);
+        AmbientMotes motes(0);
+
+        bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
+        ui_bg.set_priority(0);
+        ui_bg.set_visible(true);
+
+        bn::sprite_ptr portrait = bn::sprite_items::port_luffy.create_sprite(-96, 57, 0);
+        portrait.set_bg_priority(0);
+        portrait.set_z_order(-450);
+
+        bn::vector<bn::sprite_ptr, 64> hud;
+        text_gen.set_left_alignment();
+        text_gen.generate(-74, 50, "PUNK HAZARD!", hud);
+        text_gen.generate(-74, 64, "Fire & Ice! [A/START]:Skip", hud);
+
+        fade_in(8);
+        const int pan_frames = 140;
+        const int hold_frames = 55;
+        for(int f = 0; f < pan_frames + hold_frames; ++f)
+        {
+            bn::core::update();
+            motes.update(f);
+
+            int pf = (f < pan_frames) ? f : pan_frames;
+            bn::fixed t = bn::fixed(pf) / bn::fixed(pan_frames);
+            bn::fixed cx = start_x + (end_x - start_x) * t;
+            bn::fixed cy = start_y + (end_y - start_y) * t;
+            cam.set_position(cx, cy);
+
+            if(f >= 12 && (bn::keypad::a_pressed() || bn::keypad::start_pressed()))
+            {
+                break;
+            }
+        }
+
+        prog.ph_entry_slot = 0;
+        prog.ph_g5_return_zone = 3;
+        fade_out(8);
+        return GameState::PH_ZONE1_EXPLORE;
+    }
+
+    GameState run_ph_zone_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog, int zone_id)
+    {
+        bn::bg_palettes::set_transparent_color(bn::colors::black);
+
+        const unsigned long long (&coll)[64] =
+            (zone_id == 1) ? COLL_PH_ZONE1 :
+            ((zone_id == 2) ? COLL_PH_ZONE2 :
+            ((zone_id == 3) ? COLL_PH_ZONE3 :
+            ((zone_id == 4) ? COLL_PH_ZONE4 : COLL_PH_ZONE5)));
+
+        int spawn_wx = PH_Z1_MAIN_WX;
+        int spawn_wy = PH_Z1_MAIN_WY;
+        Facing dir = Facing::UP;
+        if(zone_id == 1)
+        {
+            if(prog.ph_entry_slot == 1) { spawn_wx = PH_Z1_EAST_WX; spawn_wy = PH_Z1_EAST_WY; dir = Facing::LEFT; }
+            else { spawn_wx = PH_Z1_MAIN_WX; spawn_wy = PH_Z1_MAIN_WY; dir = Facing::UP; }
+        }
+        else if(zone_id == 2)
+        {
+            if(prog.ph_entry_slot == 1) { spawn_wx = PH_Z2_NE_WX; spawn_wy = PH_Z2_NE_WY; dir = Facing::DOWN; }
+            else { spawn_wx = PH_Z2_WEST_WX; spawn_wy = PH_Z2_WEST_WY; dir = Facing::RIGHT; }
+        }
+        else if(zone_id == 3)
+        {
+            if(prog.ph_entry_slot == 1) { spawn_wx = PH_Z3_NW_WX; spawn_wy = PH_Z3_NW_WY; dir = Facing::RIGHT; }
+            else if(prog.ph_entry_slot == 2) { spawn_wx = PH_Z3_EAST_WX; spawn_wy = PH_Z3_EAST_WY; dir = Facing::LEFT; }
+            else { spawn_wx = PH_Z3_SOUTH_WX; spawn_wy = PH_Z3_SOUTH_WY; dir = Facing::UP; }
+        }
+        else if(zone_id == 4)
+        {
+            if(prog.ph_entry_slot == 1) { spawn_wx = PH_Z4_EAST_WX; spawn_wy = PH_Z4_EAST_WY; dir = Facing::LEFT; }
+            else { spawn_wx = PH_Z4_SOUTH_WX; spawn_wy = PH_Z4_SOUTH_WY; dir = Facing::UP; }
+        }
+        else
+        {
+            spawn_wx = PH_Z5_GATE_WX; spawn_wy = PH_Z5_GATE_WY; dir = Facing::DOWN;
+        }
+
+        bn::fixed lx = bn::fixed(spawn_wx);
+        bn::fixed ly = bn::fixed(spawn_wy);
+        bn::fixed zx = lx, zy = ly, nx_p = lx, ny_p = ly, ux_p = lx, uy_p = ly, sx_p = lx, sy_p = ly;
+        place_crew_safe_64(coll, lx, ly, zx, zy, 1);
+        place_crew_safe_64(coll, lx, ly, nx_p, ny_p, 2);
+        place_crew_safe_64(coll, lx, ly, ux_p, uy_p, 3);
+        place_crew_safe_64(coll, lx, ly, sx_p, sy_p, 4);
+
+        bn::fixed cx = clamp_fx(lx, bn::fixed(PH_CAM_MIN_X), bn::fixed(PH_CAM_MAX_X));
+        bn::fixed cy = clamp_fx(ly, bn::fixed(PH_CAM_MIN_Y), bn::fixed(PH_CAM_MAX_Y));
+        bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
+
+        const bn::regular_bg_item& bg_item =
+            (zone_id == 1) ? bn::regular_bg_items::bg_ph_zone1_burning_factory :
+            ((zone_id == 2) ? bn::regular_bg_items::bg_ph_zone2_central_lake :
+            ((zone_id == 3) ? bn::regular_bg_items::bg_ph_zone3_caesar_lab :
+            ((zone_id == 4) ? bn::regular_bg_items::bg_ph_zone4_frozen_peaks :
+                              bn::regular_bg_items::bg_ph_zone5_g5_shipwreck)));
+        const bn::regular_bg_item& fg_item =
+            (zone_id == 1) ? bn::regular_bg_items::bg_ph_zone1_burning_factory_fg :
+            ((zone_id == 2) ? bn::regular_bg_items::bg_ph_zone2_central_lake_fg :
+            ((zone_id == 3) ? bn::regular_bg_items::bg_ph_zone3_caesar_lab_fg :
+            ((zone_id == 4) ? bn::regular_bg_items::bg_ph_zone4_frozen_peaks_fg :
+                              bn::regular_bg_items::bg_ph_zone5_g5_shipwreck_fg)));
+
+        bn::regular_bg_ptr bg = bg_item.create_bg(0, 0);
+        bg.set_camera(cam);
+        bg.set_priority(3);
+
+        bn::regular_bg_ptr bg_fg = fg_item.create_bg(0, 0);
+        bg_fg.set_camera(cam);
+        bg_fg.set_priority(1);
+        AmbientMotes motes(0);
+        ExitSignifiers exit_pins;
+        {
+            static constexpr ExitPinDef Z1_PINS[] = { {-168, 224, true}, {228, -62, false} };
+            static constexpr ExitPinDef Z2_PINS[] = { {-232, 6, false}, {128, -228, false} };
+            static constexpr ExitPinDef Z3_PINS[] = { {0, 224, false}, {-232, -34, false}, {228, -50, false} };
+            static constexpr ExitPinDef Z4_PINS[] = { {18, 224, false}, {184, 112, false} };
+            static constexpr ExitPinDef Z5_PINS[] = { {-180, -152, false} };
+            if(zone_id == 1) exit_pins.init(Z1_PINS, 2, cam);
+            else if(zone_id == 2) exit_pins.init(Z2_PINS, 2, cam);
+            else if(zone_id == 3) exit_pins.init(Z3_PINS, 3, cam);
+            else if(zone_id == 4) exit_pins.init(Z4_PINS, 2, cam);
+            else exit_pins.init(Z5_PINS, 1, cam);
+        }
+
+        bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
+        ui_bg.set_priority(0);
+        ui_bg.set_visible(false);
+
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 4);
+        bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
+        bn::sprite_ptr zoro = bn::sprite_items::npc_zoro.create_sprite(zx, zy, 0);
+        bn::sprite_ptr zoro_sh = bn::sprite_items::ui_fx.create_sprite(zx, zy + 13, UI_GROUND_SHADOW);
+        bn::sprite_ptr nami = bn::sprite_items::npc_nami.create_sprite(nx_p, ny_p, 0);
+        bn::sprite_ptr nami_sh = bn::sprite_items::ui_fx.create_sprite(nx_p, ny_p + 13, UI_GROUND_SHADOW);
+        nami.set_visible(prog.nami_joined); nami_sh.set_visible(prog.nami_joined);
+        bn::sprite_ptr usopp = bn::sprite_items::npc_usopp.create_sprite(ux_p, uy_p, 0);
+        bn::sprite_ptr usopp_sh = bn::sprite_items::ui_fx.create_sprite(ux_p, uy_p + 13, UI_GROUND_SHADOW);
+        usopp.set_visible(prog.usopp_joined); usopp_sh.set_visible(prog.usopp_joined);
+        bn::sprite_ptr sanji = bn::sprite_items::npc_sanji.create_sprite(sx_p, sy_p, 0);
+        bn::sprite_ptr sanji_sh = bn::sprite_items::ui_fx.create_sprite(sx_p, sy_p + 13, UI_GROUND_SHADOW);
+        sanji.set_visible(prog.sanji_joined); sanji_sh.set_visible(prog.sanji_joined);
+
+        bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
+        dust.set_visible(false);
+        bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_PARRY_SPARK);
+        vfx.set_visible(false);
+
+        bn::sprite_ptr* w_sprs[12] = {
+            &luffy, &luffy_sh, &zoro, &zoro_sh, &nami, &nami_sh,
+            &usopp, &usopp_sh, &sanji, &sanji_sh, &dust, &vfx
+        };
+        for(int i = 0; i < 12; ++i)
+        {
+            w_sprs[i]->set_camera(cam);
+            w_sprs[i]->set_bg_priority(2);
+        }
+        luffy_sh.set_z_order(200);
+        zoro_sh.set_z_order(200);
+        nami_sh.set_z_order(200);
+        usopp_sh.set_z_order(200);
+        sanji_sh.set_z_order(200);
+        dust.set_z_order(200);
+        vfx.set_bg_priority(1);
+        vfx.set_z_order(-250);
+
+        bn::sprite_ptr portrait = bn::sprite_items::port_luffy.create_sprite(-96, 57, 0);
+        portrait.set_visible(false);
+        portrait.set_bg_priority(0);
+        portrait.set_z_order(-450);
+
+        bn::vector<bn::sprite_ptr, 64> hud;
+        auto show_hud = [&](const char* l1, const char* l2, bool with_port) {
+            ui_bg.set_visible(true);
+            hud.clear();
+            text_gen.set_left_alignment();
+            int tx = with_port ? -74 : -106;
+            text_gen.generate(tx, 50, l1, hud);
+            text_gen.generate(tx, 64, l2, hud);
+        };
+        auto hide_hud = [&]() {
+            hud.clear();
+            portrait.set_visible(false);
+            ui_bg.set_visible(false);
+        };
+
+        struct LandmarkInfo { int x; int y; const char* title; const char* desc; };
+        const LandmarkInfo lm_z1[7] = {
+            { -164,  228, "BURNING LANDS ENTRY:", "Walk south or [R] for Chart!"   },
+            { -124,  188, "BASALT ENTRY STAIRS:", "Scorched road from Akainu!"     },
+            {  -60,  -20, "RUINED FACTORY:",      "Vegapunk's abandoned works!"    },
+            {   92,  -92, "MAGMA PIPE BRIDGE:",   "Overhead ducts & lava river!"   },
+            {  148, -196, "NE VOLCANIC RIDGE:",   "Smoldering northern ledges!"    },
+            {  228,  -44, "EAST BRIDGE -> Z2:",   "Crossing to the Central Lake!"  },
+            {  156,  156, "SE MAGMA OVERLOOK:",   "Molten falls & obsidian!"       }
+        };
+        const LandmarkInfo lm_z2[7] = {
+            { -236,   20, "WEST BANK -> ZONE 1:", "Back to Burning Factory!"       },
+            { -148,  -92, "BROKEN PIPE BRIDGE:",  "Severed span over icy lake!"    },
+            {  -28,   36, "CENTRAL STEEL BRIDGE:","Intact crossing: Fire to Ice!"  },
+            {  172,   36, "ICE COAST WATCHTOWER:","Frozen timber sentry post!"     },
+            {  100,  -92, "BROKEN SPAN (EAST):",  "Impassable gap across lake!"    },
+            {  124, -228, "NE TRAIL -> ZONE 3:",  "Path to Caesar's Research Lab!" },
+            {  140,  132, "SE ICE CLIFF LANDING:","Drift ice along the coast!"     }
+        };
+        const LandmarkInfo lm_z3[6] = {
+            {    4,  228, "LAB FRONT GATE -> Z2:","Back to Central Lake!"          },
+            {    4,  100, "RESEARCH COURTYARD:",  "Caesar Clown's facility!"       },
+            {    4,   68, "MAIN LAB COMPOUND:",   "Reinforced dome & gas ducts!"   },
+            { -172,   36, "SW GUARD WATCHTOWER:", "Frozen perimeter sentry!"       },
+            { -236,  -36, "NW PASS -> ZONE 4:",   "Trail to Frozen Peaks!"         },
+            {  228,  -44, "EAST BRIDGE -> Z5:",   "Route to G-5 Shipwreck Coast!"  }
+        };
+        const LandmarkInfo lm_z4[6] = {
+            {   12,  228, "SOUTH TRAIL -> Z3:",   "Back to Caesar's Lab!"          },
+            {   20,  108, "CHASM FOOTBRIDGE:",    "Suspended over glacial gorge!"  },
+            { -132,   52, "RESEARCH OUTPOST:",    "Snowbound weather station!"     },
+            {   12,  -20, "SHINOKUNI CRATER:",    "Toxic purple gas pit! Keep out!"},
+            { -172, -116, "NW ROPE BRIDGE:",      "High alpine ridge crossing!"    },
+            {  184,  112, "EAST CAVE -> ZONE 5:", "[A] to pass to G-5 Coast!"      }
+        };
+        const LandmarkInfo lm_z5[6] = {
+            { -188, -164, "LAB REAR DOORWAY:",    "[A] to return to Lab / Peaks!"  },
+            {  -84, -108, "LAB REAR SEA-GATE:",   "Open steel bulkhead entrance!"  },
+            {  -52,  -84, "UPPER DOCK LANDING:",  "Frozen supply depot!"           },
+            { -116,  116, "COASTAL ICE STAIRS:",  "Descending to G-5 landing!"     },
+            {   60,   84, "WOODEN GANGPLANK:",    "Boarding the frozen warship!"   },
+            {  140,   60, "G-5 MARINE WARSHIP:",  "Smoker & Tashigi's frozen ship!"}
+        };
+        const LandmarkInfo* lms =
+            (zone_id == 1) ? lm_z1 :
+            ((zone_id == 2) ? lm_z2 :
+            ((zone_id == 3) ? lm_z3 :
+            ((zone_id == 4) ? lm_z4 : lm_z5)));
+        const int lm_count = (zone_id <= 2) ? 7 : 6;
+
+        int walk_t = 0, walk_s = 0, tick = 0, dust_t = 0, dialog_cooldown = 0, warp_cooldown = 36;
+        bool dialog_open = false;
+        bool warp_armed = false;
+
+        if(zone_id == 1 && prog.ph_entry_slot == 0)
+        {
+            set_portrait(portrait, 0);
+            show_hud("BURNING LANDS (PH Z1)", "E:Lake -> Lab -> Peaks -> G-5 [R]:Sea", true);
+            dialog_open = true;
+            dialog_cooldown = 14;
+        }
+
+        fade_in(6);
+        while(true)
+        {
+            bn::core::update();
+            ++tick;
+            motes.update(tick);
+            exit_pins.update(tick);
+            if(dialog_cooldown > 0) --dialog_cooldown;
+            if(warp_cooldown > 0) --warp_cooldown;
+
+            if(!dialog_open && bn::keypad::select_pressed())
+            {
+                for(int tries = 0; tries < 5; ++tries)
+                {
+                    prog.active_char = (prog.active_char + 1) % 5;
+                    if(prog.active_char == 0 || prog.active_char == 1) break;
+                    if(prog.active_char == 2 && prog.nami_joined) break;
+                    if(prog.active_char == 3 && prog.usopp_joined) break;
+                    if(prog.active_char == 4 && prog.sanji_joined) break;
+                }
+                prog.playing_zoro = (prog.active_char == 1);
+                bn::fixed sx = (prog.active_char == 0) ? lx : ((prog.active_char == 1) ? zx : ((prog.active_char == 2) ? nx_p : ((prog.active_char == 3) ? ux_p : sx_p)));
+                bn::fixed sy = (prog.active_char == 0) ? ly : ((prog.active_char == 1) ? zy : ((prog.active_char == 2) ? ny_p : ((prog.active_char == 3) ? uy_p : sy_p)));
+                vfx.set_visible(true);
+                vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK);
+                vfx.set_position(sx, sy);
+                show_hud("CHARACTER SWAP!",
+                         prog.active_char == 0 ? "Now controlling: LUFFY" :
+                         (prog.active_char == 1 ? "Now controlling: ZORO" :
+                         (prog.active_char == 2 ? "Now controlling: NAMI" :
+                         (prog.active_char == 3 ? "Now controlling: USOPP" : "Now controlling: SANJI"))),
+                         prog.active_char == 0);
+                wait_frames(20);
+                vfx.set_visible(false);
+                hide_hud();
+                continue;
+            }
+
+            if(dust_t > 0)
+            {
+                --dust_t;
+                dust.set_item(bn::sprite_items::ui_fx, (dust_t > 4) ? UI_DUST_SM : UI_DUST_LG);
+                if(dust_t == 0) dust.set_visible(false);
+            }
+
+            bn::fixed& px = (prog.active_char == 0) ? lx : ((prog.active_char == 1) ? zx : ((prog.active_char == 2) ? nx_p : ((prog.active_char == 3) ? ux_p : sx_p)));
+            bn::fixed& py = (prog.active_char == 0) ? ly : ((prog.active_char == 1) ? zy : ((prog.active_char == 2) ? ny_p : ((prog.active_char == 3) ? uy_p : sy_p)));
+
+            {
+                bn::fixed cx_a[5] = {lx, zx, nx_p, ux_p, sx_p};
+                bn::fixed cy_a[5] = {ly, zy, ny_p, uy_p, sy_p};
+                bool ca_a[5] = {true, true, prog.nami_joined, prog.usopp_joined, prog.sanji_joined};
+                if(prog.active_char != 0) update_crew_ai_64(coll, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 1) update_crew_ai_64(coll, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_64(coll, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_64(coll, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_64(coll, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
+            }
+
+            luffy.set_z_order(-(ly.integer() + 14)); luffy_sh.set_position(lx, ly + 13); luffy_sh.set_z_order(200);
+            zoro.set_z_order(-(zy.integer() + 14)); zoro_sh.set_position(zx, zy + 13); zoro_sh.set_z_order(200);
+            if(nami.visible()) { nami.set_z_order(-(ny_p.integer() + 14)); nami_sh.set_position(nx_p, ny_p + 13); nami_sh.set_z_order(200); }
+            if(usopp.visible()) { usopp.set_z_order(-(uy_p.integer() + 14)); usopp_sh.set_position(ux_p, uy_p + 13); usopp_sh.set_z_order(200); }
+            if(sanji.visible()) { sanji.set_z_order(-(sy_p.integer() + 14)); sanji_sh.set_position(sx_p, sy_p + 13); sanji_sh.set_z_order(200); }
+
+            bn::fixed look_x = (dir == Facing::RIGHT) ? 14 : (dir == Facing::LEFT ? -14 : 0);
+            bn::fixed look_y = (dir == Facing::DOWN) ? 16 : (dir == Facing::UP ? -8 : 6);
+            update_camera_512(cam, cx, cy, px + look_x, py + look_y);
+
+            if(dialog_open)
+            {
+                if(prog.active_char == 0) apply_breath(luffy, tick, 0);
+                else if(prog.active_char == 1) apply_breath(zoro, tick, 0);
+                else if(prog.active_char == 2) apply_breath(nami, tick, 0);
+                else if(prog.active_char == 3) apply_breath(usopp, tick, 0);
+                else apply_breath(sanji, tick, 0);
+                if(dialog_cooldown == 0 && (bn::keypad::a_pressed() || bn::keypad::b_pressed()))
+                {
+                    dialog_open = false;
+                    dialog_cooldown = 14;
+                    hide_hud();
+                }
+                continue;
+            }
+
+            bn::fixed dx = 0, dy = 0;
+            if(bn::keypad::left_held()) { dx = bn::fixed(-1.5); dir = Facing::LEFT; }
+            else if(bn::keypad::right_held()) { dx = bn::fixed(1.5); dir = Facing::RIGHT; }
+            if(bn::keypad::up_held()) { dy = bn::fixed(-1.5); dir = Facing::UP; }
+            else if(bn::keypad::down_held()) { dy = bn::fixed(1.5); dir = Facing::DOWN; }
+
+            if(dx != 0 || dy != 0)
+            {
+                bn::fixed nx = clamp_fx(px + dx, bn::fixed(-248), bn::fixed(248));
+                bn::fixed ny = clamp_fx(py + dy, bn::fixed(-248), bn::fixed(248));
+                if(map_box_walkable(coll, nx.integer(), (py + 11).integer(), 5, 3)) px = nx;
+                if(map_box_walkable(coll, px.integer(), (ny + 11).integer(), 5, 3)) py = ny;
+                if(++walk_t >= TICKS_PER_WALK_FRAME)
+                {
+                    walk_t = 0;
+                    walk_s = (walk_s + 1) & 3;
+                    if(walk_s == 0 || walk_s == 2)
+                    {
+                        dust.set_visible(true);
+                        dust.set_position(px - dx * 3, py + 12);
+                        dust.set_z_order(200);
+                        dust_t = 9;
+                    }
+                }
+                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, WALK_SEQ[walk_s]); luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04)); }
+                else if(prog.active_char == 1) { set_zoro_walk(zoro, dir, walk_s, true); zoro.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
+                else if(prog.active_char == 2) { set_nami_walk(nami, dir, walk_s, true); nami.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
+                else if(prog.active_char == 3) { set_usopp_walk(usopp, dir, walk_s, true); usopp.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
+                else { set_sanji_walk(sanji, dir, walk_s, true); sanji.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
+            }
+            else
+            {
+                walk_t = 0; walk_s = 0;
+                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, 0); apply_breath(luffy, tick, 0); }
+                else if(prog.active_char == 1) { set_zoro_walk(zoro, dir, 0, false); apply_breath(zoro, tick, 0); }
+                else if(prog.active_char == 2) { set_nami_walk(nami, dir, 0, false); apply_breath(nami, tick, 0); }
+                else if(prog.active_char == 3) { set_usopp_walk(usopp, dir, 0, false); apply_breath(usopp, tick, 0); }
+                else { set_sanji_walk(sanji, dir, 0, false); apply_breath(sanji, tick, 0); }
+            }
+            luffy.set_position(lx, ly);
+            zoro.set_position(zx, zy);
+            if(prog.nami_joined) nami.set_position(nx_p, ny_p);
+            if(prog.usopp_joined) usopp.set_position(ux_p, uy_p);
+            if(prog.sanji_joined) sanji.set_position(sx_p, sy_p);
+
+            const int feet_x = px.integer();
+            const int feet_y = (py + 11).integer();
+
+            bool z1_south_walk = (zone_id == 1 && feet_y >= 220 && feet_x >= -240 && feet_x <= -96);
+            bool z1_south_btn  = (z1_south_walk && bn::keypad::a_pressed());
+
+            bool in_walk_warp = z1_south_walk;
+            if(zone_id == 1)
+                in_walk_warp = in_walk_warp || (feet_x >= 216 && feet_y >= -100 && feet_y <= -24);
+            else if(zone_id == 2)
+                in_walk_warp = in_walk_warp || (feet_x <= -224 && feet_y >= -60 && feet_y <= 72) || (feet_x >= 80 && feet_x <= 176 && feet_y <= -220);
+            else if(zone_id == 3)
+                in_walk_warp = in_walk_warp || (feet_x >= -56 && feet_x <= 56 && feet_y >= 220) || (feet_x <= -224 && feet_y >= -80 && feet_y <= 12) || (feet_x >= 220 && feet_y >= -88 && feet_y <= -12);
+            else if(zone_id == 4)
+                in_walk_warp = in_walk_warp || (feet_x >= -36 && feet_x <= 72 && feet_y >= 220) || (feet_x >= 144 && feet_y >= 68 && feet_y <= 160);
+            else if(zone_id == 5)
+                in_walk_warp = in_walk_warp || (feet_x <= -156 && feet_y <= -136);
+            if(warp_cooldown == 0 && !in_walk_warp) warp_armed = true;
+
+            if(dialog_cooldown == 0 && (bn::keypad::r_pressed() || z1_south_btn || (warp_armed && z1_south_walk)))
+            {
+                show_hud("BOARDING SHIP...",
+                         prog.new_world_mode ? "Returning to New World Chart!" : "Sailing from Punk Hazard!",
+                         false);
+                wait_frames(20);
+                set_sea_spawn_near_island(prog, 24, 165, 64);
+                fade_out(6);
+                return prog.new_world_mode ? GameState::WORLD_SEA_CHART : GameState::EAST_BLUE_SAILING;
+            }
+
+            if(warp_cooldown == 0)
+            {
+                auto do_warp = [&](const char* title, const char* subtitle, int entry_slot, GameState target) -> GameState {
+                    show_hud(title, subtitle, false);
+                    wait_frames(14);
+                    prog.ph_entry_slot = entry_slot;
+                    fade_out(6);
+                    return target;
+                };
+
+                if(zone_id == 1)
+                {
+                    if(warp_armed && feet_x >= 216 && feet_y >= -100 && feet_y <= -24)
+                        return do_warp("CENTRAL LAKE", "Crossing to Punk Hazard Zone 2...", 0, GameState::PH_ZONE2_EXPLORE);
+                }
+                else if(zone_id == 2)
+                {
+                    if(warp_armed && feet_x <= -224 && feet_y >= -60 && feet_y <= 72)
+                        return do_warp("BURNING FACTORY", "Returning to Punk Hazard Zone 1...", 1, GameState::PH_ZONE1_EXPLORE);
+                    if(warp_armed && feet_x >= 80 && feet_x <= 176 && feet_y <= -220)
+                        return do_warp("CAESAR'S LAB", "Approaching Punk Hazard Zone 3...", 0, GameState::PH_ZONE3_EXPLORE);
+                }
+                else if(zone_id == 3)
+                {
+                    if(warp_armed && feet_x >= -56 && feet_x <= 56 && feet_y >= 220)
+                        return do_warp("CENTRAL LAKE", "Returning to Punk Hazard Zone 2...", 1, GameState::PH_ZONE2_EXPLORE);
+                    if(warp_armed && feet_x <= -224 && feet_y >= -80 && feet_y <= 12)
+                        return do_warp("FROZEN PEAKS", "Entering Shinokuni Zone 4...", 0, GameState::PH_ZONE4_EXPLORE);
+                    if(warp_armed && feet_x >= 220 && feet_y >= -88 && feet_y <= -12)
+                    {
+                        prog.ph_g5_return_zone = 3;
+                        return do_warp("G-5 SHIPWRECK COAST", "Heading to Rear Sea-Gate (Z5)...", 0, GameState::PH_ZONE5_EXPLORE);
+                    }
+                }
+                else if(zone_id == 4)
+                {
+                    if(warp_armed && feet_x >= -36 && feet_x <= 72 && feet_y >= 220)
+                        return do_warp("CAESAR'S LAB", "Returning to Punk Hazard Zone 3...", 1, GameState::PH_ZONE3_EXPLORE);
+                    bool east_cave = (warp_armed && feet_x >= 144 && feet_y >= 68 && feet_y <= 160) ||
+                                     (bn::keypad::a_pressed() && abs_fx(bn::fixed(feet_x - 184)) <= 24 && abs_fx(bn::fixed(feet_y - 112)) <= 24);
+                    if(east_cave)
+                    {
+                        prog.ph_g5_return_zone = 4;
+                        return do_warp("G-5 SHIPWRECK COAST", "Emerging at Rear Sea-Gate (Z5)...", 0, GameState::PH_ZONE5_EXPLORE);
+                    }
+                }
+                else if(zone_id == 5)
+                {
+                    bool rear_gate = (warp_armed && feet_x <= -156 && feet_y <= -136) ||
+                                     (bn::keypad::a_pressed() && abs_fx(bn::fixed(feet_x - (-188))) <= 28 && abs_fx(bn::fixed(feet_y - (-164))) <= 24);
+                    if(rear_gate)
+                    {
+                        if(prog.ph_g5_return_zone == 4)
+                            return do_warp("FROZEN PEAKS", "Returning to Punk Hazard Zone 4...", 1, GameState::PH_ZONE4_EXPLORE);
+                        return do_warp("CAESAR'S LAB", "Returning to Punk Hazard Zone 3...", 2, GameState::PH_ZONE3_EXPLORE);
+                    }
+                }
+            }
+
+            if(dialog_cooldown == 0 && bn::keypad::a_pressed())
+            {
+                int best_lm = -1, best_d2 = 38 * 38;
+                for(int i = 0; i < lm_count; ++i)
+                {
+                    int ldx = feet_x - lms[i].x, ldy = feet_y - lms[i].y;
+                    int d2 = ldx * ldx + ldy * ldy;
+                    if(d2 < best_d2) { best_d2 = d2; best_lm = i; }
+                }
+                if(best_lm >= 0)
+                {
+                    bool show_p = (prog.active_char == 0);
+                    set_portrait(portrait, show_p ? 0 : -1);
+                    show_hud(lms[best_lm].title, lms[best_lm].desc, show_p);
+                    dialog_open = true;
+                    dialog_cooldown = 14;
+                }
+            }
+        }
+    }
+
     GameState run_dr_arrival_cutscene(bn::sprite_text_generator& text_gen, WorldProgress& prog);
     GameState run_dr_zone_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog, int zone_id);
 
