@@ -219,25 +219,40 @@
 #include "bn_regular_bg_items_bg_dr_zone6_green_bit.h"
 #include "bn_regular_bg_items_bg_dr_zone6_green_bit_fg.h"
 #include "bn_regular_bg_items_bg_zou_512.h"
-#include "bn_regular_bg_items_bg_zou_zone1_main_gate.h"
-#include "bn_regular_bg_items_bg_zou_zone1_main_gate_fg.h"
-#include "bn_regular_bg_items_bg_zou_zone2_ancient_ruins.h"
-#include "bn_regular_bg_items_bg_zou_zone2_ancient_ruins_fg.h"
-#include "bn_regular_bg_items_bg_zou_zone3_kurau_city.h"
-#include "bn_regular_bg_items_bg_zou_zone3_kurau_city_fg.h"
-#include "bn_regular_bg_items_bg_zou_zone4_whale_tree.h"
-#include "bn_regular_bg_items_bg_zou_zone4_whale_tree_fg.h"
+#include "bn_regular_bg_items_zou_z1a_gate_courtyard.h"
+#include "bn_regular_bg_items_zou_z1_main_gate.h"
+#include "bn_regular_bg_items_zou_z1b_waterfall_cliff.h"
+#include "bn_regular_bg_items_zou_z2a_lookout_camp.h"
+#include "bn_regular_bg_items_zou_z2_right_belly.h"
+#include "bn_regular_bg_items_zou_z2b_battle_ravine.h"
+#include "bn_regular_bg_items_zou_z3a_inner_bailey.h"
+#include "bn_regular_bg_items_zou_z3_fortress_rb.h"
+#include "bn_regular_bg_items_zou_z3b_upper_rampart.h"
+#include "bn_regular_bg_items_zou_z4a_twin_towers.h"
+#include "bn_regular_bg_items_zou_z4_left_belly.h"
+#include "bn_regular_bg_items_zou_z4b_river_bridge.h"
+#include "bn_regular_bg_items_zou_z5a_canal_market.h"
+#include "bn_regular_bg_items_zou_z5_kurau_city.h"
+#include "bn_regular_bg_items_zou_z5b_pyramid_plaza.h"
+#include "bn_regular_bg_items_zou_z6a_guardian_shrine.h"
+#include "bn_regular_bg_items_zou_z6_whale_tree.h"
 #include "bn_regular_bg_items_bg_wci_512.h"
-#include "bn_regular_bg_items_bg_wci_zone1_sweet_city.h"
-#include "bn_regular_bg_items_bg_wci_zone1_sweet_city_fg.h"
-#include "bn_regular_bg_items_bg_wci_zone2_seducing_woods.h"
-#include "bn_regular_bg_items_bg_wci_zone2_seducing_woods_fg.h"
-#include "bn_regular_bg_items_bg_wci_zone3_cream_falls.h"
-#include "bn_regular_bg_items_bg_wci_zone3_cream_falls_fg.h"
-#include "bn_regular_bg_items_bg_wci_zone4_tea_party.h"
-#include "bn_regular_bg_items_bg_wci_zone4_tea_party_fg.h"
-#include "bn_regular_bg_items_bg_wci_zone5_chateau.h"
-#include "bn_regular_bg_items_bg_wci_zone5_chateau_fg.h"
+#include "bn_regular_bg_items_wci_z1_harbor.h"
+#include "bn_regular_bg_items_wci_z1a_candy_pier.h"
+#include "bn_regular_bg_items_wci_z2_chocolat_st.h"
+#include "bn_regular_bg_items_wci_z2a_chocolat_cafe.h"
+#include "bn_regular_bg_items_wci_z3_sweet_city.h"
+#include "bn_regular_bg_items_wci_z3a_syrup_market.h"
+#include "bn_regular_bg_items_wci_z3b_enraged_arena.h"
+#include "bn_regular_bg_items_wci_z4_seducing_woods.h"
+#include "bn_regular_bg_items_wci_z4a_kingbaum_field.h"
+#include "bn_regular_bg_items_wci_z5_mirro_corridor.h"
+#include "bn_regular_bg_items_wci_z5a_mirro_arena.h"
+#include "bn_regular_bg_items_wci_z6_tea_party.h"
+#include "bn_regular_bg_items_wci_z6a_banquet_deck.h"
+#include "bn_regular_bg_items_wci_z7_chateau.h"
+#include "bn_regular_bg_items_wci_z7a_chateau_court.h"
+#include "bn_regular_bg_items_wci_z7b_jam_waterfall.h"
 #include "bn_regular_bg_items_bg_wano_512.h"
 #include "bn_regular_bg_items_bg_wano_zone1_kuri.h"
 #include "bn_regular_bg_items_bg_wano_zone1_kuri_fg.h"
@@ -489,6 +504,7 @@ namespace
         int ph_g5_return_zone; // 3=Zone 3, 4=Zone 4 (tracks where player entered Zone 5 from)
         int dr_entry_slot;  // 0=Default, 1=From NW/NE/West, 2=From East/SE/North, 3=From NE(Z5)
         int nw_entry_slot = 0;
+        int nw_zone_idx = 0;
     };
 
     constexpr int WALK_SEQ[4] = {1, 2, 3, 2};
@@ -6178,6 +6194,7 @@ if(fmi_new_zone != 0)
         }
         fade_out(6);
         prog.nw_entry_slot = 0;
+        prog.nw_zone_idx = 0;
         return target;
     }
 
@@ -6199,151 +6216,335 @@ if(fmi_new_zone != 0)
         const char* subtitle;
     };
 
+    GameState run_zou_wci_zone_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog, int island_id)
+    {
+        bn::bg_palettes::set_transparent_color(bn::colors::black);
+        bn::bg_palettes::set_fade(bn::colors::black, 0);
+        bn::sprite_palettes::set_fade(bn::colors::black, 0);
+        bn::blending::set_fade_alpha(0);
+
+        struct Nw256ZoneDef
+        {
+            const bn::regular_bg_item* bg;
+            const char* title;
+            const char* sub;
+            bool is_arena;
+        };
+
+        static constexpr Nw256ZoneDef ZOU_ZONES[17] = {
+            {&bn::regular_bg_items::zou_z1a_gate_courtyard,  "ZOU 1/17: GATE COURTYARD",  "[N] Main Gate  [S] Ship  [R] Chart", false},
+            {&bn::regular_bg_items::zou_z1_main_gate,        "ZOU 2/17: MAIN GATE",       "[N] Waterfall Cliff  [S] Courtyard", false},
+            {&bn::regular_bg_items::zou_z1b_waterfall_cliff, "ZOU 3/17: WATERFALL CLIFF", "[N] Lookout Camp  [S] Main Gate",    false},
+            {&bn::regular_bg_items::zou_z2a_lookout_camp,    "ZOU 4/17: LOOKOUT CAMP",    "[N] Right Belly  [S] Waterfall",     false},
+            {&bn::regular_bg_items::zou_z2_right_belly,      "ZOU 5/17: RIGHT BELLY",     "[N] Battle Ravine  [S] Lookout",     false},
+            {&bn::regular_bg_items::zou_z2b_battle_ravine,   "ZOU 6/17: BATTLE RAVINE",   "[N] Inner Bailey  [S] Right Belly",  false},
+            {&bn::regular_bg_items::zou_z3a_inner_bailey,    "ZOU 7/17: INNER BAILEY",    "[N] Fortress RB  [S] Ravine",        false},
+            {&bn::regular_bg_items::zou_z3_fortress_rb,      "ZOU 8/17: FORTRESS RB",     "[N] Upper Rampart  [S] Bailey",      false},
+            {&bn::regular_bg_items::zou_z3b_upper_rampart,   "ZOU 9/17: UPPER RAMPART",   "[N] Twin Towers  [S] Fortress RB",   false},
+            {&bn::regular_bg_items::zou_z4a_twin_towers,     "ZOU 10/17: TWIN TOWERS",    "[N] Left Belly  [S] Rampart",        false},
+            {&bn::regular_bg_items::zou_z4_left_belly,       "ZOU 11/17: LEFT BELLY",     "[N] River Bridge  [S] Twin Towers",  false},
+            {&bn::regular_bg_items::zou_z4b_river_bridge,    "ZOU 12/17: RIVER BRIDGE",   "[N] Canal Market  [S] Left Belly",   false},
+            {&bn::regular_bg_items::zou_z5a_canal_market,    "ZOU 13/17: CANAL MARKET",   "[N] Kurau City  [S] River Bridge",   false},
+            {&bn::regular_bg_items::zou_z5_kurau_city,       "ZOU 14/17: KURAU CITY",     "[N] Pyramid Plaza  [S] Market",      false},
+            {&bn::regular_bg_items::zou_z5b_pyramid_plaza,   "ZOU 15/17: PYRAMID PLAZA",  "[N] Shrine  [S] Kurau City",         false},
+            {&bn::regular_bg_items::zou_z6a_guardian_shrine, "ZOU 16/17: GUARDIAN SHRINE","[N] Whale Tree  [S] Pyramid Plaza",  false},
+            {&bn::regular_bg_items::zou_z6_whale_tree,       "ZOU 17/17: WHALE TREE",     "Great Whale Tree - [S] Shrine",      false},
+        };
+
+        static constexpr Nw256ZoneDef WCI_ZONES[16] = {
+            {&bn::regular_bg_items::wci_z1_harbor,           "WCI 1/16: HARBOR",          "[N] Candy Pier  [S] Ship  [R] Chart",false},
+            {&bn::regular_bg_items::wci_z1a_candy_pier,      "WCI 2/16: CANDY PIER",      "[N] Chocolat St  [S] Harbor",        false},
+            {&bn::regular_bg_items::wci_z2_chocolat_st,      "WCI 3/16: CHOCOLAT ST",     "[N] Chocolat Cafe  [S] Candy Pier",  false},
+            {&bn::regular_bg_items::wci_z2a_chocolat_cafe,   "WCI 4/16: CHOCOLAT CAFE",   "[N] Sweet City  [S] Chocolat St",    false},
+            {&bn::regular_bg_items::wci_z3_sweet_city,       "WCI 5/16: SWEET CITY",      "[N] Syrup Market  [S] Cafe",         false},
+            {&bn::regular_bg_items::wci_z3a_syrup_market,    "WCI 6/16: SYRUP MARKET",    "[N] Enraged Arena  [S] Sweet City",  false},
+            {&bn::regular_bg_items::wci_z3b_enraged_arena,   "WCI 7/16: ENRAGED ARENA",   "Combat Arena - [N] Woods [S] Market",true},
+            {&bn::regular_bg_items::wci_z4_seducing_woods,   "WCI 8/16: SEDUCING WOODS",  "[N] Kingbaum  [S] Enraged Arena",    false},
+            {&bn::regular_bg_items::wci_z4a_kingbaum_field,  "WCI 9/16: KINGBAUM FIELD",  "[N] Mirro Corridor  [S] Woods",      false},
+            {&bn::regular_bg_items::wci_z5_mirro_corridor,   "WCI 10/16: MIRRO CORRIDOR", "[N] Katakuri Arena  [S] Kingbaum",   false},
+            {&bn::regular_bg_items::wci_z5a_mirro_arena,     "WCI 11/16: MIRRO ARENA",    "Boss Arena - [N] Tea Party [S] Cor.",true},
+            {&bn::regular_bg_items::wci_z6_tea_party,        "WCI 12/16: TEA PARTY",      "[N] Banquet Deck  [S] Mirro Arena",  false},
+            {&bn::regular_bg_items::wci_z6a_banquet_deck,    "WCI 13/16: BANQUET DECK",   "[N] Chateau  [S] Tea Party",         false},
+            {&bn::regular_bg_items::wci_z7_chateau,          "WCI 14/16: CHATEAU",        "[N] Chateau Court  [S] Banquet",     false},
+            {&bn::regular_bg_items::wci_z7a_chateau_court,   "WCI 15/16: CHATEAU COURT",  "[N] Jam Waterfall  [S] Chateau",     false},
+            {&bn::regular_bg_items::wci_z7b_jam_waterfall,   "WCI 16/16: JAM WATERFALL",  "Whole Cake Finale - [S] Court",      false},
+        };
+
+        const bool is_zou = (island_id == 27);
+        const int zone_count = is_zou ? 17 : 16;
+        const int sea_island_idx = is_zou ? 26 : 27;
+        const GameState loop_state = is_zou ? GameState::ZOU_ZONE1_EXPLORE : GameState::WCI_ZONE1_EXPLORE;
+
+        int zone_idx = prog.nw_zone_idx;
+        if(zone_idx < 0) zone_idx = 0;
+        if(zone_idx >= zone_count) zone_idx = zone_count - 1;
+        BN_ASSERT(zone_idx >= 0 && zone_idx < zone_count, "Invalid Zou/WCI zone_idx: ", zone_idx);
+
+        // Read & clear entry_slot immediately
+        const int entry_slot = prog.nw_entry_slot;
+        prog.nw_entry_slot = 0;
+
+        const Nw256ZoneDef& zd = is_zou ? ZOU_ZONES[zone_idx] : WCI_ZONES[zone_idx];
+        static constexpr unsigned long long COLL_OPEN_256[64] = {};
+
+        const int max_y = zd.is_arena ? 72 : 68;
+        const int spawn_wy = (entry_slot == 1 && zone_idx < zone_count - 1) ? -48 : 48;
+        Facing dir = (entry_slot == 1 && zone_idx < zone_count - 1) ? Facing::DOWN : Facing::UP;
+
+        bn::fixed lx = bn::fixed(0);
+        bn::fixed ly = bn::fixed(spawn_wy);
+        bn::fixed zx = lx, zy = ly, nx_p = lx, ny_p = ly, ux_p = lx, uy_p = ly, sx_p = lx, sy_p = ly;
+        place_crew_safe_64(COLL_OPEN_256, lx, ly, zx, zy, 1);
+        place_crew_safe_64(COLL_OPEN_256, lx, ly, nx_p, ny_p, 2);
+        place_crew_safe_64(COLL_OPEN_256, lx, ly, ux_p, uy_p, 3);
+        place_crew_safe_64(COLL_OPEN_256, lx, ly, sx_p, sy_p, 4);
+
+        // Locked 256x256 camera (matches FMI; bypasses update_camera_512)
+        bn::camera_ptr cam = bn::camera_ptr::create(0, 0);
+        cam.set_position(0, 0);
+
+        bn::regular_bg_ptr bg = zd.bg->create_bg(0, 0);
+        bg.set_camera(cam);
+        bg.set_priority(3);
+        AmbientMotes motes(0);
+
+        ExitSignifiers exit_pins;
+        {
+            ExitPinDef pins[2];
+            int pc = 0;
+            pins[pc++] = {0, max_y - 4, zone_idx == 0};
+            if(zone_idx < zone_count - 1) pins[pc++] = {0, -(max_y - 4), false};
+            exit_pins.init(pins, pc, cam);
+        }
+
+        bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
+        ui_bg.set_priority(0);
+        ui_bg.set_visible(false);
+
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 4);
+        bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
+        bn::sprite_ptr zoro = bn::sprite_items::npc_zoro.create_sprite(zx, zy, 0);
+        bn::sprite_ptr zoro_sh = bn::sprite_items::ui_fx.create_sprite(zx, zy + 13, UI_GROUND_SHADOW);
+        bn::sprite_ptr nami = bn::sprite_items::npc_nami.create_sprite(nx_p, ny_p, 0);
+        bn::sprite_ptr nami_sh = bn::sprite_items::ui_fx.create_sprite(nx_p, ny_p + 13, UI_GROUND_SHADOW);
+        nami.set_visible(prog.nami_joined); nami_sh.set_visible(prog.nami_joined);
+        bn::sprite_ptr usopp = bn::sprite_items::npc_usopp.create_sprite(ux_p, uy_p, 0);
+        bn::sprite_ptr usopp_sh = bn::sprite_items::ui_fx.create_sprite(ux_p, uy_p + 13, UI_GROUND_SHADOW);
+        usopp.set_visible(prog.usopp_joined); usopp_sh.set_visible(prog.usopp_joined);
+        bn::sprite_ptr sanji = bn::sprite_items::npc_sanji.create_sprite(sx_p, sy_p, 0);
+        bn::sprite_ptr sanji_sh = bn::sprite_items::ui_fx.create_sprite(sx_p, sy_p + 13, UI_GROUND_SHADOW);
+        sanji.set_visible(prog.sanji_joined); sanji_sh.set_visible(prog.sanji_joined);
+
+        bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
+        dust.set_visible(false);
+        bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_PARRY_SPARK);
+        vfx.set_visible(false);
+
+        bn::sprite_ptr* w_sprs[12] = {
+            &luffy, &luffy_sh, &zoro, &zoro_sh, &nami, &nami_sh,
+            &usopp, &usopp_sh, &sanji, &sanji_sh, &dust, &vfx
+        };
+        for(int i = 0; i < 12; ++i)
+        {
+            w_sprs[i]->set_camera(cam);
+            w_sprs[i]->set_bg_priority(2);
+        }
+
+        bn::vector<bn::sprite_ptr, 64> hud_text;
+        auto show_hud = [&](const char* l1, const char* l2) {
+            hud_text.clear();
+            ui_bg.set_visible(true);
+            text_gen.set_bg_priority(0);
+            text_gen.set_z_order(-3000);
+            text_gen.generate(-106, 52, l1, hud_text);
+            text_gen.generate(-106, 64, l2, hud_text);
+        };
+        auto hide_hud = [&]() {
+            hud_text.clear();
+            ui_bg.set_visible(false);
+        };
+
+        show_hud(zd.title, zd.sub);
+        int banner_timer = 75;
+        int tick = 0, walk_t = 0, walk_s = 0, dust_t = 0;
+        int dialog_cooldown = 12;
+        int warp_cooldown = 24;
+        bool warp_armed = false;
+
+        while(true)
+        {
+            ++tick;
+            motes.update(tick);
+            exit_pins.update(tick);
+            bn::core::update();
+
+            if(dialog_cooldown > 0) --dialog_cooldown;
+            if(warp_cooldown > 0) --warp_cooldown;
+            if(banner_timer > 0)
+            {
+                --banner_timer;
+                if(banner_timer == 0) hide_hud();
+            }
+
+            if(dialog_cooldown == 0 && bn::keypad::l_pressed())
+            {
+                int next_c = prog.active_char;
+                for(int k = 0; k < 5; ++k)
+                {
+                    next_c = (next_c + 1) % 5;
+                    if(next_c == 0 || next_c == 1 ||
+                       (next_c == 2 && prog.nami_joined) ||
+                       (next_c == 3 && prog.usopp_joined) ||
+                       (next_c == 4 && prog.sanji_joined)) break;
+                }
+                prog.active_char = next_c;
+                dialog_cooldown = 14;
+                bn::fixed sx = (prog.active_char == 0) ? lx : ((prog.active_char == 1) ? zx : ((prog.active_char == 2) ? nx_p : ((prog.active_char == 3) ? ux_p : sx_p)));
+                bn::fixed sy = (prog.active_char == 0) ? ly : ((prog.active_char == 1) ? zy : ((prog.active_char == 2) ? ny_p : ((prog.active_char == 3) ? uy_p : sy_p)));
+                vfx.set_visible(true);
+                vfx.set_item(bn::sprite_items::ui_fx, UI_PARRY_SPARK);
+                vfx.set_position(sx, sy);
+                show_hud("CHARACTER SWAP!",
+                         prog.active_char == 0 ? "Now controlling: LUFFY" :
+                         (prog.active_char == 1 ? "Now controlling: ZORO" :
+                         (prog.active_char == 2 ? "Now controlling: NAMI" :
+                         (prog.active_char == 3 ? "Now controlling: USOPP" : "Now controlling: SANJI"))));
+                wait_frames(18);
+                vfx.set_visible(false);
+                hide_hud();
+                continue;
+            }
+
+            if(dust_t > 0)
+            {
+                --dust_t;
+                dust.set_item(bn::sprite_items::ui_fx, (dust_t > 4) ? UI_DUST_SM : UI_DUST_LG);
+                if(dust_t == 0) dust.set_visible(false);
+            }
+
+            bn::fixed& px = (prog.active_char == 0) ? lx : ((prog.active_char == 1) ? zx : ((prog.active_char == 2) ? nx_p : ((prog.active_char == 3) ? ux_p : sx_p)));
+            bn::fixed& py = (prog.active_char == 0) ? ly : ((prog.active_char == 1) ? zy : ((prog.active_char == 2) ? ny_p : ((prog.active_char == 3) ? uy_p : sy_p)));
+
+            {
+                bn::fixed cx_a[5] = {lx, zx, nx_p, ux_p, sx_p};
+                bn::fixed cy_a[5] = {ly, zy, ny_p, uy_p, sy_p};
+                bool ca_a[5] = {true, true, prog.nami_joined, prog.usopp_joined, prog.sanji_joined};
+                if(prog.active_char != 0) update_crew_ai_64(COLL_OPEN_256, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 1) update_crew_ai_64(COLL_OPEN_256, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_64(COLL_OPEN_256, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_64(COLL_OPEN_256, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_64(COLL_OPEN_256, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
+            }
+
+            luffy.set_z_order(-(ly.integer() + 14)); luffy_sh.set_position(lx, ly + 13); luffy_sh.set_z_order(200);
+            zoro.set_z_order(-(zy.integer() + 14)); zoro_sh.set_position(zx, zy + 13); zoro_sh.set_z_order(200);
+            if(nami.visible()) { nami.set_z_order(-(ny_p.integer() + 14)); nami_sh.set_position(nx_p, ny_p + 13); nami_sh.set_z_order(200); }
+            if(usopp.visible()) { usopp.set_z_order(-(uy_p.integer() + 14)); usopp_sh.set_position(ux_p, uy_p + 13); usopp_sh.set_z_order(200); }
+            if(sanji.visible()) { sanji.set_z_order(-(sy_p.integer() + 14)); sanji_sh.set_position(sx_p, sy_p + 13); sanji_sh.set_z_order(200); }
+
+            // Fixed 256x256 camera lock
+            px = clamp_fx(px, bn::fixed(-108), bn::fixed(108));
+            py = clamp_fx(py, bn::fixed(-max_y), bn::fixed(max_y));
+            cam.set_position(0, 0);
+
+            bn::fixed dx = 0, dy = 0;
+            if(bn::keypad::left_held()) { dx = bn::fixed(-1.5); dir = Facing::LEFT; }
+            else if(bn::keypad::right_held()) { dx = bn::fixed(1.5); dir = Facing::RIGHT; }
+            if(bn::keypad::up_held()) { dy = bn::fixed(-1.5); dir = Facing::UP; }
+            else if(bn::keypad::down_held()) { dy = bn::fixed(1.5); dir = Facing::DOWN; }
+
+            if(dx != 0 || dy != 0)
+            {
+                px = clamp_fx(px + dx, bn::fixed(-108), bn::fixed(108));
+                py = clamp_fx(py + dy, bn::fixed(-max_y), bn::fixed(max_y));
+                if(++walk_t >= TICKS_PER_WALK_FRAME)
+                {
+                    walk_t = 0;
+                    walk_s = (walk_s + 1) & 3;
+                    if(walk_s == 0 || walk_s == 2)
+                    {
+                        dust.set_visible(true);
+                        dust.set_position(px - dx * 3, py + 12);
+                        dust.set_z_order(200);
+                        dust_t = 9;
+                    }
+                }
+                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, WALK_SEQ[walk_s]); luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04)); }
+                else if(prog.active_char == 1) { set_zoro_walk(zoro, dir, walk_s, true); zoro.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
+                else if(prog.active_char == 2) { set_nami_walk(nami, dir, walk_s, true); nami.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
+                else if(prog.active_char == 3) { set_usopp_walk(usopp, dir, walk_s, true); usopp.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
+                else { set_sanji_walk(sanji, dir, walk_s, true); sanji.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
+            }
+            else
+            {
+                walk_t = 0; walk_s = 0;
+                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, 0); apply_breath(luffy, tick, 0); }
+                else if(prog.active_char == 1) { set_zoro_walk(zoro, dir, 0, false); apply_breath(zoro, tick, 0); }
+                else if(prog.active_char == 2) { set_nami_walk(nami, dir, 0, false); apply_breath(nami, tick, 0); }
+                else if(prog.active_char == 3) { set_usopp_walk(usopp, dir, 0, false); apply_breath(usopp, tick, 0); }
+                else { set_sanji_walk(sanji, dir, 0, false); apply_breath(sanji, tick, 0); }
+            }
+            luffy.set_position(lx, ly);
+            zoro.set_position(zx, zy);
+            if(prog.nami_joined) nami.set_position(nx_p, ny_p);
+            if(prog.usopp_joined) usopp.set_position(ux_p, uy_p);
+            if(prog.sanji_joined) sanji.set_position(sx_p, sy_p);
+
+            const int feet_x = px.integer();
+            const int feet_y = py.integer();
+            (void)feet_x;
+            bool at_north = (zone_idx < zone_count - 1 && feet_y <= -(max_y - 6));
+            bool at_south = (feet_y >= (max_y - 6));
+            bool in_walk_warp = (at_north || at_south);
+            if(warp_cooldown == 0 && !in_walk_warp) warp_armed = true;
+
+            // Sea/Chart exit strictly on [R] OR zone 0 south edge only (never cross-wired with sub-zone warps)
+            if(dialog_cooldown == 0 && (bn::keypad::r_pressed() || (zone_idx == 0 && warp_armed && at_south)))
+            {
+                show_hud("BOARDING SHIP...",
+                         prog.new_world_mode ? "Returning to New World Chart!" : "Setting sail!");
+                wait_frames(18);
+                set_sea_spawn_near_island(prog, sea_island_idx, 165, 64);
+                fade_out(6);
+                return prog.new_world_mode ? GameState::WORLD_SEA_CHART : GameState::EAST_BLUE_SAILING;
+            }
+
+            if(warp_cooldown == 0 && warp_armed)
+            {
+                auto do_warp = [&](int next_idx, int next_slot) -> GameState {
+                    const Nw256ZoneDef& nxt = is_zou ? ZOU_ZONES[next_idx] : WCI_ZONES[next_idx];
+                    show_hud(nxt.title, nxt.sub);
+                    wait_frames(12);
+                    prog.nw_zone_idx = next_idx;
+                    prog.nw_entry_slot = next_slot;
+                    fade_out(6);
+                    return loop_state;
+                };
+                if(at_north && zone_idx < zone_count - 1) return do_warp(zone_idx + 1, 0);
+                if(at_south && zone_idx > 0) return do_warp(zone_idx - 1, 1);
+            }
+        }
+    }
+
     GameState run_nw_zone_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog, int island_id, int zone_id)
     {
         bn::bg_palettes::set_fade_intensity(0);
         bn::sprite_palettes::set_fade_intensity(0);
         bn::bg_palettes::set_transparent_color(bn::color(4, 14, 24));
 
-        const unsigned long long* coll = COLL_ZOU_ZONE1;
-        const bn::regular_bg_item* bg_item = &bn::regular_bg_items::bg_zou_zone1_main_gate;
-        const bn::regular_bg_item* fg_item = &bn::regular_bg_items::bg_zou_zone1_main_gate_fg;
-        const char* banner_title = "ZOU";
+        const unsigned long long* coll = COLL_WANO_ZONE1;
+        const bn::regular_bg_item* bg_item = &bn::regular_bg_items::bg_wano_zone1_kuri;
+        const bn::regular_bg_item* fg_item = &bn::regular_bg_items::bg_wano_zone1_kuri_fg;
+        const char* banner_title = "WANO";
         const char* banner_sub   = "[A] Inspect  [L] Swap  [R] Chart";
-        int sea_island_idx = 26;
-        int spawn_wx = 0, spawn_wy = 120;
+        int sea_island_idx = 28;
+        int spawn_wx = 32, spawn_wy = 128;
         Facing dir = Facing::UP;
 
         bn::vector<NwWarpDef, 6> warps;
         bn::vector<NwLmDef, 6> lms;
 
-        if(island_id == 27) // ZOU (4 ZONES)
-        {
-            sea_island_idx = 26;
-            if(zone_id == 1)
-            {
-                coll = COLL_ZOU_ZONE1;
-                bg_item = &bn::regular_bg_items::bg_zou_zone1_main_gate;
-                fg_item = &bn::regular_bg_items::bg_zou_zone1_main_gate_fg;
-                banner_title = "ZOU Z1: MAIN GATE";
-                spawn_wx = 0; spawn_wy = 120; dir = Facing::UP;
-                if(prog.nw_entry_slot == 1) { spawn_wx = 192; spawn_wy = -88; dir = Facing::LEFT; }
-                else if(prog.nw_entry_slot == 2) { spawn_wx = 12; spawn_wy = -184; dir = Facing::DOWN; }
-                warps.push_back({-32, 218, 24, 256, -4, 224, true, 0, GameState::WORLD_SEA_CHART, "BOARDING SHIP...", "Leaving Zou for New World!"});
-                warps.push_back({216, -120, 256, -48, 228, -84, false, 1, GameState::ZOU_ZONE2_EXPLORE, "ANCIENT RUINS", "Entering Left Belly Forest (Z2)..."});
-                warps.push_back({-28, -256, 60, -218, 16, -226, false, 0, GameState::ZOU_ZONE3_EXPLORE, "KURAU CITY", "Entering Claw City (Z3)..."});
-                lms.push_back({-116, -88, "RIGHT BELLY FORTRESS", "Duke Inuarashi's fortified keep!"});
-                lms.push_back({-4, 160, "MOKOMO MAIN GATE", "Walk south to return to the ship!"});
-            }
-            else if(zone_id == 2)
-            {
-                coll = COLL_ZOU_ZONE2;
-                bg_item = &bn::regular_bg_items::bg_zou_zone2_ancient_ruins;
-                fg_item = &bn::regular_bg_items::bg_zou_zone2_ancient_ruins_fg;
-                banner_title = "ZOU Z2: ANCIENT RUINS";
-                spawn_wx = 0; spawn_wy = 168; dir = Facing::UP;
-                if(prog.nw_entry_slot == 1) { spawn_wx = -188; spawn_wy = -88; dir = Facing::RIGHT; }
-                else if(prog.nw_entry_slot == 2) { spawn_wx = -136; spawn_wy = -184; dir = Facing::DOWN; }
-                warps.push_back({-44, 218, 52, 256, 4, 224, false, 1, GameState::ZOU_ZONE1_EXPLORE, "MAIN GATE", "Returning to Zou Zone 1..."});
-                warps.push_back({-256, -120, -216, -48, -228, -84, false, 1, GameState::ZOU_ZONE1_EXPLORE, "MAIN GATE", "Returning to Zou Zone 1..."});
-                warps.push_back({-180, -256, -96, -218, -138, -226, false, 1, GameState::ZOU_ZONE4_EXPLORE, "WHALE FOREST", "Approaching Great Whale Tree (Z4)..."});
-                lms.push_back({-12, 36, "AQUEDUCT STONE BRIDGE", "Rain-eruption canal crossing!"});
-                lms.push_back({116, -44, "ANCIENT STONE TOWERS", "Millennia-old Mink watchtowers!"});
-            }
-            else if(zone_id == 3)
-            {
-                coll = COLL_ZOU_ZONE3;
-                bg_item = &bn::regular_bg_items::bg_zou_zone3_kurau_city;
-                fg_item = &bn::regular_bg_items::bg_zou_zone3_kurau_city_fg;
-                banner_title = "ZOU Z3: KURAU CITY";
-                spawn_wx = 4; spawn_wy = 168; dir = Facing::UP;
-                if(prog.nw_entry_slot == 1) { spawn_wx = 4; spawn_wy = -184; dir = Facing::DOWN; }
-                else if(prog.nw_entry_slot == 2) { spawn_wx = 180; spawn_wy = 4; dir = Facing::LEFT; }
-                warps.push_back({-28, 218, 28, 256, 0, 224, false, 2, GameState::ZOU_ZONE1_EXPLORE, "MAIN GATE", "Heading south to Zou Zone 1..."});
-                warps.push_back({-28, -256, 28, -218, 0, -226, false, 0, GameState::ZOU_ZONE4_EXPLORE, "WHALE TREE", "Entering Whale Forest (Z4)..."});
-                warps.push_back({216, -28, 256, 36, 228, 4, false, 0, GameState::ZOU_ZONE2_EXPLORE, "ANCIENT RUINS", "Heading east to Zou Zone 2..."});
-                lms.push_back({4, 68, "KURAU PYRAMID PLAZA", "Heart of the Mokomo Dukedom!"});
-            }
-            else
-            {
-                coll = COLL_ZOU_ZONE4;
-                bg_item = &bn::regular_bg_items::bg_zou_zone4_whale_tree;
-                fg_item = &bn::regular_bg_items::bg_zou_zone4_whale_tree_fg;
-                banner_title = "ZOU Z4: WHALE TREE";
-                spawn_wx = 0; spawn_wy = 168; dir = Facing::UP;
-                if(prog.nw_entry_slot == 1) { spawn_wx = 188; spawn_wy = 136; dir = Facing::LEFT; }
-                warps.push_back({-44, 218, 44, 256, 0, 224, false, 1, GameState::ZOU_ZONE3_EXPLORE, "KURAU CITY", "Returning to Kurau City (Z3)..."});
-                warps.push_back({216, 88, 256, 184, 228, 136, false, 2, GameState::ZOU_ZONE2_EXPLORE, "ANCIENT RUINS", "Heading SE to Ancient Ruins (Z2)..."});
-                lms.push_back({4, 24, "WHALE TREE ARCHWAY", "Road Poneglyph Shrine (Phase 1B)!"});
-                lms.push_back({124, -20, "WHALE FOREST BRIDGE", "Master Nekomamushi's Guardians!"});
-            }
-        }
-        else if(island_id == 28) // WHOLE CAKE ISLAND (5 ZONES)
-        {
-            sea_island_idx = 27;
-            if(zone_id == 1)
-            {
-                coll = COLL_WCI_ZONE1;
-                bg_item = &bn::regular_bg_items::bg_wci_zone1_sweet_city;
-                fg_item = &bn::regular_bg_items::bg_wci_zone1_sweet_city_fg;
-                banner_title = "WCI Z1: SWEET CITY";
-                spawn_wx = -4; spawn_wy = 32; dir = Facing::UP;
-                if(prog.nw_entry_slot == 1) { spawn_wx = -4; spawn_wy = -184; dir = Facing::DOWN; }
-                else if(prog.nw_entry_slot == 2) { spawn_wx = 188; spawn_wy = -148; dir = Facing::LEFT; }
-                warps.push_back({-212, 136, -120, 256, -164, 160, true, 0, GameState::WORLD_SEA_CHART, "BOARDING SHIP...", "Sailing from Whole Cake Island!"});
-                warps.push_back({-48, 168, 64, 256, 8, 186, true, 0, GameState::WORLD_SEA_CHART, "BOARDING SHIP...", "Sailing from Whole Cake Island!"});
-                warps.push_back({-52, -256, 36, -218, -8, -226, false, 0, GameState::WCI_ZONE2_EXPLORE, "SEDUCING WOODS", "Entering Seducing Woods (Z2)..."});
-                warps.push_back({216, -172, 256, -116, 228, -144, false, 0, GameState::WCI_ZONE3_EXPLORE, "CREAM FALLS", "Heading to Biscuit Highlands (Z3)..."});
-                lms.push_back({-4, -40, "CHOCOLATE AVENUE", "Edible roofs & caramel cobblestones!"});
-            }
-            else if(zone_id == 2)
-            {
-                coll = COLL_WCI_ZONE2;
-                bg_item = &bn::regular_bg_items::bg_wci_zone2_seducing_woods;
-                fg_item = &bn::regular_bg_items::bg_wci_zone2_seducing_woods_fg;
-                banner_title = "WCI Z2: SEDUCING WOODS";
-                spawn_wx = 92; spawn_wy = 164; dir = Facing::UP;
-                if(prog.nw_entry_slot == 1) { spawn_wx = 84; spawn_wy = -184; dir = Facing::DOWN; }
-                warps.push_back({24, 218, 176, 256, 100, 224, false, 1, GameState::WCI_ZONE1_EXPLORE, "SWEET CITY", "Returning to Sweet City (Z1)..."});
-                warps.push_back({40, -256, 128, -218, 84, -226, false, 0, GameState::WCI_ZONE3_EXPLORE, "CREAM FALLS", "Climbing to Cream Falls (Z3)..."});
-                lms.push_back({-92, 76, "MIRRO-WORLD CLEARING", "Brulee's Mirror Dimension (Phase 1B)!"});
-                lms.push_back({-60, -92, "KINGBAUM", "Lord of the Seducing Woods!"});
-            }
-            else if(zone_id == 3)
-            {
-                coll = COLL_WCI_ZONE3;
-                bg_item = &bn::regular_bg_items::bg_wci_zone3_cream_falls;
-                fg_item = &bn::regular_bg_items::bg_wci_zone3_cream_falls_fg;
-                banner_title = "WCI Z3: CREAM FALLS";
-                spawn_wx = -112; spawn_wy = 164; dir = Facing::UP;
-                if(prog.nw_entry_slot == 1) { spawn_wx = 128; spawn_wy = -184; dir = Facing::DOWN; }
-                warps.push_back({-176, 218, -32, 256, -104, 224, false, 1, GameState::WCI_ZONE2_EXPLORE, "SEDUCING WOODS", "Descending to Seducing Woods (Z2)..."});
-                warps.push_back({72, -256, 192, -218, 132, -226, false, 0, GameState::WCI_ZONE4_EXPLORE, "TEA PARTY TERRACE", "Entering Wedding Cake Plaza (Z4)..."});
-                lms.push_back({12, 116, "WAFER ARCH BRIDGE", "Whipped-cream falls & strawberry river!"});
-            }
-            else if(zone_id == 4)
-            {
-                coll = COLL_WCI_ZONE4;
-                bg_item = &bn::regular_bg_items::bg_wci_zone4_tea_party;
-                fg_item = &bn::regular_bg_items::bg_wci_zone4_tea_party_fg;
-                banner_title = "WCI Z4: TEA PARTY";
-                spawn_wx = -56; spawn_wy = 168; dir = Facing::UP;
-                if(prog.nw_entry_slot == 1) { spawn_wx = -52; spawn_wy = -184; dir = Facing::DOWN; }
-                warps.push_back({-104, 218, -8, 256, -56, 224, false, 1, GameState::WCI_ZONE3_EXPLORE, "CREAM FALLS", "Returning to Cream Falls (Z3)..."});
-                warps.push_back({-88, -256, -16, -218, -52, -226, false, 0, GameState::WCI_ZONE5_EXPLORE, "WHOLE CAKE CHATEAU", "Approaching Big Mom's Chateau (Z5)..."});
-                lms.push_back({-52, -20, "WEDDING CAKE PLAZA", "Sanji & Pudding's Tea Party venue!"});
-            }
-            else
-            {
-                coll = COLL_WCI_ZONE5;
-                bg_item = &bn::regular_bg_items::bg_wci_zone5_chateau;
-                fg_item = &bn::regular_bg_items::bg_wci_zone5_chateau_fg;
-                banner_title = "WCI Z5: CHATEAU";
-                spawn_wx = 0; spawn_wy = 168; dir = Facing::UP;
-                warps.push_back({-48, 218, 48, 256, 0, 224, false, 1, GameState::WCI_ZONE4_EXPLORE, "TEA PARTY", "Descending to Tea Party Terrace (Z4)..."});
-                lms.push_back({0, -60, "WHOLE CAKE CHATEAU", "Big Mom's Throne Room (Phase 1B)!"});
-            }
-        }
+        if(false) {}
         else if(island_id == 29) // WANO COUNTRY (8 ZONES)
         {
             sea_island_idx = 28;
@@ -18432,34 +18633,20 @@ int main()
                 state = run_nw_arrival_cutscene(text_gen, prog, 27);
                 break;
             case GameState::ZOU_ZONE1_EXPLORE:
-                state = run_nw_zone_explore(text_gen, prog, 27, 1);
-                break;
             case GameState::ZOU_ZONE2_EXPLORE:
-                state = run_nw_zone_explore(text_gen, prog, 27, 2);
-                break;
             case GameState::ZOU_ZONE3_EXPLORE:
-                state = run_nw_zone_explore(text_gen, prog, 27, 3);
-                break;
             case GameState::ZOU_ZONE4_EXPLORE:
-                state = run_nw_zone_explore(text_gen, prog, 27, 4);
+                state = run_zou_wci_zone_explore(text_gen, prog, 27);
                 break;
             case GameState::WCI_ARRIVAL_CUTSCENE:
                 state = run_nw_arrival_cutscene(text_gen, prog, 28);
                 break;
             case GameState::WCI_ZONE1_EXPLORE:
-                state = run_nw_zone_explore(text_gen, prog, 28, 1);
-                break;
             case GameState::WCI_ZONE2_EXPLORE:
-                state = run_nw_zone_explore(text_gen, prog, 28, 2);
-                break;
             case GameState::WCI_ZONE3_EXPLORE:
-                state = run_nw_zone_explore(text_gen, prog, 28, 3);
-                break;
             case GameState::WCI_ZONE4_EXPLORE:
-                state = run_nw_zone_explore(text_gen, prog, 28, 4);
-                break;
             case GameState::WCI_ZONE5_EXPLORE:
-                state = run_nw_zone_explore(text_gen, prog, 28, 5);
+                state = run_zou_wci_zone_explore(text_gen, prog, 28);
                 break;
             case GameState::WANO_ARRIVAL_CUTSCENE:
                 state = run_nw_arrival_cutscene(text_gen, prog, 29);
