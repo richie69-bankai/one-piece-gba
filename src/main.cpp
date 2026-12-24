@@ -11,6 +11,8 @@
 #include "bn_camera_ptr.h"
 #include "bn_vector.h"
 #include "bn_sprite_ptr.h"
+#include "bn_sprite_affine_mat_ptr.h"
+#include "bn_optional.h"
 #include "bn_regular_bg_ptr.h"
 #include "bn_sprite_text_generator.h"
 
@@ -271,32 +273,37 @@
 #include "bn_regular_bg_items_wano_z7a_skull_rooftop.h"
 // EGGHEAD ISLAND (town_id == 30)
 #include "bn_regular_bg_items_bg_egghead_512.h"
-#include "bn_regular_bg_items_bg_eh_zone1_harbor.h"
-#include "bn_regular_bg_items_bg_eh_zone1_harbor_fg.h"
-#include "bn_regular_bg_items_bg_eh_zone2_fabiriophase.h"
-#include "bn_regular_bg_items_bg_eh_zone2_fabiriophase_fg.h"
-#include "bn_regular_bg_items_bg_eh_zone3_scrapyard.h"
-#include "bn_regular_bg_items_bg_eh_zone3_scrapyard_fg.h"
-#include "bn_regular_bg_items_bg_eh_zone4_frontier_dome.h"
-#include "bn_regular_bg_items_bg_eh_zone4_frontier_dome_fg.h"
-#include "bn_regular_bg_items_bg_eh_zone5_labophase.h"
-#include "bn_regular_bg_items_bg_eh_zone5_labophase_fg.h"
-#include "bn_regular_bg_items_bg_eh_zone6_punk_records.h"
-#include "bn_regular_bg_items_bg_eh_zone6_punk_records_fg.h"
+#include "bn_regular_bg_items_egg_z1_harbor.h"
+#include "bn_regular_bg_items_egg_z1a_pacifista_dock.h"
+#include "bn_regular_bg_items_egg_z2_fabiriophase_st.h"
+#include "bn_regular_bg_items_egg_z2a_hologram_market.h"
+#include "bn_regular_bg_items_egg_z2b_lucci_crater.h"
+#include "bn_regular_bg_items_egg_z3_scrapyard.h"
+#include "bn_regular_bg_items_egg_z4_frontier_dome.h"
+#include "bn_regular_bg_items_egg_z5_labophase_plaza.h"
+#include "bn_regular_bg_items_egg_z5a_cloud_walkways.h"
+#include "bn_regular_bg_items_egg_z5b_kizaru_deck.h"
+#include "bn_regular_bg_items_egg_z6_punk_records.h"
+#include "bn_regular_bg_items_egg_z6a_basement_vault.h"
+#include "bn_regular_bg_items_egg_z7_buster_coast.h"
+#include "bn_regular_bg_items_egg_z7a_evac_pier.h"
 // ELBAF ISLAND (town_id == 31)
 #include "bn_regular_bg_items_bg_elbaf_512.h"
-#include "bn_regular_bg_items_bg_elbaf_zone1_harbor.h"
-#include "bn_regular_bg_items_bg_elbaf_zone1_harbor_fg.h"
-#include "bn_regular_bg_items_bg_elbaf_zone2_village.h"
-#include "bn_regular_bg_items_bg_elbaf_zone2_village_fg.h"
-#include "bn_regular_bg_items_bg_elbaf_zone3_bridges.h"
-#include "bn_regular_bg_items_bg_elbaf_zone3_bridges_fg.h"
-#include "bn_regular_bg_items_bg_elbaf_zone4_roots.h"
-#include "bn_regular_bg_items_bg_elbaf_zone4_roots_fg.h"
-#include "bn_regular_bg_items_bg_elbaf_zone5_canopy.h"
-#include "bn_regular_bg_items_bg_elbaf_zone5_canopy_fg.h"
-#include "bn_regular_bg_items_bg_elbaf_zone6_hall.h"
-#include "bn_regular_bg_items_bg_elbaf_zone6_hall_fg.h"
+#include "bn_regular_bg_items_elb_z1_giant_harbor.h"
+#include "bn_regular_bg_items_elb_z1a_bigstein_outskirts.h"
+#include "bn_regular_bg_items_elb_z2_snowy_forest.h"
+#include "bn_regular_bg_items_elb_z2a_loki_clearing.h"
+#include "bn_regular_bg_items_elb_z3_rainbow_bridge.h"
+#include "bn_regular_bg_items_elb_z4_western_village.h"
+#include "bn_regular_bg_items_elb_z4a_tavern_plaza.h"
+#include "bn_regular_bg_items_elb_z5_aurust_castle.h"
+#include "bn_regular_bg_items_elb_z5a_ruined_courtyard.h"
+#include "bn_regular_bg_items_elb_z5c_ruined_great_hall.h"
+#include "bn_regular_bg_items_elb_z5b_ruined_throne_room.h"
+#include "bn_regular_bg_items_elb_z6_owl_library.h"
+#include "bn_regular_bg_items_elb_z6a_warriors_spring.h"
+#include "bn_regular_bg_items_elb_z7_astral_crown.h"
+#include "bn_regular_bg_items_elb_z7a_sacred_summit.h"
 #include "bn_regular_bg_items_bg_alvida_hold.h"
 #include "bn_regular_bg_items_bg_alvida_galley.h"
 #include "bn_regular_bg_items_bg_alvida_deck.h"
@@ -5314,8 +5321,10 @@ if(fmi_new_zone != 0)
 
         const PhZoneDef& zd = PH_ZONES[zone_id];
         int spawn_wx = 0;
-        int spawn_wy = (prog.ph_entry_slot == 1 && zone_id < PH_ZONE_COUNT - 1) ? PH_SPAWN_NORTH_Y : PH_SPAWN_SOUTH_Y;
-        Facing dir = (prog.ph_entry_slot == 1 && zone_id < PH_ZONE_COUNT - 1) ? Facing::DOWN : Facing::UP;
+        const int ph_slot = prog.ph_entry_slot;
+        prog.ph_entry_slot = 0;
+        int spawn_wy = (ph_slot == 1 && zone_id < PH_ZONE_COUNT - 1) ? PH_SPAWN_NORTH_Y : PH_SPAWN_SOUTH_Y;
+        Facing dir = (ph_slot == 1 && zone_id < PH_ZONE_COUNT - 1) ? Facing::DOWN : Facing::UP;
 
         bn::fixed lx = bn::fixed(spawn_wx);
         bn::fixed ly = bn::fixed(spawn_wy);
@@ -5325,8 +5334,8 @@ if(fmi_new_zone != 0)
         place_crew_safe_64(COLL_PH_OPEN, lx, ly, ux_p, uy_p, 3);
         place_crew_safe_64(COLL_PH_OPEN, lx, ly, sx_p, sy_p, 4);
 
-        bn::fixed cx = bn::fixed(0);
-        bn::fixed cy = clamp_fx(ly, bn::fixed(PH_CAM_MIN_Y), bn::fixed(PH_CAM_MAX_Y));
+        bn::fixed cx = clamp_fx(lx, bn::fixed(-8), bn::fixed(8));
+        bn::fixed cy = clamp_fx(ly, bn::fixed(-48), bn::fixed(48));
         bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
 
         bn::regular_bg_ptr bg = zd.bg->create_bg(0, 0);
@@ -5469,12 +5478,12 @@ if(fmi_new_zone != 0)
             if(usopp.visible()) { usopp.set_z_order(-(uy_p.integer() + 14)); usopp_sh.set_position(ux_p, uy_p + 13); usopp_sh.set_z_order(200); }
             if(sanji.visible()) { sanji.set_z_order(-(sy_p.integer() + 14)); sanji_sh.set_position(sx_p, sy_p + 13); sanji_sh.set_z_order(200); }
 
-            // Fixed-camera 256x256 TPS framing
-            bn::fixed look_y = (dir == Facing::DOWN) ? 16 : (dir == Facing::UP ? -8 : 6);
-            px = clamp_fx(px, bn::fixed(-108), bn::fixed(108));
+            // Full-map 256x256 John GBA (240x160) screen-fit framing (zero cut-off, zero wrap)
+            bn::fixed look_y = (dir == Facing::DOWN) ? bn::fixed(12) : (dir == Facing::UP ? bn::fixed(-12) : bn::fixed(0));
+            px = clamp_fx(px, bn::fixed(-112), bn::fixed(112));
             py = clamp_fx(py, bn::fixed(-108), bn::fixed(108));
-            cx = bn::fixed(0);
-            cy = clamp_fx(py + look_y, bn::fixed(PH_CAM_MIN_Y), bn::fixed(PH_CAM_MAX_Y));
+            cx = clamp_fx(px, bn::fixed(-8), bn::fixed(8));
+            cy = clamp_fx(py + look_y, bn::fixed(-48), bn::fixed(48));
             cam.set_position(cx, cy);
 
             bn::fixed dx = 0, dy = 0;
@@ -5485,7 +5494,7 @@ if(fmi_new_zone != 0)
 
             if(dx != 0 || dy != 0)
             {
-                px = clamp_fx(px + dx, bn::fixed(-108), bn::fixed(108));
+                px = clamp_fx(px + dx, bn::fixed(-112), bn::fixed(112));
                 py = clamp_fx(py + dy, bn::fixed(-108), bn::fixed(108));
                 if(++walk_t >= TICKS_PER_WALK_FRAME)
                 {
@@ -5675,8 +5684,8 @@ if(fmi_new_zone != 0)
         const DrWano256ZoneDef& zd = is_dr ? DR_ZONES[zone_idx] : WANO_ZONES[zone_idx];
         static constexpr unsigned long long COLL_OPEN_256[64] = {};
 
-        const int max_y = zd.is_arena ? 72 : 68;
-        const int spawn_wy = (entry_slot == 1 && zone_idx < zone_count - 1) ? -48 : 48;
+        const int max_y = 108;
+        const int spawn_wy = (entry_slot == 1 && zone_idx < zone_count - 1) ? -80 : 80;
         Facing dir = (entry_slot == 1 && zone_idx < zone_count - 1) ? Facing::DOWN : Facing::UP;
 
         bn::fixed lx = bn::fixed(0);
@@ -5687,9 +5696,9 @@ if(fmi_new_zone != 0)
         place_crew_safe_64(COLL_OPEN_256, lx, ly, ux_p, uy_p, 3);
         place_crew_safe_64(COLL_OPEN_256, lx, ly, sx_p, sy_p, 4);
 
-        // Locked 256x256 camera (matches FMI; bypasses update_camera_512)
-        bn::camera_ptr cam = bn::camera_ptr::create(0, 0);
-        cam.set_position(0, 0);
+        // Full-map 256x256 John GBA (240x160) screen-fit camera (bypass update_camera_512)
+        bn::camera_ptr cam = bn::camera_ptr::create(clamp_fx(lx, bn::fixed(-8), bn::fixed(8)),
+                                                    clamp_fx(ly, bn::fixed(-48), bn::fixed(48)));
 
         bn::regular_bg_ptr bg = zd.bg->create_bg(0, 0);
         bg.set_camera(cam);
@@ -5830,10 +5839,12 @@ if(fmi_new_zone != 0)
             if(usopp.visible()) { usopp.set_z_order(-(uy_p.integer() + 14)); usopp_sh.set_position(ux_p, uy_p + 13); usopp_sh.set_z_order(200); }
             if(sanji.visible()) { sanji.set_z_order(-(sy_p.integer() + 14)); sanji_sh.set_position(sx_p, sy_p + 13); sanji_sh.set_z_order(200); }
 
-            // Fixed 256x256 camera lock
-            px = clamp_fx(px, bn::fixed(-108), bn::fixed(108));
+            // Full-map 256x256 John GBA (240x160) screen-fit framing (zero cut-off, zero wrap)
+            bn::fixed look_y = (dir == Facing::DOWN) ? bn::fixed(12) : (dir == Facing::UP ? bn::fixed(-12) : bn::fixed(0));
+            px = clamp_fx(px, bn::fixed(-112), bn::fixed(112));
             py = clamp_fx(py, bn::fixed(-max_y), bn::fixed(max_y));
-            cam.set_position(0, 0);
+            cam.set_position(clamp_fx(px, bn::fixed(-8), bn::fixed(8)),
+                             clamp_fx(py + look_y, bn::fixed(-48), bn::fixed(48)));
 
             bn::fixed dx = 0, dy = 0;
             if(bn::keypad::left_held()) { dx = bn::fixed(-1.5); dir = Facing::LEFT; }
@@ -5843,7 +5854,7 @@ if(fmi_new_zone != 0)
 
             if(dx != 0 || dy != 0)
             {
-                px = clamp_fx(px + dx, bn::fixed(-108), bn::fixed(108));
+                px = clamp_fx(px + dx, bn::fixed(-112), bn::fixed(112));
                 py = clamp_fx(py + dy, bn::fixed(-max_y), bn::fixed(max_y));
                 if(++walk_t >= TICKS_PER_WALK_FRAME)
                 {
@@ -6069,8 +6080,8 @@ if(fmi_new_zone != 0)
         const Nw256ZoneDef& zd = is_zou ? ZOU_ZONES[zone_idx] : WCI_ZONES[zone_idx];
         static constexpr unsigned long long COLL_OPEN_256[64] = {};
 
-        const int max_y = zd.is_arena ? 72 : 68;
-        const int spawn_wy = (entry_slot == 1 && zone_idx < zone_count - 1) ? -48 : 48;
+        const int max_y = 108;
+        const int spawn_wy = (entry_slot == 1 && zone_idx < zone_count - 1) ? -80 : 80;
         Facing dir = (entry_slot == 1 && zone_idx < zone_count - 1) ? Facing::DOWN : Facing::UP;
 
         bn::fixed lx = bn::fixed(0);
@@ -6081,9 +6092,9 @@ if(fmi_new_zone != 0)
         place_crew_safe_64(COLL_OPEN_256, lx, ly, ux_p, uy_p, 3);
         place_crew_safe_64(COLL_OPEN_256, lx, ly, sx_p, sy_p, 4);
 
-        // Locked 256x256 camera (matches FMI; bypasses update_camera_512)
-        bn::camera_ptr cam = bn::camera_ptr::create(0, 0);
-        cam.set_position(0, 0);
+        // Full-map 256x256 John GBA (240x160) screen-fit camera (bypass update_camera_512)
+        bn::camera_ptr cam = bn::camera_ptr::create(clamp_fx(lx, bn::fixed(-8), bn::fixed(8)),
+                                                    clamp_fx(ly, bn::fixed(-48), bn::fixed(48)));
 
         bn::regular_bg_ptr bg = zd.bg->create_bg(0, 0);
         bg.set_camera(cam);
@@ -6224,10 +6235,12 @@ if(fmi_new_zone != 0)
             if(usopp.visible()) { usopp.set_z_order(-(uy_p.integer() + 14)); usopp_sh.set_position(ux_p, uy_p + 13); usopp_sh.set_z_order(200); }
             if(sanji.visible()) { sanji.set_z_order(-(sy_p.integer() + 14)); sanji_sh.set_position(sx_p, sy_p + 13); sanji_sh.set_z_order(200); }
 
-            // Fixed 256x256 camera lock
-            px = clamp_fx(px, bn::fixed(-108), bn::fixed(108));
+            // Full-map 256x256 John GBA (240x160) screen-fit framing (zero cut-off, zero wrap)
+            bn::fixed look_y = (dir == Facing::DOWN) ? bn::fixed(12) : (dir == Facing::UP ? bn::fixed(-12) : bn::fixed(0));
+            px = clamp_fx(px, bn::fixed(-112), bn::fixed(112));
             py = clamp_fx(py, bn::fixed(-max_y), bn::fixed(max_y));
-            cam.set_position(0, 0);
+            cam.set_position(clamp_fx(px, bn::fixed(-8), bn::fixed(8)),
+                             clamp_fx(py + look_y, bn::fixed(-48), bn::fixed(48)));
 
             bn::fixed dx = 0, dy = 0;
             if(bn::keypad::left_held()) { dx = bn::fixed(-1.5); dir = Facing::LEFT; }
@@ -6237,7 +6250,7 @@ if(fmi_new_zone != 0)
 
             if(dx != 0 || dy != 0)
             {
-                px = clamp_fx(px + dx, bn::fixed(-108), bn::fixed(108));
+                px = clamp_fx(px + dx, bn::fixed(-112), bn::fixed(112));
                 py = clamp_fx(py + dy, bn::fixed(-max_y), bn::fixed(max_y));
                 if(++walk_t >= TICKS_PER_WALK_FRAME)
                 {
@@ -6310,238 +6323,122 @@ if(fmi_new_zone != 0)
 
     GameState run_nw_zone_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog, int island_id, int zone_id)
     {
-        bn::bg_palettes::set_fade_intensity(0);
-        bn::sprite_palettes::set_fade_intensity(0);
-        bn::bg_palettes::set_transparent_color(bn::color(4, 14, 24));
+        (void)zone_id;
+        bn::bg_palettes::set_transparent_color(bn::colors::black);
+        bn::bg_palettes::set_fade(bn::colors::black, 0);
+        bn::sprite_palettes::set_fade(bn::colors::black, 0);
+        bn::blending::set_fade_alpha(0);
 
-        const unsigned long long* coll = COLL_ELBAF_ZONE1;
-        const bn::regular_bg_item* bg_item = &bn::regular_bg_items::bg_elbaf_zone1_harbor;
-        const bn::regular_bg_item* fg_item = &bn::regular_bg_items::bg_elbaf_zone1_harbor_fg;
-        const char* banner_title = "ELBAF";
-        const char* banner_sub   = "[A] Inspect  [L] Swap  [R] Chart";
-        int sea_island_idx = 30;
-        int spawn_wx = 0, spawn_wy = 0;
-        Facing dir = Facing::UP;
-
-        bn::vector<NwWarpDef, 6> warps;
-        bn::vector<NwLmDef, 6> lms;
-
-        if(false) {}
-        else if(island_id == 31) // ELBAF (6 ZONES)
+        struct EggElb256ZoneDef
         {
-            sea_island_idx = 30;
-            if(zone_id == 1)
-            {
-                coll = COLL_ELBAF_ZONE1;
-                bg_item = &bn::regular_bg_items::bg_elbaf_zone1_harbor;
-                fg_item = &bn::regular_bg_items::bg_elbaf_zone1_harbor_fg;
-                banner_title = "ELBAF Z1: HARBOR";
-                spawn_wx = 0; spawn_wy = 0; dir = Facing::UP;
-                if(prog.nw_entry_slot == 1) { spawn_wx = 0; spawn_wy = -96; dir = Facing::DOWN; }
-                warps.push_back({-16, 128, 16, 160, 0, 144, true, 0, GameState::WORLD_SEA_CHART, "BOARDING SHIP...", "Leaving Elbaf Island!"});
-                warps.push_back({-16, -160, 16, -128, 0, -144, false, 0, GameState::ELBAF_ZONE2_EXPLORE, "ZONE 2", "Entering Zone 2..."});
-                lms.push_back({0, 48, "ELBAF HARBOR", "The island's giant entrance!"});
-            }
-            else if(zone_id == 2)
-            {
-                coll = COLL_ELBAF_ZONE2;
-                bg_item = &bn::regular_bg_items::bg_elbaf_zone2_village;
-                fg_item = &bn::regular_bg_items::bg_elbaf_zone2_village_fg;
-                banner_title = "ELBAF Z2: VILLAGE";
-                spawn_wx = 0; spawn_wy = 168; dir = Facing::UP;
-                if(prog.nw_entry_slot == 1) { spawn_wx = -188; spawn_wy = -88; dir = Facing::RIGHT; }
-                else if(prog.nw_entry_slot == 2) { spawn_wx = -136; spawn_wy = -184; dir = Facing::DOWN; }
-                warps.push_back({-16, 128, 16, 160, 0, 144, false, 1, GameState::ELBAF_ZONE1_EXPLORE, "HARBOR", "Returning to Zone 1..."});
-                warps.push_back({-256, -120, -216, -48, -228, -84, false, 1, GameState::ELBAF_ZONE3_EXPLORE, "ZONE 3", "Entering Zone 3..."});
-                lms.push_back({-12, 36, "ELBAF VILLAGE", "Home of the giant tribe!"});
-            }
-            else if(zone_id == 3)
-            {
-                coll = COLL_ELBAF_ZONE3;
-                bg_item = &bn::regular_bg_items::bg_elbaf_zone3_bridges;
-                fg_item = &bn::regular_bg_items::bg_elbaf_zone3_bridges_fg;
-                banner_title = "ELBAF Z3: BRIDGES";
-                spawn_wx = 0; spawn_wy = 168; dir = Facing::UP;
-                if(prog.nw_entry_slot == 1) { spawn_wx = 188; spawn_wy = 136; dir = Facing::LEFT; }
-                else if(prog.nw_entry_slot == 2) { spawn_wx = 136; spawn_wy = -88; dir = Facing::DOWN; }
-                warps.push_back({-28, 218, 28, 256, 0, 224, false, 2, GameState::ELBAF_ZONE2_EXPLORE, "VILLAGE", "Returning to Zone 2..."});
-                warps.push_back({-28, -256, 28, -218, 0, -226, false, 0, GameState::ELBAF_ZONE4_EXPLORE, "ROOTS", "Entering Zone 4..."});
-                lms.push_back({4, 68, "ELBAF BRIDGE", "Ancient giant construction!"});
-            }
-            else if(zone_id == 4)
-            {
-                coll = COLL_ELBAF_ZONE4;
-                bg_item = &bn::regular_bg_items::bg_elbaf_zone4_roots;
-                fg_item = &bn::regular_bg_items::bg_elbaf_zone4_roots_fg;
-                banner_title = "ELBAF Z4: ROOTS";
-                spawn_wx = 0; spawn_wy = 168; dir = Facing::UP;
-                if(prog.nw_entry_slot == 1) { spawn_wx = -184; spawn_wy = 36; dir = Facing::RIGHT; }
-                else if(prog.nw_entry_slot == 2) { spawn_wx = 184; spawn_wy = 0; dir = Facing::LEFT; }
-                warps.push_back({-44, 218, 44, 256, 0, 224, false, 1, GameState::ELBAF_ZONE3_EXPLORE, "BRIDGES", "Returning to Zone 3..."});
-                warps.push_back({-256, -120, -216, -48, -228, -84, false, 1, GameState::ELBAF_ZONE5_EXPLORE, "CANOPY", "Entering Zone 5..."});
-                lms.push_back({-4, 24, "ELBAF ROOT CHAMBER", "Giant root system!"});
-            }
-            else if(zone_id == 5)
-            {
-                coll = COLL_ELBAF_ZONE5;
-                bg_item = &bn::regular_bg_items::bg_elbaf_zone5_canopy;
-                fg_item = &bn::regular_bg_items::bg_elbaf_zone5_canopy_fg;
-                banner_title = "ELBAF Z5: CANOPY";
-                spawn_wx = 0; spawn_wy = 168; dir = Facing::UP;
-                if(prog.nw_entry_slot == 1) { spawn_wx = -52; spawn_wy = -184; dir = Facing::DOWN; }
-                else if(prog.nw_entry_slot == 2) { spawn_wx = 188; spawn_wy = 56; dir = Facing::LEFT; }
-                warps.push_back({-88, 218, -16, 256, -56, 224, false, 2, GameState::ELBAF_ZONE4_EXPLORE, "ROOTS", "Returning to Zone 4..."});
-                warps.push_back({-256, -172, -216, -116, -228, -144, false, 0, GameState::ELBAF_ZONE6_EXPLORE, "HALL", "Entering Zone 6..."});
-                lms.push_back({80, -40, "ELBAF CANOPY PLATFORM", "Giant tree top!"});
-            }
-            else if(zone_id == 6)
-            {
-                coll = COLL_ELBAF_ZONE6;
-                bg_item = &bn::regular_bg_items::bg_elbaf_zone6_hall;
-                fg_item = &bn::regular_bg_items::bg_elbaf_zone6_hall_fg;
-                banner_title = "ELBAF Z6: HALL";
-                spawn_wx = 0; spawn_wy = 168; dir = Facing::UP;
-                if(prog.nw_entry_slot == 1) { spawn_wx = -140; spawn_wy = -184; dir = Facing::DOWN; }
-                warps.push_back({-144, 218, -24, 256, -84, 224, false, 1, GameState::ELBAF_ZONE5_EXPLORE, "CANOPY", "Returning to Zone 5..."});
-                lms.push_back({68, -116, "ELBAF GRAND HALL", "Hall of the giant king!"});
-            }
-        }
-        else // EGGHEAD (6 ZONES)
-        {
-            sea_island_idx = 29;
-            bn::bg_palettes::set_transparent_color(bn::colors::black);
-            if(zone_id == 1)
-            {
-                coll = COLL_EH_ZONE1;
-                bg_item = &bn::regular_bg_items::bg_eh_zone1_harbor;
-                fg_item = &bn::regular_bg_items::bg_eh_zone1_harbor_fg;
-                banner_title = "EGGHEAD Z1: HARBOR";
-                spawn_wx = 0; spawn_wy = 0; dir = Facing::UP;
-                if(prog.nw_entry_slot == 1) { spawn_wx = 0; spawn_wy = -96; dir = Facing::DOWN; }
-                warps.push_back({-16, 128, 16, 160, 0, 144, true, 0, GameState::WORLD_SEA_CHART, "BOARDING SHIP...", "Leaving Egghead Island!"});
-                warps.push_back({-16, -160, 16, -128, 0, -144, false, 0, GameState::EGGHEAD_ZONE2_EXPLORE, "FABIRIOPHASE", "Entering Egghead Zone 2..."});
-                lms.push_back({0, 48, "EGGHEAD HARBOR", "The island's futuristic sea gate!"});
-            }
-            else if(zone_id == 2)
-            {
-                coll = COLL_EH_ZONE2;
-                bg_item = &bn::regular_bg_items::bg_eh_zone2_fabiriophase;
-                fg_item = &bn::regular_bg_items::bg_eh_zone2_fabiriophase_fg;
-                banner_title = "EGGHEAD Z2: FABIRIOPHASE";
-                spawn_wx = 0; spawn_wy = 96; dir = Facing::UP;
-                if(prog.nw_entry_slot == 1) { spawn_wx = 0; spawn_wy = -96; dir = Facing::DOWN; }
-                warps.push_back({-16, 128, 16, 160, 0, 144, false, 1, GameState::EGGHEAD_ZONE1_EXPLORE, "HARBOR", "Returning to Egghead Harbor..."});
-                warps.push_back({-16, -160, 16, -128, 0, -144, false, 0, GameState::EGGHEAD_ZONE3_EXPLORE, "SCRAPYARD", "Crossing to Egghead Zone 3..."});
-                lms.push_back({0, 32, "FABIRIOPHASE", "The lower research and manufacturing district!"});
-            }
-            else if(zone_id == 3)
-            {
-                coll = COLL_EH_ZONE3;
-                bg_item = &bn::regular_bg_items::bg_eh_zone3_scrapyard;
-                fg_item = &bn::regular_bg_items::bg_eh_zone3_scrapyard_fg;
-                banner_title = "EGGHEAD Z3: SCRAPYARD";
-                spawn_wx = 0; spawn_wy = 96; dir = Facing::UP;
-                if(prog.nw_entry_slot == 1) { spawn_wx = 0; spawn_wy = -96; dir = Facing::DOWN; }
-                warps.push_back({-16, 128, 16, 160, 0, 144, false, 1, GameState::EGGHEAD_ZONE2_EXPLORE, "FABIRIOPHASE", "Returning to Egghead Zone 2..."});
-                warps.push_back({-16, -160, 16, -128, 0, -144, false, 0, GameState::EGGHEAD_ZONE4_EXPLORE, "FRONTIER DOME", "Entering Egghead Zone 4..."});
-                lms.push_back({0, 32, "SCRAPYARD", "Abandoned inventions of the old laboratory!"});
-            }
-            else if(zone_id == 4)
-            {
-                coll = COLL_EH_ZONE4;
-                bg_item = &bn::regular_bg_items::bg_eh_zone4_frontier_dome;
-                fg_item = &bn::regular_bg_items::bg_eh_zone4_frontier_dome_fg;
-                banner_title = "EGGHEAD Z4: FRONTIER DOME";
-                spawn_wx = 0; spawn_wy = 96; dir = Facing::UP;
-                if(prog.nw_entry_slot == 1) { spawn_wx = 0; spawn_wy = -96; dir = Facing::DOWN; }
-                warps.push_back({-16, 128, 16, 160, 0, 144, false, 1, GameState::EGGHEAD_ZONE3_EXPLORE, "SCRAPYARD", "Returning to Egghead Zone 3..."});
-                warps.push_back({-16, -160, 16, -128, 0, -144, false, 0, GameState::EGGHEAD_ZONE5_EXPLORE, "LABOPHASE", "Entering Egghead Zone 5..."});
-                lms.push_back({0, 32, "FRONTIER DOME", "The laboratory's protective energy barrier!"});
-            }
-            else if(zone_id == 5)
-            {
-                coll = COLL_EH_ZONE5;
-                bg_item = &bn::regular_bg_items::bg_eh_zone5_labophase;
-                fg_item = &bn::regular_bg_items::bg_eh_zone5_labophase_fg;
-                banner_title = "EGGHEAD Z5: LABOPHASE";
-                spawn_wx = 0; spawn_wy = 96; dir = Facing::UP;
-                if(prog.nw_entry_slot == 1) { spawn_wx = 0; spawn_wy = -96; dir = Facing::DOWN; }
-                warps.push_back({-16, 128, 16, 160, 0, 144, false, 1, GameState::EGGHEAD_ZONE4_EXPLORE, "FRONTIER DOME", "Returning to Egghead Zone 4..."});
-                warps.push_back({-16, -160, 16, -128, 0, -144, false, 0, GameState::EGGHEAD_ZONE6_EXPLORE, "PUNK RECORDS", "Ascending to Egghead Zone 6..."});
-                lms.push_back({0, 32, "LABOPHASE", "The upper research and development district!"});
-            }
-            else
-            {
-                coll = COLL_EH_ZONE6;
-                bg_item = &bn::regular_bg_items::bg_eh_zone6_punk_records;
-                fg_item = &bn::regular_bg_items::bg_eh_zone6_punk_records_fg;
-                banner_title = "EGGHEAD Z6: PUNK RECORDS";
-                spawn_wx = 0; spawn_wy = 96; dir = Facing::UP;
-                warps.push_back({-16, 128, 16, 160, 0, 144, false, 1, GameState::EGGHEAD_ZONE5_EXPLORE, "LABOPHASE", "Returning to Egghead Zone 5..."});
-                lms.push_back({0, 32, "PUNK RECORDS", "The island's vast repository of knowledge!"});
-            }
-        }
+            const bn::regular_bg_item* bg;
+            const char* title;
+            const char* sub;
+            bool is_arena;
+        };
 
-        bn::fixed lx = spawn_wx, ly = spawn_wy;
+        static constexpr EggElb256ZoneDef EGG_ZONES[14] = {
+            {&bn::regular_bg_items::egg_z1_harbor,           "EGG 1/14: HARBOR",          "[N] Pacifista Dock  [S] Ship [R] Chart", false},
+            {&bn::regular_bg_items::egg_z1a_pacifista_dock,  "EGG 2/14: PACIFISTA DOCK",  "[N] Fabiriophase  [S] Harbor",          false},
+            {&bn::regular_bg_items::egg_z2_fabiriophase_st,  "EGG 3/14: FABIRIOPHASE ST", "[N] Hologram Mkt  [S] Pacifista Dock",  false},
+            {&bn::regular_bg_items::egg_z2a_hologram_market, "EGG 4/14: HOLOGRAM MARKET", "[N] Lucci Crater  [S] Fabiriophase",    false},
+            {&bn::regular_bg_items::egg_z2b_lucci_crater,    "EGG 5/14: LUCCI CRATER",    "Combat Arena (Lucci) - [N] Scrap [S]",  true},
+            {&bn::regular_bg_items::egg_z3_scrapyard,        "EGG 6/14: SCRAPYARD",       "[N] Frontier Dome  [S] Lucci Crater",   false},
+            {&bn::regular_bg_items::egg_z4_frontier_dome,    "EGG 7/14: FRONTIER DOME",   "[N] Labophase  [S] Scrapyard",          false},
+            {&bn::regular_bg_items::egg_z5_labophase_plaza,  "EGG 8/14: LABOPHASE PLAZA", "[N] Cloud Walk  [S] Frontier Dome",     false},
+            {&bn::regular_bg_items::egg_z5a_cloud_walkways,  "EGG 9/14: CLOUD WALKWAYS",  "[N] Kizaru Deck  [S] Labophase",        false},
+            {&bn::regular_bg_items::egg_z5b_kizaru_deck,     "EGG 10/14: KIZARU DECK",    "Boss Arena (Kizaru) - [N] Records [S]", true},
+            {&bn::regular_bg_items::egg_z6_punk_records,     "EGG 11/14: PUNK RECORDS",   "[N] Basement Vault  [S] Kizaru Deck",   false},
+            {&bn::regular_bg_items::egg_z6a_basement_vault,  "EGG 12/14: BASEMENT VAULT", "[N] Buster Coast  [S] Punk Records",    false},
+            {&bn::regular_bg_items::egg_z7_buster_coast,     "EGG 13/14: BUSTER COAST",   "[N] Evac Pier  [S] Basement Vault",     false},
+            {&bn::regular_bg_items::egg_z7a_evac_pier,       "EGG 14/14: EVAC PIER",      "Final Boss (Five Elders) - [S] Coast",  true},
+        };
+
+        static constexpr EggElb256ZoneDef ELB_ZONES[15] = {
+            {&bn::regular_bg_items::elb_z1_giant_harbor,       "ELB 1/15: GIANT HARBOR",     "[N] Bigstein  [S] Ship  [R] Chart",     false},
+            {&bn::regular_bg_items::elb_z1a_bigstein_outskirts,"ELB 2/15: BIGSTEIN OUT.",    "[N] Snowy Forest  [S] Giant Harbor",    false},
+            {&bn::regular_bg_items::elb_z2_snowy_forest,       "ELB 3/15: SNOWY FOREST",     "[N] Loki Clearing  [S] Bigstein",       false},
+            {&bn::regular_bg_items::elb_z2a_loki_clearing,     "ELB 4/15: LOKI CLEARING",    "Combat Arena (Loki) - [N] Bridge [S]",  true},
+            {&bn::regular_bg_items::elb_z3_rainbow_bridge,     "ELB 5/15: RAINBOW BRIDGE",   "[N] Western Vill.  [S] Loki Clearing",  false},
+            {&bn::regular_bg_items::elb_z4_western_village,    "ELB 6/15: WESTERN VILLAGE",  "[N] Tavern Plaza  [S] Rainbow Bridge",  false},
+            {&bn::regular_bg_items::elb_z4a_tavern_plaza,      "ELB 7/15: TAVERN PLAZA",     "[N] Aurust Castle  [S] Western Vill.",  false},
+            {&bn::regular_bg_items::elb_z5_aurust_castle,      "ELB 8/15: AURUST CASTLE",    "[N] Ruined Court  [S] Tavern Plaza",    false},
+            {&bn::regular_bg_items::elb_z5a_ruined_courtyard,  "ELB 9/15: RUINED COURT",     "Combat Arena - [N] Great Hall [S]",     true},
+            {&bn::regular_bg_items::elb_z5c_ruined_great_hall, "ELB 10/15: GREAT HALL",      "[N] Throne Room  [S] Ruined Court",     false},
+            {&bn::regular_bg_items::elb_z5b_ruined_throne_room,"ELB 11/15: THRONE ROOM",     "Boss Arena - [N] Owl Library [S]",      true},
+            {&bn::regular_bg_items::elb_z6_owl_library,        "ELB 12/15: OWL LIBRARY",     "[N] Warrior Spring  [S] Throne Room",   false},
+            {&bn::regular_bg_items::elb_z6a_warriors_spring,   "ELB 13/15: WARRIOR SPRING",  "[N] Astral Crown  [S] Owl Library",     false},
+            {&bn::regular_bg_items::elb_z7_astral_crown,       "ELB 14/15: ASTRAL CROWN",    "[N] Sacred Summit  [S] Warrior Spr.",   false},
+            {&bn::regular_bg_items::elb_z7a_sacred_summit,     "ELB 15/15: SACRED SUMMIT",   "Final Boss (Heaven) - [S] Crown",       true},
+        };
+
+        const bool is_elbaph = (island_id == 31);
+        const int zone_count = is_elbaph ? 15 : 14;
+        const int sea_island_idx = is_elbaph ? 30 : 29;
+        const GameState loop_state = is_elbaph ? GameState::ELBAF_ZONE1_EXPLORE : GameState::EGGHEAD_ZONE1_EXPLORE;
+
+        int zone_idx = prog.nw_zone_idx;
+        if(zone_idx < 0) zone_idx = 0;
+        if(zone_idx >= zone_count) zone_idx = zone_count - 1;
+        BN_ASSERT(zone_idx >= 0 && zone_idx < zone_count, "Invalid Egghead/Elbaph zone_idx: ", zone_idx);
+
+        // Read & clear entry_slot immediately
+        const int entry_slot = prog.nw_entry_slot;
+        prog.nw_entry_slot = 0;
+
+        const EggElb256ZoneDef& zd = is_elbaph ? ELB_ZONES[zone_idx] : EGG_ZONES[zone_idx];
+        static constexpr unsigned long long COLL_OPEN_256[64] = {};
+
+        const int max_y = 108;
+        const int spawn_wy = (entry_slot == 1 && zone_idx < zone_count - 1) ? -80 : 80;
+        Facing dir = (entry_slot == 1 && zone_idx < zone_count - 1) ? Facing::DOWN : Facing::UP;
+
+        bn::fixed lx = bn::fixed(0);
+        bn::fixed ly = bn::fixed(spawn_wy);
         bn::fixed zx = lx, zy = ly, nx_p = lx, ny_p = ly, ux_p = lx, uy_p = ly, sx_p = lx, sy_p = ly;
-        place_crew_safe_64(coll, lx, ly, zx, zy, 1);
-        place_crew_safe_64(coll, lx, ly, nx_p, ny_p, 2);
-        place_crew_safe_64(coll, lx, ly, ux_p, uy_p, 3);
-        place_crew_safe_64(coll, lx, ly, sx_p, sy_p, 4);
+        place_crew_safe_64(COLL_OPEN_256, lx, ly, zx, zy, 1);
+        place_crew_safe_64(COLL_OPEN_256, lx, ly, nx_p, ny_p, 2);
+        place_crew_safe_64(COLL_OPEN_256, lx, ly, ux_p, uy_p, 3);
+        place_crew_safe_64(COLL_OPEN_256, lx, ly, sx_p, sy_p, 4);
 
-        bn::fixed cam_min_x = bn::fixed(-136), cam_max_x = bn::fixed(136);
-        bn::fixed cam_min_y = bn::fixed(-176), cam_max_y = bn::fixed(176);
-        if(island_id == 31)
-        {
-            cam_min_x = bn::fixed(-136);
-            cam_max_x = bn::fixed(136);
-            cam_min_y = bn::fixed(-176);
-            cam_max_y = bn::fixed(176);
-        }
-        bn::fixed cx = clamp_fx(lx, cam_min_x, cam_max_x);
-        bn::fixed cy = clamp_fx(ly, cam_min_y, cam_max_y);
-        bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
+        // Full-map 256x256 John GBA (240x160) screen-fit camera (bypass update_camera_512)
+        bn::camera_ptr cam = bn::camera_ptr::create(clamp_fx(lx, bn::fixed(-8), bn::fixed(8)),
+                                                    clamp_fx(ly, bn::fixed(-48), bn::fixed(48)));
 
-        bn::regular_bg_ptr bg = bg_item->create_bg(0, 0);
+        bn::regular_bg_ptr bg = zd.bg->create_bg(0, 0);
         bg.set_camera(cam);
         bg.set_priority(3);
-
-        bn::optional<bn::regular_bg_ptr> bg_fg;
-        if(island_id != 31)
-        {
-            bg_fg = fg_item->create_bg(0, 0);
-            bg_fg->set_camera(cam);
-            bg_fg->set_priority(1);
-        }
         AmbientMotes motes(0);
 
         ExitSignifiers exit_pins;
         {
-            ExitPinDef pin_defs[6];
+            ExitPinDef pins[2];
             int pc = 0;
-            for(int i = 0; i < warps.size() && pc < 6; ++i)
-                pin_defs[pc++] = {warps[i].pin_x, warps[i].pin_y, warps[i].is_sea};
-            exit_pins.init(pin_defs, pc, cam);
+            pins[pc++] = {0, max_y - 4, zone_idx == 0};
+            if(zone_idx < zone_count - 1) pins[pc++] = {0, -(max_y - 4), false};
+            exit_pins.init(pins, pc, cam);
         }
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
         ui_bg.set_priority(0);
         ui_bg.set_visible(false);
 
+        const int sh_dy = is_elbaph ? 7 : 13;
         bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 4);
-        bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
+        bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + sh_dy, UI_GROUND_SHADOW);
         bn::sprite_ptr zoro = bn::sprite_items::npc_zoro.create_sprite(zx, zy, 0);
-        bn::sprite_ptr zoro_sh = bn::sprite_items::ui_fx.create_sprite(zx, zy + 13, UI_GROUND_SHADOW);
+        bn::sprite_ptr zoro_sh = bn::sprite_items::ui_fx.create_sprite(zx, zy + sh_dy, UI_GROUND_SHADOW);
         bn::sprite_ptr nami = bn::sprite_items::npc_nami.create_sprite(nx_p, ny_p, 0);
-        bn::sprite_ptr nami_sh = bn::sprite_items::ui_fx.create_sprite(nx_p, ny_p + 13, UI_GROUND_SHADOW);
+        bn::sprite_ptr nami_sh = bn::sprite_items::ui_fx.create_sprite(nx_p, ny_p + sh_dy, UI_GROUND_SHADOW);
         nami.set_visible(prog.nami_joined); nami_sh.set_visible(prog.nami_joined);
         bn::sprite_ptr usopp = bn::sprite_items::npc_usopp.create_sprite(ux_p, uy_p, 0);
-        bn::sprite_ptr usopp_sh = bn::sprite_items::ui_fx.create_sprite(ux_p, uy_p + 13, UI_GROUND_SHADOW);
+        bn::sprite_ptr usopp_sh = bn::sprite_items::ui_fx.create_sprite(ux_p, uy_p + sh_dy, UI_GROUND_SHADOW);
         usopp.set_visible(prog.usopp_joined); usopp_sh.set_visible(prog.usopp_joined);
         bn::sprite_ptr sanji = bn::sprite_items::npc_sanji.create_sprite(sx_p, sy_p, 0);
-        bn::sprite_ptr sanji_sh = bn::sprite_items::ui_fx.create_sprite(sx_p, sy_p + 13, UI_GROUND_SHADOW);
+        bn::sprite_ptr sanji_sh = bn::sprite_items::ui_fx.create_sprite(sx_p, sy_p + sh_dy, UI_GROUND_SHADOW);
         sanji.set_visible(prog.sanji_joined); sanji_sh.set_visible(prog.sanji_joined);
-        bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
+
+        bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + sh_dy, UI_DUST_SM);
         dust.set_visible(false);
         bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_PARRY_SPARK);
         vfx.set_visible(false);
@@ -6550,15 +6447,39 @@ if(fmi_new_zone != 0)
             &luffy, &luffy_sh, &zoro, &zoro_sh, &nami, &nami_sh,
             &usopp, &usopp_sh, &sanji, &sanji_sh, &dust, &vfx
         };
+
+        // Elbaph Giant-World canon scaling: single shared affine matrix at 0.52x for Luffy + crew + shadows
+        bn::optional<bn::sprite_affine_mat_ptr> elb_tiny_mat;
+        if(is_elbaph)
+        {
+            elb_tiny_mat = bn::sprite_affine_mat_ptr::create();
+            elb_tiny_mat->set_scale(bn::fixed(0.52));
+        }
+
         for(int i = 0; i < 12; ++i)
         {
             w_sprs[i]->set_camera(cam);
             w_sprs[i]->set_bg_priority(2);
+            if(elb_tiny_mat)
+            {
+                w_sprs[i]->set_affine_mat(*elb_tiny_mat);
+            }
         }
 
+        auto reset_elbaph_scale = [&]() {
+            if(elb_tiny_mat)
+            {
+                for(int i = 0; i < 12; ++i)
+                {
+                    w_sprs[i]->remove_affine_mat();
+                    w_sprs[i]->set_scale(1);
+                }
+                elb_tiny_mat.reset();
+            }
+        };
+
         bn::vector<bn::sprite_ptr, 64> hud_text;
-        auto show_hud = [&](const char* l1, const char* l2, bool show_luffy_port) {
-            (void)show_luffy_port;
+        auto show_hud = [&](const char* l1, const char* l2) {
             hud_text.clear();
             ui_bg.set_visible(true);
             text_gen.set_bg_priority(0);
@@ -6571,12 +6492,11 @@ if(fmi_new_zone != 0)
             ui_bg.set_visible(false);
         };
 
-        show_hud(banner_title, banner_sub, false);
+        show_hud(zd.title, zd.sub);
         int banner_timer = 75;
         int tick = 0, walk_t = 0, walk_s = 0, dust_t = 0;
-        bool dialog_open = false;
         int dialog_cooldown = 12;
-        int warp_cooldown = 28;
+        int warp_cooldown = 24;
         bool warp_armed = false;
 
         while(true)
@@ -6588,13 +6508,13 @@ if(fmi_new_zone != 0)
 
             if(dialog_cooldown > 0) --dialog_cooldown;
             if(warp_cooldown > 0) --warp_cooldown;
-            if(banner_timer > 0 && !dialog_open)
+            if(banner_timer > 0)
             {
                 --banner_timer;
                 if(banner_timer == 0) hide_hud();
             }
 
-            if(!dialog_open && dialog_cooldown == 0 && bn::keypad::l_pressed())
+            if(dialog_cooldown == 0 && bn::keypad::l_pressed())
             {
                 int next_c = prog.active_char;
                 for(int k = 0; k < 5; ++k)
@@ -6616,8 +6536,7 @@ if(fmi_new_zone != 0)
                          prog.active_char == 0 ? "Now controlling: LUFFY" :
                          (prog.active_char == 1 ? "Now controlling: ZORO" :
                          (prog.active_char == 2 ? "Now controlling: NAMI" :
-                         (prog.active_char == 3 ? "Now controlling: USOPP" : "Now controlling: SANJI"))),
-                         prog.active_char == 0);
+                         (prog.active_char == 3 ? "Now controlling: USOPP" : "Now controlling: SANJI"))));
                 wait_frames(18);
                 vfx.set_visible(false);
                 hide_hud();
@@ -6638,38 +6557,30 @@ if(fmi_new_zone != 0)
                 bn::fixed cx_a[5] = {lx, zx, nx_p, ux_p, sx_p};
                 bn::fixed cy_a[5] = {ly, zy, ny_p, uy_p, sy_p};
                 bool ca_a[5] = {true, true, prog.nami_joined, prog.usopp_joined, prog.sanji_joined};
-                if(prog.active_char != 0) update_crew_ai_64(coll, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.active_char != 1) update_crew_ai_64(coll, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_64(coll, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_64(coll, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_64(coll, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
-            }
-
-            luffy.set_z_order(-(ly.integer() + 14)); luffy_sh.set_position(lx, ly + 13); luffy_sh.set_z_order(200);
-            zoro.set_z_order(-(zy.integer() + 14)); zoro_sh.set_position(zx, zy + 13); zoro_sh.set_z_order(200);
-            if(nami.visible()) { nami.set_z_order(-(ny_p.integer() + 14)); nami_sh.set_position(nx_p, ny_p + 13); nami_sh.set_z_order(200); }
-            if(usopp.visible()) { usopp.set_z_order(-(uy_p.integer() + 14)); usopp_sh.set_position(ux_p, uy_p + 13); usopp_sh.set_z_order(200); }
-            if(sanji.visible()) { sanji.set_z_order(-(sy_p.integer() + 14)); sanji_sh.set_position(sx_p, sy_p + 13); sanji_sh.set_z_order(200); }
-
-            bn::fixed look_x = (dir == Facing::RIGHT) ? 14 : (dir == Facing::LEFT ? -14 : 0);
-            bn::fixed look_y = (dir == Facing::DOWN) ? 16 : (dir == Facing::UP ? -8 : 6);
-            update_camera_512(cam, cx, cy, px + look_x, py + look_y);
-
-            if(dialog_open)
-            {
-                if(prog.active_char == 0) apply_breath(luffy, tick, 0);
-                else if(prog.active_char == 1) apply_breath(zoro, tick, 0);
-                else if(prog.active_char == 2) apply_breath(nami, tick, 0);
-                else if(prog.active_char == 3) apply_breath(usopp, tick, 0);
-                else apply_breath(sanji, tick, 0);
-                if(dialog_cooldown == 0 && (bn::keypad::a_pressed() || bn::keypad::b_pressed()))
+                if(prog.active_char != 0) update_crew_ai_64(COLL_OPEN_256, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 1) update_crew_ai_64(COLL_OPEN_256, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_64(COLL_OPEN_256, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_64(COLL_OPEN_256, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_64(COLL_OPEN_256, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(elb_tiny_mat)
                 {
-                    dialog_open = false;
-                    dialog_cooldown = 14;
-                    hide_hud();
+                    // Keep shared tiny affine matrix attached after AI updates (prevents scale drift)
+                    for(int i = 0; i < 10; ++i) w_sprs[i]->set_affine_mat(*elb_tiny_mat);
                 }
-                continue;
             }
+
+            luffy.set_z_order(-(ly.integer() + sh_dy)); luffy_sh.set_position(lx, ly + sh_dy); luffy_sh.set_z_order(200);
+            zoro.set_z_order(-(zy.integer() + sh_dy)); zoro_sh.set_position(zx, zy + sh_dy); zoro_sh.set_z_order(200);
+            if(nami.visible()) { nami.set_z_order(-(ny_p.integer() + sh_dy)); nami_sh.set_position(nx_p, ny_p + sh_dy); nami_sh.set_z_order(200); }
+            if(usopp.visible()) { usopp.set_z_order(-(uy_p.integer() + sh_dy)); usopp_sh.set_position(ux_p, uy_p + sh_dy); usopp_sh.set_z_order(200); }
+            if(sanji.visible()) { sanji.set_z_order(-(sy_p.integer() + sh_dy)); sanji_sh.set_position(sx_p, sy_p + sh_dy); sanji_sh.set_z_order(200); }
+
+            // Full-map 256x256 John GBA (240x160) screen-fit framing (zero cut-off, zero wrap)
+            bn::fixed look_y = (dir == Facing::DOWN) ? bn::fixed(12) : (dir == Facing::UP ? bn::fixed(-12) : bn::fixed(0));
+            px = clamp_fx(px, bn::fixed(-112), bn::fixed(112));
+            py = clamp_fx(py, bn::fixed(-max_y), bn::fixed(max_y));
+            cam.set_position(clamp_fx(px, bn::fixed(-8), bn::fixed(8)),
+                             clamp_fx(py + look_y, bn::fixed(-48), bn::fixed(48)));
 
             bn::fixed dx = 0, dy = 0;
             if(bn::keypad::left_held()) { dx = bn::fixed(-1.5); dir = Facing::LEFT; }
@@ -6679,10 +6590,8 @@ if(fmi_new_zone != 0)
 
             if(dx != 0 || dy != 0)
             {
-                bn::fixed nx = clamp_fx(px + dx, bn::fixed(-248), bn::fixed(248));
-                bn::fixed ny = clamp_fx(py + dy, bn::fixed(-248), bn::fixed(248));
-                if(map_box_walkable(coll, nx.integer(), (py + 11).integer(), 5, 3)) px = nx;
-                if(map_box_walkable(coll, px.integer(), (ny + 11).integer(), 5, 3)) py = ny;
+                px = clamp_fx(px + dx, bn::fixed(-112), bn::fixed(112));
+                py = clamp_fx(py + dy, bn::fixed(-max_y), bn::fixed(max_y));
                 if(++walk_t >= TICKS_PER_WALK_FRAME)
                 {
                     walk_t = 0;
@@ -6690,25 +6599,25 @@ if(fmi_new_zone != 0)
                     if(walk_s == 0 || walk_s == 2)
                     {
                         dust.set_visible(true);
-                        dust.set_position(px - dx * 3, py + 12);
+                        dust.set_position(px - dx * 3, py + sh_dy);
                         dust.set_z_order(200);
                         dust_t = 9;
                     }
                 }
-                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, WALK_SEQ[walk_s]); luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04)); }
-                else if(prog.active_char == 1) { set_zoro_walk(zoro, dir, walk_s, true); zoro.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
-                else if(prog.active_char == 2) { set_nami_walk(nami, dir, walk_s, true); nami.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
-                else if(prog.active_char == 3) { set_usopp_walk(usopp, dir, walk_s, true); usopp.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
-                else { set_sanji_walk(sanji, dir, walk_s, true); sanji.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
+                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, WALK_SEQ[walk_s]); if(!is_elbaph) luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04)); }
+                else if(prog.active_char == 1) { set_zoro_walk(zoro, dir, walk_s, true); if(!is_elbaph) zoro.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
+                else if(prog.active_char == 2) { set_nami_walk(nami, dir, walk_s, true); if(!is_elbaph) nami.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
+                else if(prog.active_char == 3) { set_usopp_walk(usopp, dir, walk_s, true); if(!is_elbaph) usopp.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
+                else { set_sanji_walk(sanji, dir, walk_s, true); if(!is_elbaph) sanji.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
             }
             else
             {
                 walk_t = 0; walk_s = 0;
-                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, 0); apply_breath(luffy, tick, 0); }
-                else if(prog.active_char == 1) { set_zoro_walk(zoro, dir, 0, false); apply_breath(zoro, tick, 0); }
-                else if(prog.active_char == 2) { set_nami_walk(nami, dir, 0, false); apply_breath(nami, tick, 0); }
-                else if(prog.active_char == 3) { set_usopp_walk(usopp, dir, 0, false); apply_breath(usopp, tick, 0); }
-                else { set_sanji_walk(sanji, dir, 0, false); apply_breath(sanji, tick, 0); }
+                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, 0); if(!is_elbaph) apply_breath(luffy, tick, 0); }
+                else if(prog.active_char == 1) { set_zoro_walk(zoro, dir, 0, false); if(!is_elbaph) apply_breath(zoro, tick, 0); }
+                else if(prog.active_char == 2) { set_nami_walk(nami, dir, 0, false); if(!is_elbaph) apply_breath(nami, tick, 0); }
+                else if(prog.active_char == 3) { set_usopp_walk(usopp, dir, 0, false); if(!is_elbaph) apply_breath(usopp, tick, 0); }
+                else { set_sanji_walk(sanji, dir, 0, false); if(!is_elbaph) apply_breath(sanji, tick, 0); }
             }
             luffy.set_position(lx, ly);
             zoro.set_position(zx, zy);
@@ -6717,65 +6626,42 @@ if(fmi_new_zone != 0)
             if(prog.sanji_joined) sanji.set_position(sx_p, sy_p);
 
             const int feet_x = px.integer();
-            const int feet_y = (py + 11).integer();
+            const int feet_y = py.integer() + (is_elbaph ? 4 : 0);
+            (void)feet_x;
+            const int warp_margin = is_elbaph ? 10 : 8;
+            bool at_north = (zone_idx < zone_count - 1 && feet_y <= -(max_y - warp_margin));
+            bool at_south = (feet_y >= (max_y - warp_margin));
+            bool in_walk_warp = (at_north || at_south);
+            if(warp_cooldown == 0 && !in_walk_warp) warp_armed = true;
 
-            int hit_warp = -1;
-            for(int i = 0; i < warps.size(); ++i)
-            {
-                const NwWarpDef& w = warps[i];
-                if(feet_x >= w.x0 && feet_x <= w.x1 && feet_y >= w.y0 && feet_y <= w.y1)
-                {
-                    hit_warp = i;
-                    break;
-                }
-            }
-            if(warp_cooldown == 0 && hit_warp < 0)
-            {
-                warp_armed = true;
-            }
-
-            if(dialog_cooldown == 0 && bn::keypad::r_pressed())
+            // Sea/Chart exit strictly on [R] OR zone 0 south edge only (never cross-wired with sub-zone warps)
+            if(dialog_cooldown == 0 && (bn::keypad::r_pressed() || (zone_idx == 0 && warp_armed && at_south)))
             {
                 show_hud("BOARDING SHIP...",
-                         prog.new_world_mode ? "Returning to New World Chart!" : "Setting sail!",
-                         false);
+                         prog.new_world_mode ? "Returning to New World Chart!" : "Setting sail!");
                 wait_frames(18);
+                prog.nw_zone_idx = 0;
+                prog.nw_entry_slot = 0;
                 set_sea_spawn_near_island(prog, sea_island_idx, 165, 64);
                 fade_out(6);
+                reset_elbaph_scale();
                 return prog.new_world_mode ? GameState::WORLD_SEA_CHART : GameState::EAST_BLUE_SAILING;
             }
 
-            if(warp_cooldown == 0 && hit_warp >= 0 && (warp_armed || bn::keypad::a_pressed()))
+            if(warp_cooldown == 0 && warp_armed)
             {
-                const NwWarpDef& w = warps[hit_warp];
-                show_hud(w.title, w.subtitle, false);
-                wait_frames(16);
-                if(w.is_sea)
-                {
-                    set_sea_spawn_near_island(prog, sea_island_idx, 165, 64);
+                auto do_warp = [&](int next_idx, int next_slot) -> GameState {
+                    const EggElb256ZoneDef& nxt = is_elbaph ? ELB_ZONES[next_idx] : EGG_ZONES[next_idx];
+                    show_hud(nxt.title, nxt.sub);
+                    wait_frames(12);
+                    prog.nw_zone_idx = next_idx;
+                    prog.nw_entry_slot = next_slot;
                     fade_out(6);
-                    return prog.new_world_mode ? GameState::WORLD_SEA_CHART : GameState::EAST_BLUE_SAILING;
-                }
-                prog.nw_entry_slot = w.entry_slot;
-                fade_out(6);
-                return w.target;
-            }
-
-            if(dialog_cooldown == 0 && bn::keypad::a_pressed())
-            {
-                int best = -1, best_d2 = 44 * 44;
-                for(int i = 0; i < lms.size(); ++i)
-                {
-                    int ddx = feet_x - lms[i].x, ddy = feet_y - lms[i].y;
-                    int d2 = ddx * ddx + ddy * ddy;
-                    if(d2 < best_d2) { best_d2 = d2; best = i; }
-                }
-                if(best >= 0)
-                {
-                    show_hud(lms[best].title, lms[best].subtitle, false);
-                    dialog_open = true;
-                    dialog_cooldown = 14;
-                }
+                    reset_elbaph_scale();
+                    return loop_state;
+                };
+                if(at_north && zone_idx < zone_count - 1) return do_warp(zone_idx + 1, 0);
+                if(at_south && zone_idx > 0) return do_warp(zone_idx - 1, 1);
             }
         }
     }
@@ -18333,40 +18219,20 @@ int main()
                 state = run_nw_arrival_cutscene(text_gen, prog, 31);
                 break;
             case GameState::EGGHEAD_ZONE1_EXPLORE:
-                state = run_nw_zone_explore(text_gen, prog, 30, 1);
-                break;
             case GameState::EGGHEAD_ZONE2_EXPLORE:
-                state = run_nw_zone_explore(text_gen, prog, 30, 2);
-                break;
             case GameState::EGGHEAD_ZONE3_EXPLORE:
-                state = run_nw_zone_explore(text_gen, prog, 30, 3);
-                break;
             case GameState::EGGHEAD_ZONE4_EXPLORE:
-                state = run_nw_zone_explore(text_gen, prog, 30, 4);
-                break;
             case GameState::EGGHEAD_ZONE5_EXPLORE:
-                state = run_nw_zone_explore(text_gen, prog, 30, 5);
-                break;
             case GameState::EGGHEAD_ZONE6_EXPLORE:
-                state = run_nw_zone_explore(text_gen, prog, 30, 6);
+                state = run_nw_zone_explore(text_gen, prog, 30, 0);
                 break;
             case GameState::ELBAF_ZONE1_EXPLORE:
-                state = run_nw_zone_explore(text_gen, prog, 31, 1);
-                break;
             case GameState::ELBAF_ZONE2_EXPLORE:
-                state = run_nw_zone_explore(text_gen, prog, 31, 2);
-                break;
             case GameState::ELBAF_ZONE3_EXPLORE:
-                state = run_nw_zone_explore(text_gen, prog, 31, 3);
-                break;
             case GameState::ELBAF_ZONE4_EXPLORE:
-                state = run_nw_zone_explore(text_gen, prog, 31, 4);
-                break;
             case GameState::ELBAF_ZONE5_EXPLORE:
-                state = run_nw_zone_explore(text_gen, prog, 31, 5);
-                break;
             case GameState::ELBAF_ZONE6_EXPLORE:
-                state = run_nw_zone_explore(text_gen, prog, 31, 6);
+                state = run_nw_zone_explore(text_gen, prog, 31, 0);
                 break;
             case GameState::VICTORY_SCREEN:
                 state = run_victory_screen(text_gen, stats, prog);
