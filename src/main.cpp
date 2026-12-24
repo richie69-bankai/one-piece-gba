@@ -206,18 +206,19 @@
 #include "bn_regular_bg_items_ph_ruined_labs.h"
 #include "bn_regular_bg_items_ph_third_lab.h"
 #include "bn_regular_bg_items_bg_dressrosa_512.h"
-#include "bn_regular_bg_items_bg_dr_zone1_sebio_acacia.h"
-#include "bn_regular_bg_items_bg_dr_zone1_sebio_acacia_fg.h"
-#include "bn_regular_bg_items_bg_dr_zone2_carta_primula.h"
-#include "bn_regular_bg_items_bg_dr_zone2_carta_primula_fg.h"
-#include "bn_regular_bg_items_bg_dr_zone3_colosseum_smile.h"
-#include "bn_regular_bg_items_bg_dr_zone3_colosseum_smile_fg.h"
-#include "bn_regular_bg_items_bg_dr_zone4_flower_hill.h"
-#include "bn_regular_bg_items_bg_dr_zone4_flower_hill_fg.h"
-#include "bn_regular_bg_items_bg_dr_zone5_kings_plateau.h"
-#include "bn_regular_bg_items_bg_dr_zone5_kings_plateau_fg.h"
-#include "bn_regular_bg_items_bg_dr_zone6_green_bit.h"
-#include "bn_regular_bg_items_bg_dr_zone6_green_bit_fg.h"
+#include "bn_regular_bg_items_dr_z1a_sebio_harbor.h"
+#include "bn_regular_bg_items_dr_z1_acacia.h"
+#include "bn_regular_bg_items_dr_z1b_carta_primula.h"
+#include "bn_regular_bg_items_dr_z2_colosseum.h"
+#include "bn_regular_bg_items_dr_z2a_colosseum_ring.h"
+#include "bn_regular_bg_items_dr_z3a_iron_bridge.h"
+#include "bn_regular_bg_items_dr_z3_green_bit.h"
+#include "bn_regular_bg_items_dr_z4_flower_hill.h"
+#include "bn_regular_bg_items_dr_z5_toy_house.h"
+#include "bn_regular_bg_items_dr_z5a_underground_port.h"
+#include "bn_regular_bg_items_dr_z6_kings_plateau.h"
+#include "bn_regular_bg_items_dr_z7_royal_palace.h"
+#include "bn_regular_bg_items_dr_z7a_birdcage_arena.h"
 #include "bn_regular_bg_items_bg_zou_512.h"
 #include "bn_regular_bg_items_zou_z1a_gate_courtyard.h"
 #include "bn_regular_bg_items_zou_z1_main_gate.h"
@@ -254,22 +255,20 @@
 #include "bn_regular_bg_items_wci_z7a_chateau_court.h"
 #include "bn_regular_bg_items_wci_z7b_jam_waterfall.h"
 #include "bn_regular_bg_items_bg_wano_512.h"
-#include "bn_regular_bg_items_bg_wano_zone1_kuri.h"
-#include "bn_regular_bg_items_bg_wano_zone1_kuri_fg.h"
-#include "bn_regular_bg_items_bg_wano_zone2_kibi_amigasa.h"
-#include "bn_regular_bg_items_bg_wano_zone2_kibi_amigasa_fg.h"
-#include "bn_regular_bg_items_bg_wano_zone3_udon_mines.h"
-#include "bn_regular_bg_items_bg_wano_zone3_udon_mines_fg.h"
-#include "bn_regular_bg_items_bg_wano_zone4_flower_capital.h"
-#include "bn_regular_bg_items_bg_wano_zone4_flower_capital_fg.h"
-#include "bn_regular_bg_items_bg_wano_zone5_hakumai_port.h"
-#include "bn_regular_bg_items_bg_wano_zone5_hakumai_port_fg.h"
-#include "bn_regular_bg_items_bg_wano_zone6_ringo_graveyard.h"
-#include "bn_regular_bg_items_bg_wano_zone6_ringo_graveyard_fg.h"
-#include "bn_regular_bg_items_bg_wano_zone7_onigashima_entrance.h"
-#include "bn_regular_bg_items_bg_wano_zone7_onigashima_entrance_fg.h"
-#include "bn_regular_bg_items_bg_wano_zone8_onigashima_roof.h"
-#include "bn_regular_bg_items_bg_wano_zone8_onigashima_roof_fg.h"
+#include "bn_regular_bg_items_wano_z1_kuri_beach.h"
+#include "bn_regular_bg_items_wano_z1a_bakura_town.h"
+#include "bn_regular_bg_items_wano_z1b_oden_castle.h"
+#include "bn_regular_bg_items_wano_z2_flower_capital.h"
+#include "bn_regular_bg_items_wano_z2a_ebisu_town.h"
+#include "bn_regular_bg_items_wano_z3_udon_mines.h"
+#include "bn_regular_bg_items_wano_z3a_sumo_ring.h"
+#include "bn_regular_bg_items_wano_z4_ringo_bridge.h"
+#include "bn_regular_bg_items_wano_z4a_sword_graves.h"
+#include "bn_regular_bg_items_wano_z5_hakumai_port.h"
+#include "bn_regular_bg_items_wano_z6_onigashima_gate.h"
+#include "bn_regular_bg_items_wano_z6a_live_floor.h"
+#include "bn_regular_bg_items_wano_z7_kaido_keep.h"
+#include "bn_regular_bg_items_wano_z7a_skull_rooftop.h"
 // EGGHEAD ISLAND (town_id == 30)
 #include "bn_regular_bg_items_bg_egghead_512.h"
 #include "bn_regular_bg_items_bg_eh_zone1_harbor.h"
@@ -503,6 +502,7 @@ namespace
         int ph_entry_slot;  // 0=Default, 1=From East/NE/NW, 2=From East(Z5)
         int ph_g5_return_zone; // 3=Zone 3, 4=Zone 4 (tracks where player entered Zone 5 from)
         int dr_entry_slot;  // 0=Default, 1=From NW/NE/West, 2=From East/SE/North, 3=From NE(Z5)
+        int dr_zone_idx = 0;
         int nw_entry_slot = 0;
         int nw_zone_idx = 0;
     };
@@ -1646,7 +1646,7 @@ namespace
     GameState run_ph_arrival_cutscene(bn::sprite_text_generator& text_gen, WorldProgress& prog);
     GameState run_ph_zone_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog, int zone_id);
     GameState run_dr_arrival_cutscene(bn::sprite_text_generator& text_gen, WorldProgress& prog);
-    GameState run_dr_zone_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog, int zone_id);
+    GameState run_dr_wano_zone_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog, int island_id);
 
     void set_zoro_walk(bn::sprite_ptr& zoro, Facing dir, int step_f, bool moving)
     {
@@ -5605,116 +5605,104 @@ if(fmi_new_zone != 0)
     }
 
     // =========================================================================
-    // NEW WORLD ISLAND 3: DRESSROSA — 6 CONNECTED 512x512 HYBRID EXTERIOR ZONES!
-    // - Zone 1 (bg_dr_zone1_sebio_acacia):    Sebio Harbor & Acacia Port Town
-    // - Zone 2 (bg_dr_zone2_carta_primula):   Carta & Primula Canal District
-    // - Zone 3 (bg_dr_zone3_colosseum_smile): Corrida Colosseum & Toy/SMILE Qtr
-    // - Zone 4 (bg_dr_zone4_flower_hill):     Flower Hill & Upper Garden Ridge
-    // - Zone 5 (bg_dr_zone5_kings_plateau):   King's Plateau & Royal Palace
-    // - Zone 6 (bg_dr_zone6_green_bit):       Iron Bridge & Green Bit Jungle
-    // - Every zone: 960 BG + <=160 FG <= 1,120/1,216 cap, 9 banks (144c), 11x9 BFS
+    // NEW WORLD ISLANDS: DRESSROSA (13 ZONES) & WANO COUNTRY (14 ZONES) — 256x256 FIXED TPS/3/4
     // =========================================================================
-    GameState run_dr_zone_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog, int zone_id)
+    GameState run_dr_wano_zone_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog, int island_id)
     {
         bn::bg_palettes::set_transparent_color(bn::colors::black);
+        bn::bg_palettes::set_fade(bn::colors::black, 0);
+        bn::sprite_palettes::set_fade(bn::colors::black, 0);
+        bn::blending::set_fade_alpha(0);
 
-        const unsigned long long (&coll)[64] =
-            (zone_id == 1) ? COLL_DR_ZONE1 :
-            ((zone_id == 2) ? COLL_DR_ZONE2 :
-            ((zone_id == 3) ? COLL_DR_ZONE3 :
-            ((zone_id == 4) ? COLL_DR_ZONE4 :
-            ((zone_id == 5) ? COLL_DR_ZONE5 : COLL_DR_ZONE6))));
+        struct DrWano256ZoneDef
+        {
+            const bn::regular_bg_item* bg;
+            const char* title;
+            const char* sub;
+            bool is_arena;
+        };
 
-        int spawn_wx = DR_Z1_MAIN_WX;
-        int spawn_wy = DR_Z1_MAIN_WY;
-        Facing dir = Facing::UP;
-        if(zone_id == 1)
-        {
-            if(prog.dr_entry_slot == 1) { spawn_wx = DR_Z1_NW_WX; spawn_wy = DR_Z1_NW_WY; dir = Facing::DOWN; }
-            else if(prog.dr_entry_slot == 2) { spawn_wx = DR_Z1_EAST_WX; spawn_wy = DR_Z1_EAST_WY; dir = Facing::LEFT; }
-            else if(prog.dr_entry_slot == 3) { spawn_wx = DR_Z1_NE_WX; spawn_wy = DR_Z1_NE_WY; dir = Facing::DOWN; }
-            else { spawn_wx = DR_Z1_MAIN_WX; spawn_wy = DR_Z1_MAIN_WY; dir = Facing::UP; }
-        }
-        else if(zone_id == 2)
-        {
-            if(prog.dr_entry_slot == 1) { spawn_wx = DR_Z2_NE_WX; spawn_wy = DR_Z2_NE_WY; dir = Facing::DOWN; }
-            else if(prog.dr_entry_slot == 2) { spawn_wx = DR_Z2_EAST_WX; spawn_wy = DR_Z2_EAST_WY; dir = Facing::LEFT; }
-            else { spawn_wx = DR_Z2_SOUTH_WX; spawn_wy = DR_Z2_SOUTH_WY; dir = Facing::UP; }
-        }
-        else if(zone_id == 3)
-        {
-            if(prog.dr_entry_slot == 1) { spawn_wx = DR_Z3_NW_WX; spawn_wy = DR_Z3_NW_WY; dir = Facing::RIGHT; }
-            else if(prog.dr_entry_slot == 2) { spawn_wx = DR_Z3_NORTH_WX; spawn_wy = DR_Z3_NORTH_WY; dir = Facing::DOWN; }
-            else { spawn_wx = DR_Z3_SOUTH_WX; spawn_wy = DR_Z3_SOUTH_WY; dir = Facing::UP; }
-        }
-        else if(zone_id == 4)
-        {
-            if(prog.dr_entry_slot == 1) { spawn_wx = DR_Z4_EAST_WX; spawn_wy = DR_Z4_EAST_WY; dir = Facing::LEFT; }
-            else { spawn_wx = DR_Z4_SOUTH_WX; spawn_wy = DR_Z4_SOUTH_WY; dir = Facing::UP; }
-        }
-        else if(zone_id == 5)
-        {
-            if(prog.dr_entry_slot == 1) { spawn_wx = DR_Z5_WEST_WX; spawn_wy = DR_Z5_WEST_WY; dir = Facing::RIGHT; }
-            else if(prog.dr_entry_slot == 2) { spawn_wx = DR_Z5_SE_WX; spawn_wy = DR_Z5_SE_WY; dir = Facing::LEFT; }
-            else { spawn_wx = DR_Z5_SOUTH_WX; spawn_wy = DR_Z5_SOUTH_WY; dir = Facing::UP; }
-        }
-        else
-        {
-            spawn_wx = DR_Z6_SW_WX; spawn_wy = DR_Z6_SW_WY; dir = Facing::UP;
-        }
+        static constexpr DrWano256ZoneDef DR_ZONES[13] = {
+            {&bn::regular_bg_items::dr_z1a_sebio_harbor,     "DR 1/13: SEBIO HARBOR",     "[N] Acacia  [S] Ship  [R] Chart",      false},
+            {&bn::regular_bg_items::dr_z1_acacia,            "DR 2/13: ACACIA",           "[N] Carta Primula  [S] Sebio Harbor",  false},
+            {&bn::regular_bg_items::dr_z1b_carta_primula,    "DR 3/13: CARTA PRIMULA",    "[N] Colosseum  [S] Acacia",            false},
+            {&bn::regular_bg_items::dr_z2_colosseum,         "DR 4/13: COLOSSEUM",        "[N] Colosseum Ring  [S] Carta",        false},
+            {&bn::regular_bg_items::dr_z2a_colosseum_ring,   "DR 5/13: COLOSSEUM RING",   "Combat Arena - [N] Iron Br. [S] Ext",  true},
+            {&bn::regular_bg_items::dr_z3a_iron_bridge,      "DR 6/13: IRON BRIDGE",      "[N] Green Bit  [S] Colosseum Ring",    false},
+            {&bn::regular_bg_items::dr_z3_green_bit,         "DR 7/13: GREEN BIT",        "[N] Flower Hill  [S] Iron Bridge",     false},
+            {&bn::regular_bg_items::dr_z4_flower_hill,       "DR 8/13: FLOWER HILL",      "[N] Toy House  [S] Green Bit",         false},
+            {&bn::regular_bg_items::dr_z5_toy_house,         "DR 9/13: TOY HOUSE",        "[N] Under. Port  [S] Flower Hill",     false},
+            {&bn::regular_bg_items::dr_z5a_underground_port, "DR 10/13: UNDERGROUND PORT","[N] King's Plateau  [S] Toy House",    false},
+            {&bn::regular_bg_items::dr_z6_kings_plateau,     "DR 11/13: KING'S PLATEAU",  "[N] Royal Palace  [S] Under. Port",    false},
+            {&bn::regular_bg_items::dr_z7_royal_palace,      "DR 12/13: ROYAL PALACE",    "[N] Birdcage Arena  [S] Plateau",      false},
+            {&bn::regular_bg_items::dr_z7a_birdcage_arena,   "DR 13/13: BIRDCAGE ARENA",  "Boss Arena (Doflamingo) - [S] Palace", true},
+        };
 
-        bn::fixed lx = bn::fixed(spawn_wx);
+        static constexpr DrWano256ZoneDef WANO_ZONES[14] = {
+            {&bn::regular_bg_items::wano_z1_kuri_beach,      "WANO 1/14: KURI BEACH",     "[N] Bakura Town  [S] Ship [R] Chart",  false},
+            {&bn::regular_bg_items::wano_z1a_bakura_town,    "WANO 2/14: BAKURA TOWN",    "[N] Oden Castle  [S] Kuri Beach",      false},
+            {&bn::regular_bg_items::wano_z1b_oden_castle,    "WANO 3/14: ODEN CASTLE",    "[N] Flower Capital  [S] Bakura Town",  false},
+            {&bn::regular_bg_items::wano_z2_flower_capital,  "WANO 4/14: FLOWER CAPITAL", "[N] Ebisu Town  [S] Oden Castle",      false},
+            {&bn::regular_bg_items::wano_z2a_ebisu_town,     "WANO 5/14: EBISU TOWN",     "[N] Udon Mines  [S] Flower Capital",   false},
+            {&bn::regular_bg_items::wano_z3_udon_mines,      "WANO 6/14: UDON MINES",     "[N] Sumo Ring  [S] Ebisu Town",        false},
+            {&bn::regular_bg_items::wano_z3a_sumo_ring,      "WANO 7/14: SUMO RING",      "Combat Arena - [N] Ringo [S] Udon",    true},
+            {&bn::regular_bg_items::wano_z4_ringo_bridge,    "WANO 8/14: RINGO BRIDGE",   "[N] Sword Graves  [S] Sumo Ring",      false},
+            {&bn::regular_bg_items::wano_z4a_sword_graves,   "WANO 9/14: SWORD GRAVES",   "[N] Hakumai Port  [S] Ringo Bridge",   false},
+            {&bn::regular_bg_items::wano_z5_hakumai_port,    "WANO 10/14: HAKUMAI PORT",  "[N] Onigashima  [S] Sword Graves",     false},
+            {&bn::regular_bg_items::wano_z6_onigashima_gate, "WANO 11/14: ONIGASHIMA",    "[N] Live Floor  [S] Hakumai Port",     false},
+            {&bn::regular_bg_items::wano_z6a_live_floor,     "WANO 12/14: LIVE FLOOR",    "Combat Arena - [N] Keep [S] Gate",     true},
+            {&bn::regular_bg_items::wano_z7_kaido_keep,      "WANO 13/14: KAIDO KEEP",    "[N] Skull Rooftop  [S] Live Floor",    false},
+            {&bn::regular_bg_items::wano_z7a_skull_rooftop,  "WANO 14/14: SKULL ROOFTOP", "Boss Arena (Kaido) - [S] Kaido Keep",  true},
+        };
+
+        const bool is_dr = (island_id == 26);
+        const int zone_count = is_dr ? 13 : 14;
+        const int sea_island_idx = is_dr ? 25 : 28;
+        const GameState loop_state = is_dr ? GameState::DR_ZONE1_EXPLORE : GameState::WANO_ZONE1_EXPLORE;
+
+        int& zone_idx_ref = is_dr ? prog.dr_zone_idx : prog.nw_zone_idx;
+        int& entry_slot_ref = is_dr ? prog.dr_entry_slot : prog.nw_entry_slot;
+
+        int zone_idx = zone_idx_ref;
+        if(zone_idx < 0) zone_idx = 0;
+        if(zone_idx >= zone_count) zone_idx = zone_count - 1;
+        BN_ASSERT(zone_idx >= 0 && zone_idx < zone_count, "Invalid DR/Wano zone_idx: ", zone_idx);
+
+        // Read & clear entry_slot immediately
+        const int entry_slot = entry_slot_ref;
+        entry_slot_ref = 0;
+
+        const DrWano256ZoneDef& zd = is_dr ? DR_ZONES[zone_idx] : WANO_ZONES[zone_idx];
+        static constexpr unsigned long long COLL_OPEN_256[64] = {};
+
+        const int max_y = zd.is_arena ? 72 : 68;
+        const int spawn_wy = (entry_slot == 1 && zone_idx < zone_count - 1) ? -48 : 48;
+        Facing dir = (entry_slot == 1 && zone_idx < zone_count - 1) ? Facing::DOWN : Facing::UP;
+
+        bn::fixed lx = bn::fixed(0);
         bn::fixed ly = bn::fixed(spawn_wy);
         bn::fixed zx = lx, zy = ly, nx_p = lx, ny_p = ly, ux_p = lx, uy_p = ly, sx_p = lx, sy_p = ly;
-        place_crew_safe_64(coll, lx, ly, zx, zy, 1);
-        place_crew_safe_64(coll, lx, ly, nx_p, ny_p, 2);
-        place_crew_safe_64(coll, lx, ly, ux_p, uy_p, 3);
-        place_crew_safe_64(coll, lx, ly, sx_p, sy_p, 4);
+        place_crew_safe_64(COLL_OPEN_256, lx, ly, zx, zy, 1);
+        place_crew_safe_64(COLL_OPEN_256, lx, ly, nx_p, ny_p, 2);
+        place_crew_safe_64(COLL_OPEN_256, lx, ly, ux_p, uy_p, 3);
+        place_crew_safe_64(COLL_OPEN_256, lx, ly, sx_p, sy_p, 4);
 
-        bn::fixed cx = clamp_fx(lx, bn::fixed(DR_CAM_MIN_X), bn::fixed(DR_CAM_MAX_X));
-        bn::fixed cy = clamp_fx(ly, bn::fixed(DR_CAM_MIN_Y), bn::fixed(DR_CAM_MAX_Y));
-        bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
+        // Locked 256x256 camera (matches FMI; bypasses update_camera_512)
+        bn::camera_ptr cam = bn::camera_ptr::create(0, 0);
+        cam.set_position(0, 0);
 
-        const bn::regular_bg_item& bg_item =
-            (zone_id == 1) ? bn::regular_bg_items::bg_dr_zone1_sebio_acacia :
-            ((zone_id == 2) ? bn::regular_bg_items::bg_dr_zone2_carta_primula :
-            ((zone_id == 3) ? bn::regular_bg_items::bg_dr_zone3_colosseum_smile :
-            ((zone_id == 4) ? bn::regular_bg_items::bg_dr_zone4_flower_hill :
-            ((zone_id == 5) ? bn::regular_bg_items::bg_dr_zone5_kings_plateau :
-                              bn::regular_bg_items::bg_dr_zone6_green_bit))));
-        const bn::regular_bg_item& fg_item =
-            (zone_id == 1) ? bn::regular_bg_items::bg_dr_zone1_sebio_acacia_fg :
-            ((zone_id == 2) ? bn::regular_bg_items::bg_dr_zone2_carta_primula_fg :
-            ((zone_id == 3) ? bn::regular_bg_items::bg_dr_zone3_colosseum_smile_fg :
-            ((zone_id == 4) ? bn::regular_bg_items::bg_dr_zone4_flower_hill_fg :
-            ((zone_id == 5) ? bn::regular_bg_items::bg_dr_zone5_kings_plateau_fg :
-                              bn::regular_bg_items::bg_dr_zone6_green_bit_fg))));
-
-        bn::regular_bg_ptr bg = bg_item.create_bg(0, 0);
+        bn::regular_bg_ptr bg = zd.bg->create_bg(0, 0);
         bg.set_camera(cam);
         bg.set_priority(3);
-
-        bn::regular_bg_ptr bg_fg = fg_item.create_bg(0, 0);
-        bg_fg.set_camera(cam);
-        bg_fg.set_priority(1);
         AmbientMotes motes(0);
+
         ExitSignifiers exit_pins;
         {
-            static constexpr ExitPinDef Z1_PINS[] = {
-                {-140, 148, true}, {0, 204, true},
-                {-120, -226, false}, {230, -28, false}, {168, -226, false}
-            };
-            static constexpr ExitPinDef Z2_PINS[] = { {156, 224, false}, {216, -210, false}, {230, 94, false} };
-            static constexpr ExitPinDef Z3_PINS[] = { {-96, 224, false}, {-230, -180, false}, {-74, -228, false} };
-            static constexpr ExitPinDef Z4_PINS[] = { {-108, 224, false}, {230, -50, false}, {212, 224, false} };
-            static constexpr ExitPinDef Z5_PINS[] = { {-112, 224, false}, {-230, -110, false}, {230, 88, false} };
-            static constexpr ExitPinDef Z6_PINS[] = { {-112, 224, false} };
-            if(zone_id == 1) exit_pins.init(Z1_PINS, 5, cam);
-            else if(zone_id == 2) exit_pins.init(Z2_PINS, 3, cam);
-            else if(zone_id == 3) exit_pins.init(Z3_PINS, 3, cam);
-            else if(zone_id == 4) exit_pins.init(Z4_PINS, 3, cam);
-            else if(zone_id == 5) exit_pins.init(Z5_PINS, 3, cam);
-            else exit_pins.init(Z6_PINS, 1, cam);
+            ExitPinDef pins[2];
+            int pc = 0;
+            pins[pc++] = {0, max_y - 4, zone_idx == 0};
+            if(zone_idx < zone_count - 1) pins[pc++] = {0, -(max_y - 4), false};
+            exit_pins.init(pins, pc, cam);
         }
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
@@ -5749,127 +5737,56 @@ if(fmi_new_zone != 0)
             w_sprs[i]->set_camera(cam);
             w_sprs[i]->set_bg_priority(2);
         }
-        luffy_sh.set_z_order(200);
-        zoro_sh.set_z_order(200);
-        nami_sh.set_z_order(200);
-        usopp_sh.set_z_order(200);
-        sanji_sh.set_z_order(200);
-        dust.set_z_order(200);
-        vfx.set_bg_priority(1);
-        vfx.set_z_order(-250);
 
-        bn::sprite_ptr portrait = bn::sprite_items::port_luffy.create_sprite(-96, 57, 0);
-        portrait.set_visible(false);
-        portrait.set_bg_priority(0);
-        portrait.set_z_order(-450);
-
-        bn::vector<bn::sprite_ptr, 64> hud;
-        auto show_hud = [&](const char* l1, const char* l2, bool with_port) {
+        bn::vector<bn::sprite_ptr, 64> hud_text;
+        auto show_hud = [&](const char* l1, const char* l2) {
+            hud_text.clear();
             ui_bg.set_visible(true);
-            hud.clear();
-            text_gen.set_left_alignment();
-            int tx = with_port ? -74 : -106;
-            text_gen.generate(tx, 50, l1, hud);
-            text_gen.generate(tx, 64, l2, hud);
+            text_gen.set_bg_priority(0);
+            text_gen.set_z_order(-3000);
+            text_gen.generate(-106, 52, l1, hud_text);
+            text_gen.generate(-106, 64, l2, hud_text);
         };
         auto hide_hud = [&]() {
-            hud.clear();
-            portrait.set_visible(false);
+            hud_text.clear();
             ui_bg.set_visible(false);
         };
 
-        struct LandmarkInfo { int x; int y; const char* title; const char* desc; };
-        const LandmarkInfo lm_z1[7] = {
-            { -132,  140, "SEBIO HARBOR PIER:",   "Walk to pier tip or [R] to sail!" },
-            {    4,  196, "SEBIO STONE JETTY:",   "Departing Dressrosa Harbor!"      },
-            {   36,   44, "SEBIO STONE ARCH:",    "Gateway into Acacia Port Town!"   },
-            {   84,  -36, "ACACIA FOUNTAIN:",     "Living toys & flamenco square!"   },
-            { -108, -228, "NW ROAD -> ZONE 2:",   "Carta & Primula Canal District!"  },
-            {  236,  -76, "EAST AVE -> ZONE 3:",  "Corrida Colosseum & Toy House!"   },
-            {  148, -228, "NE STAIRS -> ZONE 5:", "Climbing to King's Plateau!"      }
-        };
-        const LandmarkInfo lm_z2[6] = {
-            {  164,  236, "SOUTH PLAZA -> Z1:",   "Back to Acacia & Sebio Harbor!"   },
-            { -116,  -84, "CARTA FOUNTAIN SQ.:",  "Sunlit canals & pastel villas!"   },
-            {   20, -140, "STONE AQUEDUCT:",      "High archways over Primula!"      },
-            {  -60,   12, "PRIMULA CANAL BRIDGE:","Gondola waterways of Dressrosa!"  },
-            {  212, -212, "NE PATH -> ZONE 4:",   "Climbing up to Flower Hill!"      },
-            {  220,  116, "EAST STAIRS -> Z5:",   "Ascent toward Royal Palace!"      }
-        };
-        const LandmarkInfo lm_z3[6] = {
-            { -132,  236, "SW ROAD -> ZONE 1:",   "Back to Acacia Port Town!"        },
-            { -124,  196, "TOY HOUSE & SMILE:",   "Doflamingo's secret factory!"     },
-            {   92,  -28, "CORRIDA COLOSSEUM:",   "Mera Mera no Mi tournament gate!" },
-            {   92,   28, "COLOSSEUM PROMENADE:", "Gladiators gather outside!"       },
-            { -220, -196, "NW PASS -> ZONE 5:",   "Cliff stairs to King's Plateau!"  },
-            {  -76, -236, "NORTH BRIDGE -> Z6:",  "Route to Iron Bridge & Green Bit!"}
-        };
-        const LandmarkInfo lm_z4[7] = {
-            { -156,  236, "SW TRAIL -> ZONE 2:",  "Back to Carta & Primula!"         },
-            {   -4, -124, "FLOWER HILL COTTAGE:", "Kyros's sunflower hillside home!" },
-            {  188, -180, "SUNFLOWER RIDGE:",     "Golden blooms overlooking town!"  },
-            {  228,  -52, "EAST BRIDGE -> Z5:",   "Crossing to King's Plateau!"      },
-            {   76,  148, "GARDEN FOUNTAIN:",     "Upper rose terrace & veranda!"    },
-            {  196,  100, "ROSE PERGOLA:",        "Shaded vine trellis walkway!"     },
-            {  220,  236, "SE STAIRS -> ZONE 5:", "Steps toward Royal Palace!"       }
-        };
-        const LandmarkInfo lm_z5[6] = {
-            { -116,  236, "SOUTH STAIRS -> Z1:",  "Switchback descent to Acacia!"    },
-            { -236, -108, "WEST BRIDGE -> Z4:",   "Across to Flower Hill!"           },
-            {   36,  100, "RAMPART TERRACE:",     "Fortress walls of King's Plateau!"},
-            {  -52,  -84, "PALACE COURTYARD:",    "Royal fountain & white pillars!"  },
-            {   52, -140, "ROYAL PALACE DOORS:",  "Doflamingo's throne hall entry!"  },
-            {  236,  132, "SE TUNNEL -> ZONE 3:", "Down to Corrida Colosseum!"       }
-        };
-        const LandmarkInfo lm_z6[6] = {
-            { -116,  236, "SW STAIRS -> ZONE 3:", "Back to Dressrosa & Colosseum!"   },
-            { -132,   92, "IRON BRIDGE GATE:",    "Steel span to Green Bit Island!"  },
-            {  -12,   28, "IRON BRIDGE:",         "Watch for leaping Fighting Fish!" },
-            {   92,  -76, "GREEN BIT JUNGLE:",    "Giant primeval forest canopy!"    },
-            {    4, -100, "MOSSY LOG TRAIL:",     "Dense undergrowth of Green Bit!"  },
-            {  220, -140, "TONTATTA RUINS:",      "Ancient dwarf kingdom entrance!"  }
-        };
-        const LandmarkInfo* lms =
-            (zone_id == 1) ? lm_z1 :
-            ((zone_id == 2) ? lm_z2 :
-            ((zone_id == 3) ? lm_z3 :
-            ((zone_id == 4) ? lm_z4 :
-            ((zone_id == 5) ? lm_z5 : lm_z6))));
-        const int lm_count = (zone_id == 1 || zone_id == 4) ? 7 : 6;
-
-        int walk_t = 0, walk_s = 0, tick = 0, dust_t = 0, dialog_cooldown = 0, warp_cooldown = 36;
-        bool dialog_open = false;
+        show_hud(zd.title, zd.sub);
+        int banner_timer = 75;
+        int tick = 0, walk_t = 0, walk_s = 0, dust_t = 0;
+        int dialog_cooldown = 12;
+        int warp_cooldown = 24;
         bool warp_armed = false;
 
-        if(zone_id == 1 && prog.dr_entry_slot == 0)
-        {
-            set_portrait(portrait, 0);
-            show_hud("SEBIO HARBOR (DR Z1)", "NW:Carta E:Colosseum NE:Palace [R]:Sea", true);
-            dialog_open = true;
-            dialog_cooldown = 14;
-        }
-
-        fade_in(6);
         while(true)
         {
-            bn::core::update();
             ++tick;
             motes.update(tick);
             exit_pins.update(tick);
+            bn::core::update();
+
             if(dialog_cooldown > 0) --dialog_cooldown;
             if(warp_cooldown > 0) --warp_cooldown;
-
-            if(!dialog_open && bn::keypad::select_pressed())
+            if(banner_timer > 0)
             {
-                for(int tries = 0; tries < 5; ++tries)
+                --banner_timer;
+                if(banner_timer == 0) hide_hud();
+            }
+
+            if(dialog_cooldown == 0 && bn::keypad::l_pressed())
+            {
+                int next_c = prog.active_char;
+                for(int k = 0; k < 5; ++k)
                 {
-                    prog.active_char = (prog.active_char + 1) % 5;
-                    if(prog.active_char == 0 || prog.active_char == 1) break;
-                    if(prog.active_char == 2 && prog.nami_joined) break;
-                    if(prog.active_char == 3 && prog.usopp_joined) break;
-                    if(prog.active_char == 4 && prog.sanji_joined) break;
+                    next_c = (next_c + 1) % 5;
+                    if(next_c == 0 || next_c == 1 ||
+                       (next_c == 2 && prog.nami_joined) ||
+                       (next_c == 3 && prog.usopp_joined) ||
+                       (next_c == 4 && prog.sanji_joined)) break;
                 }
-                prog.playing_zoro = (prog.active_char == 1);
+                prog.active_char = next_c;
+                dialog_cooldown = 14;
                 bn::fixed sx = (prog.active_char == 0) ? lx : ((prog.active_char == 1) ? zx : ((prog.active_char == 2) ? nx_p : ((prog.active_char == 3) ? ux_p : sx_p)));
                 bn::fixed sy = (prog.active_char == 0) ? ly : ((prog.active_char == 1) ? zy : ((prog.active_char == 2) ? ny_p : ((prog.active_char == 3) ? uy_p : sy_p)));
                 vfx.set_visible(true);
@@ -5879,9 +5796,8 @@ if(fmi_new_zone != 0)
                          prog.active_char == 0 ? "Now controlling: LUFFY" :
                          (prog.active_char == 1 ? "Now controlling: ZORO" :
                          (prog.active_char == 2 ? "Now controlling: NAMI" :
-                         (prog.active_char == 3 ? "Now controlling: USOPP" : "Now controlling: SANJI"))),
-                         prog.active_char == 0);
-                wait_frames(20);
+                         (prog.active_char == 3 ? "Now controlling: USOPP" : "Now controlling: SANJI"))));
+                wait_frames(18);
                 vfx.set_visible(false);
                 hide_hud();
                 continue;
@@ -5901,11 +5817,11 @@ if(fmi_new_zone != 0)
                 bn::fixed cx_a[5] = {lx, zx, nx_p, ux_p, sx_p};
                 bn::fixed cy_a[5] = {ly, zy, ny_p, uy_p, sy_p};
                 bool ca_a[5] = {true, true, prog.nami_joined, prog.usopp_joined, prog.sanji_joined};
-                if(prog.active_char != 0) update_crew_ai_64(coll, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.active_char != 1) update_crew_ai_64(coll, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_64(coll, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_64(coll, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_64(coll, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 0) update_crew_ai_64(COLL_OPEN_256, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 1) update_crew_ai_64(COLL_OPEN_256, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_64(COLL_OPEN_256, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_64(COLL_OPEN_256, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_64(COLL_OPEN_256, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
             }
 
             luffy.set_z_order(-(ly.integer() + 14)); luffy_sh.set_position(lx, ly + 13); luffy_sh.set_z_order(200);
@@ -5914,25 +5830,10 @@ if(fmi_new_zone != 0)
             if(usopp.visible()) { usopp.set_z_order(-(uy_p.integer() + 14)); usopp_sh.set_position(ux_p, uy_p + 13); usopp_sh.set_z_order(200); }
             if(sanji.visible()) { sanji.set_z_order(-(sy_p.integer() + 14)); sanji_sh.set_position(sx_p, sy_p + 13); sanji_sh.set_z_order(200); }
 
-            bn::fixed look_x = (dir == Facing::RIGHT) ? 14 : (dir == Facing::LEFT ? -14 : 0);
-            bn::fixed look_y = (dir == Facing::DOWN) ? 16 : (dir == Facing::UP ? -8 : 6);
-            update_camera_512(cam, cx, cy, px + look_x, py + look_y);
-
-            if(dialog_open)
-            {
-                if(prog.active_char == 0) apply_breath(luffy, tick, 0);
-                else if(prog.active_char == 1) apply_breath(zoro, tick, 0);
-                else if(prog.active_char == 2) apply_breath(nami, tick, 0);
-                else if(prog.active_char == 3) apply_breath(usopp, tick, 0);
-                else apply_breath(sanji, tick, 0);
-                if(dialog_cooldown == 0 && (bn::keypad::a_pressed() || bn::keypad::b_pressed()))
-                {
-                    dialog_open = false;
-                    dialog_cooldown = 14;
-                    hide_hud();
-                }
-                continue;
-            }
+            // Fixed 256x256 camera lock
+            px = clamp_fx(px, bn::fixed(-108), bn::fixed(108));
+            py = clamp_fx(py, bn::fixed(-max_y), bn::fixed(max_y));
+            cam.set_position(0, 0);
 
             bn::fixed dx = 0, dy = 0;
             if(bn::keypad::left_held()) { dx = bn::fixed(-1.5); dir = Facing::LEFT; }
@@ -5942,10 +5843,8 @@ if(fmi_new_zone != 0)
 
             if(dx != 0 || dy != 0)
             {
-                bn::fixed nx = clamp_fx(px + dx, bn::fixed(-248), bn::fixed(248));
-                bn::fixed ny = clamp_fx(py + dy, bn::fixed(-248), bn::fixed(248));
-                if(map_box_walkable(coll, nx.integer(), (py + 11).integer(), 5, 3)) px = nx;
-                if(map_box_walkable(coll, px.integer(), (ny + 11).integer(), 5, 3)) py = ny;
+                px = clamp_fx(px + dx, bn::fixed(-108), bn::fixed(108));
+                py = clamp_fx(py + dy, bn::fixed(-max_y), bn::fixed(max_y));
                 if(++walk_t >= TICKS_PER_WALK_FRAME)
                 {
                     walk_t = 0;
@@ -5980,159 +5879,42 @@ if(fmi_new_zone != 0)
             if(prog.sanji_joined) sanji.set_position(sx_p, sy_p);
 
             const int feet_x = px.integer();
-            const int feet_y = (py + 11).integer();
+            const int feet_y = py.integer();
+            (void)feet_x;
+            bool at_north = (zone_idx < zone_count - 1 && feet_y <= -(max_y - 6));
+            bool at_south = (feet_y >= (max_y - 6));
+            bool in_walk_warp = (at_north || at_south);
+            if(warp_cooldown == 0 && !in_walk_warp) warp_armed = true;
 
-            // [R] Return to Sea / New World Chart (or Zone 1 Sebio Harbor Pier/Jetty Tips)
-            bool z1_pier_walk = (zone_id == 1 && (
-                (feet_x >= -172 && feet_x <= -108 && feet_y >= 136) ||
-                (feet_x >= -36 && feet_x <= 36 && feet_y >= 192)));
-            bool z1_pier_btn  = (z1_pier_walk && bn::keypad::a_pressed());
-
-            bool in_walk_warp = z1_pier_walk;
-            if(zone_id == 1)
-            {
-                in_walk_warp = in_walk_warp ||
-                    (feet_x <= -68 && feet_y <= -218) ||
-                    (feet_x >= 220 && feet_y >= -116 && feet_y <= 64) ||
-                    (feet_x >= 104 && feet_x <= 228 && feet_y <= -218);
-            }
-            else if(zone_id == 2)
-            {
-                in_walk_warp = in_walk_warp ||
-                    (feet_x >= 100 && feet_y >= 218) ||
-                    (feet_x >= 184 && feet_y <= -196) ||
-                    (feet_x >= 216 && feet_y >= 28 && feet_y <= 160);
-            }
-            else if(zone_id == 3)
-            {
-                in_walk_warp = in_walk_warp ||
-                    (feet_x <= -36 && feet_y >= 218) ||
-                    (feet_x <= -216 && feet_y <= -144) ||
-                    (feet_x >= -128 && feet_x <= -20 && feet_y <= -220);
-            }
-            else if(zone_id == 4)
-            {
-                in_walk_warp = in_walk_warp ||
-                    (feet_x <= -52 && feet_y >= 218) ||
-                    (feet_x >= 216 && feet_y >= -92 && feet_y <= -8) ||
-                    (feet_x >= 176 && feet_y >= 218);
-            }
-            else if(zone_id == 5)
-            {
-                in_walk_warp = in_walk_warp ||
-                    (feet_x >= -168 && feet_x <= -56 && feet_y >= 218) ||
-                    (feet_x <= -220 && feet_y >= -152 && feet_y <= -68) ||
-                    (feet_x >= 216 && feet_y >= 40 && feet_y <= 140);
-            }
-            else if(zone_id == 6)
-            {
-                in_walk_warp = in_walk_warp ||
-                    (feet_x <= -48 && feet_y >= 218);
-            }
-            if(warp_cooldown == 0 && !in_walk_warp)
-            {
-                warp_armed = true;
-            }
-
-            if(dialog_cooldown == 0 && (bn::keypad::r_pressed() || z1_pier_btn || (warp_armed && z1_pier_walk)))
+            // Sea/Chart exit strictly on [R] OR zone 0 south edge only (never cross-wired with sub-zone warps)
+            if(dialog_cooldown == 0 && (bn::keypad::r_pressed() || (zone_idx == 0 && warp_armed && at_south)))
             {
                 show_hud("BOARDING SHIP...",
-                         prog.new_world_mode ? "Returning to New World Chart!" : "Sailing from Dressrosa!",
-                         false);
-                wait_frames(20);
-                set_sea_spawn_near_island(prog, 25, 165, 64);
+                         prog.new_world_mode ? "Returning to New World Chart!" : "Setting sail!");
+                wait_frames(18);
+                zone_idx_ref = 0;
+                entry_slot_ref = 0;
+                set_sea_spawn_near_island(prog, sea_island_idx, 165, 64);
                 fade_out(6);
                 return prog.new_world_mode ? GameState::WORLD_SEA_CHART : GameState::EAST_BLUE_SAILING;
             }
 
-            if(warp_cooldown == 0)
+            if(warp_cooldown == 0 && warp_armed)
             {
-                auto do_warp = [&](const char* title, const char* subtitle, int entry_slot, GameState target) -> GameState {
-                    show_hud(title, subtitle, false);
-                    wait_frames(14);
-                    prog.dr_entry_slot = entry_slot;
+                auto do_warp = [&](int next_idx, int next_slot) -> GameState {
+                    const DrWano256ZoneDef& nxt = is_dr ? DR_ZONES[next_idx] : WANO_ZONES[next_idx];
+                    show_hud(nxt.title, nxt.sub);
+                    wait_frames(12);
+                    zone_idx_ref = next_idx;
+                    entry_slot_ref = next_slot;
                     fade_out(6);
-                    return target;
+                    return loop_state;
                 };
-
-                if(zone_id == 1)
-                {
-                    if(warp_armed && feet_x <= -68 && feet_y <= -218)
-                        return do_warp("CARTA & PRIMULA", "Entering Canal District (Z2)...", 0, GameState::DR_ZONE2_EXPLORE);
-                    if(warp_armed && feet_x >= 220 && feet_y >= -116 && feet_y <= 64)
-                        return do_warp("CORRIDA COLOSSEUM", "Entering Toy/SMILE Quarter (Z3)...", 0, GameState::DR_ZONE3_EXPLORE);
-                    if(warp_armed && feet_x >= 104 && feet_x <= 228 && feet_y <= -218)
-                        return do_warp("KING'S PLATEAU", "Climbing to Royal Palace (Z5)...", 0, GameState::DR_ZONE5_EXPLORE);
-                }
-                else if(zone_id == 2)
-                {
-                    if(warp_armed && feet_x >= 100 && feet_y >= 218)
-                        return do_warp("SEBIO & ACACIA", "Returning to Dressrosa Zone 1...", 1, GameState::DR_ZONE1_EXPLORE);
-                    if(warp_armed && feet_x >= 184 && feet_y <= -196)
-                        return do_warp("FLOWER HILL", "Ascending to Sunflower Ridge (Z4)...", 0, GameState::DR_ZONE4_EXPLORE);
-                    if(warp_armed && feet_x >= 216 && feet_y >= 28 && feet_y <= 160)
-                        return do_warp("KING'S PLATEAU", "Climbing to Royal Palace (Z5)...", 0, GameState::DR_ZONE5_EXPLORE);
-                }
-                else if(zone_id == 3)
-                {
-                    if(warp_armed && feet_x <= -36 && feet_y >= 218)
-                        return do_warp("SEBIO & ACACIA", "Returning to Dressrosa Zone 1...", 2, GameState::DR_ZONE1_EXPLORE);
-                    if(warp_armed && feet_x <= -216 && feet_y <= -144)
-                        return do_warp("KING'S PLATEAU", "Entering Royal Palace (Z5)...", 2, GameState::DR_ZONE5_EXPLORE);
-                    if(warp_armed && feet_x >= -128 && feet_x <= -20 && feet_y <= -220)
-                        return do_warp("IRON BRIDGE & GREEN BIT", "Crossing Sea Channel (Z6)...", 0, GameState::DR_ZONE6_EXPLORE);
-                }
-                else if(zone_id == 4)
-                {
-                    if(warp_armed && feet_x <= -52 && feet_y >= 218)
-                        return do_warp("CARTA & PRIMULA", "Descending to Canal District (Z2)...", 1, GameState::DR_ZONE2_EXPLORE);
-                    if(warp_armed && ((feet_x >= 216 && feet_y >= -92 && feet_y <= -8) || (feet_x >= 176 && feet_y >= 218)))
-                        return do_warp("KING'S PLATEAU", "Crossing to Royal Palace (Z5)...", 1, GameState::DR_ZONE5_EXPLORE);
-                }
-                else if(zone_id == 5)
-                {
-                    if(warp_armed && feet_x >= -168 && feet_x <= -56 && feet_y >= 218)
-                        return do_warp("SEBIO & ACACIA", "Descending to Acacia Town (Z1)...", 3, GameState::DR_ZONE1_EXPLORE);
-                    if(warp_armed && feet_x <= -220 && feet_y >= -152 && feet_y <= -68)
-                        return do_warp("FLOWER HILL", "Crossing to Sunflower Ridge (Z4)...", 1, GameState::DR_ZONE4_EXPLORE);
-                    if(warp_armed && feet_x >= 216 && feet_y >= 40 && feet_y <= 140)
-                        return do_warp("CORRIDA COLOSSEUM", "Descending to Colosseum (Z3)...", 1, GameState::DR_ZONE3_EXPLORE);
-                }
-                else if(zone_id == 6)
-                {
-                    if(warp_armed && feet_x <= -48 && feet_y >= 218)
-                        return do_warp("CORRIDA COLOSSEUM", "Returning to Dressrosa (Z3)...", 2, GameState::DR_ZONE3_EXPLORE);
-                }
-            }
-
-            // [A] Landmark inspection
-            if(dialog_cooldown == 0 && bn::keypad::a_pressed())
-            {
-                int best_lm = -1;
-                int best_d2 = 38 * 38;
-                for(int i = 0; i < lm_count; ++i)
-                {
-                    int ldx = feet_x - lms[i].x;
-                    int ldy = feet_y - lms[i].y;
-                    int d2 = ldx * ldx + ldy * ldy;
-                    if(d2 < best_d2)
-                    {
-                        best_d2 = d2;
-                        best_lm = i;
-                    }
-                }
-                if(best_lm >= 0)
-                {
-                    bool show_p = (prog.active_char == 0);
-                    set_portrait(portrait, show_p ? 0 : -1);
-                    show_hud(lms[best_lm].title, lms[best_lm].desc, show_p);
-                    dialog_open = true;
-                    dialog_cooldown = 14;
-                }
+                if(at_north && zone_idx < zone_count - 1) return do_warp(zone_idx + 1, 0);
+                if(at_south && zone_idx > 0) return do_warp(zone_idx - 1, 1);
             }
         }
     }
-
 
     // =========================================================================
     // SHARED NEW WORLD ARRIVAL CUTSCENE (ZOU / WHOLE CAKE ISLAND / WANO / EGGHEAD)
@@ -6532,126 +6314,19 @@ if(fmi_new_zone != 0)
         bn::sprite_palettes::set_fade_intensity(0);
         bn::bg_palettes::set_transparent_color(bn::color(4, 14, 24));
 
-        const unsigned long long* coll = COLL_WANO_ZONE1;
-        const bn::regular_bg_item* bg_item = &bn::regular_bg_items::bg_wano_zone1_kuri;
-        const bn::regular_bg_item* fg_item = &bn::regular_bg_items::bg_wano_zone1_kuri_fg;
-        const char* banner_title = "WANO";
+        const unsigned long long* coll = COLL_ELBAF_ZONE1;
+        const bn::regular_bg_item* bg_item = &bn::regular_bg_items::bg_elbaf_zone1_harbor;
+        const bn::regular_bg_item* fg_item = &bn::regular_bg_items::bg_elbaf_zone1_harbor_fg;
+        const char* banner_title = "ELBAF";
         const char* banner_sub   = "[A] Inspect  [L] Swap  [R] Chart";
-        int sea_island_idx = 28;
-        int spawn_wx = 32, spawn_wy = 128;
+        int sea_island_idx = 30;
+        int spawn_wx = 0, spawn_wy = 0;
         Facing dir = Facing::UP;
 
         bn::vector<NwWarpDef, 6> warps;
         bn::vector<NwLmDef, 6> lms;
 
         if(false) {}
-        else if(island_id == 29) // WANO COUNTRY (8 ZONES)
-        {
-            sea_island_idx = 28;
-            if(zone_id == 1)
-            {
-                coll = COLL_WANO_ZONE1;
-                bg_item = &bn::regular_bg_items::bg_wano_zone1_kuri;
-                fg_item = &bn::regular_bg_items::bg_wano_zone1_kuri_fg;
-                banner_title = "WANO Z1: KURI";
-                spawn_wx = 32; spawn_wy = 128; dir = Facing::UP;
-                if(prog.nw_entry_slot == 1) { spawn_wx = 188; spawn_wy = 56; dir = Facing::LEFT; }
-                warps.push_back({96, 218, 208, 256, 152, 224, true, 0, GameState::WORLD_SEA_CHART, "BOARDING SHIP...", "Sailing from Wano Country!"});
-                warps.push_back({216, 16, 256, 104, 228, 60, false, 0, GameState::WANO_ZONE2_EXPLORE, "KIBI & AMIGASA", "Heading east to Kibi (Z2)..."});
-                lms.push_back({-44, 32, "BAKURA TOWN GATE", "Holdem's stronghold in Kuri!"});
-                lms.push_back({36, -196, "ODEN CASTLE RUINS", "Kozuki Oden's hill fortress!"});
-            }
-            else if(zone_id == 2)
-            {
-                coll = COLL_WANO_ZONE2;
-                bg_item = &bn::regular_bg_items::bg_wano_zone2_kibi_amigasa;
-                fg_item = &bn::regular_bg_items::bg_wano_zone2_kibi_amigasa_fg;
-                banner_title = "WANO Z2: KIBI";
-                spawn_wx = -180; spawn_wy = 132; dir = Facing::RIGHT;
-                if(prog.nw_entry_slot == 1) { spawn_wx = 48; spawn_wy = 168; dir = Facing::UP; }
-                else if(prog.nw_entry_slot == 2) { spawn_wx = 132; spawn_wy = -184; dir = Facing::DOWN; }
-                warps.push_back({-256, 96, -216, 176, -228, 136, false, 1, GameState::WANO_ZONE1_EXPLORE, "KURI", "Returning west to Kuri (Z1)..."});
-                warps.push_back({0, 218, 112, 256, 56, 224, false, 0, GameState::WANO_ZONE3_EXPLORE, "UDON PRISONER MINES", "Crossing bridge to Udon (Z3)..."});
-                warps.push_back({80, -256, 192, -218, 136, -226, false, 0, GameState::WANO_ZONE4_EXPLORE, "FLOWER CAPITAL", "Approaching Flower Capital (Z4)..."});
-                lms.push_back({-100, -116, "AMIGASA RUINS", "Tenguyama Hitetsu's hidden village!"});
-            }
-            else if(zone_id == 3)
-            {
-                coll = COLL_WANO_ZONE3;
-                bg_item = &bn::regular_bg_items::bg_wano_zone3_udon_mines;
-                fg_item = &bn::regular_bg_items::bg_wano_zone3_udon_mines_fg;
-                banner_title = "WANO Z3: UDON MINES";
-                spawn_wx = -84; spawn_wy = 168; dir = Facing::UP;
-                if(prog.nw_entry_slot == 1) { spawn_wx = 136; spawn_wy = -80; dir = Facing::DOWN; }
-                warps.push_back({-136, 218, -24, 256, -80, 224, false, 1, GameState::WANO_ZONE2_EXPLORE, "KIBI", "Returning to Kibi Village (Z2)..."});
-                warps.push_back({112, -196, 208, -120, 160, -156, false, 1, GameState::WANO_ZONE4_EXPLORE, "FLOWER CAPITAL", "Exiting Udon toward Capital (Z4)..."});
-                lms.push_back({36, -28, "UDON SMELTER YARD", "Prisoner Mines - Queen's Ring (Phase 1B)!"});
-            }
-            else if(zone_id == 4)
-            {
-                coll = COLL_WANO_ZONE4;
-                bg_item = &bn::regular_bg_items::bg_wano_zone4_flower_capital;
-                fg_item = &bn::regular_bg_items::bg_wano_zone4_flower_capital_fg;
-                banner_title = "WANO Z4: FLOWER CAPITAL";
-                spawn_wx = -36; spawn_wy = 168; dir = Facing::UP;
-                if(prog.nw_entry_slot == 1) { spawn_wx = -184; spawn_wy = 36; dir = Facing::RIGHT; }
-                else if(prog.nw_entry_slot == 2) { spawn_wx = 184; spawn_wy = 0; dir = Facing::LEFT; }
-                warps.push_back({-80, 218, 8, 256, -36, 224, false, 2, GameState::WANO_ZONE2_EXPLORE, "KIBI", "Heading south to Kibi (Z2)..."});
-                warps.push_back({-256, -8, -216, 80, -228, 36, false, 1, GameState::WANO_ZONE3_EXPLORE, "UDON MINES", "Heading west to Udon (Z3)..."});
-                warps.push_back({216, -48, 256, 48, 228, 0, false, 0, GameState::WANO_ZONE5_EXPLORE, "HAKUMAI & HABU PORT", "Heading east to Hakumai (Z5)..."});
-                lms.push_back({20, 20, "SHOGUN CASTLE TORII", "Orochi's Castle interior (Phase 1B)!"});
-            }
-            else if(zone_id == 5)
-            {
-                coll = COLL_WANO_ZONE5;
-                bg_item = &bn::regular_bg_items::bg_wano_zone5_hakumai_port;
-                fg_item = &bn::regular_bg_items::bg_wano_zone5_hakumai_port_fg;
-                banner_title = "WANO Z5: HAKUMAI PORT";
-                spawn_wx = -180; spawn_wy = -96; dir = Facing::RIGHT;
-                if(prog.nw_entry_slot == 1) { spawn_wx = 52; spawn_wy = -184; dir = Facing::DOWN; }
-                else if(prog.nw_entry_slot == 2) { spawn_wx = 48; spawn_wy = 56; dir = Facing::LEFT; }
-                warps.push_back({-256, -144, -216, -56, -228, -100, false, 2, GameState::WANO_ZONE4_EXPLORE, "FLOWER CAPITAL", "Returning to Flower Capital (Z4)..."});
-                warps.push_back({-8, -256, 112, -218, 52, -226, false, 0, GameState::WANO_ZONE6_EXPLORE, "RINGO GRAVEYARD", "Ascending to snowy Ringo (Z6)..."});
-                warps.push_back({-168, 168, -48, 256, -108, 192, true, 0, GameState::WORLD_SEA_CHART, "BOARDING SHIP...", "Sailing from Habu Port!"});
-                warps.push_back({96, 64, 220, 148, 152, 92, false, 0, GameState::WANO_ZONE7_EXPLORE, "RAID ON ONIGASHIMA!", "Sailing to Skull Dome (Z7)..."});
-                lms.push_back({148, 88, "HABU TORII PIER", "Walk onto the red torii pier to raid Onigashima!"});
-            }
-            else if(zone_id == 6)
-            {
-                coll = COLL_WANO_ZONE6;
-                bg_item = &bn::regular_bg_items::bg_wano_zone6_ringo_graveyard;
-                fg_item = &bn::regular_bg_items::bg_wano_zone6_ringo_graveyard_fg;
-                banner_title = "WANO Z6: RINGO";
-                spawn_wx = -88; spawn_wy = 168; dir = Facing::UP;
-                if(prog.nw_entry_slot == 1) { spawn_wx = -140; spawn_wy = -184; dir = Facing::DOWN; }
-                warps.push_back({-144, 218, -24, 256, -84, 224, false, 1, GameState::WANO_ZONE5_EXPLORE, "HAKUMAI PORT", "Descending to Hakumai Port (Z5)..."});
-                warps.push_back({-192, -256, -88, -218, -140, -226, false, 2, GameState::WANO_ZONE4_EXPLORE, "FLOWER CAPITAL", "Crossing mountain pass to Capital (Z4)..."});
-                lms.push_back({36, -76, "NORTHERN GRAVEYARD", "Eternal snowy graves of Wano's samurai!"});
-            }
-            else if(zone_id == 7)
-            {
-                coll = COLL_WANO_ZONE7;
-                bg_item = &bn::regular_bg_items::bg_wano_zone7_onigashima_entrance;
-                fg_item = &bn::regular_bg_items::bg_wano_zone7_onigashima_entrance_fg;
-                banner_title = "WANO Z7: ONIGASHIMA";
-                spawn_wx = 0; spawn_wy = 168; dir = Facing::UP;
-                if(prog.nw_entry_slot == 1) { spawn_wx = 0; spawn_wy = 64; dir = Facing::DOWN; }
-                warps.push_back({-48, 218, 48, 256, 0, 224, false, 2, GameState::WANO_ZONE5_EXPLORE, "HABU PORT", "Sailing back to Wano mainland (Z5)..."});
-                warps.push_back({-44, -76, 44, -12, 0, -40, false, 0, GameState::WANO_ZONE8_EXPLORE, "SKULL DOME ROOF!", "Ascending to Kaido's Rooftop Arena (Z8)..."});
-                lms.push_back({0, 88, "ONIGASHIMA FORTRESS", "The Beast Pirates' Skull Dome!"});
-            }
-            else
-            {
-                coll = COLL_WANO_ZONE8;
-                bg_item = &bn::regular_bg_items::bg_wano_zone8_onigashima_roof;
-                fg_item = &bn::regular_bg_items::bg_wano_zone8_onigashima_roof_fg;
-                banner_title = "WANO Z8: SKULL ROOF";
-                spawn_wx = -116; spawn_wy = 160; dir = Facing::UP;
-                warps.push_back({-192, 218, -64, 256, -128, 224, false, 1, GameState::WANO_ZONE7_EXPLORE, "SKULL ENTRANCE", "Descending to Skull Entrance (Z7)..."});
-                lms.push_back({-12, -4, "ROOFTOP BATTLEGROUND", "Site of the Raid on Onigashima climax!"});
-                lms.push_back({68, -116, "KAIDO'S PAVILION", "Performance Floor interior (Phase 1B)!"});
-            }
-        }
         else if(island_id == 31) // ELBAF (6 ZONES)
         {
             sea_island_idx = 30;
@@ -18612,22 +18287,12 @@ int main()
                 state = run_dr_arrival_cutscene(text_gen, prog);
                 break;
             case GameState::DR_ZONE1_EXPLORE:
-                state = run_dr_zone_explore(text_gen, prog, 1);
-                break;
             case GameState::DR_ZONE2_EXPLORE:
-                state = run_dr_zone_explore(text_gen, prog, 2);
-                break;
             case GameState::DR_ZONE3_EXPLORE:
-                state = run_dr_zone_explore(text_gen, prog, 3);
-                break;
             case GameState::DR_ZONE4_EXPLORE:
-                state = run_dr_zone_explore(text_gen, prog, 4);
-                break;
             case GameState::DR_ZONE5_EXPLORE:
-                state = run_dr_zone_explore(text_gen, prog, 5);
-                break;
             case GameState::DR_ZONE6_EXPLORE:
-                state = run_dr_zone_explore(text_gen, prog, 6);
+                state = run_dr_wano_zone_explore(text_gen, prog, 26);
                 break;
             case GameState::ZOU_ARRIVAL_CUTSCENE:
                 state = run_nw_arrival_cutscene(text_gen, prog, 27);
@@ -18652,28 +18317,14 @@ int main()
                 state = run_nw_arrival_cutscene(text_gen, prog, 29);
                 break;
             case GameState::WANO_ZONE1_EXPLORE:
-                state = run_nw_zone_explore(text_gen, prog, 29, 1);
-                break;
             case GameState::WANO_ZONE2_EXPLORE:
-                state = run_nw_zone_explore(text_gen, prog, 29, 2);
-                break;
             case GameState::WANO_ZONE3_EXPLORE:
-                state = run_nw_zone_explore(text_gen, prog, 29, 3);
-                break;
             case GameState::WANO_ZONE4_EXPLORE:
-                state = run_nw_zone_explore(text_gen, prog, 29, 4);
-                break;
             case GameState::WANO_ZONE5_EXPLORE:
-                state = run_nw_zone_explore(text_gen, prog, 29, 5);
-                break;
             case GameState::WANO_ZONE6_EXPLORE:
-                state = run_nw_zone_explore(text_gen, prog, 29, 6);
-                break;
             case GameState::WANO_ZONE7_EXPLORE:
-                state = run_nw_zone_explore(text_gen, prog, 29, 7);
-                break;
             case GameState::WANO_ZONE8_EXPLORE:
-                state = run_nw_zone_explore(text_gen, prog, 29, 8);
+                state = run_dr_wano_zone_explore(text_gen, prog, 29);
                 break;
             case GameState::EGGHEAD_ARRIVAL_CUTSCENE:
                 state = run_nw_arrival_cutscene(text_gen, prog, 30);
