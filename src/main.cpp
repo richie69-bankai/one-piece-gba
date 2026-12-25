@@ -2594,19 +2594,22 @@ namespace
                 apply_region_tint(cur_reg);
             }
 
-            wave_scroll += (speed > bn::fixed(0.2)) ? speed * bn::fixed(0.65) : bn::fixed(0.22);
-            int cur_wave_phase = (wave_scroll / 3).integer();
 #if SEA_WAVE_SPIKE
             if(wave_spike_on)
             {
-                last_wave_phase = cur_wave_phase;
+                if(abs_fx(speed) > bn::fixed(0.05)) wave_scroll += speed * bn::fixed(0.70);
+                last_wave_phase = (wave_scroll / 3).integer();
             }
             else
 #endif
-            if(cur_wave_phase != last_wave_phase)
             {
-                last_wave_phase = cur_wave_phase;
-                animate_sea_ocean_palette(sky_pal, cur_wave_phase);
+                wave_scroll += (speed > bn::fixed(0.2)) ? speed * bn::fixed(0.65) : bn::fixed(0.22);
+                int cur_wave_phase = (wave_scroll / 3).integer();
+                if(cur_wave_phase != last_wave_phase)
+                {
+                    last_wave_phase = cur_wave_phase;
+                    animate_sea_ocean_palette(sky_pal, cur_wave_phase);
+                }
             }
 
             // Smooth lateral boat carving sway across the waves (+-18 px!)
@@ -2619,15 +2622,17 @@ namespace
 #if SEA_WAVE_SPIKE
             if(wave_spike_on)
             {
-                // Slow-scrolling far horizon parallax (moves minimally with camera turn)
-                sky.set_x(-(yaw_fx * bn::fixed(0.35)) + shake_ox);
+                // Sync BG1 sky & rect_window cleanly to dynamic horizon_y (zero gap/seam!)
+                sky.set_position(-(yaw_fx * bn::fixed(0.35)) + shake_ox,
+                                 bn::fixed(cur_buoy.horizon_y - sea_tps::BASE_HORIZON_Y));
+                sea_tps::update_ocean_window_horizon(cur_buoy.horizon_y);
                 if(ocean_hbe_x && ocean_hbe_y)
                 {
-                    sea_tps::update_hdma_ocean_waves(hdma_dx, hdma_dy, tick, wave_scroll, prog.sea_yaw, spike_weather);
+                    sea_tps::update_hdma_ocean_waves(hdma_dx, hdma_dy, tick, wave_scroll, speed,
+                                                     prog.sea_yaw, cur_buoy.horizon_y, spike_weather);
                     ocean_hbe_x->reload_deltas_ref();
                     ocean_hbe_y->reload_deltas_ref();
                 }
-                // Lock base Y to 0 so horizon stays sealed at y=80; HDMA Y scrolls water downward seamlessly!
                 ocean_bg.set_position(-(yaw_fx * 2) - (boat_sway / 2) + shake_ox, bn::fixed(0));
             }
             else
