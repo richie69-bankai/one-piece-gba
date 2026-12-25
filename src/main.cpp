@@ -455,19 +455,12 @@ namespace
         DOWN = 0,
         UP = 1,
         RIGHT = 2,
-        LEFT = 3,
-        DOWN_RIGHT = 4,
-        UP_RIGHT = 5,
-        UP_LEFT = 6,
-        DOWN_LEFT = 7
+        LEFT = 3
     };
 
     inline Facing resolve_facing8(bn::fixed dx, bn::fixed dy, Facing cur)
     {
-        if(dx > 0 && dy > 0) return Facing::DOWN_RIGHT;
-        if(dx > 0 && dy < 0) return Facing::UP_RIGHT;
-        if(dx < 0 && dy < 0) return Facing::UP_LEFT;
-        if(dx < 0 && dy > 0) return Facing::DOWN_LEFT;
+        if(dx != 0 && dy != 0) return (dx > 0) ? Facing::RIGHT : Facing::LEFT;
         if(dx > 0) return Facing::RIGHT;
         if(dx < 0) return Facing::LEFT;
         if(dy < 0) return Facing::UP;
@@ -475,20 +468,9 @@ namespace
         return cur;
     }
 
-    inline bool is_facing_left(Facing dir)
-    {
-        return dir == Facing::LEFT || dir == Facing::UP_LEFT || dir == Facing::DOWN_LEFT;
-    }
-
-    inline bool is_facing_up(Facing dir)
-    {
-        return dir == Facing::UP || dir == Facing::UP_LEFT || dir == Facing::UP_RIGHT;
-    }
-
-    inline bool is_facing_down(Facing dir)
-    {
-        return dir == Facing::DOWN || dir == Facing::DOWN_LEFT || dir == Facing::DOWN_RIGHT;
-    }
+    inline bool is_facing_left(Facing dir) { return dir == Facing::LEFT; }
+    inline bool is_facing_up(Facing dir)   { return dir == Facing::UP; }
+    inline bool is_facing_down(Facing dir) { return dir == Facing::DOWN; }
 
     struct DialogLine
     {
@@ -687,19 +669,20 @@ namespace
 
     void set_luffy_walk(bn::sprite_ptr& spr, Facing dir, int col)
     {
-        int d8 = 0;
+        int d4 = 0; // 0=South, 1=East, 2=North, 3=West
         switch(dir)
         {
-            case Facing::DOWN:       d8 = 0; break; // south
-            case Facing::DOWN_RIGHT: d8 = 1; break; // south-east
-            case Facing::RIGHT:      d8 = 2; break; // east
-            case Facing::UP_RIGHT:   d8 = 3; break; // north-east
-            case Facing::UP:         d8 = 4; break; // north
-            case Facing::UP_LEFT:    d8 = 5; break; // north-west
-            case Facing::LEFT:       d8 = 6; break; // west
-            case Facing::DOWN_LEFT:  d8 = 7; break; // south-west
+            case Facing::DOWN:  d4 = 0; break;
+            case Facing::RIGHT: d4 = 1; break;
+            case Facing::UP:    d4 = 2; break;
+            case Facing::LEFT:  d4 = 3; break;
         }
-        spr.set_item(bn::sprite_items::luffy_walk, d8 * 8 + (col & 7));
+        if(d4 < 0) d4 = 0;
+        if(d4 > 3) d4 = 3;
+        int frame_idx = d4 * 8 + (col & 7);
+        if(frame_idx < 0) frame_idx = 0;
+        if(frame_idx > 31) frame_idx = 31;
+        spr.set_item(bn::sprite_items::luffy_walk, frame_idx);
         spr.set_horizontal_flip(false);
     }
 
@@ -1194,7 +1177,7 @@ namespace
                         dust_t = 9;
                     }
                 }
-                set_luffy_walk(luffy, dir, (tick / 5) & 7);
+                set_luffy_walk(luffy, dir, (tick / 6) & 7);
                 luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04));
             }
             else
@@ -1274,7 +1257,7 @@ namespace
         boat.set_bg_priority(2);
         boat.set_scale(bn::fixed(0.85), bn::fixed(0.85));
         boat.set_z_order(-15);
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(-72, 20, 16);
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(-72, 20, 8);
         luffy.set_bg_priority(2);
         luffy.set_z_order(-10);
         bn::sprite_ptr wake = bn::sprite_items::ui_fx.create_sprite(-102, 40, UI_WAVE_CREST);
@@ -1373,7 +1356,7 @@ namespace
             }
             else if(state != 4)
             {
-                luffy.set_item(bn::sprite_items::luffy_walk, 16);
+                luffy.set_item(bn::sprite_items::luffy_walk, 8);
                 apply_breath(luffy, tick, 0);
             }
             luffy.set_position(-72, 20 + bob);
@@ -1907,7 +1890,7 @@ namespace
         int step_f = (tick / 7) & 3;
         if(slot == 0)
         {
-            if(moved) set_luffy_walk(spr, fdir, (tick / 5) & 7);
+            if(moved) set_luffy_walk(spr, fdir, (tick / 6) & 7);
             else { set_luffy_walk(spr, fdir, 0); apply_breath(spr, tick, 0); }
         }
         else if(slot == 1)
@@ -2068,7 +2051,7 @@ namespace
         int step_f = (tick / 7) & 3;
         if(slot == 0)
         {
-            if(moved) set_luffy_walk(spr, fdir, (tick / 5) & 7);
+            if(moved) set_luffy_walk(spr, fdir, (tick / 6) & 7);
             else { set_luffy_walk(spr, fdir, 0); apply_breath(spr, tick, 0); }
         }
         else if(slot == 1)
@@ -2130,7 +2113,7 @@ namespace
         boat.set_bg_priority(1);
         boat.set_z_order(-40);
 
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(0, 18, 32);
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(0, 18, 16);
         luffy.set_bg_priority(1);
         luffy.set_z_order(-45);
 
@@ -3055,7 +3038,7 @@ namespace
         ui_bg.set_priority(0);
         ui_bg.set_visible(false);
 
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 32);
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16);
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         bn::sprite_ptr zoro = bn::sprite_items::npc_zoro.create_sprite(zx, zy, 0);
         bn::sprite_ptr zoro_sh = bn::sprite_items::ui_fx.create_sprite(zx, zy + 13, UI_GROUND_SHADOW);
@@ -3473,7 +3456,7 @@ namespace
                         dust_t = 9;
                     }
                 }
-                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, (tick / 5) & 7); luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04)); }
+                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, (tick / 6) & 7); luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04)); }
                 else if(prog.active_char == 1) { set_zoro_walk(zoro, dir, walk_s, true); zoro.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
                 else if(prog.active_char == 2) { set_nami_walk(nami, dir, walk_s, true); nami.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
                 else if(prog.active_char == 3) { set_usopp_walk(usopp, dir, walk_s, true); usopp.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
@@ -3553,7 +3536,7 @@ namespace
         ui_bg.set_priority(0);
         ui_bg.set_visible(false);
 
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 32);
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16);
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         bn::sprite_ptr zoro = bn::sprite_items::npc_zoro.create_sprite(zx, zy, 0);
         bn::sprite_ptr zoro_sh = bn::sprite_items::ui_fx.create_sprite(zx, zy + 13, UI_GROUND_SHADOW);
@@ -3751,7 +3734,7 @@ namespace
                         dust_t = 9;
                     }
                 }
-                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, (tick / 5) & 7); luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04)); }
+                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, (tick / 6) & 7); luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04)); }
                 else if(prog.active_char == 1) { set_zoro_walk(zoro, dir, walk_s, true); zoro.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
                 else if(prog.active_char == 2) { set_nami_walk(nami, dir, walk_s, true); nami.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
                 else if(prog.active_char == 3) { set_usopp_walk(usopp, dir, walk_s, true); usopp.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
@@ -3829,7 +3812,7 @@ namespace
         ui_bg.set_priority(0);
         ui_bg.set_visible(false);
 
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 32);
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16);
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         bn::sprite_ptr zoro = bn::sprite_items::npc_zoro.create_sprite(zx, zy, 0);
         bn::sprite_ptr zoro_sh = bn::sprite_items::ui_fx.create_sprite(zx, zy + 13, UI_GROUND_SHADOW);
@@ -4028,7 +4011,7 @@ namespace
                         dust_t = 9;
                     }
                 }
-                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, (tick / 5) & 7); luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04)); }
+                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, (tick / 6) & 7); luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04)); }
                 else if(prog.active_char == 1) { set_zoro_walk(zoro, dir, walk_s, true); zoro.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
                 else if(prog.active_char == 2) { set_nami_walk(nami, dir, walk_s, true); nami.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
                 else if(prog.active_char == 3) { set_usopp_walk(usopp, dir, walk_s, true); usopp.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
@@ -4107,7 +4090,7 @@ namespace
         ui_bg.set_priority(0);
         ui_bg.set_visible(false);
 
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 32);
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16);
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         bn::sprite_ptr zoro = bn::sprite_items::npc_zoro.create_sprite(zx, zy, 0);
         bn::sprite_ptr zoro_sh = bn::sprite_items::ui_fx.create_sprite(zx, zy + 13, UI_GROUND_SHADOW);
@@ -4306,7 +4289,7 @@ namespace
                         dust_t = 9;
                     }
                 }
-                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, (tick / 5) & 7); luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04)); }
+                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, (tick / 6) & 7); luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04)); }
                 else if(prog.active_char == 1) { set_zoro_walk(zoro, dir, walk_s, true); zoro.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
                 else if(prog.active_char == 2) { set_nami_walk(nami, dir, walk_s, true); nami.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
                 else if(prog.active_char == 3) { set_usopp_walk(usopp, dir, walk_s, true); usopp.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
@@ -4636,7 +4619,7 @@ namespace
         ui_bg.set_priority(0);
         ui_bg.set_visible(false);
 
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 32);
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16);
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         bn::sprite_ptr zoro = bn::sprite_items::npc_zoro.create_sprite(zx, zy, 0);
         bn::sprite_ptr zoro_sh = bn::sprite_items::ui_fx.create_sprite(zx, zy + 13, UI_GROUND_SHADOW);
@@ -4921,7 +4904,7 @@ if(fmi_new_zone != 0)
                         dust_t = 9;
                     }
                 }
-                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, (tick / 5) & 7); luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04)); }
+                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, (tick / 6) & 7); luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04)); }
                 else if(prog.active_char == 1) { set_zoro_walk(zoro, dir, walk_s, true); zoro.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
                 else if(prog.active_char == 2) { set_nami_walk(nami, dir, walk_s, true); nami.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
                 else if(prog.active_char == 3) { set_usopp_walk(usopp, dir, walk_s, true); usopp.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
@@ -5405,7 +5388,7 @@ if(fmi_new_zone != 0)
         ui_bg.set_priority(0);
         ui_bg.set_visible(false);
 
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 32);
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16);
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         bn::sprite_ptr zoro = bn::sprite_items::npc_zoro.create_sprite(zx, zy, 0);
         bn::sprite_ptr zoro_sh = bn::sprite_items::ui_fx.create_sprite(zx, zy + 13, UI_GROUND_SHADOW);
@@ -5558,7 +5541,7 @@ if(fmi_new_zone != 0)
                         dust_t = 9;
                     }
                 }
-                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, (tick / 5) & 7); luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04)); }
+                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, (tick / 6) & 7); luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04)); }
                 else if(prog.active_char == 1) { set_zoro_walk(zoro, dir, walk_s, true); zoro.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
                 else if(prog.active_char == 2) { set_nami_walk(nami, dir, walk_s, true); nami.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
                 else if(prog.active_char == 3) { set_usopp_walk(usopp, dir, walk_s, true); usopp.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
@@ -5768,7 +5751,7 @@ if(fmi_new_zone != 0)
         ui_bg.set_priority(0);
         ui_bg.set_visible(false);
 
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 32);
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16);
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         bn::sprite_ptr zoro = bn::sprite_items::npc_zoro.create_sprite(zx, zy, 0);
         bn::sprite_ptr zoro_sh = bn::sprite_items::ui_fx.create_sprite(zx, zy + 13, UI_GROUND_SHADOW);
@@ -5919,7 +5902,7 @@ if(fmi_new_zone != 0)
                         dust_t = 9;
                     }
                 }
-                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, (tick / 5) & 7); luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04)); }
+                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, (tick / 6) & 7); luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04)); }
                 else if(prog.active_char == 1) { set_zoro_walk(zoro, dir, walk_s, true); zoro.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
                 else if(prog.active_char == 2) { set_nami_walk(nami, dir, walk_s, true); nami.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
                 else if(prog.active_char == 3) { set_usopp_walk(usopp, dir, walk_s, true); usopp.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
@@ -6165,7 +6148,7 @@ if(fmi_new_zone != 0)
         ui_bg.set_priority(0);
         ui_bg.set_visible(false);
 
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 32);
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16);
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         bn::sprite_ptr zoro = bn::sprite_items::npc_zoro.create_sprite(zx, zy, 0);
         bn::sprite_ptr zoro_sh = bn::sprite_items::ui_fx.create_sprite(zx, zy + 13, UI_GROUND_SHADOW);
@@ -6316,7 +6299,7 @@ if(fmi_new_zone != 0)
                         dust_t = 9;
                     }
                 }
-                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, (tick / 5) & 7); luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04)); }
+                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, (tick / 6) & 7); luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04)); }
                 else if(prog.active_char == 1) { set_zoro_walk(zoro, dir, walk_s, true); zoro.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
                 else if(prog.active_char == 2) { set_nami_walk(nami, dir, walk_s, true); nami.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
                 else if(prog.active_char == 3) { set_usopp_walk(usopp, dir, walk_s, true); usopp.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
@@ -6476,7 +6459,7 @@ if(fmi_new_zone != 0)
         ui_bg.set_visible(false);
 
         const int sh_dy = is_elbaph ? 7 : 13;
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 32);
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16);
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + sh_dy, UI_GROUND_SHADOW);
         bn::sprite_ptr zoro = bn::sprite_items::npc_zoro.create_sprite(zx, zy, 0);
         bn::sprite_ptr zoro_sh = bn::sprite_items::ui_fx.create_sprite(zx, zy + sh_dy, UI_GROUND_SHADOW);
@@ -6657,7 +6640,7 @@ if(fmi_new_zone != 0)
                         dust_t = 9;
                     }
                 }
-                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, (tick / 5) & 7); if(!is_elbaph) luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04)); }
+                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, (tick / 6) & 7); if(!is_elbaph) luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04)); }
                 else if(prog.active_char == 1) { set_zoro_walk(zoro, dir, walk_s, true); if(!is_elbaph) zoro.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
                 else if(prog.active_char == 2) { set_nami_walk(nami, dir, walk_s, true); if(!is_elbaph) nami.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
                 else if(prog.active_char == 3) { set_usopp_walk(usopp, dir, walk_s, true); if(!is_elbaph) usopp.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
@@ -7138,7 +7121,7 @@ if(fmi_new_zone != 0)
         ui_bg.set_priority(0);
         ui_bg.set_visible(false);
 
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16);
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 8);
         luffy.set_horizontal_flip(true);
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
 
@@ -7508,7 +7491,7 @@ if(fmi_new_zone != 0)
                 }
                 else
                 {
-                    set_luffy_walk(luffy, dir, (tick / 5) & 7);
+                    set_luffy_walk(luffy, dir, (tick / 6) & 7);
                     luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04));
                 }
             }
@@ -7649,7 +7632,7 @@ if(fmi_new_zone != 0)
             ui_bg.set_priority(0);
             ui_bg.set_visible(false);
 
-            bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16);
+            bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 8);
             bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
             bn::sprite_ptr helmeppo = bn::sprite_items::npc_helmeppo.create_sprite(92, -32, 0);
             helmeppo.set_visible(floor >= 2);
@@ -7790,7 +7773,7 @@ if(fmi_new_zone != 0)
                             if(map_box_walkable(COLL_MARINE_FLOOR, (lx + dx).integer(), (ly + 10).integer(), 6, 4)) lx += dx;
                             if(map_box_walkable(COLL_MARINE_FLOOR, lx.integer(), (ly + dy + 10).integer(), 6, 4)) ly += dy;
                             if(++walk_t >= TICKS_PER_WALK_FRAME) { walk_t = 0; walk_s = (walk_s + 1) & 3; }
-                            set_luffy_walk(luffy, dir, (tick / 5) & 7);
+                            set_luffy_walk(luffy, dir, (tick / 6) & 7);
                         }
                         else { set_luffy_walk(luffy, dir, 0); apply_breath(luffy, tick, 0); }
                     }
@@ -7958,7 +7941,7 @@ if(fmi_new_zone != 0)
             ui_bg.set_priority(0);
             ui_bg.set_visible(false);
 
-            bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(0, 64, 32);
+            bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(0, 64, 16);
             luffy.set_camera(cam); luffy.set_bg_priority(2);
             bn::sprite_ptr morgan = bn::sprite_items::morgan_boss.create_sprite(0, -16, 0);
             morgan.set_camera(cam); morgan.set_bg_priority(2);
@@ -8075,7 +8058,7 @@ if(fmi_new_zone != 0)
         ui_bg.set_priority(0);
         ui_bg.set_visible(false);
 
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16);
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 8);
         luffy.set_horizontal_flip(true);
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
 
@@ -8363,7 +8346,7 @@ if(fmi_new_zone != 0)
                 }
                 if(prog.active_char == 0)
                 {
-                    set_luffy_walk(luffy, dir, (tick / 5) & 7);
+                    set_luffy_walk(luffy, dir, (tick / 6) & 7);
                     luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04));
                 }
                 else if(prog.active_char == 1)
@@ -8476,7 +8459,7 @@ if(fmi_new_zone != 0)
         ui_bg.set_priority(0);
 
         bn::sprite_ptr hero = as_zoro ? bn::sprite_items::npc_zoro.create_sprite(lx, ly, 6)
-                                      : bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16);
+                                      : bn::sprite_items::luffy_walk.create_sprite(lx, ly, 8);
         bn::sprite_ptr hero_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         hero.set_camera(cam); hero.set_bg_priority(2);
         hero_sh.set_camera(cam); hero_sh.set_bg_priority(2);
@@ -8676,7 +8659,7 @@ if(fmi_new_zone != 0)
                         if(map_box_walkable(COLL_SHELLS_ARENA, lx.integer(), (ly + dy + 10).integer(), 6, 4)) ly += dy;
                         if(++walk_t >= TICKS_PER_WALK_FRAME) { walk_t = 0; walk_s = (walk_s + 1) & 3; }
                         if(as_zoro) set_zoro_walk(hero, dir, walk_s, true);
-                        else set_luffy_walk(hero, dir, (tick / 5) & 7);
+                        else set_luffy_walk(hero, dir, (tick / 6) & 7);
                     }
                     else
                     {
@@ -9095,7 +9078,7 @@ if(fmi_new_zone != 0)
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
         ui_bg.set_priority(0); ui_bg.set_visible(false);
 
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 32);
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16);
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         bn::sprite_ptr zoro = bn::sprite_items::npc_zoro.create_sprite(zx, zy, 0);
         bn::sprite_ptr zoro_sh = bn::sprite_items::ui_fx.create_sprite(zx, zy + 13, UI_GROUND_SHADOW);
@@ -9370,7 +9353,7 @@ if(fmi_new_zone != 0)
                         dust_t = 9;
                     }
                 }
-                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, (tick / 5) & 7); luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04)); }
+                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, (tick / 6) & 7); luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04)); }
                 else if(prog.active_char == 1) { set_zoro_walk(zoro, dir, walk_s, true); zoro.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
                 else if(prog.active_char == 2) { set_nami_walk(nami, dir, walk_s, true); nami.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
                 else { set_usopp_walk(usopp, dir, walk_s, true); usopp.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
@@ -9475,7 +9458,7 @@ if(fmi_new_zone != 0)
 
         bn::sprite_ptr hero = (hero_id == 1) ? bn::sprite_items::npc_zoro.create_sprite(lx, ly, 6) :
                               ((hero_id == 3) ? bn::sprite_items::npc_usopp.create_sprite(lx, ly, 5)
-                                              : bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16));
+                                              : bn::sprite_items::luffy_walk.create_sprite(lx, ly, 8));
         bn::sprite_ptr hero_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         hero.set_camera(cam); hero.set_bg_priority(2);
         hero_sh.set_camera(cam); hero_sh.set_bg_priority(2);
@@ -9684,7 +9667,7 @@ if(fmi_new_zone != 0)
                         if(++walk_t >= TICKS_PER_WALK_FRAME) { walk_t = 0; walk_s = (walk_s + 1) & 3; }
                         if(hero_id == 1) set_zoro_walk(hero, dir, walk_s, true);
                         else if(hero_id == 3) set_usopp_walk(hero, dir, walk_s, true);
-                        else set_luffy_walk(hero, dir, (tick / 5) & 7);
+                        else set_luffy_walk(hero, dir, (tick / 6) & 7);
                     }
                     else
                     {
@@ -10211,7 +10194,7 @@ if(fmi_new_zone != 0)
         ui_bg.set_priority(0);
         ui_bg.set_visible(false);
 
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16);
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 8);
         luffy.set_horizontal_flip(true);
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
 
@@ -10501,7 +10484,7 @@ if(fmi_new_zone != 0)
                         dust_t = 9;
                     }
                 }
-                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, (tick / 5) & 7); luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04)); }
+                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, (tick / 6) & 7); luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04)); }
                 else if(prog.active_char == 1) { set_zoro_walk(zoro, dir, walk_s, true); zoro.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
                 else if(prog.active_char == 2) { set_nami_walk(nami, dir, walk_s, true); nami.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
                 else if(prog.active_char == 3) { set_usopp_walk(usopp, dir, walk_s, true); usopp.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.96) : bn::fixed(1.04)); }
@@ -10608,7 +10591,7 @@ if(fmi_new_zone != 0)
 
         bn::sprite_ptr hero = (hero_id == 1) ? bn::sprite_items::npc_zoro.create_sprite(lx, ly, 6) :
                               ((hero_id == 3) ? bn::sprite_items::npc_sanji.create_sprite(lx, ly, 5)
-                                              : bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16));
+                                              : bn::sprite_items::luffy_walk.create_sprite(lx, ly, 8));
         bn::sprite_ptr hero_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         hero.set_camera(cam); hero.set_bg_priority(2);
         hero_sh.set_camera(cam); hero_sh.set_bg_priority(2);
@@ -10768,7 +10751,7 @@ if(fmi_new_zone != 0)
                         if(++walk_t >= TICKS_PER_WALK_FRAME) { walk_t = 0; walk_s = (walk_s + 1) & 3; }
                         if(hero_id == 1) set_zoro_walk(hero, dir, walk_s, true);
                         else if(hero_id == 3) set_sanji_walk(hero, dir, walk_s, true);
-                        else set_luffy_walk(hero, dir, (tick / 5) & 7);
+                        else set_luffy_walk(hero, dir, (tick / 6) & 7);
                     }
                     else
                     {
@@ -11087,7 +11070,7 @@ if(fmi_new_zone != 0)
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
         ui_bg.set_priority(0); ui_bg.set_visible(false);
 
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16);
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 8);
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         bn::sprite_ptr zoro = bn::sprite_items::npc_zoro.create_sprite(zx, zy, 0);
         bn::sprite_ptr zoro_sh = bn::sprite_items::ui_fx.create_sprite(zx, zy + 13, UI_GROUND_SHADOW);
@@ -11322,7 +11305,7 @@ if(fmi_new_zone != 0)
                     walk_t = 0; walk_s = (walk_s + 1) & 3;
                     if(walk_s == 0 || walk_s == 2) { dust.set_visible(true); dust.set_position(px - dx * 3, py + 12); dust.set_z_order(200); dust_t = 9; }
                 }
-                if(prog.active_char == 0) set_luffy_walk(luffy, dir, (tick / 5) & 7);
+                if(prog.active_char == 0) set_luffy_walk(luffy, dir, (tick / 6) & 7);
                 else if(prog.active_char == 1) set_zoro_walk(zoro, dir, walk_s, true);
                 else if(prog.active_char == 2) set_nami_walk(nami, dir, walk_s, true);
                 else if(prog.active_char == 3) set_usopp_walk(usopp, dir, walk_s, true);
@@ -11411,7 +11394,7 @@ if(fmi_new_zone != 0)
         bn::sprite_ptr hero = (hero_id == 1) ? bn::sprite_items::npc_zoro.create_sprite(lx, ly, 6) :
                               ((hero_id == 3) ? bn::sprite_items::npc_usopp.create_sprite(lx, ly, 5) :
                               ((hero_id == 4) ? bn::sprite_items::npc_sanji.create_sprite(lx, ly, 5)
-                                              : bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16)));
+                                              : bn::sprite_items::luffy_walk.create_sprite(lx, ly, 8)));
         bn::sprite_ptr hero_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         hero.set_camera(cam); hero.set_bg_priority(2);
         hero_sh.set_camera(cam); hero_sh.set_bg_priority(2);
@@ -11567,7 +11550,7 @@ if(fmi_new_zone != 0)
                         if(hero_id == 1) set_zoro_walk(hero, dir, walk_s, true);
                         else if(hero_id == 3) set_usopp_walk(hero, dir, walk_s, true);
                         else if(hero_id == 4) set_sanji_walk(hero, dir, walk_s, true);
-                        else set_luffy_walk(hero, dir, (tick / 5) & 7);
+                        else set_luffy_walk(hero, dir, (tick / 6) & 7);
                     }
                     else
                     {
@@ -11894,7 +11877,7 @@ if(fmi_new_zone != 0)
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
         ui_bg.set_priority(0); ui_bg.set_visible(false);
 
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 32);
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16);
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         bn::sprite_ptr zoro = bn::sprite_items::npc_zoro.create_sprite(zx, zy, 0);
         bn::sprite_ptr zoro_sh = bn::sprite_items::ui_fx.create_sprite(zx, zy + 13, UI_GROUND_SHADOW);
@@ -12117,7 +12100,7 @@ if(fmi_new_zone != 0)
                     walk_t = 0; walk_s = (walk_s + 1) & 3;
                     if(walk_s == 0 || walk_s == 2) { dust.set_visible(true); dust.set_position(px - dx * 3, py + 12); dust_t = 9; }
                 }
-                if(prog.active_char == 0) set_luffy_walk(luffy, dir, (tick / 5) & 7);
+                if(prog.active_char == 0) set_luffy_walk(luffy, dir, (tick / 6) & 7);
                 else if(prog.active_char == 1) set_zoro_walk(zoro, dir, walk_s, true);
                 else if(prog.active_char == 2) set_nami_walk(nami, dir, walk_s, true);
                 else if(prog.active_char == 3) set_usopp_walk(usopp, dir, walk_s, true);
@@ -12204,7 +12187,7 @@ if(fmi_new_zone != 0)
         ui_bg.set_priority(0);
 
         bn::sprite_ptr hero = as_zoro ? bn::sprite_items::npc_zoro.create_sprite(lx, ly, 6)
-                                      : bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16);
+                                      : bn::sprite_items::luffy_walk.create_sprite(lx, ly, 8);
         bn::sprite_ptr hero_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         hero.set_camera(cam); hero.set_bg_priority(2);
         hero_sh.set_camera(cam); hero_sh.set_bg_priority(2);
@@ -12355,7 +12338,7 @@ if(fmi_new_zone != 0)
                         if(map_box_walkable(COLL_SHELLS_ARENA, (lx + dx).integer(), (ly + 10).integer(), 6, 4)) lx += dx;
                         if(map_box_walkable(COLL_SHELLS_ARENA, lx.integer(), (ly + dy + 10).integer(), 6, 4)) ly += dy;
                         if(++walk_t >= TICKS_PER_WALK_FRAME) { walk_t = 0; walk_s = (walk_s + 1) & 3; }
-                        if(as_zoro) set_zoro_walk(hero, dir, walk_s, true); else set_luffy_walk(hero, dir, (tick / 5) & 7);
+                        if(as_zoro) set_zoro_walk(hero, dir, walk_s, true); else set_luffy_walk(hero, dir, (tick / 6) & 7);
                     }
                     else
                     {
@@ -12934,7 +12917,7 @@ if(fmi_new_zone != 0)
 
             bn::sprite_ptr boat = bn::sprite_items::boat_battle.create_sprite(-40, 22, 0);
             boat.set_bg_priority(2);
-            bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(-42, 14, 16);
+            bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(-42, 14, 8);
             luffy.set_bg_priority(2);
             bn::sprite_ptr barrel = bn::sprite_items::barrel_prop.create_sprite(-30, 24, 0);
             barrel.set_bg_priority(2);
@@ -13020,7 +13003,7 @@ if(fmi_new_zone != 0)
             ui_boss.set_visible(false);
 
             bn::sprite_ptr barrel = bn::sprite_items::barrel_prop.create_sprite(lx, ly, 0);
-            bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16);
+            bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 8);
             luffy.set_visible(false);
             bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
             bn::sprite_ptr pir_a = bn::sprite_items::alvida_pirate_a.create_sprite(-32, 0, 8);
@@ -13105,7 +13088,7 @@ if(fmi_new_zone != 0)
             }
             vfx.set_visible(false); ring.set_visible(false);
             cam.set_position(cx, cy);
-            luffy.set_item(bn::sprite_items::luffy_walk, 16);
+            luffy.set_item(bn::sprite_items::luffy_walk, 8);
 
             hold_dialog("LUFFY:", "BWAHAHA! What a great nap!");
             hold_dialog("CUTLASS & CLUB:", "A kid?! Get him before Alvida sees!");
@@ -13167,7 +13150,7 @@ if(fmi_new_zone != 0)
                             if(map_box_walkable(COLL_ALVIDA_HOLD, (lx + dx).integer(), (ly + 10).integer(), 6, 4)) lx += dx;
                             if(map_box_walkable(COLL_ALVIDA_HOLD, lx.integer(), (ly + dy + 10).integer(), 6, 4)) ly += dy;
                             if(++walk_t >= TICKS_PER_WALK_FRAME) { walk_t = 0; walk_s = (walk_s + 1) & 3; }
-                            set_luffy_walk(luffy, dir, (tick / 5) & 7);
+                            set_luffy_walk(luffy, dir, (tick / 6) & 7);
                         }
                         else if(parry_w > 0) { luffy.set_item(bn::sprite_items::luffy_combat_side, 11); luffy.set_horizontal_flip(dir == Facing::LEFT); } else { set_luffy_walk(luffy, dir, 0); apply_breath(luffy, tick, 0); }
                     }
@@ -13329,7 +13312,7 @@ if(fmi_new_zone != 0)
             ui_boss.set_priority(0);
             ui_boss.set_visible(false);
 
-            bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16);
+            bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 8);
             bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
             bn::sprite_ptr coby = bn::sprite_items::npc_coby.create_sprite(cbx, cby, 4);
             bn::sprite_ptr coby_sh = bn::sprite_items::ui_fx.create_sprite(cbx, cby + 13, UI_GROUND_SHADOW);
@@ -13459,7 +13442,7 @@ if(fmi_new_zone != 0)
                             if(map_box_walkable(COLL_ALVIDA_GALLEY, (lx + dx).integer(), (ly + 10).integer(), 6, 4)) lx += dx;
                             if(map_box_walkable(COLL_ALVIDA_GALLEY, lx.integer(), (ly + dy + 10).integer(), 6, 4)) ly += dy;
                             if(++walk_t >= TICKS_PER_WALK_FRAME) { walk_t = 0; walk_s = (walk_s + 1) & 3; }
-                            set_luffy_walk(luffy, dir, (tick / 5) & 7);
+                            set_luffy_walk(luffy, dir, (tick / 6) & 7);
                         }
                         else if(parry_w > 0) { luffy.set_item(bn::sprite_items::luffy_combat_side, 11); luffy.set_horizontal_flip(dir == Facing::LEFT); } else { set_luffy_walk(luffy, dir, 0); apply_breath(luffy, tick, 0); }
                     }
@@ -13679,7 +13662,7 @@ if(fmi_new_zone != 0)
             ui_boss.set_priority(0);
             ui_boss.set_visible(false);
 
-            bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16);
+            bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 8);
             bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
 
             // Coby positioned RIGHT NEAR Alvida, FACING RIGHT toward Alvida!
@@ -13803,9 +13786,9 @@ if(fmi_new_zone != 0)
                 bn::core::update();
                 lx += bn::fixed(2.2);
                 luffy.set_position(lx, ly); luffy_sh.set_position(lx, ly + 13);
-                luffy.set_item(bn::sprite_items::luffy_walk, 16 + ((k / 4) & 7));
+                luffy.set_item(bn::sprite_items::luffy_walk, 8 + ((k / 6) & 7));
             }
-            luffy.set_item(bn::sprite_items::luffy_walk, 16);
+            luffy.set_item(bn::sprite_items::luffy_walk, 8);
             show_dialog("LUFFY:", "Hey! Pick on someone your own size!");
 
             // 1-SECOND ANIME BOSS INTRO SPLASH BANNER!
@@ -13874,7 +13857,7 @@ if(fmi_new_zone != 0)
                             if(map_box_walkable(COLL_ALVIDA_DECK, (lx + dx).integer(), (ly + 10).integer(), 6, 4)) lx += dx;
                             if(map_box_walkable(COLL_ALVIDA_DECK, lx.integer(), (ly + dy + 10).integer(), 6, 4)) ly += dy;
                             if(++walk_t >= TICKS_PER_WALK_FRAME) { walk_t = 0; walk_s = (walk_s + 1) & 3; }
-                            set_luffy_walk(luffy, dir, (tick / 5) & 7);
+                            set_luffy_walk(luffy, dir, (tick / 6) & 7);
                         }
                         else if(parry_w > 0) { luffy.set_item(bn::sprite_items::luffy_combat_side, 11); luffy.set_horizontal_flip(dir == Facing::LEFT); } else { set_luffy_walk(luffy, dir, 0); apply_breath(luffy, tick, 0); }
                     }
@@ -14018,7 +14001,7 @@ if(fmi_new_zone != 0)
             ui_bg.set_priority(0);
 
             // All characters on bg_priority(1) so they stand ON TOP of bg_alvida_deck_2d!
-            bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(-52, 26, 16);
+            bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(-52, 26, 8);
             luffy.set_bg_priority(1); luffy.set_z_order(-20);
             bn::sprite_ptr alvida = bn::sprite_items::alvida_boss.create_sprite(46, 16, 3);
             alvida.set_bg_priority(1); alvida.set_z_order(-15); alvida.set_horizontal_flip(true);
@@ -14099,7 +14082,7 @@ if(fmi_new_zone != 0)
                 }
 
                 if(f_guard > 0) { --f_guard; luffy.set_item(bn::sprite_items::luffy_combat_side, 11); }
-                else if(f_st < 3) luffy.set_item(bn::sprite_items::luffy_walk, 16);
+                else if(f_st < 3) luffy.set_item(bn::sprite_items::luffy_walk, 8);
                 if(bn::keypad::l_pressed() && f_st < 3) f_guard = 14;
 
                 if(f_st == 0)
@@ -14176,7 +14159,7 @@ if(fmi_new_zone != 0)
                         {
                             bn::core::update();
                             luffy.set_position(-52 - k * bn::fixed(2.0), 26);
-                            luffy.set_item(bn::sprite_items::luffy_walk, 16 + ((k / 4) & 7));
+                            luffy.set_item(bn::sprite_items::luffy_walk, 8 + ((k / 6) & 7));
                         }
                         // 2. Luffy turns & strides forward slowly!
                         luffy.set_horizontal_flip(false);
@@ -14184,7 +14167,7 @@ if(fmi_new_zone != 0)
                         {
                             bn::core::update();
                             luffy.set_position(-96 + k * bn::fixed(1.1), 26);
-                            luffy.set_item(bn::sprite_items::luffy_walk, 16 + ((k / 8) & 7));
+                            luffy.set_item(bn::sprite_items::luffy_walk, 8 + ((k / 8) & 7));
                         }
                         // 3. Luffy stretches his rubber arm FAR BACKWARDS!
                         bn::fixed lx_fin = luffy.x();
@@ -14281,7 +14264,7 @@ if(fmi_new_zone != 0)
 
             bn::sprite_ptr boat = bn::sprite_items::boat_battle.create_sprite(-12, 22, 0);
             boat.set_bg_priority(2); boat.set_z_order(-15);
-            bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(-20, 12, 16);
+            bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(-20, 12, 8);
             luffy.set_bg_priority(2); luffy.set_z_order(-20);
             bn::sprite_ptr coby = bn::sprite_items::npc_coby.create_sprite(2, 14, 4);
             coby.set_bg_priority(2); coby.set_z_order(-19); coby.set_horizontal_flip(false);
@@ -14391,7 +14374,7 @@ if(fmi_new_zone != 0)
 
         bool as_zoro = prog.playing_zoro;
         bn::sprite_ptr luffy = as_zoro ? bn::sprite_items::npc_zoro.create_sprite(lx, ly, 6)
-                                       : bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16);
+                                       : bn::sprite_items::luffy_walk.create_sprite(lx, ly, 8);
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         bn::sprite_ptr morgan = bn::sprite_items::morgan_boss.create_sprite(mx, my, 8);
         bn::sprite_ptr morgan_sh = bn::sprite_items::ui_fx.create_sprite(mx, my + 25, UI_GROUND_SHADOW);
@@ -14653,7 +14636,7 @@ if(fmi_new_zone != 0)
                                 dust_t = 8;
                             }
                         }
-                        if(as_zoro) set_zoro_walk(luffy, dir, walk_s, true); else set_luffy_walk(luffy, dir, (tick / 5) & 7);
+                        if(as_zoro) set_zoro_walk(luffy, dir, walk_s, true); else set_luffy_walk(luffy, dir, (tick / 6) & 7);
                         luffy.set_scale(bn::fixed(1.03), (walk_s & 1) ? bn::fixed(0.95) : bn::fixed(1.04));
                     }
                     else
@@ -15235,7 +15218,7 @@ if(fmi_new_zone != 0)
 
             // All 5 Straw Hats gathered around the barrel in the pouring rain!
             bn::sprite_ptr sanji = bn::sprite_items::npc_sanji.create_sprite(-58, 16, 5);
-            bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(-30, 14, 16);
+            bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(-30, 14, 8);
             bn::sprite_ptr zoro  = bn::sprite_items::npc_zoro.create_sprite(30, 14, 6);
             bn::sprite_ptr nami  = bn::sprite_items::npc_nami.create_sprite(56, 16, 5);
             bn::sprite_ptr usopp = bn::sprite_items::npc_usopp.create_sprite(-82, 18, 5);
@@ -15659,7 +15642,7 @@ if(fmi_new_zone != 0)
         merry.set_z_order(-15);
 
         // Luffy standing ready at the bow
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(-54, 14, 16);
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(-54, 14, 8);
         luffy.set_bg_priority(1);
         luffy.set_z_order(-40);
 
@@ -15835,7 +15818,7 @@ if(fmi_new_zone != 0)
         ui_bg.set_priority(0);
         ui_bg.set_visible(false);
 
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 32);
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16);
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         bn::sprite_ptr zoro = bn::sprite_items::npc_zoro.create_sprite(zx, zy, 0);
         bn::sprite_ptr zoro_sh = bn::sprite_items::ui_fx.create_sprite(zx, zy + 13, UI_GROUND_SHADOW);
@@ -16016,7 +15999,7 @@ if(fmi_new_zone != 0)
                         dust_t = 9;
                     }
                 }
-                if(prog.active_char == 0) set_luffy_walk(luffy, dir, (tick / 5) & 7);
+                if(prog.active_char == 0) set_luffy_walk(luffy, dir, (tick / 6) & 7);
                 else if(prog.active_char == 1) set_zoro_walk(zoro, dir, walk_s, true);
                 else if(prog.active_char == 2) set_nami_walk(nami, dir, walk_s, true);
                 else if(prog.active_char == 3) set_usopp_walk(usopp, dir, walk_s, true);
@@ -16095,7 +16078,7 @@ if(fmi_new_zone != 0)
         ui_bg.set_priority(0);
         ui_bg.set_visible(false);
 
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 32);
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16);
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         bn::sprite_ptr zoro = bn::sprite_items::npc_zoro.create_sprite(zx, zy, 0);
         bn::sprite_ptr zoro_sh = bn::sprite_items::ui_fx.create_sprite(zx, zy + 13, UI_GROUND_SHADOW);
@@ -16277,7 +16260,7 @@ if(fmi_new_zone != 0)
                         dust_t = 9;
                     }
                 }
-                if(prog.active_char == 0) set_luffy_walk(luffy, dir, (tick / 5) & 7);
+                if(prog.active_char == 0) set_luffy_walk(luffy, dir, (tick / 6) & 7);
                 else if(prog.active_char == 1) set_zoro_walk(zoro, dir, walk_s, true);
                 else if(prog.active_char == 2) set_nami_walk(nami, dir, walk_s, true);
                 else if(prog.active_char == 3) set_usopp_walk(usopp, dir, walk_s, true);
@@ -16655,7 +16638,7 @@ if(fmi_new_zone != 0)
                         dust_t = 9;
                     }
                 }
-                if(prog.active_char == 0) set_luffy_walk(luffy, dir, (tick / 5) & 7);
+                if(prog.active_char == 0) set_luffy_walk(luffy, dir, (tick / 6) & 7);
                 else if(prog.active_char == 1) set_zoro_walk(zoro, dir, walk_s, true);
                 else if(prog.active_char == 2) set_nami_walk(nami, dir, walk_s, true);
                 else if(prog.active_char == 3) set_usopp_walk(usopp, dir, walk_s, true);
@@ -16917,7 +16900,7 @@ if(fmi_new_zone != 0)
                         dust_t = 9;
                     }
                 }
-                if(prog.active_char == 0) set_luffy_walk(luffy, dir, (tick / 5) & 7);
+                if(prog.active_char == 0) set_luffy_walk(luffy, dir, (tick / 6) & 7);
                 else if(prog.active_char == 1) set_zoro_walk(zoro, dir, walk_s, true);
                 else if(prog.active_char == 2) set_nami_walk(nami, dir, walk_s, true);
                 else if(prog.active_char == 3) set_usopp_walk(usopp, dir, walk_s, true);
@@ -17002,7 +16985,7 @@ if(fmi_new_zone != 0)
         ui_bg.set_priority(0);
         ui_bg.set_visible(false);
 
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 32);
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16);
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         bn::sprite_ptr zoro = bn::sprite_items::npc_zoro.create_sprite(zx, zy, 0);
         bn::sprite_ptr zoro_sh = bn::sprite_items::ui_fx.create_sprite(zx, zy + 13, UI_GROUND_SHADOW);
@@ -17150,7 +17133,7 @@ if(fmi_new_zone != 0)
                     walk_t = 0; walk_s = (walk_s + 1) & 3;
                     if(walk_s == 0 || walk_s == 2) { dust.set_visible(true); dust.set_position(px - dx * 3, py + 12); dust.set_z_order(200); dust_t = 9; }
                 }
-                if(prog.active_char == 0) set_luffy_walk(luffy, dir, (tick / 5) & 7);
+                if(prog.active_char == 0) set_luffy_walk(luffy, dir, (tick / 6) & 7);
                 else if(prog.active_char == 1) set_zoro_walk(zoro, dir, walk_s, true);
                 else if(prog.active_char == 2) set_nami_walk(nami, dir, walk_s, true);
                 else if(prog.active_char == 3) set_usopp_walk(usopp, dir, walk_s, true);
@@ -17238,7 +17221,7 @@ if(fmi_new_zone != 0)
         ui_bg.set_priority(0);
         ui_bg.set_visible(false);
 
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 32);
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16);
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         bn::sprite_ptr zoro = bn::sprite_items::npc_zoro.create_sprite(zx, zy, 0);
         bn::sprite_ptr zoro_sh = bn::sprite_items::ui_fx.create_sprite(zx, zy + 13, UI_GROUND_SHADOW);
@@ -17378,7 +17361,7 @@ if(fmi_new_zone != 0)
                     walk_t = 0; walk_s = (walk_s + 1) & 3;
                     if(walk_s == 0 || walk_s == 2) { dust.set_visible(true); dust.set_position(px - dx * 3, py + 12); dust.set_z_order(200); dust_t = 9; }
                 }
-                if(prog.active_char == 0) set_luffy_walk(luffy, dir, (tick / 5) & 7);
+                if(prog.active_char == 0) set_luffy_walk(luffy, dir, (tick / 6) & 7);
                 else if(prog.active_char == 1) set_zoro_walk(zoro, dir, walk_s, true);
                 else if(prog.active_char == 2) set_nami_walk(nami, dir, walk_s, true);
                 else if(prog.active_char == 3) set_usopp_walk(usopp, dir, walk_s, true);
@@ -17452,7 +17435,7 @@ if(fmi_new_zone != 0)
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
         ui_bg.set_priority(0); ui_bg.set_visible(false);
 
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 32);
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16);
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         bn::sprite_ptr zoro = bn::sprite_items::npc_zoro.create_sprite(zx, zy, 0);
         bn::sprite_ptr zoro_sh = bn::sprite_items::ui_fx.create_sprite(zx, zy + 13, UI_GROUND_SHADOW);
@@ -17601,7 +17584,7 @@ if(fmi_new_zone != 0)
                     walk_t = 0; walk_s = (walk_s + 1) & 3;
                     if(walk_s == 0 || walk_s == 2) { dust.set_visible(true); dust.set_position(px - dx * 3, py + 12); dust.set_z_order(200); dust_t = 9; }
                 }
-                if(prog.active_char == 0) set_luffy_walk(luffy, dir, (tick / 5) & 7);
+                if(prog.active_char == 0) set_luffy_walk(luffy, dir, (tick / 6) & 7);
                 else if(prog.active_char == 1) set_zoro_walk(zoro, dir, walk_s, true);
                 else if(prog.active_char == 2) set_nami_walk(nami, dir, walk_s, true);
                 else if(prog.active_char == 3) set_usopp_walk(usopp, dir, walk_s, true);
@@ -17677,7 +17660,7 @@ if(fmi_new_zone != 0)
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
         ui_bg.set_priority(0); ui_bg.set_visible(false);
 
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 32);
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16);
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         bn::sprite_ptr zoro = bn::sprite_items::npc_zoro.create_sprite(zx, zy, 0);
         bn::sprite_ptr zoro_sh = bn::sprite_items::ui_fx.create_sprite(zx, zy + 13, UI_GROUND_SHADOW);
@@ -17817,7 +17800,7 @@ if(fmi_new_zone != 0)
                     walk_t = 0; walk_s = (walk_s + 1) & 3;
                     if(walk_s == 0 || walk_s == 2) { dust.set_visible(true); dust.set_position(px - dx * 3, py + 12); dust_t = 9; }
                 }
-                if(prog.active_char == 0) set_luffy_walk(luffy, dir, (tick / 5) & 7);
+                if(prog.active_char == 0) set_luffy_walk(luffy, dir, (tick / 6) & 7);
                 else if(prog.active_char == 1) set_zoro_walk(zoro, dir, walk_s, true);
                 else if(prog.active_char == 2) set_nami_walk(nami, dir, walk_s, true);
                 else if(prog.active_char == 3) set_usopp_walk(usopp, dir, walk_s, true);
@@ -17889,7 +17872,7 @@ if(fmi_new_zone != 0)
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
         ui_bg.set_priority(0); ui_bg.set_visible(false);
 
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 32);
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16);
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         bn::sprite_ptr zoro = bn::sprite_items::npc_zoro.create_sprite(zx, zy, 0);
         bn::sprite_ptr zoro_sh = bn::sprite_items::ui_fx.create_sprite(zx, zy + 13, UI_GROUND_SHADOW);
@@ -18028,7 +18011,7 @@ if(fmi_new_zone != 0)
                     walk_t = 0; walk_s = (walk_s + 1) & 3;
                     if(walk_s == 0 || walk_s == 2) { dust.set_visible(true); dust.set_position(px - dx * 3, py + 12); dust_t = 9; }
                 }
-                if(prog.active_char == 0) set_luffy_walk(luffy, dir, (tick / 5) & 7);
+                if(prog.active_char == 0) set_luffy_walk(luffy, dir, (tick / 6) & 7);
                 else if(prog.active_char == 1) set_zoro_walk(zoro, dir, walk_s, true);
                 else if(prog.active_char == 2) set_nami_walk(nami, dir, walk_s, true);
                 else if(prog.active_char == 3) set_usopp_walk(usopp, dir, walk_s, true);
