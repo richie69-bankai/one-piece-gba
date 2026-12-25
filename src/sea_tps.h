@@ -262,7 +262,7 @@ namespace sea_tps
     {
         WaveCrestObj crests[WAVE_CREST_POOL_SIZE] = {};
         unsigned int rng_state = 0x13579BDFu;
-        int spawn_cooldown = 14;
+        int spawn_cooldown = 4;
         int burst_timer = 0;
 
         int next_rand(int mod)
@@ -539,13 +539,16 @@ namespace sea_tps
 
             // 1/z perspective texture row in [128..255]: compressed & slow at horizon, wide & fast at foreground
             int persp_depth = 1280 / (dy + 14);
-            int target_row = 128 + ((persp_depth + scroll_phase) & 127);
+            // Soften horizon edge (dy 0..2) with slower phase so no bright seam flashes under island waterline
+            int phase_eff = (dy < 3) ? (scroll_phase >> 1) : scroll_phase;
+            int target_row = 128 + ((persp_depth + phase_eff) & 127);
             // Butano regular_bg_ptr at y=0 maps scanline y to BG row (48 + y); positive delta_y shifts BG down
             hdma_dy[y] = bn::fixed((48 + y) - target_row);
         }
     }
 
-    // Smooth 15-color Depth Absorption Palette Interpolation on sea_water_swells (130m..640m, no abrupt pop)
+    // Rich 15-color Depth Absorption Palette Interpolation on sea_water_swells (130m..640m)
+    // Quadratic highlight curve keeps wave troughs & mid-water saturated (zero washed-out cyan)
     inline void update_swells_depth_palette(bn::bg_palette_ptr& ocean_pal,
                                             int nearest_shore_dist,
                                             SeaWeatherPreset preset,
@@ -556,24 +559,27 @@ namespace sea_tps
         int d_clamped = nearest_shore_dist;
         if(d_clamped < 130) d_clamped = 130;
         if(d_clamped > 640) d_clamped = 640;
-        int lin_t = ((d_clamped - 130) * 256) / 510; // 0 = coastal turquoise (130m), 256 = deep cobalt (640m+)
-        // Smoothstep S-curve: t*t*(3 - 2*t) in Q8 so 600m -> 200m transitions silk-smoothly with zero pop
+        int lin_t = ((d_clamped - 130) * 256) / 510; // 0 = coastal turquoise (130m), 256 = deep navy (640m+)
         int depth_t = (lin_t * lin_t * (768 - 2 * lin_t)) >> 16;
 
         int s_yaw = fast_sin256(sea_yaw);
 
         for(int i = 1; i <= 15; ++i)
         {
-            int t = ((i - 1) * 256) / 14;
-            int sr = 2 + ((t * 27) >> 8);
-            int sg = 14 + ((t * 17) >> 8);
-            int sb = 17 + ((t * 14) >> 8);
+            int t  = ((i - 1) * 256) / 14;
+            int t2 = (t * t) >> 8; // Quadratic curve: deep rich troughs/mid-swells, crisp whitecap peaks
 
-            int dr = 1 + ((t * 23) >> 8);
-            int dg = 3 + ((t * 26) >> 8);
-            int db = 11 + ((t * 20) >> 8);
+            // Coastal turquoise (rich teal-blue troughs -> bright seafoam crests)
+            int sr = 1 + ((t2 * 24) >> 8);
+            int sg = 8 + ((t * 14 + t2 * 8) >> 8);
+            int sb = 14 + ((t * 12 + t2 * 5) >> 8);
 
-            int r = sr + (((dr - sr) * depth_t) >> 8) + ((s_yaw * 2) >> 8);
+            // Deep offshore navy (deep cobalt troughs -> crisp crest highlights)
+            int dr = 0 + ((t2 * 21) >> 8);
+            int dg = 2 + ((t * 9 + t2 * 15) >> 8);
+            int db = 9 + ((t * 13 + t2 * 8) >> 8);
+
+            int r = sr + (((dr - sr) * depth_t) >> 8) + ((s_yaw * 1) >> 8);
             int g = sg + (((dg - sg) * depth_t) >> 8) + ((s_yaw * 2) >> 8);
             int b = sb + (((db - sb) * depth_t) >> 8) - ((s_yaw * 1) >> 8);
 
