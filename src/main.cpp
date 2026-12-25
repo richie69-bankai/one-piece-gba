@@ -2316,7 +2316,7 @@ namespace
         bool weather_manual = false;
         int nearest_shore_dist = 320;
         sea_tps::WaveEncounterSystem wave_sys;
-        sea_tps::HullBuoyancy cur_buoy = {0, 0, bn::fixed(1), bn::fixed(1), bn::fixed(1), 0, 0, false, false, 0};
+        sea_tps::HullBuoyancy cur_buoy = {0, 0, bn::fixed(1), bn::fixed(1), bn::fixed(1), 0, 0, false, false, 0, sea_tps::BASE_HORIZON_Y};
         int last_tint_yaw = -999;
         int last_pal_dist = -999;
         bn::array<bn::fixed, bn::display::height()> hdma_dx;
@@ -2350,14 +2350,19 @@ namespace
         bn::vector<bn::sprite_ptr, sea_tps::WAVE_CREST_POOL_SIZE> spike_crests;
         bn::vector<bn::sprite_ptr, sea_tps::FOAM_PUFF_POOL_SIZE> spike_foam_puffs;
         bn::vector<bn::sprite_ptr, 6> spike_rain;
+        bn::optional<bn::sprite_ptr> spike_waterline_lip;
         if(wave_spike_on)
         {
             sea_tps::draw_spike_hud_badge(text_gen, spike_badge);
             sea_tps::configure_layer_priorities(boat, vis_islands, pano0_l, pano0_r, pano1_l, pano1_r, log_marker);
-            sea_tps::configure_ocean_window(ocean_bg);
+            sea_tps::configure_ocean_window(ocean_bg, sea_tps::BASE_HORIZON_Y);
             stern_wake.set_z_order(sea_tps::WAKE_FOAM_Z);
             bow_spray_l.set_z_order(sea_tps::WAKE_FOAM_Z);
             bow_spray_r.set_z_order(sea_tps::WAKE_FOAM_Z);
+            bn::sprite_ptr wl = bn::sprite_items::sea_bow_wake.create_sprite(0, 49, 4);
+            wl.set_bg_priority(1);
+            wl.set_z_order(sea_tps::WATERLINE_Z);
+            spike_waterline_lip = wl;
             for(int i = 0; i < sea_tps::WAVE_CREST_POOL_SIZE; ++i)
             {
                 bn::sprite_ptr wc = bn::sprite_items::sea_wave_crests.create_sprite(0, 12, 0);
@@ -2857,7 +2862,7 @@ namespace
 #if SEA_WAVE_SPIKE
                     if(wave_spike_on)
                     {
-                        sea_tps::IslandAnchor ia = sea_tps::compute_island_anchor(depth);
+                        sea_tps::IslandAnchor ia = sea_tps::compute_island_anchor(depth, cur_buoy.horizon_y);
                         sc = ia.sc;
                         y_base = ia.y_base;
                         sy = ia.sy;

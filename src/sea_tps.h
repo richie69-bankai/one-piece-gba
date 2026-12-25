@@ -7,6 +7,10 @@
 
 #if SEA_WAVE_SPIKE
 
+#ifndef MERRY_HAS_SYMMETRIC_PITCH_FRAMES
+#define MERRY_HAS_SYMMETRIC_PITCH_FRAMES 0
+#endif
+
 #include "bn_array.h"
 #include "bn_bg_palette_ptr.h"
 #include "bn_blending.h"
@@ -75,7 +79,8 @@ namespace sea_tps
         int impact_burst;           // >0 during high-wave crest/drop splash burst
         bool rain_active;           // True in Storm/Boss weather
         bool high_swell_active;     // True only when a flagged high swell passes under hull
-        int pitch_frame;            // 0=Level, 1=Climbing, 2=Cresting, 3=Diving
+        int pitch_frame;            // 0=Level, 1=Climbing, 2=Diving (symmetric 3-frame hook)
+        int horizon_y;              // Dynamic maritime horizon scanline [54..74], base 64
     };
 
     struct WeatherParams
@@ -101,11 +106,13 @@ namespace sea_tps
     constexpr int WAVE_COUNT = 3;
     constexpr int WAVE_CREST_POOL_SIZE = 4; // Capped 4-crest pool on 1 shared WAVE_CREST_Z
     constexpr int FOAM_PUFF_POOL_SIZE = 3;
+    constexpr int BASE_HORIZON_Y = 64;      // Flattened maritime horizon (~18.6 deg look-down)
 
     // Fixed shared OAM sprite sort-layer buckets (prevents bn_sorted_sprites 16-layer overflow)
     constexpr int WAVE_CREST_Z = 10;   // All sea_wave_crests share 1 bucket
     constexpr int WAKE_FOAM_Z  = -36;  // All sea_bow_wake (bow/stern/foam) + rain share 1 bucket
     constexpr int SHIP_Z       = -40;  // Going Merry + hull
+    constexpr int WATERLINE_Z  = -42;  // Foreground hull waterline wave-lip (sits ship IN water)
     constexpr int HUD_Z        = -120; // HUD / "W" badge
 
     // Heavier wooden-ship handling constants (slower cruise + real hull weight & inertia)
@@ -128,7 +135,7 @@ namespace sea_tps
         return (v < lo) ? lo : ((v > hi) ? hi : v);
     }
 
-    // Anchor island waterline cleanly on the horizon/water plane (prevents upward expansion into clouds)
+    // Anchor island waterline cleanly on the dynamic maritime horizon (horizon_y - 80)
     struct IslandAnchor
     {
         bn::fixed sc;
@@ -136,13 +143,13 @@ namespace sea_tps
         bn::fixed sy;
     };
 
-    inline IslandAnchor compute_island_anchor(int depth)
+    inline IslandAnchor compute_island_anchor(int depth, int horizon_y = BASE_HORIZON_Y)
     {
         bn::fixed t = clamp_local(bn::fixed(820 - depth) / 740, bn::fixed(0), bn::fixed(1));
         bn::fixed t2 = t * t;
-        // Cap scale smoothly (0.28..0.90) and plant waterline flush on horizon (+1) -> approach (+14)
-        bn::fixed sc = bn::fixed(0.28) + t2 * bn::fixed(0.62);
-        bn::fixed y_base = bn::fixed(1) + t2 * bn::fixed(13);
+        // Cap scale smoothly (0.28..0.88) and plant waterline flush on dynamic horizon -> approach
+        bn::fixed sc = bn::fixed(0.28) + t2 * bn::fixed(0.60);
+        bn::fixed y_base = bn::fixed(horizon_y - 80) + t2 * bn::fixed(14);
         bn::fixed sy = y_base - bn::fixed(26) * sc;
         return {sc, y_base, sy};
     }
@@ -171,11 +178,11 @@ namespace sea_tps
         bn::blending::set_transparency_alpha(bn::fixed(0.45));
     }
 
-    // Clip opaque 256x256 ocean_bg cleanly below horizon (center-relative y=0..80 -> scanlines 80..159)
-    inline void configure_ocean_window(bn::regular_bg_ptr& ocean_bg)
+    // Clip opaque 256x256 ocean_bg cleanly below dynamic horizon (center-relative top = horizon_y - 80)
+    inline void configure_ocean_window(bn::regular_bg_ptr& ocean_bg, int horizon_y = BASE_HORIZON_Y)
     {
         bn::rect_window win = bn::rect_window::internal();
-        win.set_boundaries(0, -120, 80, 120);
+        win.set_boundaries(horizon_y - 80, -120, 80, 120);
         win.set_show_all();
         win.set_show_sprites(true);
 
@@ -186,6 +193,11 @@ namespace sea_tps
         ocean_bg.set_visible(true);
         ocean_bg.set_visible_in_window(true, win);
         ocean_bg.set_visible_in_window(false, out_win);
+    }
+
+    inline void update_ocean_window_horizon(int horizon_y)
+    {
+        bn::rect_window::internal().set_boundaries(horizon_y - 80, -120, 80, 120);
     }
 
     inline bn::fixed heavy_ship_max_speed(bool in_calm, bool has_merry, bool boosting)
@@ -283,6 +295,7 @@ namespace sea_tps
         unsigned int rng_state = 0x13579BDFu;
         int spawn_cooldown = 4;
         int burst_timer = 0;
+        bn::fixed smooth_horizon_y = bn::fixed(BASE_HORIZON_Y);
 
         int next_rand(int mod)
         {
@@ -293,8 +306,9 @@ namespace sea_tps
         void reset()
         {
             for(int i = 0; i < WAVE_CREST_POOL_SIZE; ++i) crests[i].active = false;
-            spawn_cooldown = 14;
+            spawn_cooldown = 4;
             burst_timer = 0;
+            smooth_horizon_y = bn::fixed(BASE_HORIZON_Y);
         }
 
         HullBuoyancy update(bn::ivector<bn::sprite_ptr>& crest_sprites,
@@ -394,11 +408,12 @@ namespace sea_tps
                     continue;
                 }
 
-                // Clamped water-plane projection (y=14..68) + horizon alpha blend-in (shared WAVE_CREST_Z)
+                // Clamped water-plane projection starting right below dynamic horizon -> +68 (shared WAVE_CREST_Z)
                 bn::fixed z = c.z_prog;
                 bn::fixed z2 = z * z;
                 bn::fixed sx = c.lane_x * (bn::fixed(0.32) + z * bn::fixed(0.95));
-                bn::fixed sy = clamp_local(bn::fixed(14) + z2 * bn::fixed(54), bn::fixed(14), bn::fixed(68));
+                bn::fixed hor_top = clamp_local(smooth_horizon_y - bn::fixed(78), bn::fixed(-24), bn::fixed(-4));
+                bn::fixed sy = clamp_local(hor_top + z2 * (bn::fixed(68) - hor_top), hor_top, bn::fixed(68));
                 bn::fixed sc_x = clamp_local(bn::fixed(0.48) + z * (c.is_high ? bn::fixed(0.92) : bn::fixed(0.72)),
                                              bn::fixed(0.48), bn::fixed(1.35));
                 bn::fixed horizon_ramp = clamp_local((z - bn::fixed(0.08)) / bn::fixed(0.18), bn::fixed(0.42), bn::fixed(1.0));
@@ -482,16 +497,18 @@ namespace sea_tps
                 }
             }
 
-            // --- (C) Symmetric Wave-Climb / Dive Transform State (locked rear Frame 0) ---
+            // --- (C) Dynamic Horizon Pitch Coupling & 3-Frame Hook ---
             constexpr bn::fixed PITCH_THRESH = bn::fixed(0.65);
-            int pitch_frame = 0; // Always locked to centered rear Frame 0 in apply_merry_buoyancy
+            int pitch_frame = 0; // 0=Level, 1=Climb, 2=Dive (gated by MERRY_HAS_SYMMETRIC_PITCH_FRAMES)
             if(wave_slope > PITCH_THRESH)
             {
-                if(slope_spd > bn::fixed(0.80)) slope_spd = bn::fixed(0.80); // 20-25% climb speed penalty
+                pitch_frame = 1;
+                if(slope_spd > bn::fixed(0.80)) slope_spd = bn::fixed(0.80); // ~20% climb speed drag
                 if(pitch_sc < bn::fixed(1.04)) pitch_sc = bn::fixed(1.04);
             }
             else if(wave_slope < -PITCH_THRESH)
             {
+                pitch_frame = 2;
                 if(slope_spd < bn::fixed(1.15)) slope_spd = bn::fixed(1.15); // +15% gravity surge
                 if(pitch_sc > bn::fixed(0.94)) pitch_sc = bn::fixed(0.94);
                 if(burst_timer < 6) burst_timer = 10; // Bow splash burst
@@ -500,6 +517,11 @@ namespace sea_tps
             {
                 foam += 75;
             }
+
+            // Climbing (wave_slope > 0) pushes horizon_y DOWN (+8px, opens sky); diving (wave_slope < 0) lifts UP (-6px)
+            bn::fixed target_hor = bn::fixed(BASE_HORIZON_Y) + clamp_local(wave_slope * bn::fixed(3.0), bn::fixed(-6), bn::fixed(8));
+            smooth_horizon_y += (target_hor - smooth_horizon_y) / 6;
+            int hor_y = clamp_local(smooth_horizon_y, bn::fixed(54), bn::fixed(74)).integer();
 
             if(preset == SeaWeatherPreset::Storm || preset == SeaWeatherPreset::Boss) foam += 45;
             if(foam > 255) foam = 255;
@@ -517,48 +539,59 @@ namespace sea_tps
                 burst_timer,
                 wp.enable_rain,
                 high_swell_active,
-                pitch_frame
+                pitch_frame,
+                hor_y
             };
         }
     };
 
     // Dual Hardware GBA HDMA on sea_water_swells:
-    //   hdma_dx: rolling Gerstner scanline shear on y=80..159
-    //   hdma_dy: true 1/z perspective scanline compression & scroll on y=80..159 (finer/slower at horizon,
-    //            wider/faster near bottom HUD, seamlessly modulo 128 inside opaque rows 128..255!)
+    //   hdma_dx: gentle lateral Gerstner shimmer on y=horizon_y..159
+    //   hdma_dy: true 1/z perspective scanlines; ZERO downward waterfall when idle (scroll_phase
+    //            depends strictly on wave_scroll!), plus calm in-place swell breathing
     inline void update_hdma_ocean_waves(bn::array<bn::fixed, bn::display::height()>& hdma_dx,
                                         bn::array<bn::fixed, bn::display::height()>& hdma_dy,
                                         int tick,
                                         bn::fixed wave_scroll,
+                                        bn::fixed speed,
                                         int sea_yaw,
+                                        int horizon_y,
                                         SeaWeatherPreset preset)
     {
         const WeatherParams wp = get_weather_params(preset);
-        const int t1 = (bn::fixed(tick) * bn::fixed(2.2) * wp.speed_scale).integer();
-        const int t2 = (bn::fixed(tick) * bn::fixed(3.4) * wp.speed_scale).integer();
+        const bn::fixed abs_spd = (speed < 0) ? -speed : speed;
+        const bool moving = (abs_spd > bn::fixed(0.05));
+        const int t1 = (bn::fixed(tick) * bn::fixed(1.6) * wp.speed_scale).integer();
+        const int t2 = (bn::fixed(tick) * bn::fixed(2.4) * wp.speed_scale).integer();
         const int yaw_p = sea_yaw * 2;
-        // Smooth forward perspective phase (gentle idle drift + ship speed), wrapped modulo 128
-        int scroll_phase = ((wave_scroll * bn::fixed(1.35)).integer() + (tick / 5)) & 127;
+        // ZERO forward Z scroll when ship_speed == 0 (no idle waterfall!)
+        int scroll_phase = (wave_scroll * bn::fixed(1.10)).integer() & 127;
+        // Calm OutRun swell amplitude: ~1.8 idle, ~2.6 sailing
+        bn::fixed swell_amp = moving ? bn::fixed(2.6) : bn::fixed(1.8);
 
-        for(int y = 0; y < 80; ++y)
+        int hy = horizon_y;
+        if(hy < 54) hy = 54;
+        if(hy > 74) hy = 74;
+
+        for(int y = 0; y < hy; ++y)
         {
             hdma_dx[y] = bn::fixed(0);
             hdma_dy[y] = bn::fixed(0);
         }
-        for(int y = 80; y < bn::display::height(); ++y)
+        for(int y = hy; y < bn::display::height(); ++y)
         {
-            int dy = y - 80;
-            int p1 = ((dy * 9) / 2 - t1 + yaw_p) & 255;
-            int p2 = ((dy * 15) / 2 + t2 - yaw_p) & 255;
+            int dy = y - hy;
+            int p1 = ((dy * 7) / 2 - t1 + yaw_p) & 255;
+            int p2 = ((dy * 11) / 2 + t2 - yaw_p) & 255;
             int s1 = fast_sin256(p1);
             int s2 = fast_sin256(p2);
-            bn::fixed depth_amp = (bn::fixed(12 + dy * 3) / 48) * wp.amp_scale;
+            bn::fixed depth_amp = ((bn::fixed(10 + dy * 2) * swell_amp) / 96) * wp.amp_scale;
             hdma_dx[y] = (depth_amp * (s1 * 2 + s2)) / 768;
 
-            // 1/z perspective texture row in [128..255]: compressed & slow at horizon, wide & fast at foreground
-            int persp_depth = 1280 / (dy + 14);
-            int phase_eff = (dy < 3) ? (scroll_phase >> 1) : scroll_phase;
-            int target_row = 128 + ((persp_depth + phase_eff) & 127);
+            // Subtle in-place vertical swell breathing (never scrolls texture rows down when idle)
+            int breath = (fast_sin256(((tick * 2) + dy * 5) & 255) * (moving ? 2 : 1)) >> 8;
+            int persp_depth = (1440 / (dy + 18)) + breath;
+            int target_row = 128 + ((persp_depth + scroll_phase) & 127);
             // Butano vertical HBE adds delta_y to VOFS: BG_row = (48 + y + hdma_dy[y]) & 255
             hdma_dy[y] = bn::fixed(target_row - (48 + y));
         }
@@ -622,14 +655,20 @@ namespace sea_tps
         text_gen.set_center_alignment();
     }
 
-    // Lock Going Merry strictly to dead-center rear Frame 0 + symmetric vertical_scale pitch & +-8 deg roll
+    // Apply symmetric transform cues + MERRY_HAS_SYMMETRIC_PITCH_FRAMES hook (locked Frame 0 when 0)
     inline void apply_merry_buoyancy(bn::sprite_ptr& boat,
                                      bn::fixed boat_sway,
                                      bn::fixed speed,
                                      bn::fixed bank_angle,
                                      const HullBuoyancy& buoy)
     {
+#if MERRY_HAS_SYMMETRIC_PITCH_FRAMES
+        int pf = buoy.pitch_frame;
+        if(pf < 0 || pf > 2) pf = 0;
+        boat.set_item(bn::sprite_items::going_merry_pitch, pf);
+#else
         boat.set_item(bn::sprite_items::going_merry_pitch, 0);
+#endif
         boat.set_horizontal_flip(false);
 
         bn::fixed abs_spd = (speed < 0) ? -speed : speed;
@@ -645,6 +684,22 @@ namespace sea_tps
         bn::fixed pitch_clamped = clamp_local(buoy.pitch_scale_y, bn::fixed(0.92), bn::fixed(1.06));
         bn::fixed x_sc = clamp_local(bn::fixed(1.00) + (abs_spd / 75), bn::fixed(1.00), bn::fixed(1.04));
         boat.set_scale(x_sc, pitch_clamped);
+    }
+
+    // Foreground waterline wave-lip (WATERLINE_Z = -42): rises over lower stern on climbs/dives, recedes at crests
+    inline void update_waterline_lip(bn::sprite_ptr& lip,
+                                     bn::fixed boat_sway,
+                                     int tick,
+                                     const HullBuoyancy& buoy)
+    {
+        lip.set_visible(true);
+        lip.set_item(bn::sprite_items::sea_bow_wake, 4);
+        // Rises slightly up over stern during dives/climbs (pitch_frame != 0), recedes slightly at crest
+        bn::fixed submerge_dy = (buoy.pitch_frame == 2) ? bn::fixed(-3) : ((buoy.pitch_frame == 1) ? bn::fixed(-1) : bn::fixed(1));
+        bn::fixed ly = bn::fixed(49) + buoy.heave_y * bn::fixed(0.75) + submerge_dy;
+        bn::fixed lx = boat_sway + bn::fixed(((tick / 8) & 1) ? 1 : -1);
+        lip.set_position(lx, ly);
+        lip.set_scale(bn::fixed(1.35), bn::fixed(0.55));
     }
 
     // Slim directional bow spray (frames 0-1) + tapered stern wake (frames 2-3) + aft foam trail (frame 4)
