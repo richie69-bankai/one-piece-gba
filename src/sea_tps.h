@@ -16,9 +16,11 @@
 #include "bn_optional.h"
 #include "bn_regular_bg_position_hbe_ptr.h"
 #include "bn_regular_bg_ptr.h"
+#include "bn_rect_window.h"
 #include "bn_sprite_ptr.h"
 #include "bn_sprite_text_generator.h"
 #include "bn_vector.h"
+#include "bn_window.h"
 
 #include "bn_regular_bg_items_sea_horizon.h"
 #include "bn_regular_bg_items_sea_water_swells.h"
@@ -167,6 +169,23 @@ namespace sea_tps
         // Hide floating yellow sun/pin dot cleanly in TPS Sea
         log_marker.set_visible(false);
         bn::blending::set_transparency_alpha(bn::fixed(0.45));
+    }
+
+    // Clip opaque 256x256 ocean_bg cleanly below horizon (center-relative y=0..80 -> scanlines 80..159)
+    inline void configure_ocean_window(bn::regular_bg_ptr& ocean_bg)
+    {
+        bn::rect_window win = bn::rect_window::internal();
+        win.set_boundaries(0, -120, 80, 120);
+        win.set_show_sprites(true);
+        win.set_show_all_bgs(true);
+
+        bn::window out_win = bn::window::outside();
+        out_win.set_show_sprites(true);
+        out_win.set_show_all_bgs(true);
+
+        ocean_bg.set_visible(true);
+        ocean_bg.set_visible_in_window(true, win);
+        ocean_bg.set_visible_in_window(false, out_win);
     }
 
     inline bn::fixed heavy_ship_max_speed(bool in_calm, bool has_merry, bool boosting)
@@ -380,14 +399,14 @@ namespace sea_tps
                 bn::fixed z2 = z * z;
                 bn::fixed sx = c.lane_x * (bn::fixed(0.32) + z * bn::fixed(0.95));
                 bn::fixed sy = clamp_local(bn::fixed(14) + z2 * bn::fixed(54), bn::fixed(14), bn::fixed(68));
-                bn::fixed sc_x = clamp_local(bn::fixed(0.34) + z * (c.is_high ? bn::fixed(0.88) : bn::fixed(0.66)),
-                                             bn::fixed(0.34), bn::fixed(1.20));
-                bn::fixed horizon_ramp = clamp_local((z - bn::fixed(0.08)) / bn::fixed(0.22), bn::fixed(0.28), bn::fixed(1.0));
-                bn::fixed sc_y = clamp_local(sc_x * horizon_ramp, bn::fixed(0.22), bn::fixed(1.18));
+                bn::fixed sc_x = clamp_local(bn::fixed(0.48) + z * (c.is_high ? bn::fixed(0.92) : bn::fixed(0.72)),
+                                             bn::fixed(0.48), bn::fixed(1.35));
+                bn::fixed horizon_ramp = clamp_local((z - bn::fixed(0.08)) / bn::fixed(0.18), bn::fixed(0.42), bn::fixed(1.0));
+                bn::fixed sc_y = clamp_local(sc_x * horizon_ramp, bn::fixed(0.32), bn::fixed(1.25));
 
                 int frame = c.is_high ? ((z > bn::fixed(0.72)) ? 3 : 2) : ((z > bn::fixed(0.55)) ? 1 : 0);
                 crest_sprites[i].set_visible(true);
-                crest_sprites[i].set_blending_enabled(z < bn::fixed(0.28));
+                crest_sprites[i].set_blending_enabled(z < bn::fixed(0.20));
                 crest_sprites[i].set_item(bn::sprite_items::sea_wave_crests, frame);
                 crest_sprites[i].set_position(clamp_local(sx, bn::fixed(-116), bn::fixed(116)), sy);
                 crest_sprites[i].set_scale(sc_x, sc_y);
@@ -404,34 +423,34 @@ namespace sea_tps
                         high_swell_active = true;
                         if(z < bn::fixed(0.64))
                         {
-                            // Climbing Wave front face (Frame 1): +6px lift, 25% speed drag (0.75x)
+                            // Climbing Wave front face: +6px lift, 25% speed drag (0.75x), vertical stretch ~1.06
                             bn::fixed u = (z - bn::fixed(0.46)) / bn::fixed(0.18);
                             heave -= bn::fixed(6.0) * u;
                             wave_slope += bn::fixed(2.2) * u;
                             slope_spd = bn::fixed(0.75);
-                            pitch_sc = bn::fixed(1.0) + bn::fixed(0.05) * u;
-                            roll_deg += bn::fixed(c.roll_sign * 5) * u;
+                            pitch_sc = bn::fixed(1.0) + bn::fixed(0.06) * u;
+                            roll_deg += bn::fixed(c.roll_sign * 4) * u;
                             drag = bn::fixed(0.90);
                             foam += 95;
                         }
                         else if(z < bn::fixed(0.74))
                         {
-                            // Cresting Peak (Frame 2): maximum elevation (-6px), balanced peak, high stern spray
+                            // Cresting Peak: maximum elevation (-6px), balanced peak, high stern spray
                             heave = bn::fixed(-6.0);
                             wave_slope = bn::fixed(0);
                             avg_h = bn::fixed(2.2);
                             slope_spd = bn::fixed(0.95);
-                            pitch_sc = bn::fixed(1.03);
+                            pitch_sc = bn::fixed(1.04);
                             foam += 145;
                         }
                         else
                         {
-                            // Diving/Dropping Down (Frame 3): drop to +4px, +15% gravity surge (1.15x), bow splash burst
+                            // Diving/Dropping Down: drop to +4px, +15% gravity surge (1.15x), vertical squash ~0.92 + bow splash
                             bn::fixed u = (z - bn::fixed(0.74)) / bn::fixed(0.20);
                             heave += bn::fixed(-6.0) + bn::fixed(10.0) * u;
                             wave_slope -= bn::fixed(2.4) * u;
                             slope_spd = bn::fixed(1.15);
-                            pitch_sc = bn::fixed(1.03) - bn::fixed(0.08) * u;
+                            pitch_sc = bn::fixed(1.04) - bn::fixed(0.12) * u;
                             roll_deg -= bn::fixed(c.roll_sign * 4) * u;
                             foam += 165;
                             if(burst_timer < 14) burst_timer = 18;
@@ -446,7 +465,7 @@ namespace sea_tps
                             heave -= bn::fixed(2.0) * u;
                             wave_slope += bn::fixed(0.9) * u;
                             if(slope_spd > bn::fixed(0.93)) slope_spd = bn::fixed(0.93);
-                            pitch_sc = bn::fixed(1.0) + bn::fixed(0.022) * u;
+                            pitch_sc = bn::fixed(1.0) + bn::fixed(0.025) * u;
                             roll_deg += bn::fixed(c.roll_sign * 2.5) * u;
                             foam += 40;
                         }
@@ -456,30 +475,29 @@ namespace sea_tps
                             heave += bn::fixed(-2.0) + bn::fixed(4.0) * u;
                             wave_slope -= bn::fixed(0.9) * u;
                             if(slope_spd < bn::fixed(1.04)) slope_spd = bn::fixed(1.04);
-                            pitch_sc = bn::fixed(1.022) - bn::fixed(0.044) * u;
+                            pitch_sc = bn::fixed(1.025) - bn::fixed(0.05) * u;
                             foam += 55;
                         }
                     }
                 }
             }
 
-            // --- (C) 4-Frame Hull-Climbing State Machine (dY = bow_height - stern_height) ---
+            // --- (C) Symmetric Wave-Climb / Dive Transform State (locked rear Frame 0) ---
             constexpr bn::fixed PITCH_THRESH = bn::fixed(0.65);
-            int pitch_frame = 0; // Frame 0: Level sailing
+            int pitch_frame = 0; // Always locked to centered rear Frame 0 in apply_merry_buoyancy
             if(wave_slope > PITCH_THRESH)
             {
-                pitch_frame = 1; // Frame 1: Climbing wave front
                 if(slope_spd > bn::fixed(0.80)) slope_spd = bn::fixed(0.80); // 20-25% climb speed penalty
+                if(pitch_sc < bn::fixed(1.04)) pitch_sc = bn::fixed(1.04);
             }
             else if(wave_slope < -PITCH_THRESH)
             {
-                pitch_frame = 3; // Frame 3: Diving down into trough
                 if(slope_spd < bn::fixed(1.15)) slope_spd = bn::fixed(1.15); // +15% gravity surge
+                if(pitch_sc > bn::fixed(0.94)) pitch_sc = bn::fixed(0.94);
                 if(burst_timer < 6) burst_timer = 10; // Bow splash burst
             }
             else if(avg_h > bn::fixed(1.10) || heave <= bn::fixed(-3.5))
             {
-                pitch_frame = 2; // Frame 2: Cresting wave peak at maximum elevation
                 foam += 75;
             }
 
@@ -491,8 +509,8 @@ namespace sea_tps
             bn::fixed heave_max = high_swell_active ? bn::fixed(4)  : bn::fixed(3);
             return {
                 clamp_local(heave, heave_min, heave_max),
-                clamp_local(roll_deg, bn::fixed(-10), bn::fixed(10)),
-                clamp_local(pitch_sc, bn::fixed(0.94), bn::fixed(1.06)),
+                clamp_local(roll_deg, bn::fixed(-8), bn::fixed(8)),
+                clamp_local(pitch_sc, bn::fixed(0.92), bn::fixed(1.06)),
                 drag,
                 slope_spd,
                 foam,
@@ -539,11 +557,10 @@ namespace sea_tps
 
             // 1/z perspective texture row in [128..255]: compressed & slow at horizon, wide & fast at foreground
             int persp_depth = 1280 / (dy + 14);
-            // Soften horizon edge (dy 0..2) with slower phase so no bright seam flashes under island waterline
             int phase_eff = (dy < 3) ? (scroll_phase >> 1) : scroll_phase;
             int target_row = 128 + ((persp_depth + phase_eff) & 127);
-            // Butano regular_bg_ptr at y=0 maps scanline y to BG row (48 + y); positive delta_y shifts BG down
-            hdma_dy[y] = bn::fixed((48 + y) - target_row);
+            // Butano vertical HBE adds delta_y to VOFS: BG_row = (48 + y + hdma_dy[y]) & 255
+            hdma_dy[y] = bn::fixed(target_row - (48 + y));
         }
     }
 
@@ -605,17 +622,14 @@ namespace sea_tps
         text_gen.set_center_alignment();
     }
 
-    // Apply 4-frame going_merry_pitch swap (0=Level, 1=Climb, 2=Crest, 3=Dive) + crest-coupled heave & tilt
+    // Lock Going Merry strictly to dead-center rear Frame 0 + symmetric vertical_scale pitch & +-8 deg roll
     inline void apply_merry_buoyancy(bn::sprite_ptr& boat,
                                      bn::fixed boat_sway,
                                      bn::fixed speed,
                                      bn::fixed bank_angle,
                                      const HullBuoyancy& buoy)
     {
-        int pf = buoy.pitch_frame;
-        if(pf < 0) pf = 0;
-        if(pf > 3) pf = 3;
-        boat.set_item(bn::sprite_items::going_merry_pitch, pf);
+        boat.set_item(bn::sprite_items::going_merry_pitch, 0);
         boat.set_horizontal_flip(false);
 
         bn::fixed abs_spd = (speed < 0) ? -speed : speed;
@@ -624,11 +638,11 @@ namespace sea_tps
         bn::fixed y_pos = bn::fixed(28) + clamp_local(buoy.heave_y, lo, hi);
         boat.set_position(boat_sway, y_pos);
 
-        bn::fixed roll_clamped = clamp_local(bank_angle * bn::fixed(0.55) + buoy.roll_deg, bn::fixed(-10), bn::fixed(10));
+        bn::fixed roll_clamped = clamp_local(bank_angle * bn::fixed(0.50) + buoy.roll_deg, bn::fixed(-8), bn::fixed(8));
         bn::fixed rot_deg = (roll_clamped < 0) ? (bn::fixed(360) + roll_clamped) : roll_clamped;
         boat.set_rotation_angle(rot_deg);
 
-        bn::fixed pitch_clamped = clamp_local(buoy.pitch_scale_y, bn::fixed(0.94), bn::fixed(1.04));
+        bn::fixed pitch_clamped = clamp_local(buoy.pitch_scale_y, bn::fixed(0.92), bn::fixed(1.06));
         bn::fixed x_sc = clamp_local(bn::fixed(1.00) + (abs_spd / 75), bn::fixed(1.00), bn::fixed(1.04));
         boat.set_scale(x_sc, pitch_clamped);
     }
@@ -721,6 +735,9 @@ namespace sea_tps
         ocean_hbe_x.reset();
         ocean_hbe_y.reset();
         ocean_bg.set_position(0, 0);
+        ocean_bg.set_visible_in_window(true, bn::window::outside());
+        bn::rect_window::internal().restore();
+        bn::window::outside().restore();
         sky_pal.set_fade_intensity(0);
         ocean_pal.set_fade_intensity(0);
         wave_sys.reset();

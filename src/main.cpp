@@ -2354,6 +2354,7 @@ namespace
         {
             sea_tps::draw_spike_hud_badge(text_gen, spike_badge);
             sea_tps::configure_layer_priorities(boat, vis_islands, pano0_l, pano0_r, pano1_l, pano1_r, log_marker);
+            sea_tps::configure_ocean_window(ocean_bg);
             stern_wake.set_z_order(sea_tps::WAKE_FOAM_Z);
             bow_spray_l.set_z_order(sea_tps::WAKE_FOAM_Z);
             bow_spray_r.set_z_order(sea_tps::WAKE_FOAM_Z);
