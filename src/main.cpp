@@ -20,6 +20,7 @@
 #include "world_maps.h"
 #include "fmi_jump_nodes.h"
 #include "world_registry.h"
+#include "sea_tps.h"
 #include "save_data.h"
 
 #include "bn_sprite_items_luffy_walk.h"
@@ -548,6 +549,7 @@ namespace
         int eb_spawn_x = 0;
         int eb_spawn_y = 0;
         bool eb_has_spawn = false;
+        bool tps_sea_spike = false;
     };
 
     constexpr int WALK_SEQ[4] = {1, 2, 3, 2};
@@ -2290,10 +2292,42 @@ namespace
         int last_dock_idx = -2;
         int msg_timer = 0;
 
+#if SEA_WAVE_SPIKE
+        const bool wave_spike_on = prog.tps_sea_spike;
+        sea_tps::SeaWeatherPreset spike_weather = sea_tps::SeaWeatherPreset::Calm;
+        sea_tps::SeaDepthBand last_depth_band = sea_tps::SeaDepthBand::MidSea;
+        bool weather_manual = false;
+        bn::fixed wave_ox_cache[8] = {};
+        int nearest_shore_dist = 320;
+        sea_tps::HullBuoyancy cur_buoy = {0, 0, bn::fixed(1), bn::fixed(1), 0, false};
+        // Capped 6-sprite non-affine rain/spray pool (0 extra affine matrices)
+        bn::vector<bn::sprite_ptr, 6> spike_rain;
+        if(wave_spike_on)
+        {
+            for(int i = 0; i < 6; ++i)
+            {
+                bn::sprite_ptr r = bn::sprite_items::ui_fx.create_sprite(-90 + i * 36, -40 + (i * 19) % 70, UI_DUST_SM);
+                r.set_bg_priority(1);
+                r.set_z_order(-50);
+                r.set_visible(false);
+                spike_rain.push_back(r);
+            }
+        }
+#endif
+
         int init_reg = get_sea_region_id(prog.sea_x.integer(), prog.sea_z.integer());
         apply_region_tint(init_reg);
         last_reg_id = init_reg;
-        set_sea_hud("EAST BLUE  SEL:WORLD MAP", "UP:Sail L/R:Turn B:Boost");
+#if SEA_WAVE_SPIKE
+        if(wave_spike_on)
+        {
+            set_sea_hud("TPS SEA [L]:CALM SEL:MAP", "UP:Sail L/R:Turn B:Boost");
+        }
+        else
+#endif
+        {
+            set_sea_hud("EAST BLUE  SEL:WORLD MAP", "UP:Sail L/R:Turn B:Boost");
+        }
         fade_in();
 
         while(true)
@@ -2335,6 +2369,45 @@ namespace
             bn::fixed max_spd = in_calm ? (boosting ? bn::fixed(2.6) : bn::fixed(0.85))
                                         : (has_merry ? (boosting ? bn::fixed(8.2) : bn::fixed(4.4))
                                                      : (boosting ? bn::fixed(6.8) : bn::fixed(3.4)));
+#if SEA_WAVE_SPIKE
+            if(wave_spike_on)
+            {
+                if(bn::keypad::l_pressed())
+                {
+                    weather_manual = true;
+                    spike_weather = static_cast<sea_tps::SeaWeatherPreset>((static_cast<int>(spike_weather) + 1) % 4);
+                    sea_tps::apply_depth_weather_tint(sky_pal, last_depth_band, spike_weather);
+                    const char* wlbl = sea_tps::get_weather_params(spike_weather).label;
+                    char tbuf[40];
+                    int tp = append_str(tbuf, 0, "TPS SEA [L]:");
+                    tp = append_str(tbuf, tp, wlbl);
+                    append_str(tbuf, tp, " SEL:MAP");
+                    set_sea_hud(tbuf, "UP:Sail L/R:Turn B:Boost");
+                    msg_timer = 75;
+                }
+                sea_tps::SeaDepthBand d_band = sea_tps::classify_depth_band(nearest_shore_dist, in_calm);
+                if(!weather_manual)
+                {
+                    spike_weather = (d_band == sea_tps::SeaDepthBand::Shallows)
+                        ? sea_tps::SeaWeatherPreset::Reef
+                        : (in_calm ? sea_tps::SeaWeatherPreset::Calm : sea_tps::SeaWeatherPreset::Calm);
+                }
+                if(d_band != last_depth_band)
+                {
+                    last_depth_band = d_band;
+                    sea_tps::apply_depth_weather_tint(sky_pal, d_band, spike_weather);
+                }
+                int fx_b = lut_sin(prog.sea_yaw);
+                int fz_b = -lut_cos(prog.sea_yaw);
+                int rx_b = lut_cos(prog.sea_yaw);
+                int rz_b = lut_sin(prog.sea_yaw);
+                cur_buoy = sea_tps::sample_hull_buoyancy(
+                    prog.sea_x.integer(), prog.sea_z.integer(),
+                    fx_b, fz_b, rx_b, rz_b,
+                    tick, spike_weather, d_band, nearest_shore_dist);
+                max_spd = max_spd * sea_tps::depth_band_speed_mult(d_band) * cur_buoy.submersion_drag;
+            }
+#endif
 
             if(bn::keypad::up_held())
             {
@@ -2468,9 +2541,20 @@ namespace
                 if(turn_vel > bn::fixed(0.55)) { boat.set_item(bn::sprite_items::going_merry, 1); boat.set_horizontal_flip(false); }
                 else if(turn_vel < bn::fixed(-0.55)) { boat.set_item(bn::sprite_items::going_merry, 1); boat.set_horizontal_flip(true); }
                 else { boat.set_item(bn::sprite_items::going_merry, 0); boat.set_horizontal_flip(false); }
-                boat.set_position(boat_sway, 26 + bob);
-                set_tilt(boat, bank_angle * bn::fixed(0.6));
-                boat.set_scale(bn::fixed(1.04) + (abs_fx(speed) / 55), bn::fixed(1.02) - (bob ? bn::fixed(0.03) : bn::fixed(0)));
+#if SEA_WAVE_SPIKE
+                if(wave_spike_on)
+                {
+                    boat.set_position(boat_sway, bn::fixed(26) + cur_buoy.heave_y);
+                    set_tilt(boat, bank_angle * bn::fixed(0.6) + cur_buoy.roll_deg);
+                    boat.set_scale(bn::fixed(1.04) + (abs_fx(speed) / 55), bn::fixed(1.02) * cur_buoy.pitch_scale_y);
+                }
+                else
+#endif
+                {
+                    boat.set_position(boat_sway, 26 + bob);
+                    set_tilt(boat, bank_angle * bn::fixed(0.6));
+                    boat.set_scale(bn::fixed(1.04) + (abs_fx(speed) / 55), bn::fixed(1.02) - (bob ? bn::fixed(0.03) : bn::fixed(0)));
+                }
                 // Full Straw Hat crew rides aboard the Going Merry deck!
                 luffy.set_visible(false);
                 coby_boat.set_visible(false);
@@ -2522,15 +2606,26 @@ namespace
             stern_wake.set_position(boat_sway - turn_vel * bn::fixed(2.5), 54 + (tick % 3));
             stern_wake.set_scale(bn::fixed(1.15) + ((tick / 4) % 2) * bn::fixed(0.25), bn::fixed(1.0));
 
-            bow_spray_l.set_visible(moving_fast);
-            bow_spray_r.set_visible(moving_fast);
-            if(moving_fast)
+            bool show_foam = moving_fast;
+#if SEA_WAVE_SPIKE
+            if(wave_spike_on && cur_buoy.foam_score >= 95) show_foam = true;
+#endif
+            bow_spray_l.set_visible(show_foam);
+            bow_spray_r.set_visible(show_foam);
+            if(show_foam)
             {
                 int sp_bob = (tick / 5) % 2;
                 bn::fixed sp_sc = boosting ? bn::fixed(0.95) : bn::fixed(0.70);
-                bow_spray_l.set_position(boat_sway - 13 - sp_bob * 2, 47 + sp_bob);
+#if SEA_WAVE_SPIKE
+                if(wave_spike_on) sp_sc = clamp_fx(bn::fixed(0.55) + bn::fixed(cur_buoy.foam_score) / 380, bn::fixed(0.55), bn::fixed(1.15));
+#endif
+                bn::fixed fy_sp = bn::fixed(47 + sp_bob);
+#if SEA_WAVE_SPIKE
+                if(wave_spike_on) fy_sp += cur_buoy.heave_y * bn::fixed(0.5);
+#endif
+                bow_spray_l.set_position(boat_sway - 13 - sp_bob * 2, fy_sp);
                 bow_spray_l.set_scale(sp_sc, sp_sc);
-                bow_spray_r.set_position(boat_sway + 13 + sp_bob * 2, 47 + sp_bob);
+                bow_spray_r.set_position(boat_sway + 13 + sp_bob * 2, fy_sp);
                 bow_spray_r.set_scale(sp_sc, sp_sc);
             }
 
@@ -2543,9 +2638,31 @@ namespace
                 bn::fixed wy = bn::fixed(4) + d2 * 52;
                 bn::fixed wx = bn::fixed(wave_lanes[i]) * (bn::fixed(0.35) + d * bn::fixed(0.95)) - turn_vel * 4;
                 bn::fixed sc = bn::fixed(0.35) + d * bn::fixed(0.95);
+#if SEA_WAVE_SPIKE
+                if(wave_spike_on)
+                {
+                    wx += sea_tps::staggered_crest_orbital_x(i, px_i, pz_i, tick, spike_weather, wave_ox_cache[i]);
+                    if(cur_buoy.foam_score > 110) sc += bn::fixed(0.15);
+                }
+#endif
                 waves[i].set_position(clamp_fx(wx, bn::fixed(-118), bn::fixed(118)), wy);
                 waves[i].set_scale(sc, bn::fixed(0.55) + d * bn::fixed(0.5));
             }
+#if SEA_WAVE_SPIKE
+            if(wave_spike_on)
+            {
+                for(int i = 0; i < spike_rain.size(); ++i)
+                {
+                    spike_rain[i].set_visible(cur_buoy.rain_active);
+                    if(cur_buoy.rain_active)
+                    {
+                        int rx = -104 + ((i * 41 + tick * 3) % 208);
+                        int ry = -64 + ((i * 29 + tick * 6) % 128);
+                        spike_rain[i].set_position(rx, ry);
+                    }
+                }
+            }
+#endif
 
             // 4. Project Approaching Islands in Vast-World Perspective (horizon range 820m -> no clumping!)
             int near_idx[2] = {-1, -1};
@@ -2554,6 +2671,9 @@ namespace
 
             int dock_idx = -1;
             int dock_dist = 9999;
+#if SEA_WAVE_SPIKE
+            int frame_shore_min = 9999;
+#endif
 
             for(int i = 0; i < ISLAND_COUNT; ++i)
             {
@@ -2563,6 +2683,9 @@ namespace
                 if((dx > 880 || dx < -880 || dz > 880 || dz < -880) && WORLD_ISLANDS[i].town_id != 31) continue;
 
                 int dist = isqrt_i(dx * dx + dz * dz);
+#if SEA_WAVE_SPIKE
+                if(dist < frame_shore_min) frame_shore_min = dist;
+#endif
                 int depth = (dx * fwd_x + dz * fwd_z) >> 8;
                 int lat = (dx * right_x + dz * right_z) >> 8;
                 int abs_lat = (lat < 0) ? -lat : lat;
@@ -2597,6 +2720,9 @@ namespace
                 }
             }
 
+#if SEA_WAVE_SPIKE
+            nearest_shore_dist = frame_shore_min;
+#endif
             pano0_l.set_visible(false);
             pano0_r.set_visible(false);
             pano1_l.set_visible(false);
@@ -14385,7 +14511,7 @@ if(fmi_new_zone != 0)
         star_r.set_bg_priority(0);
         star_r.set_z_order(-450);
 
-        int sel = 0; // 0 = World Exploration (Unified All-Seas Map), 1 = Sea Exploring (TPS Sailing)
+        int sel = 0; // 0 = World Exploration, 1 = Sea Exploring, 2 = TPS Sea (Wave-Feel Spike)
         bn::vector<bn::sprite_ptr, 128> hud;
 
         auto draw_menu = [&]() {
@@ -14393,10 +14519,12 @@ if(fmi_new_zone != 0)
             text_gen.set_center_alignment();
             text_gen.generate(0, -38, "ONE PIECE: GRAND LINE", hud);
             text_gen.set_left_alignment();
-            text_gen.generate(-52, -16, sel == 0 ? "> 1. WORLD EXPLORATION" : "  1. WORLD EXPLORATION", hud);
-            text_gen.generate(-52,   0, sel == 1 ? "> 2. SEA EXPLORING"     : "  2. SEA EXPLORING", hud);
-            text_gen.generate(-52,  18, sel == 0 ? "All Seas: East Blue-Elbaph"
-                                                 : "Open-Sea TPS & Auto Story", hud);
+            text_gen.generate(-52, -22, sel == 0 ? "> 1. WORLD EXPLORATION" : "  1. WORLD EXPLORATION", hud);
+            text_gen.generate(-52,  -9, sel == 1 ? "> 2. SEA EXPLORING"     : "  2. SEA EXPLORING", hud);
+            text_gen.generate(-52,   4, sel == 2 ? "> 3. TPS SEA"           : "  3. TPS SEA", hud);
+            text_gen.generate(-52,  20, sel == 0 ? "All Seas: East Blue-Elbaph"
+                                      : (sel == 1 ? "Open-Sea TPS & Auto Story"
+                                                  : "Wave Buoyancy [L]:Weather"), hud);
             text_gen.set_center_alignment();
             text_gen.generate(0, 38, "UP/DN:Pick  [A]:Start", hud);
         };
@@ -14409,9 +14537,14 @@ if(fmi_new_zone != 0)
             bn::core::update();
             sky.set_x(sky.x() - bn::fixed(0.25));
 
-            if(bn::keypad::down_pressed() || bn::keypad::up_pressed() || bn::keypad::select_pressed())
+            if(bn::keypad::down_pressed() || bn::keypad::select_pressed())
             {
-                sel = (sel + 1) % 2;
+                sel = (sel + 1) % 3;
+                draw_menu();
+            }
+            else if(bn::keypad::up_pressed())
+            {
+                sel = (sel + 2) % 3;
                 draw_menu();
             }
 
@@ -14428,6 +14561,7 @@ if(fmi_new_zone != 0)
                 prog.ship_tier         = 1; // Going Merry
                 prog.active_char       = 0;
                 prog.new_world_mode    = false;
+                prog.tps_sea_spike     = (sel == 2);
                 if(sel == 0)
                 {
                     // Unified World Exploration: all islands (East Blue -> Marineford -> New World) on ONE chart!
@@ -14451,7 +14585,7 @@ if(fmi_new_zone != 0)
                 }
                 else
                 {
-                    // Open-Sea TPS Sailing: story triggers & boss fights auto-trigger on island arrival
+                    // Open-Sea TPS Sailing (sel == 1 normal, sel == 2 with SEA_WAVE_SPIKE active!)
                     prog.free_roam         = false;
                     prog.log_pose_idx      = 2; // Shells Town
                     set_sea_spawn_near_island(prog, 2, 165, 64);
