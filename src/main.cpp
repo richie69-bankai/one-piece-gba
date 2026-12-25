@@ -2316,7 +2316,7 @@ namespace
         bool weather_manual = false;
         int nearest_shore_dist = 320;
         sea_tps::WaveEncounterSystem wave_sys;
-        sea_tps::HullBuoyancy cur_buoy = {0, 0, bn::fixed(1), bn::fixed(1), bn::fixed(1), 0, 0, false, false};
+        sea_tps::HullBuoyancy cur_buoy = {0, 0, bn::fixed(1), bn::fixed(1), bn::fixed(1), 0, 0, false, false, 0};
         int last_tint_yaw = -999;
         int last_pal_dist = -999;
         bn::array<bn::fixed, bn::display::height()> hdma_dx;
@@ -2664,10 +2664,6 @@ namespace
             bn::fixed bank_angle = clamp_fx(-turn_vel * bn::fixed(5.5), bn::fixed(-12), bn::fixed(12));
             if(has_merry)
             {
-                // Going Merry Caravel: Pure Rear Stern (f0) straight, Banked Quarter View (f1) when turning!
-                if(turn_vel > bn::fixed(0.55)) { boat.set_item(bn::sprite_items::going_merry, 1); boat.set_horizontal_flip(false); }
-                else if(turn_vel < bn::fixed(-0.55)) { boat.set_item(bn::sprite_items::going_merry, 1); boat.set_horizontal_flip(true); }
-                else { boat.set_item(bn::sprite_items::going_merry, 0); boat.set_horizontal_flip(false); }
 #if SEA_WAVE_SPIKE
                 if(wave_spike_on)
                 {
@@ -2676,6 +2672,10 @@ namespace
                 else
 #endif
                 {
+                    // Going Merry Caravel: Pure Rear Stern (f0) straight, Banked Quarter View (f1) when turning!
+                    if(turn_vel > bn::fixed(0.55)) { boat.set_item(bn::sprite_items::going_merry, 1); boat.set_horizontal_flip(false); }
+                    else if(turn_vel < bn::fixed(-0.55)) { boat.set_item(bn::sprite_items::going_merry, 1); boat.set_horizontal_flip(true); }
+                    else { boat.set_item(bn::sprite_items::going_merry, 0); boat.set_horizontal_flip(false); }
                     boat.set_position(boat_sway, 26 + bob);
                     set_tilt(boat, bank_angle * bn::fixed(0.6));
                     boat.set_scale(bn::fixed(1.04) + (abs_fx(speed) / 55), bn::fixed(1.02) - (bob ? bn::fixed(0.03) : bn::fixed(0)));
