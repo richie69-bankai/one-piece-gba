@@ -735,9 +735,10 @@ namespace sea_tps
         ocean_hbe_x.reset();
         ocean_hbe_y.reset();
         ocean_bg.set_position(0, 0);
-        ocean_bg.set_visible_in_window(true, bn::window::outside());
+        bn::window out_win = bn::window::outside();
+        ocean_bg.set_visible_in_window(true, out_win);
         bn::rect_window::internal().restore();
-        bn::window::outside().restore();
+        out_win.restore();
         sky_pal.set_fade_intensity(0);
         ocean_pal.set_fade_intensity(0);
         wave_sys.reset();
