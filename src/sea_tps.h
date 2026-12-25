@@ -97,6 +97,12 @@ namespace sea_tps
     constexpr int WAVE_CREST_POOL_SIZE = 5;
     constexpr int FOAM_PUFF_POOL_SIZE = 3;
 
+    // Fixed shared OAM sprite sort-layer buckets (prevents bn_sorted_sprites 16-layer overflow)
+    constexpr int WAVE_CREST_Z = 10;   // All sea_wave_crests share 1 bucket
+    constexpr int WAKE_FOAM_Z  = -36;  // All sea_bow_wake (bow/stern/foam) + rain share 1 bucket
+    constexpr int SHIP_Z       = -40;  // Going Merry + hull
+    constexpr int HUD_Z        = -120; // HUD / "W" badge (shared with log_marker)
+
     // Heavier wooden-ship handling constants (true hull weight & inertia)
     constexpr bn::fixed SHIP_TURN_ACCEL = bn::fixed(0.12);
     constexpr bn::fixed SHIP_TURN_MAX   = bn::fixed(1.30);
@@ -285,8 +291,7 @@ namespace sea_tps
                 crest_sprites[i].set_item(bn::sprite_items::sea_wave_crests, frame);
                 crest_sprites[i].set_position(clamp_local(sx, bn::fixed(-116), bn::fixed(116)), sy);
                 crest_sprites[i].set_scale(sc, sc);
-                // Sort wave behind ship until it passes under the hull
-                crest_sprites[i].set_z_order((z > bn::fixed(0.84)) ? -42 : 8);
+                // Keep fixed shared WAVE_CREST_Z bucket (zero per-frame sort-layer reallocation)
 
                 // Physical hull-wave interaction when crest rolls into Going Merry's beam!
                 bn::fixed lat_err = sx - boat_sway;
@@ -435,7 +440,7 @@ namespace sea_tps
         badge_sprites.clear();
         text_gen.set_right_alignment();
         text_gen.set_bg_priority(0);
-        text_gen.set_z_order(-3000);
+        text_gen.set_z_order(HUD_Z);
         text_gen.generate(114, -68, "W", badge_sprites);
         text_gen.set_center_alignment();
     }

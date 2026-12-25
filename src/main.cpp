@@ -2281,6 +2281,10 @@ namespace
         bn::vector<bn::sprite_ptr, 64> hud;
         auto set_sea_hud = [&](const char* top, const char* bot) {
             hud.clear();
+            text_gen.set_bg_priority(0);
+#if SEA_WAVE_SPIKE
+            if(wave_spike_on) text_gen.set_z_order(sea_tps::HUD_Z);
+#endif
             text_gen.set_center_alignment();
             text_gen.generate(0, -68, top, hud);
             text_gen.generate(0, 68, bot, hud);
@@ -2343,11 +2347,14 @@ namespace
         if(wave_spike_on)
         {
             sea_tps::draw_spike_hud_badge(text_gen, spike_badge);
+            stern_wake.set_z_order(sea_tps::WAKE_FOAM_Z);
+            bow_spray_l.set_z_order(sea_tps::WAKE_FOAM_Z);
+            bow_spray_r.set_z_order(sea_tps::WAKE_FOAM_Z);
             for(int i = 0; i < sea_tps::WAVE_CREST_POOL_SIZE; ++i)
             {
                 bn::sprite_ptr wc = bn::sprite_items::sea_wave_crests.create_sprite(0, 12, 0);
                 wc.set_bg_priority(1);
-                wc.set_z_order(8);
+                wc.set_z_order(sea_tps::WAVE_CREST_Z);
                 wc.set_visible(false);
                 spike_crests.push_back(wc);
             }
@@ -2355,7 +2362,7 @@ namespace
             {
                 bn::sprite_ptr fp = bn::sprite_items::sea_bow_wake.create_sprite(0, 56, 4);
                 fp.set_bg_priority(1);
-                fp.set_z_order(-34);
+                fp.set_z_order(sea_tps::WAKE_FOAM_Z);
                 fp.set_visible(false);
                 spike_foam_puffs.push_back(fp);
             }
@@ -2363,7 +2370,7 @@ namespace
             {
                 bn::sprite_ptr r = bn::sprite_items::ui_fx.create_sprite(-90 + i * 36, -40 + (i * 19) % 70, UI_DUST_SM);
                 r.set_bg_priority(1);
-                r.set_z_order(-50);
+                r.set_z_order(sea_tps::WAKE_FOAM_Z);
                 r.set_visible(false);
                 spike_rain.push_back(r);
             }
