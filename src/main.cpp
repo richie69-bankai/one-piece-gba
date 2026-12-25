@@ -2300,10 +2300,22 @@ namespace
         bn::fixed wave_ox_cache[8] = {};
         int nearest_shore_dist = 320;
         sea_tps::HullBuoyancy cur_buoy = {0, 0, bn::fixed(1), bn::fixed(1), 0, false};
+        int last_tint_yaw = -999;
+        bn::vector<bn::sprite_ptr, 4> spike_badge;
+        bn::vector<bn::sprite_ptr, sea_tps::STERN_WAKE_POOL_SIZE> spike_stern_pool;
         // Capped 6-sprite non-affine rain/spray pool (0 extra affine matrices)
         bn::vector<bn::sprite_ptr, 6> spike_rain;
         if(wave_spike_on)
         {
+            sea_tps::draw_spike_hud_badge(text_gen, spike_badge);
+            for(int i = 0; i < sea_tps::STERN_WAKE_POOL_SIZE; ++i)
+            {
+                bn::sprite_ptr sw = bn::sprite_items::ui_fx.create_sprite(0, 56 + i * 6, UI_WAVE_CREST);
+                sw.set_bg_priority(1);
+                sw.set_z_order(-34);
+                sw.set_visible(false);
+                spike_stern_pool.push_back(sw);
+            }
             for(int i = 0; i < 6; ++i)
             {
                 bn::sprite_ptr r = bn::sprite_items::ui_fx.create_sprite(-90 + i * 36, -40 + (i * 19) % 70, UI_DUST_SM);
@@ -2376,7 +2388,7 @@ namespace
                 {
                     weather_manual = true;
                     spike_weather = static_cast<sea_tps::SeaWeatherPreset>((static_cast<int>(spike_weather) + 1) % 4);
-                    sea_tps::apply_depth_weather_tint(sky_pal, last_depth_band, spike_weather);
+                    sea_tps::apply_depth_weather_tint(sky_pal, last_depth_band, spike_weather, prog.sea_yaw); last_tint_yaw = prog.sea_yaw;
                     const char* wlbl = sea_tps::get_weather_params(spike_weather).label;
                     char tbuf[40];
                     int tp = append_str(tbuf, 0, "TPS SEA [L]:");
@@ -2392,10 +2404,13 @@ namespace
                         ? sea_tps::SeaWeatherPreset::Reef
                         : (in_calm ? sea_tps::SeaWeatherPreset::Calm : sea_tps::SeaWeatherPreset::Calm);
                 }
-                if(d_band != last_depth_band)
+                int yaw_delta = prog.sea_yaw - last_tint_yaw;
+                if(yaw_delta < 0) yaw_delta = -yaw_delta;
+                if(d_band != last_depth_band || yaw_delta >= 4)
                 {
                     last_depth_band = d_band;
-                    sea_tps::apply_depth_weather_tint(sky_pal, d_band, spike_weather);
+                    last_tint_yaw = prog.sea_yaw;
+                    sea_tps::apply_depth_weather_tint(sky_pal, d_band, spike_weather, prog.sea_yaw);
                 }
                 int fx_b = lut_sin(prog.sea_yaw);
                 int fz_b = -lut_cos(prog.sea_yaw);
@@ -2503,7 +2518,11 @@ namespace
             if(bump_shake > 0) --bump_shake;
             sky.set_x(-yaw_fx + shake_ox);
             int ocean_y_roll = (wave_scroll * bn::fixed(0.75)).integer() & 7;
-            ocean_bg.set_position(-(yaw_fx * 2) - (boat_sway / 2) + shake_ox, bn::fixed(ocean_y_roll));
+            int band_y_off = 0;
+#if SEA_WAVE_SPIKE
+            if(wave_spike_on) band_y_off = sea_tps::ocean_band_y_offset(last_depth_band, prog.sea_yaw, cur_buoy);
+#endif
+            ocean_bg.set_position(-(yaw_fx * 2) - (boat_sway / 2) + shake_ox, bn::fixed(ocean_y_roll + band_y_off));
 
             // Compute distance to nearest Red Line cliff face (edge is 320m from meridian center)
             int rl_center_dx = nearest_red_line_dx(px_i);
@@ -2544,9 +2563,7 @@ namespace
 #if SEA_WAVE_SPIKE
                 if(wave_spike_on)
                 {
-                    boat.set_position(boat_sway, bn::fixed(26) + cur_buoy.heave_y);
-                    set_tilt(boat, bank_angle * bn::fixed(0.6) + cur_buoy.roll_deg);
-                    boat.set_scale(bn::fixed(1.04) + (abs_fx(speed) / 55), bn::fixed(1.02) * cur_buoy.pitch_scale_y);
+                    sea_tps::apply_merry_buoyancy(boat, boat_sway, speed, bank_angle, cur_buoy);
                 }
                 else
 #endif
@@ -2605,6 +2622,12 @@ namespace
             stern_wake.set_visible(speed > bn::fixed(0.25));
             stern_wake.set_position(boat_sway - turn_vel * bn::fixed(2.5), 54 + (tick % 3));
             stern_wake.set_scale(bn::fixed(1.15) + ((tick / 4) % 2) * bn::fixed(0.25), bn::fixed(1.0));
+#if SEA_WAVE_SPIKE
+            if(wave_spike_on)
+            {
+                sea_tps::update_stern_wake_pool(spike_stern_pool, boat_sway, turn_vel, speed, tick, cur_buoy);
+            }
+#endif
 
             bool show_foam = moving_fast;
 #if SEA_WAVE_SPIKE
