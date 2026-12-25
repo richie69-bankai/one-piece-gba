@@ -2316,7 +2316,7 @@ namespace
         bool weather_manual = false;
         int nearest_shore_dist = 320;
         sea_tps::WaveEncounterSystem wave_sys;
-        sea_tps::HullBuoyancy cur_buoy = {0, 0, bn::fixed(1), bn::fixed(1), bn::fixed(1), 0, 0, false};
+        sea_tps::HullBuoyancy cur_buoy = {0, 0, bn::fixed(1), bn::fixed(1), bn::fixed(1), 0, 0, false, false};
         int last_tint_yaw = -999;
         int last_pal_dist = -999;
         bn::array<bn::fixed, bn::display::height()> hdma_dx;
@@ -2479,7 +2479,7 @@ namespace
                 if(yaw_delta < 0) yaw_delta = -yaw_delta;
                 int dist_delta = nearest_shore_dist - last_pal_dist;
                 if(dist_delta < 0) dist_delta = -dist_delta;
-                if(d_band != last_depth_band || yaw_delta >= 4 || dist_delta >= 10)
+                if(d_band != last_depth_band || yaw_delta >= 4 || dist_delta >= 4)
                 {
                     last_depth_band = d_band;
                     last_tint_yaw = prog.sea_yaw;
@@ -2853,6 +2853,15 @@ namespace
                     // Anchor waterline (sprite center + 29px) FLUSH on water horizon (+2) -> foreground (+20)!
                     bn::fixed y_base = bn::fixed(2) + t2 * 18;
                     bn::fixed sy = y_base - bn::fixed(29) * sc;
+#if SEA_WAVE_SPIKE
+                    if(wave_spike_on)
+                    {
+                        sea_tps::IslandAnchor ia = sea_tps::compute_island_anchor(depth);
+                        sc = ia.sc;
+                        y_base = ia.y_base;
+                        sy = ia.sy;
+                    }
+#endif
 
                     if(WORLD_ISLANDS[idx].town_id == 16)
                     {
