@@ -272,4 +272,275 @@ constexpr int SKYPIEA_CAM_MIN_X = -640;
  constexpr int ELBAF_CAM_MIN_Y = -800;
  constexpr int ELBAF_CAM_MAX_Y = 800;
 
+// =============================================================================
+// EAST BLUE 256x256 MODULAR ZONE & PORTAL REGISTRY (30 ZONES)
+// =============================================================================
+enum class EbCamMode : unsigned char
+{
+    FIXED_TPS     = 0, // Y-depth perspective scale (1.15x near -> 0.55x far) + smooth 256x256 pan
+    EXPLORE_34    = 1, // 3/4 exploration (orthographic 1.0x + smooth 256x256 pan)
+    FLAT_INTERIOR = 2  // Strictly orthographic 2D interior room (no Y-depth shrinking)
+};
+
+enum EbZoneId : int
+{
+    // A. Shells Town (5: 4 exterior + 1 interior)
+    EB_ST_Z1_HARBOR = 0,
+    EB_ST_INT_FOOBAR = 1,       // Strictly interior room inside Main 1's right-side Tavern door
+    EB_ST_Z2_MAIN_ST = 2,
+    EB_ST_SUB_MARKET = 3,
+    EB_ST_Z3_COURTYARD = 4,     // Boss Arena (Morgan)
+    // B. Orange Town (3)
+    EB_OT_Z1_HARBOR = 5,
+    EB_OT_Z2_CENTER = 6,
+    EB_OT_Z3_ROOFTOP = 7,       // Boss Arena (Buggy)
+    // C. Syrup Village (5: 4 exterior + 1 interior)
+    EB_SV_Z1_HARBOR = 8,
+    EB_SV_Z2_MANSION_GATE = 9,
+    EB_SV_INT_PARLOR = 10,      // Interior inside Mansion front door
+    EB_SV_SUB_WOODS = 11,
+    EB_SV_Z3_SLOPE = 12,        // Boss Arena (Kuro Dawn)
+    // D. Baratie (5: 3 deck TPS + 2 interiors)
+    EB_BA_Z1_ENTRY_DECK = 13,
+    EB_BA_Z2_TERRACE = 14,
+    EB_BA_Z3_BATTLE_FIN = 15,   // Boss Arena (Don Krieg)
+    EB_BA_INT_DINING = 16,      // Interior inside Main 1 double doors
+    EB_BA_INT_KITCHEN = 17,     // Interior inside Dining Hall upper door
+    // E. Arlong Park (6: 4 main + 1 sub + 1 interior)
+    EB_AP_Z1_COCOYASI = 18,
+    EB_AP_Z2_COTTAGE = 19,
+    EB_AP_SUB_GRAVE = 20,
+    EB_AP_Z3_GATE = 21,
+    EB_AP_Z4_POOL = 22,         // Boss Arena (Arlong)
+    EB_AP_INT_MAP_ROOM = 23,    // Interior inside Pool Courtyard upper pagoda door
+    // F. Loguetown (6: 4 main + 2 interiors)
+    EB_LT_Z1_HARBOR = 24,
+    EB_LT_INT_ROGER_BAR = 25,   // Interior inside Main 1 backstreet tavern door
+    EB_LT_Z2_BOULEVARD = 26,
+    EB_LT_INT_WEAPON_SHOP = 27, // Interior inside Main 2 left weapon shop sign
+    EB_LT_Z3_PLAZA = 28,        // Boss Arena (Smoker)
+    EB_LT_Z4_ESCAPE_GATE = 29,  // Open arched harbor gate -> Sea TPS / Grand Line
+    EB_ZONE_COUNT = 30
+};
+
+struct EbPortalDef
+{
+    int x0, y0, x1, y1;  // Trigger rect in 256x256 map coords (-128..+127)
+    int target_zone;     // EbZoneId (-1 if to_sea)
+    int spawn_x, spawn_y;
+    bool to_sea;         // True -> return to open-sea TPS sailing
+    const char* label;
+};
+
+struct EbZoneMeta
+{
+    int island_idx;       // Index in WORLD_ISLANDS (2=Shells, 3=Orange, 4=Syrup, 5=Baratie, 6=Arlong, 7=Loguetown)
+    EbCamMode cam_mode;
+    int near_y, far_y;    // Y-depth perspective range for FIXED_TPS (1.15x at near_y -> 0.55x at far_y)
+    int min_x, max_x;     // Strict walkable X bounds (no walls/water/void)
+    int min_y, max_y;     // Strict walkable Y bounds (no sky/roofs/water)
+    int def_spawn_x, def_spawn_y;
+    bool is_boss_arena;
+    const char* title;
+    const char* sub;
+    int portal_count;
+    EbPortalDef portals[4];
+};
+
+constexpr EbZoneMeta EB_ZONES[EB_ZONE_COUNT] = {
+    // ================= A. SHELLS TOWN (0..4) =================
+    {2, EbCamMode::FIXED_TPS, 96, -44, -84, 88, -44, 98, 0, 74, false,
+     "SHELLS: HARBOR", "[N] Main St [E] Foo Bar [S] Ship", 3, {
+        {-48,  84,  48, 108, -1, 0, 0, true,  "BOARDING SHIP..."},
+        { 56, -12,  96,  38, EB_ST_INT_FOOBAR,  0, 52, false, "FOOD FOO BAR"},
+        {-48, -54,  48, -32, EB_ST_Z2_MAIN_ST,  0, 72, false, "TOWN MAIN STREET"},
+        {0,0,0,0,-1,0,0,false,""}
+    }},
+    {2, EbCamMode::FLAT_INTERIOR, 76, -48, -88, 88, -40, 82, 0, 56, false,
+     "FOOD FOO BAR", "Rika & Zoro's Tavern - [S] Exit", 1, {
+        {-36,  68,  36,  92, EB_ST_Z1_HARBOR,  44, 34, false, "HARBOR WATERFRONT"},
+        {0,0,0,0,-1,0,0,false,""},{0,0,0,0,-1,0,0,false,""},{0,0,0,0,-1,0,0,false,""}
+    }},
+    {2, EbCamMode::FIXED_TPS, 96, -44, -84, 92, -44, 98, 0, 74, false,
+     "SHELLS: MAIN STREET", "[N] Courtyard [E] Market [S] Harbor", 3, {
+        {-48,  84,  48, 108, EB_ST_Z1_HARBOR,   0, -20, false, "HARBOR WATERFRONT"},
+        { 72, -16, 104,  44, EB_ST_SUB_MARKET, -64, 24, false, "MARKET SQUARE"},
+        {-48, -54,  48, -32, EB_ST_Z3_COURTYARD, 0, 74, false, "EXECUTION COURTYARD"},
+        {0,0,0,0,-1,0,0,false,""}
+    }},
+    {2, EbCamMode::EXPLORE_34, 92, -72, -92, 92, -72, 92, -56, 24, false,
+     "SHELLS: MARKET SQUARE", "[N] Courtyard [W] Main St", 2, {
+        {-104, -20, -76,  64, EB_ST_Z2_MAIN_ST,  56, 18, false, "TOWN MAIN STREET"},
+        {-48,  -84,  48, -60, EB_ST_Z3_COURTYARD, 48, 74, false, "EXECUTION COURTYARD"},
+        {0,0,0,0,-1,0,0,false,""},{0,0,0,0,-1,0,0,false,""}
+    }},
+    {2, EbCamMode::FIXED_TPS, 96, -44, -88, 88, -40, 98, 0, 72, true,
+     "EXECUTION COURTYARD", "[A] Fight Morgan  [S] Main Street", 1, {
+        {-48,  84,  48, 108, EB_ST_Z2_MAIN_ST,  0, -20, false, "TOWN MAIN STREET"},
+        {0,0,0,0,-1,0,0,false,""},{0,0,0,0,-1,0,0,false,""},{0,0,0,0,-1,0,0,false,""}
+    }},
+
+    // ================= B. ORANGE TOWN (5..7) =================
+    {3, EbCamMode::FIXED_TPS, 96, -44, -84, 84, -44, 98, 0, 74, false,
+     "ORANGE: HARBOR", "[N] Town Center  [S] Ship", 2, {
+        {-48,  84,  48, 108, -1, 0, 0, true,  "BOARDING SHIP..."},
+        {-48, -54,  48, -32, EB_OT_Z2_CENTER,   0, 74, false, "TOWN CENTER"},
+        {0,0,0,0,-1,0,0,false,""},{0,0,0,0,-1,0,0,false,""}
+    }},
+    {3, EbCamMode::FIXED_TPS, 96, -44, -84, 84, -44, 98, 0, 74, false,
+     "ORANGE: TOWN CENTER", "Chouchou's Shop - [N] Circus [S] Harbor", 2, {
+        {-48,  84,  48, 108, EB_OT_Z1_HARBOR,   0, -20, false, "HARBOR WATERFRONT"},
+        {-48, -54,  48, -32, EB_OT_Z3_ROOFTOP,  0, 74, false, "BUGGY'S CIRCUS ROOF"},
+        {0,0,0,0,-1,0,0,false,""},{0,0,0,0,-1,0,0,false,""}
+    }},
+    {3, EbCamMode::FIXED_TPS, 96, -44, -88, 88, -40, 98, 0, 72, true,
+     "BUGGY'S CIRCUS ROOF", "[A] Fight Buggy  [S] Town Center", 1, {
+        {-48,  84,  48, 108, EB_OT_Z2_CENTER,   0, -20, false, "TOWN CENTER"},
+        {0,0,0,0,-1,0,0,false,""},{0,0,0,0,-1,0,0,false,""},{0,0,0,0,-1,0,0,false,""}
+    }},
+
+    // ================= C. SYRUP VILLAGE (8..12) =================
+    {4, EbCamMode::FIXED_TPS, 96, -44, -84, 92, -44, 98, 0, 74, false,
+     "SYRUP: HARBOR LANE", "[N] Mansion [E] Woods [S] Ship", 3, {
+        {-48,  84,  48, 108, -1, 0, 0, true,  "BOARDING SHIP..."},
+        {-48, -54,  48, -32, EB_SV_Z2_MANSION_GATE, 0, 74, false, "KAYA'S MANSION"},
+        { 72, -16, 104,  48, EB_SV_SUB_WOODS, -64, 24, false, "CLIFFSIDE WOODS"},
+        {0,0,0,0,-1,0,0,false,""}
+    }},
+    {4, EbCamMode::FIXED_TPS, 96, -44, -84, 92, -44, 98, 0, 74, false,
+     "KAYA'S MANSION GATE", "[N] Parlor [E] North Slope [S] Harbor", 3, {
+        {-48,  84,  48, 108, EB_SV_Z1_HARBOR,   0, -20, false, "HARBOR LANE"},
+        {-36, -54,  36, -28, EB_SV_INT_PARLOR,  0,  56, false, "KAYA'S PARLOR"},
+        { 72, -20, 104,  48, EB_SV_Z3_SLOPE,    0,  74, false, "NORTH COAST SLOPE"},
+        {0,0,0,0,-1,0,0,false,""}
+    }},
+    {4, EbCamMode::FLAT_INTERIOR, 76, -48, -88, 88, -40, 82, 0, 56, false,
+     "KAYA'S MANSION PARLOR", "Going Merry's Gift - [S] Exit", 1, {
+        {-36,  68,  36,  92, EB_SV_Z2_MANSION_GATE, 0, -10, false, "MANSION COURTYARD"},
+        {0,0,0,0,-1,0,0,false,""},{0,0,0,0,-1,0,0,false,""},{0,0,0,0,-1,0,0,false,""}
+    }},
+    {4, EbCamMode::EXPLORE_34, 92, -72, -92, 92, -72, 92, -56, 24, false,
+     "CLIFFSIDE WOODS", "[N] North Slope [W] Harbor", 2, {
+        {-104, -20, -76,  64, EB_SV_Z1_HARBOR,  56, 18, false, "HARBOR LANE"},
+        {-48,  -84,  48, -60, EB_SV_Z3_SLOPE,  -56, 48, false, "NORTH COAST SLOPE"},
+        {0,0,0,0,-1,0,0,false,""},{0,0,0,0,-1,0,0,false,""}
+    }},
+    {4, EbCamMode::FIXED_TPS, 96, -44, -92, 88, -40, 98, 0, 72, true,
+     "NORTH COAST SLOPE", "[A] Fight Kuro  [S] Mansion [W] Woods", 2, {
+        {-48,  84,  48, 108, EB_SV_Z2_MANSION_GATE, 56, 18, false, "KAYA'S MANSION"},
+        {-104,  0, -76,  72, EB_SV_SUB_WOODS,   0, -48, false, "CLIFFSIDE WOODS"},
+        {0,0,0,0,-1,0,0,false,""},{0,0,0,0,-1,0,0,false,""}
+    }},
+
+    // ================= D. BARATIE (13..17) =================
+    {5, EbCamMode::FIXED_TPS, 96, -44, -84, 92, -44, 98, 0, 74, false,
+     "BARATIE: ENTRY DECK", "[N] Dining Hall [E] Terrace [S] Ship", 3, {
+        {-48,  84,  48, 108, -1, 0, 0, true,  "BOARDING SHIP..."},
+        {-36, -54,  36, -28, EB_BA_INT_DINING,  0, 56, false, "GRAND DINING HALL"},
+        { 72, -16, 104,  48, EB_BA_Z2_TERRACE,  0, 74, false, "UPPER TERRACE"},
+        {0,0,0,0,-1,0,0,false,""}
+    }},
+    {5, EbCamMode::FIXED_TPS, 96, -44, -84, 84, -44, 98, 0, 74, false,
+     "BARATIE: UPPER TERRACE", "[N] Battle Fin  [S] Entry Deck", 2, {
+        {-48,  84,  48, 108, EB_BA_Z1_ENTRY_DECK, 56, 18, false, "ENTRY DECK"},
+        {-48, -54,  48, -32, EB_BA_Z3_BATTLE_FIN,  0, 74, false, "BATTLE FIN ARENA"},
+        {0,0,0,0,-1,0,0,false,""},{0,0,0,0,-1,0,0,false,""}
+    }},
+    {5, EbCamMode::FIXED_TPS, 96, -44, -92, 88, -40, 98, 0, 72, true,
+     "BATTLE FIN ARENA", "[A] Fight Krieg  [S] Terrace [W] Deck", 2, {
+        {-48,  84,  48, 108, EB_BA_Z2_TERRACE,    0, -20, false, "UPPER TERRACE"},
+        {-104,  0, -76,  72, EB_BA_Z1_ENTRY_DECK, 56, 18, false, "ENTRY DECK"},
+        {0,0,0,0,-1,0,0,false,""},{0,0,0,0,-1,0,0,false,""}
+    }},
+    {5, EbCamMode::FLAT_INTERIOR, 76, -48, -88, 88, -48, 82, 0, 56, false,
+     "GRAND DINING HALL", "[N] Main Kitchen  [S] Entry Deck", 2, {
+        {-36,  68,  36,  92, EB_BA_Z1_ENTRY_DECK, 0, -10, false, "ENTRY DECK"},
+        {-36, -58,  36, -34, EB_BA_INT_KITCHEN,   0,  56, false, "MAIN KITCHEN"},
+        {0,0,0,0,-1,0,0,false,""},{0,0,0,0,-1,0,0,false,""}
+    }},
+    {5, EbCamMode::FLAT_INTERIOR, 76, -48, -88, 88, -40, 82, 0, 56, false,
+     "BARATIE MAIN KITCHEN", "Sanji's Kitchen - [S] Dining Hall", 1, {
+        {-36,  68,  36,  92, EB_BA_INT_DINING, 0, -22, false, "GRAND DINING HALL"},
+        {0,0,0,0,-1,0,0,false,""},{0,0,0,0,-1,0,0,false,""},{0,0,0,0,-1,0,0,false,""}
+    }},
+
+    // ================= E. ARLONG PARK (18..23) =================
+    {6, EbCamMode::FIXED_TPS, 96, -44, -92, 88, -44, 98, 0, 74, false,
+     "COCOYASI HARBOR", "[N] Arlong Gate [W] Cottage [S] Ship", 3, {
+        {-48,  84,  48, 108, -1, 0, 0, true,  "BOARDING SHIP..."},
+        {-104,-20, -72,  48, EB_AP_Z2_COTTAGE,  0, 74, false, "BELL-MERE'S COTTAGE"},
+        {-48, -54,  48, -32, EB_AP_Z3_GATE,     0, 74, false, "ARLONG PARK GATE"},
+        {0,0,0,0,-1,0,0,false,""}
+    }},
+    {6, EbCamMode::FIXED_TPS, 96, -44, -92, 88, -44, 98, 0, 74, false,
+     "BELL-MERE'S COTTAGE", "[N] Arlong Gate [W] Grave [S] Harbor", 3, {
+        {-48,  84,  48, 108, EB_AP_Z1_COCOYASI, -56, 18, false, "COCOYASI HARBOR"},
+        {-104,-20, -72,  48, EB_AP_SUB_GRAVE,    56, 24, false, "BELL-MERE'S GRAVE"},
+        {-48, -54,  48, -32, EB_AP_Z3_GATE,       0, 74, false, "ARLONG PARK GATE"},
+        {0,0,0,0,-1,0,0,false,""}
+    }},
+    {6, EbCamMode::EXPLORE_34, 92, -72, -92, 92, -72, 92, 56, 24, false,
+     "BELL-MERE'S GRAVE", "Tangerine Overlook - [E/S] Cottage", 2, {
+        { 72, -20, 104,  64, EB_AP_Z2_COTTAGE, -56, 18, false, "BELL-MERE'S COTTAGE"},
+        {-48,  80,  48, 104, EB_AP_Z2_COTTAGE, -56, 18, false, "BELL-MERE'S COTTAGE"},
+        {0,0,0,0,-1,0,0,false,""},{0,0,0,0,-1,0,0,false,""}
+    }},
+    {6, EbCamMode::FIXED_TPS, 96, -44, -84, 84, -44, 98, 0, 74, false,
+     "ARLONG PARK GATE", "[N] Pool Courtyard  [S] Cocoyasi", 2, {
+        {-48,  84,  48, 108, EB_AP_Z1_COCOYASI, 0, -20, false, "COCOYASI HARBOR"},
+        {-48, -54,  48, -32, EB_AP_Z4_POOL,     0,  74, false, "POOL COURTYARD"},
+        {0,0,0,0,-1,0,0,false,""},{0,0,0,0,-1,0,0,false,""}
+    }},
+    {6, EbCamMode::FIXED_TPS, 96, -44, -88, 88, -44, 98, 0, 72, true,
+     "ARLONG POOL COURTYARD", "[A] Fight Arlong [N] Map Rm [S] Gate", 2, {
+        {-48,  84,  48, 108, EB_AP_Z3_GATE,       0, -20, false, "ARLONG PARK GATE"},
+        {-36, -54,  36, -28, EB_AP_INT_MAP_ROOM,  0,  56, false, "NAMI'S MAP ROOM"},
+        {0,0,0,0,-1,0,0,false,""},{0,0,0,0,-1,0,0,false,""}
+    }},
+    {6, EbCamMode::FLAT_INTERIOR, 76, -48, -88, 88, -40, 82, 0, 56, false,
+     "NAMI'S MAP ROOM", "Charting the World - [S] Pool", 1, {
+        {-36,  68,  36,  92, EB_AP_Z4_POOL, 0, -10, false, "POOL COURTYARD"},
+        {0,0,0,0,-1,0,0,false,""},{0,0,0,0,-1,0,0,false,""},{0,0,0,0,-1,0,0,false,""}
+    }},
+
+    // ================= F. LOGUETOWN (24..29) =================
+    {7, EbCamMode::FIXED_TPS, 96, -44, -84, 92, -44, 98, 0, 74, false,
+     "LOGUETOWN: HARBOR", "[N] Boulevard [E] Roger Bar [S] Ship", 3, {
+        {-48,  84,  48, 108, -1, 0, 0, true,  "BOARDING SHIP..."},
+        { 56, -12,  96,  38, EB_LT_INT_ROGER_BAR, 0, 56, false, "GOLD ROGER BAR"},
+        {-48, -54,  48, -32, EB_LT_Z2_BOULEVARD,  0, 74, false, "SHOPPING BOULEVARD"},
+        {0,0,0,0,-1,0,0,false,""}
+    }},
+    {7, EbCamMode::FLAT_INTERIOR, 76, -48, -88, 88, -40, 82, 0, 56, false,
+     "GOLD ROGER BAR", "Raoul's Bar - [S] Harbor", 1, {
+        {-36,  68,  36,  92, EB_LT_Z1_HARBOR, 44, 34, false, "GRAND HARBOR"},
+        {0,0,0,0,-1,0,0,false,""},{0,0,0,0,-1,0,0,false,""},{0,0,0,0,-1,0,0,false,""}
+    }},
+    {7, EbCamMode::FIXED_TPS, 96, -44, -92, 84, -44, 98, 0, 74, false,
+     "SHOPPING BOULEVARD", "[N] Plaza [W] Weapon Shop [S] Harbor", 3, {
+        {-48,  84,  48, 108, EB_LT_Z1_HARBOR,       0, -20, false, "GRAND HARBOR"},
+        {-104,-16, -64,  38, EB_LT_INT_WEAPON_SHOP, 0,  56, false, "IPPONMATSU WEAPONS"},
+        {-48, -54,  48, -32, EB_LT_Z3_PLAZA,        0,  74, false, "EXECUTION PLAZA"},
+        {0,0,0,0,-1,0,0,false,""}
+    }},
+    {7, EbCamMode::FLAT_INTERIOR, 76, -48, -88, 88, -40, 82, 0, 56, false,
+     "IPPONMATSU WEAPONS", "Sandai Kitetsu & Yubashiri - [S] Exit", 1, {
+        {-36,  68,  36,  92, EB_LT_Z2_BOULEVARD, -48, 22, false, "SHOPPING BOULEVARD"},
+        {0,0,0,0,-1,0,0,false,""},{0,0,0,0,-1,0,0,false,""},{0,0,0,0,-1,0,0,false,""}
+    }},
+    {7, EbCamMode::FIXED_TPS, 96, -44, -88, 92, -44, 98, 0, 72, true,
+     "EXECUTION PLAZA", "[A] Fight Smoker [E/N] Escape [S] Blvd", 3, {
+        {-48,  84,  48, 108, EB_LT_Z2_BOULEVARD,   0, -20, false, "SHOPPING BOULEVARD"},
+        { 72, -20, 104,  48, EB_LT_Z4_ESCAPE_GATE, 0,  74, false, "HARBOR ESCAPE ROAD"},
+        {-48, -54,  48, -32, EB_LT_Z4_ESCAPE_GATE, 0,  74, false, "HARBOR ESCAPE ROAD"},
+        {0,0,0,0,-1,0,0,false,""}
+    }},
+    {7, EbCamMode::FIXED_TPS, 96, -44, -84, 84, -44, 98, 0, 74, false,
+     "HARBOR ESCAPE GATE", "[N] Sail to Grand Line!  [S] Plaza", 2, {
+        {-48,  84,  48, 108, EB_LT_Z3_PLAZA, 0, -20, false, "EXECUTION PLAZA"},
+        {-48, -54,  48, -32, -1, 0, 0, true, "TO THE GRAND LINE!"},
+        {0,0,0,0,-1,0,0,false,""},{0,0,0,0,-1,0,0,false,""}
+    }},
+};
+
 #endif
