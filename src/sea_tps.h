@@ -176,12 +176,12 @@ namespace sea_tps
     {
         bn::rect_window win = bn::rect_window::internal();
         win.set_boundaries(0, -120, 80, 120);
+        win.set_show_all();
         win.set_show_sprites(true);
-        win.set_show_all_bgs(true);
 
         bn::window out_win = bn::window::outside();
+        out_win.set_show_all();
         out_win.set_show_sprites(true);
-        out_win.set_show_all_bgs(true);
 
         ocean_bg.set_visible(true);
         ocean_bg.set_visible_in_window(true, win);
