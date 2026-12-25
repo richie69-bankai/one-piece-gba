@@ -393,54 +393,54 @@ namespace sea_tps
                 // Physical hull climb & drop when pooled crest rolls under Going Merry
                 bn::fixed lat_err = sx - boat_sway;
                 if(lat_err < 0) lat_err = -lat_err;
-                bool hits_hull = (lat_err < (c.is_high ? bn::fixed(56) : bn::fixed(44)));
+                bool hits_hull = (lat_err < (c.is_high ? bn::fixed(64) : bn::fixed(48)));
 
-                if(hits_hull && z >= bn::fixed(0.54) && z <= bn::fixed(0.96))
+                if(hits_hull && z >= bn::fixed(0.46) && z <= bn::fixed(0.94))
                 {
                     if(c.is_high)
                     {
                         high_swell_active = true;
-                        if(z < bn::fixed(0.75))
+                        if(z < bn::fixed(0.68))
                         {
-                            // Climbing flagged High Swell: up to -5px heave, ~25% speed drop (0.75x), pitch up
-                            bn::fixed u = (z - bn::fixed(0.54)) / bn::fixed(0.21);
-                            heave -= bn::fixed(4.2) * u;
+                            // Front face climb: smooth 0 -> -6px (+6px up), ~25% forward speed drag (0.75x)
+                            bn::fixed u = (z - bn::fixed(0.46)) / bn::fixed(0.22);
+                            heave -= bn::fixed(6.0) * u;
                             slope_spd = bn::fixed(0.75);
-                            pitch_sc = bn::fixed(1.0) + bn::fixed(0.05) * u;
+                            pitch_sc = bn::fixed(1.0) + bn::fixed(0.055) * u;
                             roll_deg += bn::fixed(c.roll_sign * 5) * u;
                             drag = bn::fixed(0.90);
                             foam += 95;
                         }
                         else
                         {
-                            // Dropping down back: up to +4px heave, gravity surge (1.18x), splash burst
-                            bn::fixed u = (z - bn::fixed(0.75)) / bn::fixed(0.21);
-                            heave += bn::fixed(3.6) * u;
+                            // Continuous over-crest drop: smooth -6px -> +4px (-4px drop), gravity surge (1.18x)
+                            bn::fixed u = (z - bn::fixed(0.68)) / bn::fixed(0.26);
+                            heave += bn::fixed(-6.0) + bn::fixed(10.0) * u;
                             slope_spd = bn::fixed(1.18);
-                            pitch_sc = bn::fixed(1.0) - bn::fixed(0.045) * u;
+                            pitch_sc = bn::fixed(1.055) - bn::fixed(0.10) * u;
                             roll_deg -= bn::fixed(c.roll_sign * 4) * u;
                             foam += 155;
-                            if(burst_timer < 14) burst_timer = 18;
+                            if(u > bn::fixed(0.35) && burst_timer < 14) burst_timer = 18;
                         }
                     }
                     else
                     {
-                        // Low Wave pass: subtle +-2..3px heave & minor speed dip
-                        if(z < bn::fixed(0.75))
+                        // Low crest pass: smooth +-2px heave & tiny speed dip
+                        if(z < bn::fixed(0.68))
                         {
-                            bn::fixed u = (z - bn::fixed(0.54)) / bn::fixed(0.21);
-                            heave -= bn::fixed(1.8) * u;
-                            if(slope_spd > bn::fixed(0.92)) slope_spd = bn::fixed(0.92);
+                            bn::fixed u = (z - bn::fixed(0.46)) / bn::fixed(0.22);
+                            heave -= bn::fixed(2.0) * u;
+                            if(slope_spd > bn::fixed(0.93)) slope_spd = bn::fixed(0.93);
                             pitch_sc = bn::fixed(1.0) + bn::fixed(0.022) * u;
                             roll_deg += bn::fixed(c.roll_sign * 2.5) * u;
                             foam += 40;
                         }
                         else
                         {
-                            bn::fixed u = (z - bn::fixed(0.75)) / bn::fixed(0.21);
-                            heave += bn::fixed(1.8) * u;
-                            if(slope_spd < bn::fixed(1.05)) slope_spd = bn::fixed(1.05);
-                            pitch_sc = bn::fixed(1.0) - bn::fixed(0.022) * u;
+                            bn::fixed u = (z - bn::fixed(0.68)) / bn::fixed(0.26);
+                            heave += bn::fixed(-2.0) + bn::fixed(4.0) * u;
+                            if(slope_spd < bn::fixed(1.04)) slope_spd = bn::fixed(1.04);
+                            pitch_sc = bn::fixed(1.022) - bn::fixed(0.044) * u;
                             foam += 55;
                         }
                     }
@@ -450,12 +450,13 @@ namespace sea_tps
             if(preset == SeaWeatherPreset::Storm || preset == SeaWeatherPreset::Boss) foam += 45;
             if(foam > 255) foam = 255;
 
-            // Clamp heave to +-3px normally, +-5px ONLY on a flagged high swell (never collides with horizon!)
-            bn::fixed heave_lim = high_swell_active ? bn::fixed(5) : bn::fixed(3);
+            // Clamp heave: +-3px normal, [-6, +4]px on flagged high swell (+6px climb / -4px drop)
+            bn::fixed heave_min = high_swell_active ? bn::fixed(-6) : bn::fixed(-3);
+            bn::fixed heave_max = high_swell_active ? bn::fixed(4)  : bn::fixed(3);
             return {
-                clamp_local(heave, -heave_lim, heave_lim),
+                clamp_local(heave, heave_min, heave_max),
                 clamp_local(roll_deg, bn::fixed(-10), bn::fixed(10)),
-                clamp_local(pitch_sc, bn::fixed(0.94), bn::fixed(1.05)),
+                clamp_local(pitch_sc, bn::fixed(0.94), bn::fixed(1.06)),
                 drag,
                 slope_spd,
                 foam,
@@ -569,8 +570,9 @@ namespace sea_tps
                                      const HullBuoyancy& buoy)
     {
         bn::fixed abs_spd = (speed < 0) ? -speed : speed;
-        bn::fixed lim = buoy.high_swell_active ? bn::fixed(5) : bn::fixed(3);
-        bn::fixed y_pos = bn::fixed(28) + clamp_local(buoy.heave_y, -lim, lim);
+        bn::fixed lo = buoy.high_swell_active ? bn::fixed(-6) : bn::fixed(-3);
+        bn::fixed hi = buoy.high_swell_active ? bn::fixed(4)  : bn::fixed(3);
+        bn::fixed y_pos = bn::fixed(28) + clamp_local(buoy.heave_y, lo, hi);
         boat.set_position(boat_sway, y_pos);
 
         bn::fixed roll_clamped = clamp_local(bank_angle * bn::fixed(0.55) + buoy.roll_deg, bn::fixed(-10), bn::fixed(10));
