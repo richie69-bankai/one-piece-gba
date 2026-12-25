@@ -68,7 +68,7 @@ namespace sea_tps
         bn::fixed pitch_scale_y;    // Clamped pitch squash/stretch multiplier
         bn::fixed submersion_drag;  // Hydrodynamic drag (0.88..1.00)
         bn::fixed slope_speed_mult; // Climb slow (0.75) <-> drop surge (1.18)
-        int foam_score;             // 0..255 foam/spray intensity
+        int foam_score;             // 0..255 Jacobian + crest foam intensity
         int impact_burst;           // >0 during high-wave crest/drop splash burst
         bool rain_active;           // True in Storm/Boss weather
     };
@@ -78,37 +78,57 @@ namespace sea_tps
         bn::fixed amp_scale;
         bn::fixed steep_scale;
         bn::fixed speed_scale;
-        int high_wave_pct;          // % chance a spawned wave crest is a High Wave swell
+        int high_wave_pct;
         bool enable_rain;
         const char* label;
     };
 
-    // Physical wave crest object rolling from horizon (z_prog=0) -> ship (z_prog=1)
     struct WaveCrestObj
     {
         bool active;
-        bool is_high;        // false = Low Wave (+2/-2px), true = High Wave (+6px climb / -4px drop)
+        bool is_high;        // false = Low Wave (+-2..3px), true = High Wave (+6px climb / -4px drop)
         bn::fixed z_prog;    // 0.0 (horizon) .. 1.08 (past stern)
-        bn::fixed lane_x;    // Base lane offset (-76..+76)
+        bn::fixed lane_x;    // Base lane offset
         bn::fixed z_speed;   // Advance rate per frame
         int roll_sign;       // -1 or +1 subtle roll bias as wave hits hull
     };
 
     constexpr int WAVE_COUNT = 3;
-    constexpr int WAVE_CREST_POOL_SIZE = 5;
+    constexpr int WAVE_CREST_POOL_SIZE = 4; // Capped 4-crest pool on 1 shared WAVE_CREST_Z
     constexpr int FOAM_PUFF_POOL_SIZE = 3;
 
     // Fixed shared OAM sprite sort-layer buckets (prevents bn_sorted_sprites 16-layer overflow)
     constexpr int WAVE_CREST_Z = 10;   // All sea_wave_crests share 1 bucket
     constexpr int WAKE_FOAM_Z  = -36;  // All sea_bow_wake (bow/stern/foam) + rain share 1 bucket
     constexpr int SHIP_Z       = -40;  // Going Merry + hull
-    constexpr int HUD_Z        = -120; // HUD / "W" badge (shared with log_marker)
+    constexpr int HUD_Z        = -120; // HUD / "W" badge
 
-    // 1. Lock island sprites behind Going Merry & water surface (bg_priority 2 vs ship bg_priority 1)
+    // Heavier wooden-ship handling constants (slower cruise + real hull weight & inertia)
+    constexpr bn::fixed SHIP_TURN_ACCEL = bn::fixed(0.11);
+    constexpr bn::fixed SHIP_TURN_MAX   = bn::fixed(1.25);
+    constexpr bn::fixed SHIP_TURN_DAMP  = bn::fixed(0.92);
+    constexpr bn::fixed SHIP_ACCEL      = bn::fixed(0.09);
+    constexpr bn::fixed SHIP_BRAKE      = bn::fixed(0.09);
+    constexpr bn::fixed SHIP_COAST_DAMP = bn::fixed(0.96);
+
+    // 3 directional Gerstner-style wave components
+    constexpr WaveComponent BASE_WAVES[WAVE_COUNT] = {
+        {bn::fixed(0.85),  bn::fixed(0.52), bn::fixed(2.20), bn::fixed(96),  bn::fixed(0.45), bn::fixed(1.55), bn::fixed(0)},
+        {bn::fixed(-0.55), bn::fixed(0.83), bn::fixed(1.50), bn::fixed(64),  bn::fixed(0.38), bn::fixed(2.10), bn::fixed(73)},
+        {bn::fixed(0.25),  bn::fixed(-0.96),bn::fixed(0.85), bn::fixed(40),  bn::fixed(0.30), bn::fixed(2.70), bn::fixed(149)},
+    };
+
+    inline bn::fixed clamp_local(bn::fixed v, bn::fixed lo, bn::fixed hi)
+    {
+        return (v < lo) ? lo : ((v > hi) ? hi : v);
+    }
+
+    // Lock island sprites strictly behind Going Merry (bg_priority 2 vs ship bg_priority 1)
     inline void configure_layer_priorities(bn::sprite_ptr& boat,
                                            bn::ivector<bn::sprite_ptr>& vis_islands,
                                            bn::sprite_ptr& pano0_l, bn::sprite_ptr& pano0_r,
-                                           bn::sprite_ptr& pano1_l, bn::sprite_ptr& pano1_r)
+                                           bn::sprite_ptr& pano1_l, bn::sprite_ptr& pano1_r,
+                                           bn::sprite_ptr& log_marker)
     {
         boat.set_bg_priority(1);
         boat.set_z_order(SHIP_Z);
@@ -120,33 +140,16 @@ namespace sea_tps
         pano0_r.set_bg_priority(2);
         pano1_l.set_bg_priority(2);
         pano1_r.set_bg_priority(2);
+        // Hide floating yellow sun/pin dot cleanly in TPS Sea
+        log_marker.set_visible(false);
         bn::blending::set_transparency_alpha(bn::fixed(0.45));
-    }
-
-    // Heavier wooden-ship handling constants (true hull weight & inertia)
-    constexpr bn::fixed SHIP_TURN_ACCEL = bn::fixed(0.12);
-    constexpr bn::fixed SHIP_TURN_MAX   = bn::fixed(1.30);
-    constexpr bn::fixed SHIP_TURN_DAMP  = bn::fixed(0.92);
-    constexpr bn::fixed SHIP_ACCEL      = bn::fixed(0.10);
-    constexpr bn::fixed SHIP_BRAKE      = bn::fixed(0.10);
-    constexpr bn::fixed SHIP_COAST_DAMP = bn::fixed(0.96);
-
-    constexpr WaveComponent BASE_WAVES[WAVE_COUNT] = {
-        {bn::fixed(0.85),  bn::fixed(0.52), bn::fixed(1.60), bn::fixed(96),  bn::fixed(0.42), bn::fixed(1.40), bn::fixed(0)},
-        {bn::fixed(-0.55), bn::fixed(0.83), bn::fixed(1.10), bn::fixed(64),  bn::fixed(0.35), bn::fixed(1.90), bn::fixed(73)},
-        {bn::fixed(0.25),  bn::fixed(-0.96),bn::fixed(0.65), bn::fixed(40),  bn::fixed(0.28), bn::fixed(2.45), bn::fixed(149)},
-    };
-
-    inline bn::fixed clamp_local(bn::fixed v, bn::fixed lo, bn::fixed hi)
-    {
-        return (v < lo) ? lo : ((v > hi) ? hi : v);
     }
 
     inline bn::fixed heavy_ship_max_speed(bool in_calm, bool has_merry, bool boosting)
     {
-        if(in_calm) return boosting ? bn::fixed(1.45) : bn::fixed(0.60);
-        if(has_merry) return boosting ? bn::fixed(3.75) : bn::fixed(2.10);
-        return boosting ? bn::fixed(2.95) : bn::fixed(1.65);
+        if(in_calm) return boosting ? bn::fixed(1.35) : bn::fixed(0.55);
+        if(has_merry) return boosting ? bn::fixed(3.40) : bn::fixed(1.90);
+        return boosting ? bn::fixed(2.70) : bn::fixed(1.55);
     }
 
     inline WeatherParams get_weather_params(SeaWeatherPreset preset)
@@ -154,15 +157,15 @@ namespace sea_tps
         switch(preset)
         {
             case SeaWeatherPreset::Calm:
-                return {bn::fixed(0.60), bn::fixed(0.55), bn::fixed(0.85), 25, false, "CALM"};
+                return {bn::fixed(0.65), bn::fixed(0.55), bn::fixed(0.85), 30, false, "CALM"};
             case SeaWeatherPreset::Reef:
-                return {bn::fixed(0.95), bn::fixed(1.10), bn::fixed(1.05), 35, false, "REEF"};
+                return {bn::fixed(0.95), bn::fixed(1.10), bn::fixed(1.05), 40, false, "REEF"};
             case SeaWeatherPreset::Storm:
-                return {bn::fixed(1.50), bn::fixed(1.40), bn::fixed(1.30), 60, true,  "STORM"};
+                return {bn::fixed(1.50), bn::fixed(1.40), bn::fixed(1.30), 65, true,  "STORM"};
             case SeaWeatherPreset::Boss:
-                return {bn::fixed(1.35), bn::fixed(1.30), bn::fixed(1.20), 50, true,  "BOSS"};
+                return {bn::fixed(1.35), bn::fixed(1.30), bn::fixed(1.20), 55, true,  "BOSS"};
         }
-        return {bn::fixed(0.60), bn::fixed(0.55), bn::fixed(0.85), 25, false, "CALM"};
+        return {bn::fixed(0.65), bn::fixed(0.55), bn::fixed(0.85), 30, false, "CALM"};
     }
 
     // Fast quarter-wave 256-step sine table in [-256..+256]
@@ -183,6 +186,39 @@ namespace sea_tps
 
     inline int fast_cos256(int a) { return fast_sin256(a + 64); }
 
+    // Evaluate 3 summed directional Gerstner wave terms (height, orbital dx/dz, Jacobian steepness)
+    inline WaveSample sample_gerstner(int wx, int wz, int tick, SeaWeatherPreset preset)
+    {
+        const WeatherParams wp = get_weather_params(preset);
+        WaveSample out = {0, 0, 0, 0};
+
+        for(int i = 0; i < WAVE_COUNT; ++i)
+        {
+            const WaveComponent& wc = BASE_WAVES[i];
+            bn::fixed proj = bn::fixed(wx) * wc.dir_x + bn::fixed(wz) * wc.dir_z;
+            int k_phase = ((proj * 256) / wc.wavelength).integer();
+            int t_phase = (bn::fixed(tick) * wc.speed * wp.speed_scale).integer();
+            int ph = (k_phase + t_phase + wc.phase.integer()) & 255;
+
+            int s = fast_sin256(ph);
+            int c = fast_cos256(ph);
+
+            bn::fixed amp = wc.amplitude * wp.amp_scale;
+            bn::fixed steep = wc.steepness * wp.steep_scale;
+
+            out.height += (amp * s) / 256;
+            bn::fixed orb = (amp * steep * c) / 256;
+            out.dx += orb * wc.dir_x;
+            out.dz += orb * wc.dir_z;
+
+            if(s > 0)
+            {
+                out.steep_sum += (steep * s) / 256;
+            }
+        }
+        return out;
+    }
+
     inline SeaDepthBand classify_depth_band(int nearest_shore_dist, bool in_calm_belt)
     {
         if(nearest_shore_dist < 220) return SeaDepthBand::Shallows;
@@ -197,12 +233,12 @@ namespace sea_tps
         return bn::fixed(1.00);
     }
 
-    // Physical Wave Encounter Manager: spawns organic Low & High waves from horizon -> hull
+    // Physical Wave Encounter + 3-Point Gerstner Hull Buoyancy System
     struct WaveEncounterSystem
     {
         WaveCrestObj crests[WAVE_CREST_POOL_SIZE] = {};
         unsigned int rng_state = 0x13579BDFu;
-        int spawn_cooldown = 18;
+        int spawn_cooldown = 14;
         int burst_timer = 0;
 
         int next_rand(int mod)
@@ -214,12 +250,14 @@ namespace sea_tps
         void reset()
         {
             for(int i = 0; i < WAVE_CREST_POOL_SIZE; ++i) crests[i].active = false;
-            spawn_cooldown = 18;
+            spawn_cooldown = 14;
             burst_timer = 0;
         }
 
-        // Advance active wave crests, render sea_wave_crests sprites, and compute physical hull response
         HullBuoyancy update(bn::ivector<bn::sprite_ptr>& crest_sprites,
+                            int ship_x, int ship_z,
+                            int fwd_x, int fwd_z,
+                            int right_x, int right_z,
                             bn::fixed speed,
                             bn::fixed turn_vel,
                             bn::fixed boat_sway,
@@ -231,7 +269,42 @@ namespace sea_tps
             const WeatherParams wp = get_weather_params(preset);
             if(burst_timer > 0) --burst_timer;
 
-            // Organic staggered wave spawning (no rigid metronome)
+            // --- (A) 3-Point Gerstner Wave Math around Going Merry (bow, stern, port/starboard) ---
+            int bow_x   = ship_x + ((fwd_x * 18) >> 8);
+            int bow_z   = ship_z + ((fwd_z * 18) >> 8);
+            int stern_x = ship_x - ((fwd_x * 18) >> 8);
+            int stern_z = ship_z - ((fwd_z * 18) >> 8);
+            int stbd_x  = ship_x + ((right_x * 12) >> 8);
+            int stbd_z  = ship_z + ((right_z * 12) >> 8);
+            int port_x  = ship_x - ((right_x * 12) >> 8);
+            int port_z  = ship_z - ((right_z * 12) >> 8);
+
+            WaveSample s_bow   = sample_gerstner(bow_x, bow_z, tick, preset);
+            WaveSample s_stern = sample_gerstner(stern_x, stern_z, tick, preset);
+            WaveSample s_stbd  = sample_gerstner(stbd_x, stbd_z, tick, preset);
+            WaveSample s_port  = sample_gerstner(port_x, port_z, tick, preset);
+
+            bn::fixed avg_h      = (s_bow.height + s_stern.height + s_stbd.height + s_port.height) / 4;
+            bn::fixed wave_slope = s_bow.height - s_stern.height;
+            bn::fixed roll_slope = s_stbd.height - s_port.height;
+
+            bn::fixed heave     = clamp_local(-avg_h * bn::fixed(0.95), bn::fixed(-3), bn::fixed(3));
+            bn::fixed pitch_sc  = clamp_local(bn::fixed(1.0) + wave_slope * bn::fixed(0.018), bn::fixed(0.95), bn::fixed(1.05));
+            bn::fixed roll_deg  = clamp_local(roll_slope * bn::fixed(1.8), bn::fixed(-7), bn::fixed(7));
+            bn::fixed slope_spd = clamp_local(bn::fixed(1.0) - wave_slope * bn::fixed(0.045), bn::fixed(0.86), bn::fixed(1.10));
+            bn::fixed drag      = (avg_h < 0)
+                ? clamp_local(bn::fixed(1.0) + avg_h * bn::fixed(0.022), bn::fixed(0.88), bn::fixed(1.0))
+                : bn::fixed(1.0);
+
+            // Jacobian steepness foam trigger
+            bn::fixed steep_avg = (s_bow.steep_sum + s_stern.steep_sum + s_stbd.steep_sum) / 3;
+            int foam = (steep_avg * 145).integer();
+            if(depth_band == SeaDepthBand::Shallows && nearest_shore_dist < 220)
+            {
+                foam += (220 - nearest_shore_dist) / 2;
+            }
+
+            // --- (B) Pooled Physical Wave Crests (spawn ahead & scroll downward on water plane) ---
             if(spawn_cooldown > 0)
             {
                 --spawn_cooldown;
@@ -243,33 +316,21 @@ namespace sea_tps
                     if(!crests[i].active)
                     {
                         bool high = (next_rand(100) < wp.high_wave_pct);
-                        // High waves center more tightly on the ship's course so the player physically climbs them!
-                        int lane = high ? (next_rand(45) - 22) : (next_rand(140) - 70);
+                        int lane = high ? (next_rand(41) - 20) : (next_rand(132) - 66);
                         crests[i].active = true;
                         crests[i].is_high = high;
-                        crests[i].z_prog = bn::fixed(0.02);
+                        crests[i].z_prog = bn::fixed(0.08);
                         crests[i].lane_x = bn::fixed(lane);
-                        crests[i].z_speed = (high ? bn::fixed(0.0085) : bn::fixed(0.0110)) * wp.speed_scale;
+                        crests[i].z_speed = (high ? bn::fixed(0.0085) : bn::fixed(0.0115)) * wp.speed_scale;
                         crests[i].roll_sign = (next_rand(2) == 0) ? -1 : 1;
-                        // Organic staggered interval: 22..58 ticks
-                        spawn_cooldown = (preset == SeaWeatherPreset::Storm) ? (16 + next_rand(20)) : (24 + next_rand(34));
+                        spawn_cooldown = (preset == SeaWeatherPreset::Storm) ? (14 + next_rand(18)) : (20 + next_rand(28));
                         break;
                     }
                 }
             }
 
-            // Gentle ambient Gerstner swell baseline
-            int amb_s = fast_sin256((tick * 3) & 255);
-            bn::fixed heave = (bn::fixed(amb_s) / 256) * bn::fixed(1.2) * wp.amp_scale;
-            bn::fixed pitch_sc = bn::fixed(1.0);
-            bn::fixed roll_deg = bn::fixed(0);
-            bn::fixed slope_spd = bn::fixed(1.0);
-            bn::fixed drag = bn::fixed(1.0);
-            int foam = (depth_band == SeaDepthBand::Shallows && nearest_shore_dist < 220)
-                ? (220 - nearest_shore_dist) / 2 : 35;
-
             bn::fixed abs_spd = (speed < 0) ? -speed : speed;
-            bn::fixed spd_advance = abs_spd * bn::fixed(0.0032);
+            bn::fixed spd_advance = abs_spd * bn::fixed(0.0035);
 
             for(int i = 0; i < WAVE_CREST_POOL_SIZE && i < crest_sprites.size(); ++i)
             {
@@ -282,95 +343,79 @@ namespace sea_tps
 
                 c.z_prog += c.z_speed + spd_advance;
                 c.lane_x -= turn_vel * bn::fixed(1.4);
-                if(c.z_prog >= bn::fixed(1.08))
+                if(c.z_prog >= bn::fixed(1.06))
                 {
                     c.active = false;
                     crest_sprites[i].set_visible(false);
                     continue;
                 }
 
-                // Clamped water-plane projection (y=12..68) + horizon-edge alpha blend-in
+                // Clamped water-plane projection (y=14..68) + horizon alpha blend-in
                 bn::fixed z = c.z_prog;
-                if(z < bn::fixed(0.08))
-                {
-                    crest_sprites[i].set_visible(false);
-                    continue;
-                }
                 bn::fixed z2 = z * z;
                 bn::fixed sx = c.lane_x * (bn::fixed(0.32) + z * bn::fixed(0.95));
-                bn::fixed sy = clamp_local(bn::fixed(12) + z2 * bn::fixed(56), bn::fixed(12), bn::fixed(68));
-                bn::fixed sc_x = clamp_local(bn::fixed(0.32) + z * (c.is_high ? bn::fixed(0.90) : bn::fixed(0.68)),
-                                             bn::fixed(0.32), bn::fixed(1.22));
-                // Flatten vertical scale near horizon so crest emerges smoothly from water plane
-                bn::fixed horizon_ramp = clamp_local((z - bn::fixed(0.08)) / bn::fixed(0.22), bn::fixed(0.25), bn::fixed(1.0));
-                bn::fixed sc_y = clamp_local(sc_x * horizon_ramp, bn::fixed(0.20), bn::fixed(1.20));
+                bn::fixed sy = clamp_local(bn::fixed(14) + z2 * bn::fixed(54), bn::fixed(14), bn::fixed(68));
+                bn::fixed sc_x = clamp_local(bn::fixed(0.34) + z * (c.is_high ? bn::fixed(0.88) : bn::fixed(0.66)),
+                                             bn::fixed(0.34), bn::fixed(1.20));
+                bn::fixed horizon_ramp = clamp_local((z - bn::fixed(0.08)) / bn::fixed(0.22), bn::fixed(0.28), bn::fixed(1.0));
+                bn::fixed sc_y = clamp_local(sc_x * horizon_ramp, bn::fixed(0.22), bn::fixed(1.18));
 
-                // Frame selection from sea_wave_crests.bmp (0=Low, 1=Medium, 2=High, 3=Breaking)
-                int frame = 0;
-                if(c.is_high)
-                {
-                    frame = (z > bn::fixed(0.72)) ? 3 : 2;
-                }
-                else
-                {
-                    frame = (z > bn::fixed(0.55)) ? 1 : 0;
-                }
+                int frame = c.is_high ? ((z > bn::fixed(0.72)) ? 3 : 2) : ((z > bn::fixed(0.55)) ? 1 : 0);
                 crest_sprites[i].set_visible(true);
                 crest_sprites[i].set_blending_enabled(z < bn::fixed(0.28));
                 crest_sprites[i].set_item(bn::sprite_items::sea_wave_crests, frame);
                 crest_sprites[i].set_position(clamp_local(sx, bn::fixed(-116), bn::fixed(116)), sy);
                 crest_sprites[i].set_scale(sc_x, sc_y);
-                // Keep fixed shared WAVE_CREST_Z bucket (zero per-frame sort-layer reallocation)
 
-                // Physical hull-wave interaction when crest rolls into Going Merry's beam!
+                // Physical hull climb & drop when pooled crest rolls under Going Merry
                 bn::fixed lat_err = sx - boat_sway;
                 if(lat_err < 0) lat_err = -lat_err;
-                bool hits_hull = (lat_err < (c.is_high ? bn::fixed(54) : bn::fixed(42)));
+                bool hits_hull = (lat_err < (c.is_high ? bn::fixed(56) : bn::fixed(44)));
 
-                if(hits_hull && z >= bn::fixed(0.56) && z <= bn::fixed(0.96))
+                if(hits_hull && z >= bn::fixed(0.54) && z <= bn::fixed(0.96))
                 {
                     if(c.is_high)
                     {
-                        if(z < bn::fixed(0.76))
+                        if(z < bn::fixed(0.75))
                         {
-                            // CLIMBING HIGH WAVE FACE: lift -6px up, slow ~25% (0.75x), pitch up!
-                            bn::fixed u = (z - bn::fixed(0.56)) / bn::fixed(0.20); // 0..1
+                            // Climbing High Wave face: +6px up (heave -6), ~25% speed drop (0.75x), pitch up
+                            bn::fixed u = (z - bn::fixed(0.54)) / bn::fixed(0.21);
                             heave -= bn::fixed(6.0) * u;
                             slope_spd = bn::fixed(0.75);
-                            pitch_sc = bn::fixed(1.0) + bn::fixed(0.07) * u;
-                            roll_deg += bn::fixed(c.roll_sign * 7) * u;
+                            pitch_sc = bn::fixed(1.0) + bn::fixed(0.065) * u;
+                            roll_deg += bn::fixed(c.roll_sign * 6) * u;
                             drag = bn::fixed(0.90);
                             foam += 95;
                         }
                         else
                         {
-                            // CRESTING & DROPPING DOWN THE BACK: dip +4px, gravity surge (1.18x), splash burst!
-                            bn::fixed u = (z - bn::fixed(0.76)) / bn::fixed(0.20); // 0..1
+                            // Dropping down back: -4px down (heave +4), gravity surge (1.18x), splash burst
+                            bn::fixed u = (z - bn::fixed(0.75)) / bn::fixed(0.21);
                             heave += bn::fixed(4.0) * u;
                             slope_spd = bn::fixed(1.18);
-                            pitch_sc = bn::fixed(1.0) - bn::fixed(0.06) * u;
+                            pitch_sc = bn::fixed(1.0) - bn::fixed(0.055) * u;
                             roll_deg -= bn::fixed(c.roll_sign * 5) * u;
-                            foam += 150;
+                            foam += 155;
                             if(burst_timer < 14) burst_timer = 18;
                         }
                     }
                     else
                     {
-                        // LOW WAVE: subtle +2px / -2px heave & minor speed dip
-                        if(z < bn::fixed(0.76))
+                        // Low Wave pass: +-2..3px heave & minor speed dip
+                        if(z < bn::fixed(0.75))
                         {
-                            bn::fixed u = (z - bn::fixed(0.56)) / bn::fixed(0.20);
-                            heave -= bn::fixed(2.0) * u;
-                            if(slope_spd > bn::fixed(0.93)) slope_spd = bn::fixed(0.93);
+                            bn::fixed u = (z - bn::fixed(0.54)) / bn::fixed(0.21);
+                            heave -= bn::fixed(2.5) * u;
+                            if(slope_spd > bn::fixed(0.92)) slope_spd = bn::fixed(0.92);
                             pitch_sc = bn::fixed(1.0) + bn::fixed(0.025) * u;
                             roll_deg += bn::fixed(c.roll_sign * 3) * u;
                             foam += 40;
                         }
                         else
                         {
-                            bn::fixed u = (z - bn::fixed(0.76)) / bn::fixed(0.20);
-                            heave += bn::fixed(2.0) * u;
-                            if(slope_spd < bn::fixed(1.04)) slope_spd = bn::fixed(1.04);
+                            bn::fixed u = (z - bn::fixed(0.75)) / bn::fixed(0.21);
+                            heave += bn::fixed(2.5) * u;
+                            if(slope_spd < bn::fixed(1.05)) slope_spd = bn::fixed(1.05);
                             pitch_sc = bn::fixed(1.0) - bn::fixed(0.025) * u;
                             foam += 55;
                         }
@@ -394,10 +439,13 @@ namespace sea_tps
         }
     };
 
-    // Hardware GBA HDMA Scanline Wave Displacement on sea_water_swells (zero extra BG layers!)
+    // Dual Hardware GBA HDMA on sea_water_swells:
+    //   hdma_dx: rolling Gerstner scanline shear on y=80..159
+    //   hdma_dy: continuous downward water scroll ONLY on y=80..159 (locks horizon at y=80 with ZERO gap!)
     inline void update_hdma_ocean_waves(bn::array<bn::fixed, bn::display::height()>& hdma_dx,
-                                        bn::fixed base_x,
+                                        bn::array<bn::fixed, bn::display::height()>& hdma_dy,
                                         int tick,
+                                        bn::fixed wave_scroll,
                                         int sea_yaw,
                                         SeaWeatherPreset preset)
     {
@@ -405,8 +453,15 @@ namespace sea_tps
         const int t1 = (bn::fixed(tick) * bn::fixed(2.2) * wp.speed_scale).integer();
         const int t2 = (bn::fixed(tick) * bn::fixed(3.4) * wp.speed_scale).integer();
         const int yaw_p = sea_yaw * 2;
+        // Negative Y delta in [-47..0] shifts sample rows strictly within opaque rows 128..255!
+        int v_scroll = (wave_scroll * bn::fixed(1.1)).integer() % 48;
+        if(v_scroll < 0) v_scroll += 48;
 
-        for(int y = 0; y < 80; ++y) hdma_dx[y] = base_x;
+        for(int y = 0; y < 80; ++y)
+        {
+            hdma_dx[y] = bn::fixed(0);
+            hdma_dy[y] = bn::fixed(0);
+        }
         for(int y = 80; y < bn::display::height(); ++y)
         {
             int dy = y - 80;
@@ -415,7 +470,10 @@ namespace sea_tps
             int s1 = fast_sin256(p1);
             int s2 = fast_sin256(p2);
             bn::fixed depth_amp = (bn::fixed(14 + dy * 3) / 48) * wp.amp_scale;
-            hdma_dx[y] = base_x + (depth_amp * (s1 * 2 + s2)) / 768;
+            hdma_dx[y] = (depth_amp * (s1 * 2 + s2)) / 768;
+            // Subtle perspective scroll rate (slower near horizon, faster in foreground)
+            int local_scroll = (v_scroll * (16 + dy)) / 95;
+            hdma_dy[y] = bn::fixed(-local_scroll);
         }
     }
 
@@ -433,17 +491,15 @@ namespace sea_tps
         int depth_t = ((d_clamped - 170) * 256) / 250; // 0 = bright coastal turquoise, 256 = deep cobalt-navy
         if(preset == SeaWeatherPreset::Reef) depth_t = depth_t / 3;
 
-        int s_yaw = fast_sin256(sea_yaw); // SE (+256 warm glint) -> SW (-256 cool cobalt)
+        int s_yaw = fast_sin256(sea_yaw);
 
-        // Indices 1..15 are sorted dark trough (1) -> bright whitecap highlight (15)
         for(int i = 1; i <= 15; ++i)
         {
-            int t = ((i - 1) * 256) / 14; // 0..256 luminance ramp
-            // Coastal turquoise ramp: (2,14,17) -> (29,31,31)
+            int t = ((i - 1) * 256) / 14;
             int sr = 2 + ((t * 27) >> 8);
             int sg = 14 + ((t * 17) >> 8);
             int sb = 17 + ((t * 14) >> 8);
-            // Deep cobalt-navy ramp: (1,3,11) -> (24,29,31)
+
             int dr = 1 + ((t * 23) >> 8);
             int dg = 3 + ((t * 26) >> 8);
             int db = 11 + ((t * 20) >> 8);
@@ -474,7 +530,7 @@ namespace sea_tps
         text_gen.set_center_alignment();
     }
 
-    // Apply physical wave heave & clamped roll/pitch to Going Merry (no later frame overwrite)
+    // Apply Gerstner + wave-crest heave (ship.y) and clamped hull tilt (never overwritten later in frame)
     inline void apply_merry_buoyancy(bn::sprite_ptr& boat,
                                      bn::fixed boat_sway,
                                      bn::fixed speed,
@@ -489,11 +545,12 @@ namespace sea_tps
         bn::fixed rot_deg = (roll_clamped < 0) ? (bn::fixed(360) + roll_clamped) : roll_clamped;
         boat.set_rotation_angle(rot_deg);
 
-        bn::fixed pitch_clamped = clamp_local(buoy.pitch_scale_y, bn::fixed(0.93), bn::fixed(1.07));
-        boat.set_scale(bn::fixed(1.04) + (abs_spd / 55), bn::fixed(1.02) * pitch_clamped);
+        bn::fixed pitch_clamped = clamp_local(buoy.pitch_scale_y, bn::fixed(0.93), bn::fixed(1.04));
+        bn::fixed x_sc = clamp_local(bn::fixed(1.00) + (abs_spd / 75), bn::fixed(1.00), bn::fixed(1.04));
+        boat.set_scale(x_sc, pitch_clamped);
     }
 
-    // Impact-responsive sea_bow_wake sprites (Bow L/R frames 0-1, Stern frames 2-3, Foam puffs frame 4)
+    // Slim directional bow spray (frames 0-1) + tapered stern wake (frames 2-3) + aft foam trail (frame 4)
     inline void update_bow_wake_sprites(bn::sprite_ptr& bow_l,
                                         bn::sprite_ptr& bow_r,
                                         bn::sprite_ptr& stern,
@@ -506,44 +563,40 @@ namespace sea_tps
     {
         bn::fixed abs_spd = (speed < 0) ? -speed : speed;
         bool moving = (abs_spd > bn::fixed(0.20));
-        bool bursting = (buoy.impact_burst > 0);
+        bool bursting = (buoy.impact_burst > 0) || (buoy.foam_score >= 150);
         int anim_f = (tick / 6) & 1;
 
-        // Slim directional bow spray flanking hull cutwater (no thick collar)
         bool show_bow = moving || bursting;
         bow_l.set_visible(show_bow);
         bow_r.set_visible(show_bow);
         if(show_bow)
         {
             bn::fixed base_sc = bursting
-                ? bn::fixed(0.82)
-                : clamp_local(bn::fixed(0.52) + abs_spd / 14, bn::fixed(0.48), bn::fixed(0.76));
-            // Directional bias: outer bow cuts harder into turn
-            bn::fixed sc_l = clamp_local(base_sc + (turn_vel > 0 ? bn::fixed(0.10) : bn::fixed(-0.06)), bn::fixed(0.42), bn::fixed(0.90));
-            bn::fixed sc_r = clamp_local(base_sc + (turn_vel < 0 ? bn::fixed(0.10) : bn::fixed(-0.06)), bn::fixed(0.42), bn::fixed(0.90));
-            bn::fixed by = bn::fixed(47) + buoy.heave_y * bn::fixed(0.60);
+                ? bn::fixed(0.78)
+                : clamp_local(bn::fixed(0.48) + abs_spd / 16, bn::fixed(0.45), bn::fixed(0.70));
+            bn::fixed sc_l = clamp_local(base_sc + (turn_vel > 0 ? bn::fixed(0.10) : bn::fixed(-0.06)), bn::fixed(0.40), bn::fixed(0.86));
+            bn::fixed sc_r = clamp_local(base_sc + (turn_vel < 0 ? bn::fixed(0.10) : bn::fixed(-0.06)), bn::fixed(0.40), bn::fixed(0.86));
+            bn::fixed by = bn::fixed(48) + buoy.heave_y * bn::fixed(0.60);
             bow_l.set_item(bn::sprite_items::sea_bow_wake, anim_f);
             bow_l.set_horizontal_flip(false);
-            bow_l.set_position(boat_sway - 19 - turn_vel * bn::fixed(1.2), by);
-            bow_l.set_scale(sc_l, sc_l * bn::fixed(0.85));
+            bow_l.set_position(boat_sway - 20 - turn_vel * bn::fixed(1.2), by);
+            bow_l.set_scale(sc_l, sc_l * bn::fixed(0.80));
 
             bow_r.set_item(bn::sprite_items::sea_bow_wake, anim_f);
             bow_r.set_horizontal_flip(true);
-            bow_r.set_position(boat_sway + 19 - turn_vel * bn::fixed(1.2), by);
-            bow_r.set_scale(sc_r, sc_r * bn::fixed(0.85));
+            bow_r.set_position(boat_sway + 20 - turn_vel * bn::fixed(1.2), by);
+            bow_r.set_scale(sc_r, sc_r * bn::fixed(0.80));
         }
 
-        // Sleek trailing stern wake strictly aft of hull (frames 2 & 3)
         stern.set_visible(moving || bursting);
         if(moving || bursting)
         {
-            bn::fixed st_sc = bursting ? bn::fixed(0.96) : (bn::fixed(0.72) + abs_spd / 16);
+            bn::fixed st_sc = bursting ? bn::fixed(0.90) : (bn::fixed(0.68) + abs_spd / 18);
             stern.set_item(bn::sprite_items::sea_bow_wake, 2 + anim_f);
-            stern.set_position(boat_sway - turn_vel * bn::fixed(2.5), bn::fixed(58) + buoy.heave_y * bn::fixed(0.4));
-            stern.set_scale(clamp_local(st_sc, bn::fixed(0.65), bn::fixed(1.00)), bn::fixed(0.78));
+            stern.set_position(boat_sway - turn_vel * bn::fixed(2.5), bn::fixed(60) + buoy.heave_y * bn::fixed(0.35));
+            stern.set_scale(clamp_local(st_sc, bn::fixed(0.62), bn::fixed(0.94)), bn::fixed(0.72));
         }
 
-        // Trailing stern foam trail (strictly aft y=60..76; bursts to 3 puffs only on high-wave drops)
         int active_puffs = bursting ? foam_puffs.size() : (moving ? 2 : 0);
         for(int i = 0; i < foam_puffs.size(); ++i)
         {
@@ -554,16 +607,16 @@ namespace sea_tps
             int p = (tick * (bursting ? 3 : 2) + i * 8) % 24;
             bn::fixed t = bn::fixed(p) / 24;
             bn::fixed side = (i == 0) ? bn::fixed(0) : ((i == 1) ? bn::fixed(-1) : bn::fixed(1));
-            bn::fixed spread = side * (bn::fixed(4) + t * (bursting ? bn::fixed(12) : bn::fixed(7)));
+            bn::fixed spread = side * (bn::fixed(3) + t * (bursting ? bn::fixed(11) : bn::fixed(6)));
             bn::fixed px = clamp_local(boat_sway - turn_vel * (bn::fixed(2.4) + t * 3) + spread, bn::fixed(-114), bn::fixed(114));
-            bn::fixed py = bn::fixed(60) + t * bn::fixed(16);
+            bn::fixed py = bn::fixed(62) + t * bn::fixed(14);
             bn::fixed psc = clamp_local(
-                (bursting ? bn::fixed(0.68) : bn::fixed(0.44)) + t * bn::fixed(0.32),
-                bn::fixed(0.40), bn::fixed(0.92)
+                (bursting ? bn::fixed(0.64) : bn::fixed(0.42)) + t * bn::fixed(0.28),
+                bn::fixed(0.38), bn::fixed(0.86)
             );
             foam_puffs[i].set_item(bn::sprite_items::sea_bow_wake, 4);
             foam_puffs[i].set_position(px, py);
-            foam_puffs[i].set_scale(psc, psc * bn::fixed(0.75));
+            foam_puffs[i].set_scale(psc, psc * bn::fixed(0.70));
         }
     }
 
@@ -574,28 +627,20 @@ namespace sea_tps
         else sky_pal.set_fade_intensity(0);
     }
 
-    // 4. Lock sun/compass horizon marker cleanly to sea_horizon parallax offset
-    inline void update_horizon_compass_marker(bn::sprite_ptr& log_marker,
-                                              int lp_sx,
-                                              bn::fixed yaw_fx,
-                                              bn::fixed shake_ox)
-    {
-        // Anchor directly onto the slow-scrolling horizon strip (sea_horizon scrolls at -yaw_fx * 0.35)
-        bn::fixed parallax_trim = -((yaw_fx * bn::fixed(0.35)) - (yaw_fx * bn::fixed(0.35)).integer());
-        bn::fixed mx = clamp_local(bn::fixed(lp_sx) + parallax_trim + shake_ox, bn::fixed(-106), bn::fixed(106));
-        log_marker.set_position(mx, bn::fixed(-14));
-    }
-
     // Clean reset on docking / leaving TPS Sea
-    inline void reset_on_exit(bn::optional<bn::regular_bg_position_hbe_ptr>& ocean_hbe,
+    inline void reset_on_exit(bn::optional<bn::regular_bg_position_hbe_ptr>& ocean_hbe_x,
+                              bn::optional<bn::regular_bg_position_hbe_ptr>& ocean_hbe_y,
                               bn::regular_bg_ptr& ocean_bg,
                               bn::bg_palette_ptr& sky_pal,
-                              bn::bg_palette_ptr& ocean_pal)
+                              bn::bg_palette_ptr& ocean_pal,
+                              WaveEncounterSystem& wave_sys)
     {
-        ocean_hbe.reset();
+        ocean_hbe_x.reset();
+        ocean_hbe_y.reset();
         ocean_bg.set_position(0, 0);
         sky_pal.set_fade_intensity(0);
         ocean_pal.set_fade_intensity(0);
+        wave_sys.reset();
         bn::blending::restore();
     }
 } // namespace sea_tps

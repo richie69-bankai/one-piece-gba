@@ -2320,25 +2320,31 @@ namespace
         int last_tint_yaw = -999;
         int last_pal_dist = -999;
         bn::array<bn::fixed, bn::display::height()> hdma_dx;
+        bn::array<bn::fixed, bn::display::height()> hdma_dy;
         hdma_dx.fill(bn::fixed(0));
-        bn::optional<bn::regular_bg_position_hbe_ptr> ocean_hbe;
+        hdma_dy.fill(bn::fixed(0));
+        bn::optional<bn::regular_bg_position_hbe_ptr> ocean_hbe_x;
+        bn::optional<bn::regular_bg_position_hbe_ptr> ocean_hbe_y;
         if(wave_spike_on)
         {
-            ocean_hbe = bn::regular_bg_position_hbe_ptr::create_horizontal(ocean_bg, hdma_dx);
+            ocean_hbe_x = bn::regular_bg_position_hbe_ptr::create_horizontal(ocean_bg, hdma_dx);
+            ocean_hbe_y = bn::regular_bg_position_hbe_ptr::create_vertical(ocean_bg, hdma_dy);
             for(int i = 0; i < 8; ++i) waves[i].set_visible(false);
         }
         struct SeaSpikeExitGuard
         {
-            bn::optional<bn::regular_bg_position_hbe_ptr>& hbe;
+            bn::optional<bn::regular_bg_position_hbe_ptr>& hbe_x;
+            bn::optional<bn::regular_bg_position_hbe_ptr>& hbe_y;
             bn::regular_bg_ptr& bg;
             bn::bg_palette_ptr& s_pal;
             bn::bg_palette_ptr& o_pal;
+            sea_tps::WaveEncounterSystem& w_sys;
             bool active;
             ~SeaSpikeExitGuard()
             {
-                if(active) sea_tps::reset_on_exit(hbe, bg, s_pal, o_pal);
+                if(active) sea_tps::reset_on_exit(hbe_x, hbe_y, bg, s_pal, o_pal, w_sys);
             }
-        } spike_exit_guard{ocean_hbe, ocean_bg, sky_pal, ocean_pal, wave_spike_on};
+        } spike_exit_guard{ocean_hbe_x, ocean_hbe_y, ocean_bg, sky_pal, ocean_pal, wave_sys, wave_spike_on};
         (void)spike_exit_guard;
         bn::vector<bn::sprite_ptr, 4> spike_badge;
         bn::vector<bn::sprite_ptr, sea_tps::WAVE_CREST_POOL_SIZE> spike_crests;
@@ -2347,7 +2353,7 @@ namespace
         if(wave_spike_on)
         {
             sea_tps::draw_spike_hud_badge(text_gen, spike_badge);
-            sea_tps::configure_layer_priorities(boat, vis_islands, pano0_l, pano0_r, pano1_l, pano1_r);
+            sea_tps::configure_layer_priorities(boat, vis_islands, pano0_l, pano0_r, pano1_l, pano1_r, log_marker);
             stern_wake.set_z_order(sea_tps::WAKE_FOAM_Z);
             bow_spray_l.set_z_order(sea_tps::WAKE_FOAM_Z);
             bow_spray_r.set_z_order(sea_tps::WAKE_FOAM_Z);
@@ -2481,7 +2487,11 @@ namespace
                     sea_tps::apply_horizon_weather_tint(sky_pal, spike_weather);
                     sea_tps::update_swells_depth_palette(ocean_pal, nearest_shore_dist, spike_weather, prog.sea_yaw);
                 }
-                cur_buoy = wave_sys.update(spike_crests, speed, turn_vel, boat_sway,
+                cur_buoy = wave_sys.update(spike_crests,
+                                           prog.sea_x.integer(), prog.sea_z.integer(),
+                                           lut_sin(prog.sea_yaw), -lut_cos(prog.sea_yaw),
+                                           lut_cos(prog.sea_yaw), lut_sin(prog.sea_yaw),
+                                           speed, turn_vel, boat_sway,
                                            tick, spike_weather, d_band, nearest_shore_dist);
                 max_spd = sea_tps::heavy_ship_max_speed(in_calm, has_merry, boosting)
                         * sea_tps::depth_band_speed_mult(d_band)
@@ -2605,13 +2615,14 @@ namespace
             {
                 // Slow-scrolling far horizon parallax (moves minimally with camera turn)
                 sky.set_x(-(yaw_fx * bn::fixed(0.35)) + shake_ox);
-                int swells_y_roll = (wave_scroll * bn::fixed(1.25)).integer() & 63;
-                if(ocean_hbe)
+                if(ocean_hbe_x && ocean_hbe_y)
                 {
-                    sea_tps::update_hdma_ocean_waves(hdma_dx, bn::fixed(0), tick, prog.sea_yaw, spike_weather);
-                    ocean_hbe->reload_deltas_ref();
+                    sea_tps::update_hdma_ocean_waves(hdma_dx, hdma_dy, tick, wave_scroll, prog.sea_yaw, spike_weather);
+                    ocean_hbe_x->reload_deltas_ref();
+                    ocean_hbe_y->reload_deltas_ref();
                 }
-                ocean_bg.set_position(-(yaw_fx * 2) - (boat_sway / 2) + shake_ox, bn::fixed(swells_y_roll));
+                // Lock base Y to 0 so horizon stays sealed at y=80; HDMA Y scrolls water downward seamlessly!
+                ocean_bg.set_position(-(yaw_fx * 2) - (boat_sway / 2) + shake_ox, bn::fixed(0));
             }
             else
 #endif
@@ -2928,7 +2939,7 @@ namespace
 #if SEA_WAVE_SPIKE
             if(wave_spike_on)
             {
-                sea_tps::update_horizon_compass_marker(log_marker, lp_sx, yaw_fx, shake_ox);
+                log_marker.set_visible(false);
             }
             else
 #endif
