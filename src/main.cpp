@@ -2301,6 +2301,26 @@ namespace
         int nearest_shore_dist = 320;
         sea_tps::HullBuoyancy cur_buoy = {0, 0, bn::fixed(1), bn::fixed(1), 0, false};
         int last_tint_yaw = -999;
+        int last_pal_dist = -999;
+        bn::array<bn::fixed, bn::display::height()> hdma_dx;
+        hdma_dx.fill(bn::fixed(0));
+        bn::optional<bn::regular_bg_position_hbe_ptr> ocean_hbe;
+        if(wave_spike_on)
+        {
+            ocean_hbe = bn::regular_bg_position_hbe_ptr::create_horizontal(ocean_bg, hdma_dx);
+        }
+        struct SeaSpikeExitGuard
+        {
+            bn::optional<bn::regular_bg_position_hbe_ptr>& hbe;
+            bn::regular_bg_ptr& bg;
+            bn::bg_palette_ptr& pal;
+            bool active;
+            ~SeaSpikeExitGuard()
+            {
+                if(active) sea_tps::reset_on_exit(hbe, bg, pal);
+            }
+        } spike_exit_guard{ocean_hbe, ocean_bg, sky_pal, wave_spike_on};
+        (void)spike_exit_guard;
         bn::vector<bn::sprite_ptr, 4> spike_badge;
         bn::vector<bn::sprite_ptr, sea_tps::STERN_WAKE_POOL_SIZE> spike_stern_pool;
         // Capped 6-sprite non-affine rain/spray pool (0 extra affine matrices)
@@ -2356,18 +2376,29 @@ namespace
             }
 
             // 1. Natural 360-Degree Steering Inertia & Vast-Ocean Speed Tuning (Hold [B] for Fast Sail Boost!)
+            bn::fixed t_acc  = bn::fixed(0.24);
+            bn::fixed t_max  = bn::fixed(2.2);
+            bn::fixed t_damp = bn::fixed(0.84);
+#if SEA_WAVE_SPIKE
+            if(wave_spike_on)
+            {
+                t_acc  = sea_tps::SHIP_TURN_ACCEL;
+                t_max  = sea_tps::SHIP_TURN_MAX;
+                t_damp = sea_tps::SHIP_TURN_DAMP;
+            }
+#endif
             if(bn::keypad::left_held())
             {
-                turn_vel = clamp_fx(turn_vel - bn::fixed(0.24), bn::fixed(-2.2), bn::fixed(2.2));
+                turn_vel = clamp_fx(turn_vel - t_acc, -t_max, t_max);
             }
             else if(bn::keypad::right_held())
             {
-                turn_vel = clamp_fx(turn_vel + bn::fixed(0.24), bn::fixed(-2.2), bn::fixed(2.2));
+                turn_vel = clamp_fx(turn_vel + t_acc, -t_max, t_max);
             }
             else
             {
-                turn_vel = turn_vel * bn::fixed(0.84);
-                if(abs_fx(turn_vel) < bn::fixed(0.05)) turn_vel = 0;
+                turn_vel = turn_vel * t_damp;
+                if(abs_fx(turn_vel) < bn::fixed(0.04)) turn_vel = 0;
             }
 
             yaw_fx += turn_vel;
@@ -2420,22 +2451,36 @@ namespace
                     prog.sea_x.integer(), prog.sea_z.integer(),
                     fx_b, fz_b, rx_b, rz_b,
                     tick, spike_weather, d_band, nearest_shore_dist);
-                max_spd = max_spd * sea_tps::depth_band_speed_mult(d_band) * cur_buoy.submersion_drag;
+                max_spd = sea_tps::heavy_ship_max_speed(in_calm, has_merry, boosting)
+                        * sea_tps::depth_band_speed_mult(d_band)
+                        * cur_buoy.submersion_drag
+                        * cur_buoy.slope_speed_mult;
             }
 #endif
 
+            bn::fixed s_acc   = bn::fixed(0.25);
+            bn::fixed s_brake = bn::fixed(0.22);
+            bn::fixed s_damp  = bn::fixed(0.90);
+#if SEA_WAVE_SPIKE
+            if(wave_spike_on)
+            {
+                s_acc   = sea_tps::SHIP_ACCEL;
+                s_brake = sea_tps::SHIP_BRAKE;
+                s_damp  = sea_tps::SHIP_COAST_DAMP;
+            }
+#endif
             if(bn::keypad::up_held())
             {
-                speed = clamp_fx(speed + bn::fixed(0.25), bn::fixed(-1.6), max_spd);
+                speed = clamp_fx(speed + s_acc, bn::fixed(-1.2), max_spd);
             }
             else if(bn::keypad::down_held())
             {
-                speed = clamp_fx(speed - bn::fixed(0.22), bn::fixed(-1.6), max_spd);
+                speed = clamp_fx(speed - s_brake, bn::fixed(-1.2), max_spd);
             }
             else
             {
-                speed = speed * bn::fixed(0.90);
-                if(abs_fx(speed) < bn::fixed(0.06)) speed = 0;
+                speed = speed * s_damp;
+                if(abs_fx(speed) < bn::fixed(0.05)) speed = 0;
             }
 
             int fwd_x = lut_sin(prog.sea_yaw);
@@ -2503,6 +2548,20 @@ namespace
 
             wave_scroll += (speed > bn::fixed(0.2)) ? speed * bn::fixed(0.65) : bn::fixed(0.22);
             int cur_wave_phase = (wave_scroll / 3).integer();
+#if SEA_WAVE_SPIKE
+            if(wave_spike_on)
+            {
+                int d_delta = nearest_shore_dist - last_pal_dist;
+                if(d_delta < 0) d_delta = -d_delta;
+                if(cur_wave_phase != last_wave_phase || d_delta >= 12)
+                {
+                    last_wave_phase = cur_wave_phase;
+                    last_pal_dist = nearest_shore_dist;
+                    sea_tps::update_shallow_to_deep_palette(sky_pal, cur_wave_phase, nearest_shore_dist, spike_weather, prog.sea_yaw);
+                }
+            }
+            else
+#endif
             if(cur_wave_phase != last_wave_phase)
             {
                 last_wave_phase = cur_wave_phase;
@@ -2520,7 +2579,15 @@ namespace
             int ocean_y_roll = (wave_scroll * bn::fixed(0.75)).integer() & 7;
             int band_y_off = 0;
 #if SEA_WAVE_SPIKE
-            if(wave_spike_on) band_y_off = sea_tps::ocean_band_y_offset(last_depth_band, prog.sea_yaw, cur_buoy);
+            if(wave_spike_on)
+            {
+                band_y_off = sea_tps::ocean_band_y_offset(last_depth_band, prog.sea_yaw, cur_buoy);
+                if(ocean_hbe)
+                {
+                    sea_tps::update_hdma_ocean_waves(hdma_dx, bn::fixed(0), tick, prog.sea_yaw, spike_weather);
+                    ocean_hbe->reload_deltas_ref();
+                }
+            }
 #endif
             ocean_bg.set_position(-(yaw_fx * 2) - (boat_sway / 2) + shake_ox, bn::fixed(ocean_y_roll + band_y_off));
 
