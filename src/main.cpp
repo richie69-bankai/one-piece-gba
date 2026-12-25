@@ -2347,6 +2347,7 @@ namespace
         if(wave_spike_on)
         {
             sea_tps::draw_spike_hud_badge(text_gen, spike_badge);
+            sea_tps::configure_layer_priorities(boat, vis_islands, pano0_l, pano0_r, pano1_l, pano1_r);
             stern_wake.set_z_order(sea_tps::WAKE_FOAM_Z);
             bow_spray_l.set_z_order(sea_tps::WAKE_FOAM_Z);
             bow_spray_r.set_z_order(sea_tps::WAKE_FOAM_Z);
@@ -2924,7 +2925,16 @@ namespace
             {
                 lp_sx = (lp_lat >= 0) ? 104 : -104;
             }
-            log_marker.set_position(lp_sx, -38 + ((tick / 12) % 2));
+#if SEA_WAVE_SPIKE
+            if(wave_spike_on)
+            {
+                sea_tps::update_horizon_compass_marker(log_marker, lp_sx, yaw_fx, shake_ox);
+            }
+            else
+#endif
+            {
+                log_marker.set_position(lp_sx, -38 + ((tick / 12) % 2));
+            }
 
             // 6. Dock into Isometric Town / Cross Red Line Passages / Inspect Charted Island on [A]!
             if(dock_idx >= 0 && bn::keypad::a_pressed())

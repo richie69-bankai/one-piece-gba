@@ -9,6 +9,7 @@
 
 #include "bn_array.h"
 #include "bn_bg_palette_ptr.h"
+#include "bn_blending.h"
 #include "bn_color.h"
 #include "bn_display.h"
 #include "bn_fixed.h"
@@ -102,6 +103,25 @@ namespace sea_tps
     constexpr int WAKE_FOAM_Z  = -36;  // All sea_bow_wake (bow/stern/foam) + rain share 1 bucket
     constexpr int SHIP_Z       = -40;  // Going Merry + hull
     constexpr int HUD_Z        = -120; // HUD / "W" badge (shared with log_marker)
+
+    // 1. Lock island sprites behind Going Merry & water surface (bg_priority 2 vs ship bg_priority 1)
+    inline void configure_layer_priorities(bn::sprite_ptr& boat,
+                                           bn::ivector<bn::sprite_ptr>& vis_islands,
+                                           bn::sprite_ptr& pano0_l, bn::sprite_ptr& pano0_r,
+                                           bn::sprite_ptr& pano1_l, bn::sprite_ptr& pano1_r)
+    {
+        boat.set_bg_priority(1);
+        boat.set_z_order(SHIP_Z);
+        for(int i = 0; i < vis_islands.size(); ++i)
+        {
+            vis_islands[i].set_bg_priority(2);
+        }
+        pano0_l.set_bg_priority(2);
+        pano0_r.set_bg_priority(2);
+        pano1_l.set_bg_priority(2);
+        pano1_r.set_bg_priority(2);
+        bn::blending::set_transparency_alpha(bn::fixed(0.45));
+    }
 
     // Heavier wooden-ship handling constants (true hull weight & inertia)
     constexpr bn::fixed SHIP_TURN_ACCEL = bn::fixed(0.12);
@@ -269,13 +289,21 @@ namespace sea_tps
                     continue;
                 }
 
-                // Perspective projection from horizon (y=4) -> foreground (y=62)
+                // Clamped water-plane projection (y=12..68) + horizon-edge alpha blend-in
                 bn::fixed z = c.z_prog;
+                if(z < bn::fixed(0.08))
+                {
+                    crest_sprites[i].set_visible(false);
+                    continue;
+                }
                 bn::fixed z2 = z * z;
-                bn::fixed sx = c.lane_x * (bn::fixed(0.35) + z * bn::fixed(0.95));
-                bn::fixed sy = bn::fixed(4) + z2 * bn::fixed(58);
-                bn::fixed sc = clamp_local(bn::fixed(0.35) + z * (c.is_high ? bn::fixed(0.95) : bn::fixed(0.70)),
-                                           bn::fixed(0.35), bn::fixed(1.30));
+                bn::fixed sx = c.lane_x * (bn::fixed(0.32) + z * bn::fixed(0.95));
+                bn::fixed sy = clamp_local(bn::fixed(12) + z2 * bn::fixed(56), bn::fixed(12), bn::fixed(68));
+                bn::fixed sc_x = clamp_local(bn::fixed(0.32) + z * (c.is_high ? bn::fixed(0.90) : bn::fixed(0.68)),
+                                             bn::fixed(0.32), bn::fixed(1.22));
+                // Flatten vertical scale near horizon so crest emerges smoothly from water plane
+                bn::fixed horizon_ramp = clamp_local((z - bn::fixed(0.08)) / bn::fixed(0.22), bn::fixed(0.25), bn::fixed(1.0));
+                bn::fixed sc_y = clamp_local(sc_x * horizon_ramp, bn::fixed(0.20), bn::fixed(1.20));
 
                 // Frame selection from sea_wave_crests.bmp (0=Low, 1=Medium, 2=High, 3=Breaking)
                 int frame = 0;
@@ -288,9 +316,10 @@ namespace sea_tps
                     frame = (z > bn::fixed(0.55)) ? 1 : 0;
                 }
                 crest_sprites[i].set_visible(true);
+                crest_sprites[i].set_blending_enabled(z < bn::fixed(0.28));
                 crest_sprites[i].set_item(bn::sprite_items::sea_wave_crests, frame);
                 crest_sprites[i].set_position(clamp_local(sx, bn::fixed(-116), bn::fixed(116)), sy);
-                crest_sprites[i].set_scale(sc, sc);
+                crest_sprites[i].set_scale(sc_x, sc_y);
                 // Keep fixed shared WAVE_CREST_Z bucket (zero per-frame sort-layer reallocation)
 
                 // Physical hull-wave interaction when crest rolls into Going Merry's beam!
@@ -480,40 +509,42 @@ namespace sea_tps
         bool bursting = (buoy.impact_burst > 0);
         int anim_f = (tick / 6) & 1;
 
-        // Bow Splashes clamped tightly to Going Merry's left/right hull
-        bool show_bow = moving || bursting || (buoy.foam_score >= 90);
+        // Slim directional bow spray flanking hull cutwater (no thick collar)
+        bool show_bow = moving || bursting;
         bow_l.set_visible(show_bow);
         bow_r.set_visible(show_bow);
         if(show_bow)
         {
-            bn::fixed sp_sc = bursting
-                ? bn::fixed(1.22)
-                : clamp_local(bn::fixed(0.75) + abs_spd / 10 + bn::fixed(buoy.foam_score) / 600,
-                              bn::fixed(0.72), bn::fixed(1.12));
-            bn::fixed by = bn::fixed(44) + buoy.heave_y * bn::fixed(0.75);
+            bn::fixed base_sc = bursting
+                ? bn::fixed(0.82)
+                : clamp_local(bn::fixed(0.52) + abs_spd / 14, bn::fixed(0.48), bn::fixed(0.76));
+            // Directional bias: outer bow cuts harder into turn
+            bn::fixed sc_l = clamp_local(base_sc + (turn_vel > 0 ? bn::fixed(0.10) : bn::fixed(-0.06)), bn::fixed(0.42), bn::fixed(0.90));
+            bn::fixed sc_r = clamp_local(base_sc + (turn_vel < 0 ? bn::fixed(0.10) : bn::fixed(-0.06)), bn::fixed(0.42), bn::fixed(0.90));
+            bn::fixed by = bn::fixed(47) + buoy.heave_y * bn::fixed(0.60);
             bow_l.set_item(bn::sprite_items::sea_bow_wake, anim_f);
             bow_l.set_horizontal_flip(false);
-            bow_l.set_position(boat_sway - 17, by);
-            bow_l.set_scale(sp_sc, sp_sc);
+            bow_l.set_position(boat_sway - 19 - turn_vel * bn::fixed(1.2), by);
+            bow_l.set_scale(sc_l, sc_l * bn::fixed(0.85));
 
             bow_r.set_item(bn::sprite_items::sea_bow_wake, anim_f);
             bow_r.set_horizontal_flip(true);
-            bow_r.set_position(boat_sway + 17, by);
-            bow_r.set_scale(sp_sc, sp_sc);
+            bow_r.set_position(boat_sway + 19 - turn_vel * bn::fixed(1.2), by);
+            bow_r.set_scale(sc_r, sc_r * bn::fixed(0.85));
         }
 
-        // Stern Wake (frames 2 & 3)
+        // Sleek trailing stern wake strictly aft of hull (frames 2 & 3)
         stern.set_visible(moving || bursting);
         if(moving || bursting)
         {
-            bn::fixed st_sc = bursting ? bn::fixed(1.25) : (bn::fixed(0.95) + abs_spd / 14);
+            bn::fixed st_sc = bursting ? bn::fixed(0.96) : (bn::fixed(0.72) + abs_spd / 16);
             stern.set_item(bn::sprite_items::sea_bow_wake, 2 + anim_f);
-            stern.set_position(boat_sway - turn_vel * bn::fixed(2.2), bn::fixed(55) + buoy.heave_y * bn::fixed(0.5));
-            stern.set_scale(clamp_local(st_sc, bn::fixed(0.85), bn::fixed(1.30)), bn::fixed(0.95));
+            stern.set_position(boat_sway - turn_vel * bn::fixed(2.5), bn::fixed(58) + buoy.heave_y * bn::fixed(0.4));
+            stern.set_scale(clamp_local(st_sc, bn::fixed(0.65), bn::fixed(1.00)), bn::fixed(0.78));
         }
 
-        // Foam Puff Pool (frame 4): scales up puff count & spread during high-wave cresting/drops
-        int active_puffs = bursting ? foam_puffs.size() : ((buoy.foam_score >= 100 || moving) ? 2 : 0);
+        // Trailing stern foam trail (strictly aft y=60..76; bursts to 3 puffs only on high-wave drops)
+        int active_puffs = bursting ? foam_puffs.size() : (moving ? 2 : 0);
         for(int i = 0; i < foam_puffs.size(); ++i)
         {
             bool vis = (i < active_puffs);
@@ -523,16 +554,16 @@ namespace sea_tps
             int p = (tick * (bursting ? 3 : 2) + i * 8) % 24;
             bn::fixed t = bn::fixed(p) / 24;
             bn::fixed side = (i == 0) ? bn::fixed(0) : ((i == 1) ? bn::fixed(-1) : bn::fixed(1));
-            bn::fixed spread = side * (bn::fixed(8) + t * (bursting ? bn::fixed(18) : bn::fixed(11)));
-            bn::fixed px = clamp_local(boat_sway - turn_vel * (bn::fixed(2.0) + t * 3) + spread, bn::fixed(-114), bn::fixed(114));
-            bn::fixed py = bn::fixed(50) + buoy.heave_y * bn::fixed(0.5) + t * bn::fixed(22);
+            bn::fixed spread = side * (bn::fixed(4) + t * (bursting ? bn::fixed(12) : bn::fixed(7)));
+            bn::fixed px = clamp_local(boat_sway - turn_vel * (bn::fixed(2.4) + t * 3) + spread, bn::fixed(-114), bn::fixed(114));
+            bn::fixed py = bn::fixed(60) + t * bn::fixed(16);
             bn::fixed psc = clamp_local(
-                (bursting ? bn::fixed(0.85) : bn::fixed(0.55)) + t * bn::fixed(0.45),
-                bn::fixed(0.50), bn::fixed(1.30)
+                (bursting ? bn::fixed(0.68) : bn::fixed(0.44)) + t * bn::fixed(0.32),
+                bn::fixed(0.40), bn::fixed(0.92)
             );
             foam_puffs[i].set_item(bn::sprite_items::sea_bow_wake, 4);
             foam_puffs[i].set_position(px, py);
-            foam_puffs[i].set_scale(psc, psc);
+            foam_puffs[i].set_scale(psc, psc * bn::fixed(0.75));
         }
     }
 
@@ -541,6 +572,18 @@ namespace sea_tps
         if(preset == SeaWeatherPreset::Storm) sky_pal.set_fade(bn::color(6, 10, 18), bn::fixed(0.32));
         else if(preset == SeaWeatherPreset::Boss) sky_pal.set_fade(bn::color(16, 4, 12), bn::fixed(0.28));
         else sky_pal.set_fade_intensity(0);
+    }
+
+    // 4. Lock sun/compass horizon marker cleanly to sea_horizon parallax offset
+    inline void update_horizon_compass_marker(bn::sprite_ptr& log_marker,
+                                              int lp_sx,
+                                              bn::fixed yaw_fx,
+                                              bn::fixed shake_ox)
+    {
+        // Anchor directly onto the slow-scrolling horizon strip (sea_horizon scrolls at -yaw_fx * 0.35)
+        bn::fixed parallax_trim = -((yaw_fx * bn::fixed(0.35)) - (yaw_fx * bn::fixed(0.35)).integer());
+        bn::fixed mx = clamp_local(bn::fixed(lp_sx) + parallax_trim + shake_ox, bn::fixed(-106), bn::fixed(106));
+        log_marker.set_position(mx, bn::fixed(-14));
     }
 
     // Clean reset on docking / leaving TPS Sea
@@ -553,6 +596,7 @@ namespace sea_tps
         ocean_bg.set_position(0, 0);
         sky_pal.set_fade_intensity(0);
         ocean_pal.set_fade_intensity(0);
+        bn::blending::restore();
     }
 } // namespace sea_tps
 
