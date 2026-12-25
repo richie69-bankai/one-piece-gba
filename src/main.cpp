@@ -2115,8 +2115,15 @@ namespace
 
         bn::bg_palettes::set_transparent_color(bn::colors::black);
 
-        // 4 Hardware BG Layers (shared 4-bank 4bpp mana_sailing_pal -> tints Sky + Red Line + Ocean together!)
+        // 4 Hardware BG Layers
+#if SEA_WAVE_SPIKE
+        const bool wave_spike_on = prog.tps_sea_spike;
+        bn::regular_bg_ptr sky = wave_spike_on
+            ? bn::regular_bg_items::sea_horizon.create_bg(0, 0)
+            : bn::regular_bg_items::bg_sailing_sky.create_bg(0, 0);
+#else
         bn::regular_bg_ptr sky = bn::regular_bg_items::bg_sailing_sky.create_bg(0, 0);
+#endif
         sky.set_priority(3);
         bn::bg_palette_ptr sky_pal = sky.palette();
 
@@ -2124,7 +2131,14 @@ namespace
         red_line_bg.set_priority(2);
         red_line_bg.set_visible(false);
 
+#if SEA_WAVE_SPIKE
+        bn::regular_bg_ptr ocean_bg = wave_spike_on
+            ? bn::regular_bg_items::sea_water_swells.create_bg(0, 0)
+            : bn::regular_bg_items::bg_tps_ocean.create_bg(0, 0);
+        bn::bg_palette_ptr ocean_pal = ocean_bg.palette();
+#else
         bn::regular_bg_ptr ocean_bg = bn::regular_bg_items::bg_tps_ocean.create_bg(0, 0);
+#endif
         ocean_bg.set_priority(1);
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_bars.create_bg(0, 0);
@@ -2293,13 +2307,12 @@ namespace
         int msg_timer = 0;
 
 #if SEA_WAVE_SPIKE
-        const bool wave_spike_on = prog.tps_sea_spike;
         sea_tps::SeaWeatherPreset spike_weather = sea_tps::SeaWeatherPreset::Calm;
         sea_tps::SeaDepthBand last_depth_band = sea_tps::SeaDepthBand::MidSea;
         bool weather_manual = false;
-        bn::fixed wave_ox_cache[8] = {};
         int nearest_shore_dist = 320;
-        sea_tps::HullBuoyancy cur_buoy = {0, 0, bn::fixed(1), bn::fixed(1), 0, false};
+        sea_tps::WaveEncounterSystem wave_sys;
+        sea_tps::HullBuoyancy cur_buoy = {0, 0, bn::fixed(1), bn::fixed(1), bn::fixed(1), 0, 0, false};
         int last_tint_yaw = -999;
         int last_pal_dist = -999;
         bn::array<bn::fixed, bn::display::height()> hdma_dx;
@@ -2308,33 +2321,43 @@ namespace
         if(wave_spike_on)
         {
             ocean_hbe = bn::regular_bg_position_hbe_ptr::create_horizontal(ocean_bg, hdma_dx);
+            for(int i = 0; i < 8; ++i) waves[i].set_visible(false);
         }
         struct SeaSpikeExitGuard
         {
             bn::optional<bn::regular_bg_position_hbe_ptr>& hbe;
             bn::regular_bg_ptr& bg;
-            bn::bg_palette_ptr& pal;
+            bn::bg_palette_ptr& s_pal;
+            bn::bg_palette_ptr& o_pal;
             bool active;
             ~SeaSpikeExitGuard()
             {
-                if(active) sea_tps::reset_on_exit(hbe, bg, pal);
+                if(active) sea_tps::reset_on_exit(hbe, bg, s_pal, o_pal);
             }
-        } spike_exit_guard{ocean_hbe, ocean_bg, sky_pal, wave_spike_on};
+        } spike_exit_guard{ocean_hbe, ocean_bg, sky_pal, ocean_pal, wave_spike_on};
         (void)spike_exit_guard;
         bn::vector<bn::sprite_ptr, 4> spike_badge;
-        bn::vector<bn::sprite_ptr, sea_tps::STERN_WAKE_POOL_SIZE> spike_stern_pool;
-        // Capped 6-sprite non-affine rain/spray pool (0 extra affine matrices)
+        bn::vector<bn::sprite_ptr, sea_tps::WAVE_CREST_POOL_SIZE> spike_crests;
+        bn::vector<bn::sprite_ptr, sea_tps::FOAM_PUFF_POOL_SIZE> spike_foam_puffs;
         bn::vector<bn::sprite_ptr, 6> spike_rain;
         if(wave_spike_on)
         {
             sea_tps::draw_spike_hud_badge(text_gen, spike_badge);
-            for(int i = 0; i < sea_tps::STERN_WAKE_POOL_SIZE; ++i)
+            for(int i = 0; i < sea_tps::WAVE_CREST_POOL_SIZE; ++i)
             {
-                bn::sprite_ptr sw = bn::sprite_items::ui_fx.create_sprite(0, 56 + i * 6, UI_WAVE_CREST);
-                sw.set_bg_priority(1);
-                sw.set_z_order(-34);
-                sw.set_visible(false);
-                spike_stern_pool.push_back(sw);
+                bn::sprite_ptr wc = bn::sprite_items::sea_wave_crests.create_sprite(0, 12, 0);
+                wc.set_bg_priority(1);
+                wc.set_z_order(8);
+                wc.set_visible(false);
+                spike_crests.push_back(wc);
+            }
+            for(int i = 0; i < sea_tps::FOAM_PUFF_POOL_SIZE; ++i)
+            {
+                bn::sprite_ptr fp = bn::sprite_items::sea_bow_wake.create_sprite(0, 56, 4);
+                fp.set_bg_priority(1);
+                fp.set_z_order(-34);
+                fp.set_visible(false);
+                spike_foam_puffs.push_back(fp);
             }
             for(int i = 0; i < 6; ++i)
             {
@@ -2419,7 +2442,10 @@ namespace
                 {
                     weather_manual = true;
                     spike_weather = static_cast<sea_tps::SeaWeatherPreset>((static_cast<int>(spike_weather) + 1) % 4);
-                    sea_tps::apply_depth_weather_tint(sky_pal, last_depth_band, spike_weather, prog.sea_yaw); last_tint_yaw = prog.sea_yaw;
+                    sea_tps::apply_horizon_weather_tint(sky_pal, spike_weather);
+                    sea_tps::update_swells_depth_palette(ocean_pal, nearest_shore_dist, spike_weather, prog.sea_yaw);
+                    last_tint_yaw = prog.sea_yaw;
+                    last_pal_dist = nearest_shore_dist;
                     const char* wlbl = sea_tps::get_weather_params(spike_weather).label;
                     char tbuf[40];
                     int tp = append_str(tbuf, 0, "TPS SEA [L]:");
@@ -2433,24 +2459,22 @@ namespace
                 {
                     spike_weather = (d_band == sea_tps::SeaDepthBand::Shallows)
                         ? sea_tps::SeaWeatherPreset::Reef
-                        : (in_calm ? sea_tps::SeaWeatherPreset::Calm : sea_tps::SeaWeatherPreset::Calm);
+                        : sea_tps::SeaWeatherPreset::Calm;
                 }
                 int yaw_delta = prog.sea_yaw - last_tint_yaw;
                 if(yaw_delta < 0) yaw_delta = -yaw_delta;
-                if(d_band != last_depth_band || yaw_delta >= 4)
+                int dist_delta = nearest_shore_dist - last_pal_dist;
+                if(dist_delta < 0) dist_delta = -dist_delta;
+                if(d_band != last_depth_band || yaw_delta >= 4 || dist_delta >= 10)
                 {
                     last_depth_band = d_band;
                     last_tint_yaw = prog.sea_yaw;
-                    sea_tps::apply_depth_weather_tint(sky_pal, d_band, spike_weather, prog.sea_yaw);
+                    last_pal_dist = nearest_shore_dist;
+                    sea_tps::apply_horizon_weather_tint(sky_pal, spike_weather);
+                    sea_tps::update_swells_depth_palette(ocean_pal, nearest_shore_dist, spike_weather, prog.sea_yaw);
                 }
-                int fx_b = lut_sin(prog.sea_yaw);
-                int fz_b = -lut_cos(prog.sea_yaw);
-                int rx_b = lut_cos(prog.sea_yaw);
-                int rz_b = lut_sin(prog.sea_yaw);
-                cur_buoy = sea_tps::sample_hull_buoyancy(
-                    prog.sea_x.integer(), prog.sea_z.integer(),
-                    fx_b, fz_b, rx_b, rz_b,
-                    tick, spike_weather, d_band, nearest_shore_dist);
+                cur_buoy = wave_sys.update(spike_crests, speed, turn_vel, boat_sway,
+                                           tick, spike_weather, d_band, nearest_shore_dist);
                 max_spd = sea_tps::heavy_ship_max_speed(in_calm, has_merry, boosting)
                         * sea_tps::depth_band_speed_mult(d_band)
                         * cur_buoy.submersion_drag
@@ -2551,14 +2575,7 @@ namespace
 #if SEA_WAVE_SPIKE
             if(wave_spike_on)
             {
-                int d_delta = nearest_shore_dist - last_pal_dist;
-                if(d_delta < 0) d_delta = -d_delta;
-                if(cur_wave_phase != last_wave_phase || d_delta >= 12)
-                {
-                    last_wave_phase = cur_wave_phase;
-                    last_pal_dist = nearest_shore_dist;
-                    sea_tps::update_shallow_to_deep_palette(sky_pal, cur_wave_phase, nearest_shore_dist, spike_weather, prog.sea_yaw);
-                }
+                last_wave_phase = cur_wave_phase;
             }
             else
 #endif
@@ -2575,21 +2592,26 @@ namespace
             // 2. Smooth 360-Deg Sky Panorama + Rolling Ocean Scroll (X & Y!) + Red Line Cliff Wall (BG2!)
             bn::fixed shake_ox = (bump_shake > 0) ? ((bump_shake & 1) ? 3 : -3) : 0;
             if(bump_shake > 0) --bump_shake;
-            sky.set_x(-yaw_fx + shake_ox);
-            int ocean_y_roll = (wave_scroll * bn::fixed(0.75)).integer() & 7;
-            int band_y_off = 0;
 #if SEA_WAVE_SPIKE
             if(wave_spike_on)
             {
-                band_y_off = sea_tps::ocean_band_y_offset(last_depth_band, prog.sea_yaw, cur_buoy);
+                // Slow-scrolling far horizon parallax (moves minimally with camera turn)
+                sky.set_x(-(yaw_fx * bn::fixed(0.35)) + shake_ox);
+                int swells_y_roll = (wave_scroll * bn::fixed(1.25)).integer() & 63;
                 if(ocean_hbe)
                 {
                     sea_tps::update_hdma_ocean_waves(hdma_dx, bn::fixed(0), tick, prog.sea_yaw, spike_weather);
                     ocean_hbe->reload_deltas_ref();
                 }
+                ocean_bg.set_position(-(yaw_fx * 2) - (boat_sway / 2) + shake_ox, bn::fixed(swells_y_roll));
             }
+            else
 #endif
-            ocean_bg.set_position(-(yaw_fx * 2) - (boat_sway / 2) + shake_ox, bn::fixed(ocean_y_roll + band_y_off));
+            {
+                sky.set_x(-yaw_fx + shake_ox);
+                int ocean_y_roll = (wave_scroll * bn::fixed(0.75)).integer() & 7;
+                ocean_bg.set_position(-(yaw_fx * 2) - (boat_sway / 2) + shake_ox, bn::fixed(ocean_y_roll));
+            }
 
             // Compute distance to nearest Red Line cliff face (edge is 320m from meridian center)
             int rl_center_dx = nearest_red_line_dx(px_i);
@@ -2685,62 +2707,11 @@ namespace
                 }
             }
 
-            bool moving_fast = (speed > bn::fixed(0.35));
-            stern_wake.set_visible(speed > bn::fixed(0.25));
-            stern_wake.set_position(boat_sway - turn_vel * bn::fixed(2.5), 54 + (tick % 3));
-            stern_wake.set_scale(bn::fixed(1.15) + ((tick / 4) % 2) * bn::fixed(0.25), bn::fixed(1.0));
 #if SEA_WAVE_SPIKE
             if(wave_spike_on)
             {
-                sea_tps::update_stern_wake_pool(spike_stern_pool, boat_sway, turn_vel, speed, tick, cur_buoy);
-            }
-#endif
-
-            bool show_foam = moving_fast;
-#if SEA_WAVE_SPIKE
-            if(wave_spike_on && cur_buoy.foam_score >= 95) show_foam = true;
-#endif
-            bow_spray_l.set_visible(show_foam);
-            bow_spray_r.set_visible(show_foam);
-            if(show_foam)
-            {
-                int sp_bob = (tick / 5) % 2;
-                bn::fixed sp_sc = boosting ? bn::fixed(0.95) : bn::fixed(0.70);
-#if SEA_WAVE_SPIKE
-                if(wave_spike_on) sp_sc = clamp_fx(bn::fixed(0.55) + bn::fixed(cur_buoy.foam_score) / 380, bn::fixed(0.55), bn::fixed(1.15));
-#endif
-                bn::fixed fy_sp = bn::fixed(47 + sp_bob);
-#if SEA_WAVE_SPIKE
-                if(wave_spike_on) fy_sp += cur_buoy.heave_y * bn::fixed(0.5);
-#endif
-                bow_spray_l.set_position(boat_sway - 13 - sp_bob * 2, fy_sp);
-                bow_spray_l.set_scale(sp_sc, sp_sc);
-                bow_spray_r.set_position(boat_sway + 13 + sp_bob * 2, fy_sp);
-                bow_spray_r.set_scale(sp_sc, sp_sc);
-            }
-
-            for(int i = 0; i < 8; ++i)
-            {
-                int raw_p = ((wave_scroll * 2).integer() + i * 13) % 100;
-                if(raw_p < 0) raw_p += 100;
-                bn::fixed d = bn::fixed(raw_p) / 100;
-                bn::fixed d2 = d * d;
-                bn::fixed wy = bn::fixed(4) + d2 * 52;
-                bn::fixed wx = bn::fixed(wave_lanes[i]) * (bn::fixed(0.35) + d * bn::fixed(0.95)) - turn_vel * 4;
-                bn::fixed sc = bn::fixed(0.35) + d * bn::fixed(0.95);
-#if SEA_WAVE_SPIKE
-                if(wave_spike_on)
-                {
-                    wx += sea_tps::staggered_crest_orbital_x(i, px_i, pz_i, tick, spike_weather, wave_ox_cache[i]);
-                    if(cur_buoy.foam_score > 110) sc += bn::fixed(0.15);
-                }
-#endif
-                waves[i].set_position(clamp_fx(wx, bn::fixed(-118), bn::fixed(118)), wy);
-                waves[i].set_scale(sc, bn::fixed(0.55) + d * bn::fixed(0.5));
-            }
-#if SEA_WAVE_SPIKE
-            if(wave_spike_on)
-            {
+                sea_tps::update_bow_wake_sprites(bow_spray_l, bow_spray_r, stern_wake, spike_foam_puffs,
+                                                 boat_sway, turn_vel, speed, tick, cur_buoy);
                 for(int i = 0; i < spike_rain.size(); ++i)
                 {
                     spike_rain[i].set_visible(cur_buoy.rain_active);
@@ -2752,7 +2723,39 @@ namespace
                     }
                 }
             }
+            else
 #endif
+            {
+                bool moving_fast = (speed > bn::fixed(0.35));
+                stern_wake.set_visible(speed > bn::fixed(0.25));
+                stern_wake.set_position(boat_sway - turn_vel * bn::fixed(2.5), 54 + (tick % 3));
+                stern_wake.set_scale(bn::fixed(1.15) + ((tick / 4) % 2) * bn::fixed(0.25), bn::fixed(1.0));
+
+                bow_spray_l.set_visible(moving_fast);
+                bow_spray_r.set_visible(moving_fast);
+                if(moving_fast)
+                {
+                    int sp_bob = (tick / 5) % 2;
+                    bn::fixed sp_sc = boosting ? bn::fixed(0.95) : bn::fixed(0.70);
+                    bow_spray_l.set_position(boat_sway - 13 - sp_bob * 2, 47 + sp_bob);
+                    bow_spray_l.set_scale(sp_sc, sp_sc);
+                    bow_spray_r.set_position(boat_sway + 13 + sp_bob * 2, 47 + sp_bob);
+                    bow_spray_r.set_scale(sp_sc, sp_sc);
+                }
+
+                for(int i = 0; i < 8; ++i)
+                {
+                    int raw_p = ((wave_scroll * 2).integer() + i * 13) % 100;
+                    if(raw_p < 0) raw_p += 100;
+                    bn::fixed d = bn::fixed(raw_p) / 100;
+                    bn::fixed d2 = d * d;
+                    bn::fixed wy = bn::fixed(4) + d2 * 52;
+                    bn::fixed wx = bn::fixed(wave_lanes[i]) * (bn::fixed(0.35) + d * bn::fixed(0.95)) - turn_vel * 4;
+                    bn::fixed sc = bn::fixed(0.35) + d * bn::fixed(0.95);
+                    waves[i].set_position(clamp_fx(wx, bn::fixed(-118), bn::fixed(118)), wy);
+                    waves[i].set_scale(sc, bn::fixed(0.55) + d * bn::fixed(0.5));
+                }
+            }
 
             // 4. Project Approaching Islands in Vast-World Perspective (horizon range 820m -> no clumping!)
             int near_idx[2] = {-1, -1};
