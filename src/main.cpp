@@ -2321,10 +2321,10 @@ namespace
         int last_pal_dist = -999;
         bn::array<bn::fixed, bn::display::height()> hdma_dx;
         bn::array<bn::fixed, bn::display::height()> hdma_dy;
-        bn::array<bn::fixed, bn::display::height()> fade_alphas;
+        bn::array<bn::blending_fade_alpha, bn::display::height()> fade_alphas;
         hdma_dx.fill(bn::fixed(0));
         hdma_dy.fill(bn::fixed(0));
-        fade_alphas.fill(bn::fixed(0));
+        fade_alphas.fill(bn::blending_fade_alpha(0));
         bn::optional<bn::regular_bg_position_hbe_ptr> ocean_hbe_x;
         bn::optional<bn::regular_bg_position_hbe_ptr> ocean_hbe_y;
         bn::optional<bn::blending_fade_alpha_hbe_ptr> ocean_fade_hbe;
