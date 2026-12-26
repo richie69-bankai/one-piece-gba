@@ -606,9 +606,8 @@ namespace sea_tps
 
             m7_attrs[y].set_rotation_angle(0);
             m7_attrs[y].set_scale(inv_scale);
-            bn::fixed pd = bn::fixed::from_data(m7_attrs[y].pd_register_value() << 4);
-            m7_attrs[y].set_position(bn::fixed(128) - u_c,
-                                     bn::fixed(128) - v_c - pd * 80);
+            m7_attrs[y].set_position((bn::fixed(128) - u_c) * inv_scale,
+                                     (bn::fixed(128) - v_c) * inv_scale - bn::fixed(80));
         }
     }
 
