@@ -11,6 +11,9 @@
 #define MERRY_HAS_SYMMETRIC_PITCH_FRAMES 1
 #endif
 
+#include "bn_affine_bg_mat_attributes.h"
+#include "bn_affine_bg_mat_attributes_hbe_ptr.h"
+#include "bn_affine_bg_ptr.h"
 #include "bn_array.h"
 #include "bn_bg_palette_ptr.h"
 #include "bn_blending.h"
@@ -28,8 +31,8 @@
 #include "bn_vector.h"
 #include "bn_window.h"
 
+#include "bn_affine_bg_items_sea_ocean_m7.h"
 #include "bn_regular_bg_items_sea_horizon.h"
-#include "bn_regular_bg_items_sea_water_swells.h"
 #include "bn_sprite_items_going_merry_pitch.h"
 #include "bn_sprite_items_sea_bow_wake.h"
 #include "bn_sprite_items_sea_wave_crests.h"
@@ -182,8 +185,8 @@ namespace sea_tps
         bn::blending::set_fade_alpha(0);
     }
 
-    // Clip opaque 256x256 ocean_bg cleanly below dynamic horizon (center-relative top = horizon_y - 80)
-    inline void configure_ocean_window(bn::regular_bg_ptr& ocean_bg, int horizon_y = BASE_HORIZON_Y)
+    // Clip opaque 256x256 affine ocean_bg cleanly below dynamic horizon (center-relative top = horizon_y - 80)
+    inline void configure_ocean_window(bn::affine_bg_ptr& ocean_bg, int horizon_y = BASE_HORIZON_Y)
     {
         bn::rect_window win = bn::rect_window::internal();
         win.set_boundaries(horizon_y - 80, -120, 80, 120);
@@ -194,6 +197,7 @@ namespace sea_tps
         out_win.set_show_all();
         out_win.set_show_sprites(true);
 
+        ocean_bg.set_wrapping_enabled(true);
         ocean_bg.set_visible(true);
         ocean_bg.set_visible_in_window(true, win);
         ocean_bg.set_visible_in_window(false, out_win);
@@ -567,53 +571,50 @@ namespace sea_tps
         }
     };
 
-    // Dual Hardware GBA HDMA on uniform sea_water_swells:
-    //   hdma_dx: 50% reduced lateral ripple shimmer (horizontal swells, not falling ribbons)
-    //   hdma_dy: 1/dy non-linear perspective scanline mapping v_tex = (scroll_z + persp_depth) & 63
-    inline void update_hdma_ocean_waves(bn::array<bn::fixed, bn::display::height()>& hdma_dx,
-                                        bn::array<bn::fixed, bn::display::height()>& hdma_dy,
-                                        int tick,
-                                        bn::fixed wave_scroll,
-                                        bn::fixed speed,
-                                        int sea_yaw,
-                                        int horizon_y,
-                                        SeaWeatherPreset preset)
+    // True Mode 7 Affine Perspective (BG2 bn::affine_bg_ptr):
+    //   Zero hdma_dx sine curtain-wobble!
+    //   scale = cam_h / dy (PA large near horizon, small near HUD), z_depth = (cam_h * focal_d) / dy.
+    //   cam_x/cam_z driven strictly by ship position (ship_speed == 0 -> 0 forward cam_z scroll).
+    inline void update_mode7_ocean_hbe(bn::array<bn::affine_bg_mat_attributes, bn::display::height()>& m7_attrs,
+                                       bn::fixed cam_x,
+                                       bn::fixed cam_z,
+                                       int sea_yaw,
+                                       int horizon_y)
     {
-        const WeatherParams wp = get_weather_params(preset);
-        const bn::fixed abs_spd = (speed < 0) ? -speed : speed;
-        const bool moving = (abs_spd > bn::fixed(0.05));
-        const int t1 = (bn::fixed(tick) * bn::fixed(1.4) * wp.speed_scale).integer();
-        const int t2 = (bn::fixed(tick) * bn::fixed(2.1) * wp.speed_scale).integer();
-        const int yaw_p = sea_yaw * 2;
-        // ZERO forward Z scroll when ship_speed == 0 (no idle waterfall!)
-        int scroll_z = (wave_scroll * bn::fixed(0.90)).integer() & 63;
-        bn::fixed swell_amp = moving ? bn::fixed(2.2) : bn::fixed(1.6);
-
         int hy = horizon_y;
         if(hy < 54) hy = 54;
         if(hy > 74) hy = 74;
 
-        for(int y = 0; y < hy; ++y)
+        bn::fixed yaw_deg = bn::fixed(((sea_yaw & 255) * 360)) / 256;
+        if(yaw_deg >= bn::fixed(360)) yaw_deg -= bn::fixed(360);
+        if(yaw_deg < bn::fixed(0)) yaw_deg += bn::fixed(360);
+
+        bn::fixed sin_a = bn::fixed(fast_sin256(sea_yaw)) / 256;
+        bn::fixed cos_a = bn::fixed(fast_cos256(sea_yaw)) / 256;
+        constexpr int WRAP_MASK_256 = (256 << 12) - 1;
+
+        for(int y = 0; y <= hy; ++y)
         {
-            hdma_dx[y] = bn::fixed(0);
-            hdma_dy[y] = bn::fixed(0);
+            m7_attrs[y].set_rotation_angle(yaw_deg);
+            m7_attrs[y].set_scale(bn::fixed(0.08));
+            m7_attrs[y].set_position(bn::fixed(0), bn::fixed(0));
         }
-        for(int y = hy; y < bn::display::height(); ++y)
+        for(int y = hy + 1; y < bn::display::height(); ++y)
         {
             int dy = y - hy;
-            int p1 = ((dy * 7) / 2 - t1 + yaw_p) & 255;
-            int p2 = ((dy * 11) / 2 + t2 - yaw_p) & 255;
-            int s1 = fast_sin256(p1);
-            int s2 = fast_sin256(p2);
-            // ~50% reduced lateral wobble so swells read horizontally
-            bn::fixed depth_amp = ((bn::fixed(8 + dy) * swell_amp) / 140) * wp.amp_scale;
-            hdma_dx[y] = (depth_amp * (s1 * 2 + s2)) / 768;
+            // scale = cam_h / dy -> inv_scale = dy / cam_h (cam_h=20, focal_d=160)
+            bn::fixed inv_scale = clamp_local(bn::fixed(dy) / 20, bn::fixed(0.06), bn::fixed(4.80));
+            bn::fixed z_depth   = bn::fixed(20 * 160) / dy;
 
-            // Non-linear 1/dy perspective lookup in 64-row seamless tile + gentle in-place breathing
-            int breath = (fast_sin256(((tick * 2) + dy * 5) & 255) * (moving ? 2 : 1)) >> 8;
-            int persp_depth = (1280 / (dy + 16)) + breath;
-            int v_tex = 128 + ((scroll_z + persp_depth) & 63);
-            hdma_dy[y] = bn::fixed(v_tex - (48 + y));
+            bn::fixed u_c = bn::fixed::from_data((cam_x + z_depth * sin_a).data() & WRAP_MASK_256);
+            bn::fixed v_c = bn::fixed::from_data((cam_z - z_depth * cos_a).data() & WRAP_MASK_256);
+
+            m7_attrs[y].set_rotation_angle(yaw_deg);
+            m7_attrs[y].set_scale(inv_scale);
+            bn::fixed pb = bn::fixed::from_data(m7_attrs[y].pb_register_value() << 4);
+            bn::fixed pd = bn::fixed::from_data(m7_attrs[y].pd_register_value() << 4);
+            m7_attrs[y].set_position(bn::fixed(128) - u_c - pb * 80,
+                                     bn::fixed(128) - v_c - pd * 80);
         }
     }
 
@@ -845,24 +846,25 @@ namespace sea_tps
     }
 
     // Clean reset on docking / leaving TPS Sea
-    inline void reset_on_exit(bn::optional<bn::regular_bg_position_hbe_ptr>& ocean_hbe_x,
-                              bn::optional<bn::regular_bg_position_hbe_ptr>& ocean_hbe_y,
+    inline void reset_on_exit(bn::optional<bn::affine_bg_mat_attributes_hbe_ptr>& ocean_m7_hbe,
                               bn::optional<bn::blending_fade_alpha_hbe_ptr>& ocean_fade_hbe,
-                              bn::regular_bg_ptr& ocean_bg,
+                              bn::optional<bn::affine_bg_ptr>& ocean_m7_bg,
                               bn::bg_palette_ptr& sky_pal,
-                              bn::bg_palette_ptr& ocean_pal,
+                              bn::optional<bn::bg_palette_ptr>& ocean_pal,
                               WaveEncounterSystem& wave_sys)
     {
-        ocean_hbe_x.reset();
-        ocean_hbe_y.reset();
+        ocean_m7_hbe.reset();
         ocean_fade_hbe.reset();
-        ocean_bg.set_position(0, 0);
-        bn::window out_win = bn::window::outside();
-        ocean_bg.set_visible_in_window(true, out_win);
+        if(ocean_m7_bg)
+        {
+            ocean_m7_bg->set_position(0, 0);
+            bn::window out_win = bn::window::outside();
+            ocean_m7_bg->set_visible_in_window(true, out_win);
+            out_win.restore();
+        }
         bn::rect_window::internal().restore();
-        out_win.restore();
         sky_pal.set_fade_intensity(0);
-        ocean_pal.set_fade_intensity(0);
+        if(ocean_pal) ocean_pal->set_fade_intensity(0);
         wave_sys.reset();
         bn::blending::restore();
     }

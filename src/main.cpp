@@ -2127,19 +2127,38 @@ namespace
         sky.set_priority(3);
         bn::bg_palette_ptr sky_pal = sky.palette();
 
-        bn::regular_bg_ptr red_line_bg = bn::regular_bg_items::bg_red_line.create_bg(0, 56);
-        red_line_bg.set_priority(2);
-        red_line_bg.set_visible(false);
-
 #if SEA_WAVE_SPIKE
-        bn::regular_bg_ptr ocean_bg = wave_spike_on
-            ? bn::regular_bg_items::sea_water_swells.create_bg(0, 0)
-            : bn::regular_bg_items::bg_tps_ocean.create_bg(0, 0);
-        bn::bg_palette_ptr ocean_pal = ocean_bg.palette();
+        bn::optional<bn::regular_bg_ptr> red_line_bg;
+        if(!wave_spike_on)
+        {
+            red_line_bg = bn::regular_bg_items::bg_red_line.create_bg(0, 56);
+            red_line_bg->set_priority(2);
+            red_line_bg->set_visible(false);
+        }
+
+        bn::optional<bn::regular_bg_ptr> ocean_bg;
+        bn::optional<bn::affine_bg_ptr> ocean_m7_bg;
+        bn::optional<bn::bg_palette_ptr> ocean_pal;
+        if(wave_spike_on)
+        {
+            ocean_m7_bg = bn::affine_bg_items::sea_ocean_m7.create_bg(0, 0);
+            ocean_m7_bg->set_priority(1);
+            ocean_m7_bg->set_wrapping_enabled(true);
+            ocean_m7_bg->set_visible(true);
+            ocean_pal = ocean_m7_bg->palette();
+        }
+        else
+        {
+            ocean_bg = bn::regular_bg_items::bg_tps_ocean.create_bg(0, 0);
+            ocean_bg->set_priority(1);
+        }
 #else
-        bn::regular_bg_ptr ocean_bg = bn::regular_bg_items::bg_tps_ocean.create_bg(0, 0);
+        bn::optional<bn::regular_bg_ptr> red_line_bg = bn::regular_bg_items::bg_red_line.create_bg(0, 56);
+        red_line_bg->set_priority(2);
+        red_line_bg->set_visible(false);
+        bn::optional<bn::regular_bg_ptr> ocean_bg = bn::regular_bg_items::bg_tps_ocean.create_bg(0, 0);
+        ocean_bg->set_priority(1);
 #endif
-        ocean_bg.set_priority(1);
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_bars.create_bg(0, 0);
         ui_bg.set_priority(0);
@@ -2319,37 +2338,32 @@ namespace
         sea_tps::HullBuoyancy cur_buoy = {0, 0, bn::fixed(1), bn::fixed(1), bn::fixed(1), 0, 0, false, false, 0, sea_tps::BASE_HORIZON_Y};
         int last_tint_yaw = -999;
         int last_pal_dist = -999;
-        bn::array<bn::fixed, bn::display::height()> hdma_dx;
-        bn::array<bn::fixed, bn::display::height()> hdma_dy;
+        bn::array<bn::affine_bg_mat_attributes, bn::display::height()> m7_attrs;
         bn::array<bn::blending_fade_alpha, bn::display::height()> fade_alphas;
-        hdma_dx.fill(bn::fixed(0));
-        hdma_dy.fill(bn::fixed(0));
         fade_alphas.fill(bn::blending_fade_alpha(0));
-        bn::optional<bn::regular_bg_position_hbe_ptr> ocean_hbe_x;
-        bn::optional<bn::regular_bg_position_hbe_ptr> ocean_hbe_y;
+        bn::optional<bn::affine_bg_mat_attributes_hbe_ptr> ocean_m7_hbe;
         bn::optional<bn::blending_fade_alpha_hbe_ptr> ocean_fade_hbe;
-        if(wave_spike_on)
+        if(wave_spike_on && ocean_m7_bg)
         {
-            ocean_hbe_x = bn::regular_bg_position_hbe_ptr::create_horizontal(ocean_bg, hdma_dx);
-            ocean_hbe_y = bn::regular_bg_position_hbe_ptr::create_vertical(ocean_bg, hdma_dy);
+            sea_tps::update_mode7_ocean_hbe(m7_attrs, prog.sea_x, prog.sea_z, prog.sea_yaw, sea_tps::BASE_HORIZON_Y);
+            ocean_m7_hbe = bn::affine_bg_mat_attributes_hbe_ptr::create(*ocean_m7_bg, m7_attrs);
             ocean_fade_hbe = bn::blending_fade_alpha_hbe_ptr::create(fade_alphas);
             for(int i = 0; i < 8; ++i) waves[i].set_visible(false);
         }
         struct SeaSpikeExitGuard
         {
-            bn::optional<bn::regular_bg_position_hbe_ptr>& hbe_x;
-            bn::optional<bn::regular_bg_position_hbe_ptr>& hbe_y;
+            bn::optional<bn::affine_bg_mat_attributes_hbe_ptr>& m7_hbe;
             bn::optional<bn::blending_fade_alpha_hbe_ptr>& f_hbe;
-            bn::regular_bg_ptr& bg;
+            bn::optional<bn::affine_bg_ptr>& m7_bg;
             bn::bg_palette_ptr& s_pal;
-            bn::bg_palette_ptr& o_pal;
+            bn::optional<bn::bg_palette_ptr>& o_pal;
             sea_tps::WaveEncounterSystem& w_sys;
             bool active;
             ~SeaSpikeExitGuard()
             {
-                if(active) sea_tps::reset_on_exit(hbe_x, hbe_y, f_hbe, bg, s_pal, o_pal, w_sys);
+                if(active) sea_tps::reset_on_exit(m7_hbe, f_hbe, m7_bg, s_pal, o_pal, w_sys);
             }
-        } spike_exit_guard{ocean_hbe_x, ocean_hbe_y, ocean_fade_hbe, ocean_bg, sky_pal, ocean_pal, wave_sys, wave_spike_on};
+        } spike_exit_guard{ocean_m7_hbe, ocean_fade_hbe, ocean_m7_bg, sky_pal, ocean_pal, wave_sys, wave_spike_on};
         (void)spike_exit_guard;
         bn::vector<bn::sprite_ptr, 4> spike_badge;
         bn::vector<bn::sprite_ptr, sea_tps::WAVE_CREST_POOL_SIZE> spike_crests;
@@ -2360,7 +2374,7 @@ namespace
         {
             sea_tps::draw_spike_hud_badge(text_gen, spike_badge);
             sea_tps::configure_layer_priorities(boat, vis_islands, pano0_l, pano0_r, pano1_l, pano1_r, log_marker);
-            sea_tps::configure_ocean_window(ocean_bg, sea_tps::BASE_HORIZON_Y);
+            if(ocean_m7_bg) sea_tps::configure_ocean_window(*ocean_m7_bg, sea_tps::BASE_HORIZON_Y);
             stern_wake.set_z_order(sea_tps::WAKE_FOAM_Z);
             bow_spray_l.set_z_order(sea_tps::WAKE_FOAM_Z);
             bow_spray_r.set_z_order(sea_tps::WAKE_FOAM_Z);
@@ -2468,7 +2482,7 @@ namespace
                     weather_manual = true;
                     spike_weather = static_cast<sea_tps::SeaWeatherPreset>((static_cast<int>(spike_weather) + 1) % 4);
                     sea_tps::apply_horizon_weather_tint(sky_pal, spike_weather);
-                    sea_tps::update_swells_depth_palette(ocean_pal, nearest_shore_dist, spike_weather, prog.sea_yaw);
+                    if(ocean_pal) sea_tps::update_swells_depth_palette(*ocean_pal, nearest_shore_dist, spike_weather, prog.sea_yaw);
                     last_tint_yaw = prog.sea_yaw;
                     last_pal_dist = nearest_shore_dist;
                     const char* wlbl = sea_tps::get_weather_params(spike_weather).label;
@@ -2496,7 +2510,7 @@ namespace
                     last_tint_yaw = prog.sea_yaw;
                     last_pal_dist = nearest_shore_dist;
                     sea_tps::apply_horizon_weather_tint(sky_pal, spike_weather);
-                    sea_tps::update_swells_depth_palette(ocean_pal, nearest_shore_dist, spike_weather, prog.sea_yaw);
+                    if(ocean_pal) sea_tps::update_swells_depth_palette(*ocean_pal, nearest_shore_dist, spike_weather, prog.sea_yaw);
                 }
                 cur_buoy = wave_sys.update(spike_crests,
                                            prog.sea_x.integer(), prog.sea_z.integer(),
@@ -2631,26 +2645,24 @@ namespace
                 sky.set_position(-(yaw_fx * bn::fixed(0.35)) + shake_ox,
                                  bn::fixed(cur_buoy.horizon_y - sea_tps::BASE_HORIZON_Y));
                 sea_tps::update_ocean_window_horizon(cur_buoy.horizon_y);
-                if(ocean_hbe_x && ocean_hbe_y)
+                if(ocean_m7_hbe)
                 {
-                    sea_tps::update_hdma_ocean_waves(hdma_dx, hdma_dy, tick, wave_scroll, speed,
-                                                     prog.sea_yaw, cur_buoy.horizon_y, spike_weather);
-                    ocean_hbe_x->reload_deltas_ref();
-                    ocean_hbe_y->reload_deltas_ref();
+                    sea_tps::update_mode7_ocean_hbe(m7_attrs, prog.sea_x, prog.sea_z,
+                                                    prog.sea_yaw, cur_buoy.horizon_y);
+                    ocean_m7_hbe->reload_attributes_ref();
                 }
                 if(ocean_fade_hbe)
                 {
                     sea_tps::update_horizon_fade_alphas(fade_alphas, cur_buoy.horizon_y);
                     ocean_fade_hbe->reload_alphas_ref();
                 }
-                ocean_bg.set_position(-(yaw_fx * 2) - (boat_sway / 2) + shake_ox, bn::fixed(0));
             }
             else
 #endif
             {
                 sky.set_x(-yaw_fx + shake_ox);
                 int ocean_y_roll = (wave_scroll * bn::fixed(0.75)).integer() & 7;
-                ocean_bg.set_position(-(yaw_fx * 2) - (boat_sway / 2) + shake_ox, bn::fixed(ocean_y_roll));
+                if(ocean_bg) ocean_bg->set_position(-(yaw_fx * 2) - (boat_sway / 2) + shake_ox, bn::fixed(ocean_y_roll));
             }
 
             // Compute distance to nearest Red Line cliff face (edge is 320m from meridian center)
@@ -2659,25 +2671,28 @@ namespace
             int rl_edge_dist = max_i(0, rl_abs_center - 320);
             int facing_wall = (rl_center_dx > 0) ? fwd_x : -fwd_x; // >0 means looking toward the Red Line!
 
-            if(rl_edge_dist < 1050 && facing_wall > 28)
+            if(red_line_bg)
             {
-                int ray_dist = (rl_edge_dist * 256) / facing_wall;
-                if(ray_dist < 1150)
+                if(rl_edge_dist < 1050 && facing_wall > 28)
                 {
-                    // Smoothly rise from behind the water horizon (+56) up to towering cliff (-14)!
-                    bn::fixed rise_t = clamp_fx(bn::fixed(1150 - ray_dist) / 1080, bn::fixed(0), bn::fixed(1));
-                    bn::fixed rl_y = bn::fixed(56) - rise_t * 70;
-                    red_line_bg.set_visible(true);
-                    red_line_bg.set_position(bn::fixed(-(prog.sea_yaw * 2)) + shake_ox, rl_y);
+                    int ray_dist = (rl_edge_dist * 256) / facing_wall;
+                    if(ray_dist < 1150)
+                    {
+                        // Smoothly rise from behind the water horizon (+56) up to towering cliff (-14)!
+                        bn::fixed rise_t = clamp_fx(bn::fixed(1150 - ray_dist) / 1080, bn::fixed(0), bn::fixed(1));
+                        bn::fixed rl_y = bn::fixed(56) - rise_t * 70;
+                        red_line_bg->set_visible(true);
+                        red_line_bg->set_position(bn::fixed(-(prog.sea_yaw * 2)) + shake_ox, rl_y);
+                    }
+                    else
+                    {
+                        red_line_bg->set_visible(false);
+                    }
                 }
                 else
                 {
-                    red_line_bg.set_visible(false);
+                    red_line_bg->set_visible(false);
                 }
-            }
-            else
-            {
-                red_line_bg.set_visible(false);
             }
 
             // 3. Natural TPS Boat Carving Sway (+-18px) + Realistic Going Merry Multi-Angle Banking!
