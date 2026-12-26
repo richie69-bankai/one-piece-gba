@@ -770,8 +770,17 @@ namespace
 
     inline bool map_box_walkable_1536(Walkable256Tag, int wx, int wy, int half_w, int half_h)
     {
-        return (wx - half_w >= WHISKY_PEAK_WALK_MIN) && (wx + half_w <= WHISKY_PEAK_WALK_MAX) &&
-               (wy - half_h >= WHISKY_PEAK_WALK_MIN) && (wy + half_h <= WHISKY_PEAK_WALK_MAX);
+        if((wx - half_w < WHISKY_PEAK_WALK_MIN) || (wx + half_w > WHISKY_PEAK_WALK_MAX) ||
+           (wy - half_h < WHISKY_PEAK_WALK_MIN) || (wy + half_h > WHISKY_PEAK_WALK_MAX))
+        {
+            return false;
+        }
+        // Keep players out of the open southern harbor canal mouth below the bridge
+        if((wx + half_w > -14) && (wx - half_w < 14) && (wy + half_h > 118))
+        {
+            return false;
+        }
+        return true;
     }
 
     void update_camera_whisky_256(bn::camera_ptr& cam, bn::fixed& cx, bn::fixed& cy, bn::fixed px, bn::fixed py)
@@ -14163,19 +14172,32 @@ if(fmi_new_zone != 0)
     }
 
     // =========================================================================
-    // GRAND LINE ISLAND 1: WHISKY PEAK (1536x1536 DUAL-LAYER 4BPP EXPLORATION!)
+    // GRAND LINE ISLAND 1: WHISKY PEAK (512x512 4BPP OVERWORLD MICRO-SCALE!)
     // =========================================================================
     GameState run_whisky_peak_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog)
     {
+        constexpr bn::fixed WP_OVERWORLD_SCALE = bn::fixed(0.58);
+        constexpr bn::fixed WP_BOAT_SCALE = bn::fixed(0.62);
+        constexpr bn::fixed WP_WALK_SPEED = bn::fixed(1.25);
+
         bn::bg_palettes::set_transparent_color(bn::colors::black);
 
         bn::fixed lx = WHISKY_PEAK_SPAWN_WX;
         bn::fixed ly = WHISKY_PEAK_SPAWN_WY;
-        bn::fixed zx = lx, zy = ly, nx_p = lx, ny_p = ly, ux_p = lx, uy_p = ly, sx_p = lx, sy_p = ly;
-        place_crew_safe_1536(COLL_WP_256, lx, ly, zx, zy, 1);
-        place_crew_safe_1536(COLL_WP_256, lx, ly, nx_p, ny_p, 2);
-        place_crew_safe_1536(COLL_WP_256, lx, ly, ux_p, uy_p, 3);
-        place_crew_safe_1536(COLL_WP_256, lx, ly, sx_p, sy_p, 4);
+        bn::fixed zx = lx - 15, zy = ly - 7;
+        bn::fixed nx_p = lx + 15, ny_p = ly - 6;
+        bn::fixed ux_p = lx - 14, uy_p = ly + 11;
+        bn::fixed sx_p = lx + 14, sy_p = ly + 11;
+        auto clamp_wp_spawn = [&](bn::fixed& fx, bn::fixed& fy) {
+            if(!map_box_walkable_1536(COLL_WP_256, fx.integer(), (fy + 6).integer(), 3, 3))
+            {
+                fx = lx; fy = ly;
+            }
+        };
+        clamp_wp_spawn(zx, zy);
+        clamp_wp_spawn(nx_p, ny_p);
+        clamp_wp_spawn(ux_p, uy_p);
+        clamp_wp_spawn(sx_p, sy_p);
 
         bn::fixed cx = clamp_fx(lx, bn::fixed(WHISKY_PEAK_CAM_MIN_X), bn::fixed(WHISKY_PEAK_CAM_MAX_X));
         bn::fixed cy = clamp_fx(ly, bn::fixed(WHISKY_PEAK_CAM_MIN_Y), bn::fixed(WHISKY_PEAK_CAM_MAX_Y));
@@ -14192,24 +14214,24 @@ if(fmi_new_zone != 0)
         ui_bg.set_visible(false);
 
         bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 16);
-        bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
+        bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 8, UI_GROUND_SHADOW);
         bn::sprite_ptr zoro = bn::sprite_items::npc_zoro.create_sprite(zx, zy, 0);
-        bn::sprite_ptr zoro_sh = bn::sprite_items::ui_fx.create_sprite(zx, zy + 13, UI_GROUND_SHADOW);
+        bn::sprite_ptr zoro_sh = bn::sprite_items::ui_fx.create_sprite(zx, zy + 8, UI_GROUND_SHADOW);
         bn::sprite_ptr nami = bn::sprite_items::npc_nami.create_sprite(nx_p, ny_p, 0);
-        bn::sprite_ptr nami_sh = bn::sprite_items::ui_fx.create_sprite(nx_p, ny_p + 13, UI_GROUND_SHADOW);
+        bn::sprite_ptr nami_sh = bn::sprite_items::ui_fx.create_sprite(nx_p, ny_p + 8, UI_GROUND_SHADOW);
         nami.set_visible(prog.nami_joined);
         nami_sh.set_visible(prog.nami_joined);
         bn::sprite_ptr usopp = bn::sprite_items::npc_usopp.create_sprite(ux_p, uy_p, 0);
-        bn::sprite_ptr usopp_sh = bn::sprite_items::ui_fx.create_sprite(ux_p, uy_p + 13, UI_GROUND_SHADOW);
+        bn::sprite_ptr usopp_sh = bn::sprite_items::ui_fx.create_sprite(ux_p, uy_p + 8, UI_GROUND_SHADOW);
         usopp.set_visible(prog.usopp_joined);
         usopp_sh.set_visible(prog.usopp_joined);
         bn::sprite_ptr sanji = bn::sprite_items::npc_sanji.create_sprite(sx_p, sy_p, 0);
-        bn::sprite_ptr sanji_sh = bn::sprite_items::ui_fx.create_sprite(sx_p, sy_p + 13, UI_GROUND_SHADOW);
+        bn::sprite_ptr sanji_sh = bn::sprite_items::ui_fx.create_sprite(sx_p, sy_p + 8, UI_GROUND_SHADOW);
         sanji.set_visible(prog.sanji_joined);
         sanji_sh.set_visible(prog.sanji_joined);
 
-        bn::sprite_ptr boat = bn::sprite_items::going_merry.create_sprite(-56, 154, 3);
-        bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
+        bn::sprite_ptr boat = bn::sprite_items::going_merry.create_sprite(-4, 134, 3);
+        bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 7, UI_DUST_SM);
         dust.set_visible(false);
         bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_PARRY_SPARK);
         vfx.set_visible(false);
@@ -14223,6 +14245,37 @@ if(fmi_new_zone != 0)
             w_sprs[i]->set_camera(cam);
             w_sprs[i]->set_bg_priority(2);
         }
+        // Apply clean 0.58x overworld micro-scale to Luffy, crew, shadows, and dust (boat at 0.62x)
+        auto apply_wp_overworld_scale = [&]() {
+            luffy.set_scale(WP_OVERWORLD_SCALE);
+            luffy_sh.set_scale(WP_OVERWORLD_SCALE);
+            zoro.set_scale(WP_OVERWORLD_SCALE);
+            zoro_sh.set_scale(WP_OVERWORLD_SCALE);
+            nami.set_scale(WP_OVERWORLD_SCALE);
+            nami_sh.set_scale(WP_OVERWORLD_SCALE);
+            usopp.set_scale(WP_OVERWORLD_SCALE);
+            usopp_sh.set_scale(WP_OVERWORLD_SCALE);
+            sanji.set_scale(WP_OVERWORLD_SCALE);
+            sanji_sh.set_scale(WP_OVERWORLD_SCALE);
+            dust.set_scale(WP_OVERWORLD_SCALE);
+            boat.set_scale(WP_BOAT_SCALE);
+        };
+        apply_wp_overworld_scale();
+
+        // Guarantee affine matrices are cleanly released on exit / transition to full 1.0x zones
+        struct WpAffineResetGuard
+        {
+            bn::sprite_ptr** sprs;
+            ~WpAffineResetGuard()
+            {
+                for(int i = 0; i < 12; ++i)
+                {
+                    sprs[i]->remove_affine_mat();
+                }
+            }
+        } wp_affine_guard{w_sprs};
+        (void)wp_affine_guard;
+
         boat.set_z_order(-40);
         vfx.set_bg_priority(1);
         vfx.set_z_order(-250);
@@ -14247,13 +14300,83 @@ if(fmi_new_zone != 0)
             ui_bg.set_visible(false);
         };
 
+        // Proportional micro-scale follower AI (scaled spacing & separation so party never clumps)
+        auto update_wp_micro_follower = [&](int slot, int active_char,
+                                            bn::sprite_ptr& spr, bn::sprite_ptr& sh,
+                                            bn::fixed& fx, bn::fixed& fy,
+                                            bn::fixed lead_x, bn::fixed lead_y,
+                                            const bn::fixed* all_x, const bn::fixed* all_y,
+                                            const bool* all_act, int t) {
+            static constexpr int FLANK_X[5] = {-16, 16, -15, 16, 0};
+            static constexpr int FLANK_Y[5] = {-8, -7, 12, 12, 17};
+            int phase = ((t >> 2) + slot * 53) & 255;
+            int wx_off = (lut_sin(phase) * 7) >> 8;
+            int wy_off = (lut_cos((phase + slot * 31) & 255) * 5) >> 8;
+            bn::fixed tx = lead_x + FLANK_X[slot] + wx_off;
+            bn::fixed ty = lead_y + FLANK_Y[slot] + wy_off;
+
+            if(!map_box_walkable_1536(COLL_WP_256, tx.integer(), (ty + 6).integer(), 3, 3))
+            {
+                tx = lead_x; ty = lead_y;
+            }
+            for(int i = 0; i < 5; ++i)
+            {
+                if(i == slot || !all_act[i]) continue;
+                bn::fixed sdx = fx - all_x[i];
+                bn::fixed sdy = fy - all_y[i];
+                bn::fixed min_sep = (i == active_char) ? bn::fixed(11) : bn::fixed(12);
+                if(abs_fx(sdx) < min_sep && abs_fx(sdy) < min_sep)
+                {
+                    bn::fixed px_s = tx + ((sdx >= 0) ? bn::fixed(7) : bn::fixed(-7));
+                    bn::fixed py_s = ty + ((sdy >= 0) ? bn::fixed(7) : bn::fixed(-7));
+                    if(map_box_walkable_1536(COLL_WP_256, px_s.integer(), (py_s + 6).integer(), 3, 3))
+                    {
+                        tx = px_s; ty = py_s;
+                    }
+                }
+            }
+
+            bn::fixed ddx = tx - fx;
+            bn::fixed ddy = ty - fy;
+            bn::fixed dist = abs_fx(ddx) + abs_fx(ddy);
+            bool moving = (dist > bn::fixed(4));
+            if(moving)
+            {
+                bn::fixed spd = (dist > bn::fixed(36)) ? bn::fixed(1.45) : bn::fixed(1.05);
+                bn::fixed vx = (abs_fx(ddx) > bn::fixed(1.5)) ? ((ddx > 0) ? spd : -spd) : bn::fixed(0);
+                bn::fixed vy = (abs_fx(ddy) > bn::fixed(1.5)) ? ((ddy > 0) ? spd : -spd) : bn::fixed(0);
+                if(map_box_walkable_1536(COLL_WP_256, (fx + vx).integer(), (fy + vy + 6).integer(), 3, 3))
+                {
+                    fx += vx; fy += vy;
+                }
+                else if(vx != 0 && map_box_walkable_1536(COLL_WP_256, (fx + vx).integer(), (fy + 6).integer(), 3, 3))
+                {
+                    fx += vx;
+                }
+                else if(vy != 0 && map_box_walkable_1536(COLL_WP_256, fx.integer(), (fy + vy + 6).integer(), 3, 3))
+                {
+                    fy += vy;
+                }
+            }
+            Facing fdir = resolve_facing8(ddx, ddy, Facing::DOWN);
+            int sf = (t / 7) & 3;
+            if(slot == 0) set_luffy_walk(spr, fdir, moving ? ((t / 6) & 7) : 0);
+            else if(slot == 1) set_zoro_walk(spr, fdir, sf, moving);
+            else if(slot == 2) set_nami_walk(spr, fdir, sf, moving);
+            else if(slot == 3) set_usopp_walk(spr, fdir, sf, moving);
+            else set_sanji_walk(spr, fdir, sf, moving);
+            spr.set_scale(WP_OVERWORLD_SCALE);
+            spr.set_position(fx, fy);
+            sh.set_position(fx, fy + 8);
+        };
+
         struct LandmarkInfo { int x; int y; const char* title; const char* desc; };
         const LandmarkInfo landmarks[5] = {
-            { -128,   48, "BANQUET HALL:",      "Igaram's welcome feast!"     },
-            {    0,   96, "HARBOR BRIDGE:",     "Spans Whisky Peak's canal."  },
-            {  128,   48, "EAST QUARTER:",      "Baroque Works hideout..."    },
-            {    0, -176, "UPPER BRIDGE:",      "Leads to Cactus Plateau."    },
-            {    0, -224, "CACTUS ROCK PEAKS:", "Those spines are graves!!"   }
+            {  -84,   32, "BANQUET HALL:",      "Igaram's welcome feast!"     },
+            {    0,   64, "HARBOR BRIDGE:",     "Spans Whisky Peak's canal."  },
+            {   84,   32, "EAST QUARTER:",      "Baroque Works hideout..."    },
+            {    0, -116, "UPPER BRIDGE:",      "Leads to Cactus Plateau."    },
+            {    0, -150, "CACTUS ROCK PEAKS:", "Those spines are graves!!"   }
         };
 
         Facing dir = Facing::UP;
@@ -14297,7 +14420,8 @@ if(fmi_new_zone != 0)
                 continue;
             }
 
-            boat.set_y(152 + ((tick / 18) % 2));
+            boat.set_y(134 + ((tick / 18) % 2));
+            boat.set_scale(WP_BOAT_SCALE);
             set_tilt(boat, ((tick / 18) % 2 == 0) ? bn::fixed(2) : bn::fixed(-2));
 
             if(dust_t > 0)
@@ -14314,18 +14438,18 @@ if(fmi_new_zone != 0)
                 bn::fixed cx_a[5] = {lx, zx, nx_p, ux_p, sx_p};
                 bn::fixed cy_a[5] = {ly, zy, ny_p, uy_p, sy_p};
                 bool ca_a[5] = {true, true, prog.nami_joined, prog.usopp_joined, prog.sanji_joined};
-                if(prog.active_char != 0) update_crew_ai_1536(COLL_WP_256, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.active_char != 1) update_crew_ai_1536(COLL_WP_256, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_1536(COLL_WP_256, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_1536(COLL_WP_256, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_1536(COLL_WP_256, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 0) update_wp_micro_follower(0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 1) update_wp_micro_follower(1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.nami_joined && prog.active_char != 2) update_wp_micro_follower(2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.usopp_joined && prog.active_char != 3) update_wp_micro_follower(3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.sanji_joined && prog.active_char != 4) update_wp_micro_follower(4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
             }
 
-            luffy.set_z_order(-(ly.integer() + 14)); luffy_sh.set_position(lx, ly + 13); luffy_sh.set_z_order(200);
-            zoro.set_z_order(-(zy.integer() + 14)); zoro_sh.set_position(zx, zy + 13); zoro_sh.set_z_order(200);
-            if(nami.visible()) { nami.set_z_order(-(ny_p.integer() + 14)); nami_sh.set_position(nx_p, ny_p + 13); nami_sh.set_z_order(200); }
-            if(usopp.visible()) { usopp.set_z_order(-(uy_p.integer() + 14)); usopp_sh.set_position(ux_p, uy_p + 13); usopp_sh.set_z_order(200); }
-            if(sanji.visible()) { sanji.set_z_order(-(sy_p.integer() + 14)); sanji_sh.set_position(sx_p, sy_p + 13); sanji_sh.set_z_order(200); }
+            luffy.set_z_order(-(ly.integer() + 8)); luffy_sh.set_position(lx, ly + 8); luffy_sh.set_z_order(200);
+            zoro.set_z_order(-(zy.integer() + 8)); zoro_sh.set_position(zx, zy + 8); zoro_sh.set_z_order(200);
+            if(nami.visible()) { nami.set_z_order(-(ny_p.integer() + 8)); nami_sh.set_position(nx_p, ny_p + 8); nami_sh.set_z_order(200); }
+            if(usopp.visible()) { usopp.set_z_order(-(uy_p.integer() + 8)); usopp_sh.set_position(ux_p, uy_p + 8); usopp_sh.set_z_order(200); }
+            if(sanji.visible()) { sanji.set_z_order(-(sy_p.integer() + 8)); sanji_sh.set_position(sx_p, sy_p + 8); sanji_sh.set_z_order(200); }
 
             update_camera_whisky_256(cam, cx, cy, px, py);
 
@@ -14341,18 +14465,18 @@ if(fmi_new_zone != 0)
             }
 
             bn::fixed dx = 0, dy = 0;
-            if(bn::keypad::left_held()) { dx = bn::fixed(-1.8); dir = Facing::LEFT; }
-            else if(bn::keypad::right_held()) { dx = bn::fixed(1.8); dir = Facing::RIGHT; }
-            if(bn::keypad::up_held()) { dy = bn::fixed(-1.8); dir = Facing::UP; }
-            else if(bn::keypad::down_held()) { dy = bn::fixed(1.8); dir = Facing::DOWN; }
+            if(bn::keypad::left_held()) { dx = -WP_WALK_SPEED; dir = Facing::LEFT; }
+            else if(bn::keypad::right_held()) { dx = WP_WALK_SPEED; dir = Facing::RIGHT; }
+            if(bn::keypad::up_held()) { dy = -WP_WALK_SPEED; dir = Facing::UP; }
+            else if(bn::keypad::down_held()) { dy = WP_WALK_SPEED; dir = Facing::DOWN; }
             dir = resolve_facing8(dx, dy, dir);
 
             if(dx != 0 || dy != 0)
             {
                 bn::fixed nx = px + dx;
-                if(map_box_walkable_1536(COLL_WP_256, nx.integer(), (py + 10).integer(), 5, 4)) px = nx;
+                if(map_box_walkable_1536(COLL_WP_256, nx.integer(), (py + 6).integer(), 3, 3)) px = nx;
                 bn::fixed ny = py + dy;
-                if(map_box_walkable_1536(COLL_WP_256, px.integer(), (ny + 10).integer(), 5, 4)) py = ny;
+                if(map_box_walkable_1536(COLL_WP_256, px.integer(), (ny + 6).integer(), 3, 3)) py = ny;
                 if(++walk_t >= TICKS_PER_WALK_FRAME)
                 {
                     walk_t = 0;
@@ -14360,7 +14484,8 @@ if(fmi_new_zone != 0)
                     if(walk_s == 0 || walk_s == 2)
                     {
                         dust.set_visible(true);
-                        dust.set_position(px - dx * 3, py + 12);
+                        dust.set_position(px - dx * 2, py + 7);
+                        dust.set_scale(WP_OVERWORLD_SCALE);
                         dust.set_z_order(200);
                         dust_t = 9;
                     }
@@ -14374,20 +14499,28 @@ if(fmi_new_zone != 0)
             else
             {
                 walk_t = 0; walk_s = 0;
-                if(prog.active_char == 0) { set_luffy_walk(luffy, dir, 0); apply_breath(luffy, tick, 0); }
-                else if(prog.active_char == 1) { set_zoro_walk(zoro, dir, 0, false); apply_breath(zoro, tick, 0); }
-                else if(prog.active_char == 2) { set_nami_walk(nami, dir, 0, false); apply_breath(nami, tick, 0); }
-                else if(prog.active_char == 3) { set_usopp_walk(usopp, dir, 0, false); apply_breath(usopp, tick, 0); }
-                else { set_sanji_walk(sanji, dir, 0, false); apply_breath(sanji, tick, 0); }
+                if(prog.active_char == 0) set_luffy_walk(luffy, dir, 0);
+                else if(prog.active_char == 1) set_zoro_walk(zoro, dir, 0, false);
+                else if(prog.active_char == 2) set_nami_walk(nami, dir, 0, false);
+                else if(prog.active_char == 3) set_usopp_walk(usopp, dir, 0, false);
+                else set_sanji_walk(sanji, dir, 0, false);
             }
+            // Keep active sprite locked to 0.58x micro-scale (avoiding apply_breath 1.0x reset)
+            bn::fixed micro_b = ((tick / 20) & 1) ? (WP_OVERWORLD_SCALE + bn::fixed(0.02)) : WP_OVERWORLD_SCALE;
+            if(prog.active_char == 0) luffy.set_scale(WP_OVERWORLD_SCALE, micro_b);
+            else if(prog.active_char == 1) zoro.set_scale(WP_OVERWORLD_SCALE, micro_b);
+            else if(prog.active_char == 2) nami.set_scale(WP_OVERWORLD_SCALE, micro_b);
+            else if(prog.active_char == 3) usopp.set_scale(WP_OVERWORLD_SCALE, micro_b);
+            else sanji.set_scale(WP_OVERWORLD_SCALE, micro_b);
+
             luffy.set_position(lx, ly);
             zoro.set_position(zx, zy);
             if(prog.nami_joined) nami.set_position(nx_p, ny_p);
             if(prog.usopp_joined) usopp.set_position(ux_p, uy_p);
             if(prog.sanji_joined) sanji.set_position(sx_p, sy_p);
 
-            bool near_wp_boat = (abs_fx(px - (-56)) < 68 && abs_fx(py - 154) < 60) ||
-                                (abs_fx(px - WHISKY_PEAK_SPAWN_WX) < 56 && abs_fx(py - WHISKY_PEAK_SPAWN_WY) < 56);
+            bool near_wp_boat = (abs_fx(px - (-4)) < 48 && abs_fx(py - 134) < 42) ||
+                                (abs_fx(px - WHISKY_PEAK_SPAWN_WX) < 40 && abs_fx(py - WHISKY_PEAK_SPAWN_WY) < 40);
             if(near_wp_boat && dialog_cooldown == 0 && bn::keypad::a_pressed())
             {
                 show_hud("BOARDING GOING MERRY...", "Sailing into the Grand Line!", false);
@@ -14401,7 +14534,7 @@ if(fmi_new_zone != 0)
             {
                 for(int i = 0; i < 5; ++i)
                 {
-                    if(abs_fx(px - landmarks[i].x) < 56 && abs_fx(py - landmarks[i].y) < 56)
+                    if(abs_fx(px - landmarks[i].x) < 40 && abs_fx(py - landmarks[i].y) < 40)
                     {
                         set_portrait(portrait, (i == 4 && prog.active_char == 0) ? 0 : -1);
                         show_hud(landmarks[i].title, landmarks[i].desc, i == 4 && prog.active_char == 0);
