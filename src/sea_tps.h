@@ -111,7 +111,7 @@ namespace sea_tps
     constexpr int WAVE_COUNT = 3;
     constexpr int WAVE_CREST_POOL_SIZE = 4; // Capped 4-crest pool on 1 shared WAVE_CREST_Z
     constexpr int FOAM_PUFF_POOL_SIZE = 3;
-    constexpr int BASE_HORIZON_Y = 64;      // Flattened maritime horizon (~18.6 deg look-down)
+    constexpr int BASE_HORIZON_Y = 78;      // Sea-of-Thieves low TPS camera (~50% screen horizon)
 
     // Fixed shared OAM sprite sort-layer buckets (prevents bn_sorted_sprites 16-layer overflow)
     constexpr int WAVE_CREST_Z = 10;   // All sea_wave_crests share 1 bucket
@@ -544,10 +544,10 @@ namespace sea_tps
                 foam += 75;
             }
 
-            // Climbing (wave_slope > 0) pushes horizon_y DOWN (+8px, opens sky); diving (wave_slope < 0) lifts UP (-6px)
-            bn::fixed target_hor = bn::fixed(BASE_HORIZON_Y) + clamp_local(wave_slope * bn::fixed(3.0), bn::fixed(-6), bn::fixed(8));
+            // Climbing (wave_slope > 0) pushes horizon_y DOWN (+6px, opens sky); diving (wave_slope < 0) lifts UP (-6px)
+            bn::fixed target_hor = bn::fixed(BASE_HORIZON_Y) + clamp_local(wave_slope * bn::fixed(2.8), bn::fixed(-6), bn::fixed(6));
             smooth_horizon_y += (target_hor - smooth_horizon_y) / 6;
-            int hor_y = clamp_local(smooth_horizon_y, bn::fixed(54), bn::fixed(74)).integer();
+            int hor_y = clamp_local(smooth_horizon_y, bn::fixed(70), bn::fixed(86)).integer();
 
             if(preset == SeaWeatherPreset::Storm || preset == SeaWeatherPreset::Boss) foam += 45;
             if(foam > 255) foam = 255;
@@ -581,8 +581,8 @@ namespace sea_tps
                                        int horizon_y)
     {
         int hy = horizon_y;
-        if(hy < 54) hy = 54;
-        if(hy > 74) hy = 74;
+        if(hy < 70) hy = 70;
+        if(hy > 86) hy = 86;
 
         constexpr int WRAP_MASK_256 = (256 << 12) - 1;
         bn::fixed flow_x = cam_x * bn::fixed(0.18) + bn::fixed(sea_yaw * 4);
@@ -616,8 +616,8 @@ namespace sea_tps
                                            int horizon_y)
     {
         int hy = horizon_y;
-        if(hy < 54) hy = 54;
-        if(hy > 74) hy = 74;
+        if(hy < 70) hy = 70;
+        if(hy > 86) hy = 86;
         constexpr int FADE_BAND = 18;
         for(int y = 0; y < bn::display::height(); ++y)
         {
@@ -732,7 +732,8 @@ namespace sea_tps
         bn::fixed abs_spd = (speed < 0) ? -speed : speed;
         bn::fixed lo = buoy.high_swell_active ? bn::fixed(-6) : bn::fixed(-3);
         bn::fixed hi = buoy.high_swell_active ? bn::fixed(4)  : bn::fixed(3);
-        bn::fixed y_pos = bn::fixed(28) + clamp_local(buoy.heave_y, lo, hi);
+        // Placed higher (y=14) so sails rise into sky above horizon & open water sits below stern!
+        bn::fixed y_pos = bn::fixed(14) + clamp_local(buoy.heave_y, lo, hi);
         boat.set_position(boat_sway, y_pos);
 
         bn::fixed roll_clamped = clamp_local(turn_bank + buoy.roll_deg * bn::fixed(0.5), bn::fixed(-8), bn::fixed(8));
@@ -744,7 +745,7 @@ namespace sea_tps
         boat.set_scale(x_sc, pitch_clamped);
     }
 
-    // Foreground waterline wave-lip (WATERLINE_Z = -42): rises over lower stern on climbs/dives, recedes at crests
+    // Foreground waterline wave-lip (WATERLINE_Z = -42): sits right at hull waterline (y=35)
     inline void update_waterline_lip(bn::sprite_ptr& lip,
                                      bn::fixed boat_sway,
                                      int tick,
@@ -752,12 +753,11 @@ namespace sea_tps
     {
         lip.set_visible(true);
         lip.set_item(bn::sprite_items::sea_bow_wake, 4);
-        // Rises slightly up over stern during dives/climbs (pitch_frame != 0), recedes slightly at crest
-        bn::fixed submerge_dy = (buoy.pitch_frame == 2) ? bn::fixed(-3) : ((buoy.pitch_frame == 1) ? bn::fixed(-1) : bn::fixed(1));
-        bn::fixed ly = bn::fixed(49) + buoy.heave_y * bn::fixed(0.75) + submerge_dy;
+        bn::fixed submerge_dy = (buoy.pitch_frame == 2) ? bn::fixed(-2) : ((buoy.pitch_frame == 1) ? bn::fixed(-1) : bn::fixed(1));
+        bn::fixed ly = bn::fixed(35) + buoy.heave_y * bn::fixed(0.75) + submerge_dy;
         bn::fixed lx = boat_sway + bn::fixed(((tick / 8) & 1) ? 1 : -1);
         lip.set_position(lx, ly);
-        lip.set_scale(bn::fixed(1.35), bn::fixed(0.55));
+        lip.set_scale(bn::fixed(1.25), bn::fixed(0.45));
     }
 
     // Slim directional bow spray (frames 0-1) + tapered stern wake (frames 2-3) + aft foam trail (frame 4)
@@ -786,7 +786,7 @@ namespace sea_tps
                 : clamp_local(bn::fixed(0.48) + abs_spd / 16, bn::fixed(0.45), bn::fixed(0.70));
             bn::fixed sc_l = clamp_local(base_sc + (turn_vel > 0 ? bn::fixed(0.10) : bn::fixed(-0.06)), bn::fixed(0.40), bn::fixed(0.86));
             bn::fixed sc_r = clamp_local(base_sc + (turn_vel < 0 ? bn::fixed(0.10) : bn::fixed(-0.06)), bn::fixed(0.40), bn::fixed(0.86));
-            bn::fixed by = bn::fixed(48) + buoy.heave_y * bn::fixed(0.60);
+            bn::fixed by = bn::fixed(34) + buoy.heave_y * bn::fixed(0.60);
             bow_l.set_item(bn::sprite_items::sea_bow_wake, anim_f);
             bow_l.set_horizontal_flip(false);
             bow_l.set_position(boat_sway - 20 - turn_vel * bn::fixed(1.2), by);
@@ -803,7 +803,7 @@ namespace sea_tps
         {
             bn::fixed st_sc = bursting ? bn::fixed(0.76) : (bn::fixed(0.56) + abs_spd / 22);
             stern.set_item(bn::sprite_items::sea_bow_wake, 2 + anim_f);
-            stern.set_position(boat_sway - turn_vel * bn::fixed(2.2), bn::fixed(54) + buoy.heave_y * bn::fixed(0.35));
+            stern.set_position(boat_sway - turn_vel * bn::fixed(2.2), bn::fixed(40) + buoy.heave_y * bn::fixed(0.35));
             stern.set_scale(clamp_local(st_sc, bn::fixed(0.52), bn::fixed(0.80)), bn::fixed(0.60));
         }
 
@@ -820,7 +820,7 @@ namespace sea_tps
             bn::fixed side = (i == 0) ? bn::fixed(-1) : ((i == 1) ? bn::fixed(1) : ((tick & 16) ? bn::fixed(-1) : bn::fixed(1)));
             bn::fixed spread = side * (bn::fixed(13) + t * (bursting ? bn::fixed(16) : bn::fixed(11)));
             bn::fixed px = clamp_local(boat_sway - turn_vel * (bn::fixed(2.2) + t * 2) + spread, bn::fixed(-114), bn::fixed(114));
-            bn::fixed py = bn::fixed(51) + t * bn::fixed(10);
+            bn::fixed py = bn::fixed(38) + t * bn::fixed(10);
             bn::fixed psc = clamp_local(
                 (bursting ? bn::fixed(0.55) : bn::fixed(0.40)) + t * bn::fixed(0.18),
                 bn::fixed(0.36), bn::fixed(0.72)
