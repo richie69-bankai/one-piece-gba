@@ -14176,9 +14176,9 @@ if(fmi_new_zone != 0)
     // =========================================================================
     GameState run_whisky_peak_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog)
     {
-        constexpr bn::fixed WP_OVERWORLD_SCALE = bn::fixed(0.40);
-        constexpr bn::fixed WP_BOAT_SCALE = bn::fixed(0.45);
-        constexpr bn::fixed WP_WALK_SPEED = bn::fixed(1.00);
+        constexpr bn::fixed WP_OVERWORLD_SCALE = bn::fixed(0.68);
+        constexpr bn::fixed WP_BOAT_SCALE = bn::fixed(0.70);
+        constexpr bn::fixed WP_WALK_SPEED = bn::fixed(1.40);
 
         bn::bg_palettes::set_transparent_color(bn::colors::black);
 
