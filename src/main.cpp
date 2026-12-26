@@ -2364,8 +2364,8 @@ namespace
         if(wave_spike_on && ocean_m7_bg)
         {
             sea_tps::update_mode7_ocean_hbe(m7_attrs, prog.sea_x, prog.sea_z, prog.sea_yaw, sea_tps::BASE_HORIZON_Y);
-            ocean_m7_hbe = bn::affine_bg_mat_attributes_hbe_ptr::create(*ocean_m7_bg, m7_attrs);
-            ocean_fade_hbe = bn::blending_fade_alpha_hbe_ptr::create(fade_alphas);
+            if(!ocean_m7_hbe) ocean_m7_hbe = bn::affine_bg_mat_attributes_hbe_ptr::create_optional(*ocean_m7_bg, m7_attrs);
+            if(!ocean_fade_hbe) ocean_fade_hbe = bn::blending_fade_alpha_hbe_ptr::create_optional(fade_alphas);
             for(int i = 0; i < 8; ++i) waves[i].set_visible(false);
         }
         struct SeaSpikeExitGuard
@@ -2379,7 +2379,7 @@ namespace
             bool active;
             ~SeaSpikeExitGuard()
             {
-                if(active) sea_tps::reset_on_exit(m7_hbe, f_hbe, m7_bg, s_pal, o_pal, w_sys);
+                if(active || m7_hbe || f_hbe) sea_tps::reset_on_exit(m7_hbe, f_hbe, m7_bg, s_pal, o_pal, w_sys);
             }
         } spike_exit_guard{ocean_m7_hbe, ocean_fade_hbe, ocean_m7_bg, sky_pal, ocean_pal, wave_sys, wave_spike_on};
         (void)spike_exit_guard;
@@ -7193,6 +7193,17 @@ if(fmi_new_zone != 0)
                 if(isl.town_id == 5) { set_sea_spawn_near_island(prog, 5, 165, 64); prog.eb_zone_id = -1; prog.eb_has_spawn = false; fade_out(6); return GameState::BARATIE_EXPLORE; }
                 if(isl.town_id == 6) { set_sea_spawn_near_island(prog, 6, 165, 64); prog.eb_zone_id = -1; prog.eb_has_spawn = false; fade_out(6); return GameState::ARLONG_PARK_EXPLORE; }
                 if(isl.town_id == 7) { set_sea_spawn_near_island(prog, 7, 165, 64); prog.eb_zone_id = -1; prog.eb_has_spawn = false; fade_out(6); return GameState::LOGUETOWN_EXPLORE; }
+                if(isl.town_id == 10) { set_sea_spawn_near_island(prog, 9, 130, 64); fade_out(6); return GameState::REVERSE_MOUNTAIN_ARC; }
+                if(isl.town_id == 9)  { set_sea_spawn_near_island(prog, 10, 165, 64); fade_out(6); return GameState::WHISKY_PEAK_EXPLORE; }
+                if(isl.town_id == 13) { set_sea_spawn_near_island(prog, 12, 165, 64); fade_out(6); return GameState::DRUM_ISLAND_EXPLORE; }
+                if(isl.town_id == 14) { set_sea_spawn_near_island(prog, 13, 165, 64); fade_out(6); return GameState::ALABASTA_EXPLORE; }
+                if(isl.town_id == 15) { set_sea_spawn_near_island(prog, 14, 165, 64); fade_out(6); return GameState::JAYA_EXPLORE; }
+                if(isl.town_id == 16) { set_sea_spawn_near_island(prog, 15, 165, 64); fade_out(6); return GameState::SKYPIEA_EXPLORE; }
+                if(isl.town_id == 17) { set_sea_spawn_near_island(prog, 16, 165, 64); fade_out(6); return GameState::WATER_7_EXPLORE; }
+                if(isl.town_id == 18) { set_sea_spawn_near_island(prog, 17, 165, 64); fade_out(6); return GameState::ENIES_LOBBY_EXPLORE; }
+                if(isl.town_id == 19) { set_sea_spawn_near_island(prog, 18, 165, 64); fade_out(6); return GameState::THRILLER_BARK_EXPLORE; }
+                if(isl.town_id == 20) { set_sea_spawn_near_island(prog, 19, 165, 64); fade_out(6); return GameState::SABAODY_EXPLORE; }
+                if(isl.town_id == 23) { set_sea_spawn_near_island(prog, 20, 165, 64); fade_out(6); return GameState::MARINEFORD_EXPLORE; }
                 if(isl.town_id == 24)
                 {
                     set_sea_spawn_near_island(prog, 23, 165, 64);
@@ -14133,10 +14144,10 @@ if(fmi_new_zone != 0)
         }
         fade_out(10);
 
-        // Spawn Going Merry at Twin Cape (Paradise) facing East toward Whisky Peak / Alabasta!
-        set_sea_spawn_near_island(prog, 9, 130, 64);
+        // Spawn Going Merry near Whisky Peak (Paradise) and enter Whisky Peak directly!
+        set_sea_spawn_near_island(prog, 10, 130, 64);
         prog.log_pose_idx = 10;
-        return GameState::EAST_BLUE_SAILING;
+        return GameState::WHISKY_PEAK_EXPLORE;
     }
 
     // =========================================================================

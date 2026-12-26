@@ -20,6 +20,7 @@
 #include "bn_blending_fade_alpha.h"
 #include "bn_blending_fade_alpha_hbe_ptr.h"
 #include "bn_color.h"
+#include "bn_core.h"
 #include "bn_display.h"
 #include "bn_fixed.h"
 #include "bn_optional.h"
@@ -860,6 +861,8 @@ namespace sea_tps
         if(ocean_pal) ocean_pal->set_fade_intensity(0);
         wave_sys.reset();
         bn::blending::restore();
+        // Commit H-Blank effect removals during VBlank before returning to next mode
+        bn::core::update();
     }
 } // namespace sea_tps
 
