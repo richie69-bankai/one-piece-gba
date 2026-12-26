@@ -750,6 +750,7 @@ namespace
     struct Walkable768Tag {};
     constexpr Walkable768Tag COLL_GL_768{};
 
+    using ::map_box_walkable_1536;
     inline bool map_box_walkable_1536(Walkable768Tag, int wx, int wy, int half_w, int half_h)
     {
         return (wx - half_w >= GL_768_WALK_MIN) && (wx + half_w <= GL_768_WALK_MAX) &&
