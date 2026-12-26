@@ -2641,7 +2641,7 @@ namespace
                 if(ocean_fade_hbe)
                 {
                     sea_tps::update_horizon_fade_alphas(fade_alphas, cur_buoy.horizon_y);
-                    ocean_fade_hbe->reload_deltas_ref();
+                    ocean_fade_hbe->reload_alphas_ref();
                 }
                 ocean_bg.set_position(-(yaw_fx * 2) - (boat_sway / 2) + shake_ox, bn::fixed(0));
             }

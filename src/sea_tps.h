@@ -14,6 +14,7 @@
 #include "bn_array.h"
 #include "bn_bg_palette_ptr.h"
 #include "bn_blending.h"
+#include "bn_blending_fade_alpha.h"
 #include "bn_blending_fade_alpha_hbe_ptr.h"
 #include "bn_color.h"
 #include "bn_display.h"
@@ -617,7 +618,7 @@ namespace sea_tps
     }
 
     // Screen-anchored horizon depth fade (never scrolls downward with water tiles!)
-    inline void update_horizon_fade_alphas(bn::array<bn::fixed, bn::display::height()>& fade_alphas,
+    inline void update_horizon_fade_alphas(bn::array<bn::blending_fade_alpha, bn::display::height()>& fade_alphas,
                                            int horizon_y)
     {
         int hy = horizon_y;
@@ -628,13 +629,13 @@ namespace sea_tps
         {
             if(y < hy || y >= hy + FADE_BAND)
             {
-                fade_alphas[y] = bn::fixed(0);
+                fade_alphas[y].set_value(bn::fixed(0));
             }
             else
             {
                 int dist = y - hy;
                 // Smoothly fade from 0.34 at horizon down to 0.0 in foreground
-                fade_alphas[y] = bn::fixed(0.34) * bn::fixed(FADE_BAND - dist) / FADE_BAND;
+                fade_alphas[y].set_value(bn::fixed(0.34) * bn::fixed(FADE_BAND - dist) / FADE_BAND);
             }
         }
     }
