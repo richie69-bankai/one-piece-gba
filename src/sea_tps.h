@@ -593,6 +593,9 @@ namespace sea_tps
         bn::fixed cos_a = bn::fixed(fast_cos256(sea_yaw)) / 256;
         constexpr int WRAP_MASK_256 = (256 << 12) - 1;
 
+        bn::fixed flow_x = cam_x * bn::fixed(0.42);
+        bn::fixed flow_z = cam_z * bn::fixed(0.42);
+
         for(int y = 0; y <= hy; ++y)
         {
             m7_attrs[y].set_rotation_angle(yaw_deg);
@@ -602,12 +605,12 @@ namespace sea_tps
         for(int y = hy + 1; y < bn::display::height(); ++y)
         {
             int dy = y - hy;
-            // scale = cam_h / dy -> inv_scale = dy / cam_h (cam_h=20, focal_d=160)
-            bn::fixed inv_scale = clamp_local(bn::fixed(dy) / 20, bn::fixed(0.06), bn::fixed(4.80));
+            // Smooth foreground scale (dy/28, max 2.20) so water glides cleanly past the stern
+            bn::fixed inv_scale = clamp_local(bn::fixed(dy) / 28, bn::fixed(0.08), bn::fixed(2.20));
             bn::fixed z_depth   = bn::fixed(20 * 160) / dy;
 
-            bn::fixed u_c = bn::fixed::from_data((cam_x + z_depth * sin_a).data() & WRAP_MASK_256);
-            bn::fixed v_c = bn::fixed::from_data((cam_z - z_depth * cos_a).data() & WRAP_MASK_256);
+            bn::fixed u_c = bn::fixed::from_data((flow_x + z_depth * sin_a).data() & WRAP_MASK_256);
+            bn::fixed v_c = bn::fixed::from_data((flow_z - z_depth * cos_a).data() & WRAP_MASK_256);
 
             m7_attrs[y].set_rotation_angle(yaw_deg);
             m7_attrs[y].set_scale(inv_scale);
@@ -809,12 +812,13 @@ namespace sea_tps
         stern.set_visible(moving || bursting);
         if(moving || bursting)
         {
-            bn::fixed st_sc = bursting ? bn::fixed(0.90) : (bn::fixed(0.68) + abs_spd / 18);
+            bn::fixed st_sc = bursting ? bn::fixed(0.76) : (bn::fixed(0.56) + abs_spd / 22);
             stern.set_item(bn::sprite_items::sea_bow_wake, 2 + anim_f);
-            stern.set_position(boat_sway - turn_vel * bn::fixed(2.5), bn::fixed(60) + buoy.heave_y * bn::fixed(0.35));
-            stern.set_scale(clamp_local(st_sc, bn::fixed(0.62), bn::fixed(0.94)), bn::fixed(0.72));
+            stern.set_position(boat_sway - turn_vel * bn::fixed(2.2), bn::fixed(54) + buoy.heave_y * bn::fixed(0.35));
+            stern.set_scale(clamp_local(st_sc, bn::fixed(0.52), bn::fixed(0.80)), bn::fixed(0.60));
         }
 
+        // Lateral V-wake ripples fanning out to port/starboard flanks (no center-bottom waterfall!)
         int active_puffs = bursting ? foam_puffs.size() : (moving ? 2 : 0);
         for(int i = 0; i < foam_puffs.size(); ++i)
         {
@@ -822,19 +826,19 @@ namespace sea_tps
             foam_puffs[i].set_visible(vis);
             if(!vis) continue;
 
-            int p = (tick * (bursting ? 3 : 2) + i * 8) % 24;
-            bn::fixed t = bn::fixed(p) / 24;
-            bn::fixed side = (i == 0) ? bn::fixed(0) : ((i == 1) ? bn::fixed(-1) : bn::fixed(1));
-            bn::fixed spread = side * (bn::fixed(3) + t * (bursting ? bn::fixed(11) : bn::fixed(6)));
-            bn::fixed px = clamp_local(boat_sway - turn_vel * (bn::fixed(2.4) + t * 3) + spread, bn::fixed(-114), bn::fixed(114));
-            bn::fixed py = bn::fixed(62) + t * bn::fixed(14);
+            int p = (tick * (bursting ? 2 : 1) + i * 10) % 28;
+            bn::fixed t = bn::fixed(p) / 28;
+            bn::fixed side = (i == 0) ? bn::fixed(-1) : ((i == 1) ? bn::fixed(1) : ((tick & 16) ? bn::fixed(-1) : bn::fixed(1)));
+            bn::fixed spread = side * (bn::fixed(13) + t * (bursting ? bn::fixed(16) : bn::fixed(11)));
+            bn::fixed px = clamp_local(boat_sway - turn_vel * (bn::fixed(2.2) + t * 2) + spread, bn::fixed(-114), bn::fixed(114));
+            bn::fixed py = bn::fixed(51) + t * bn::fixed(10);
             bn::fixed psc = clamp_local(
-                (bursting ? bn::fixed(0.64) : bn::fixed(0.42)) + t * bn::fixed(0.28),
-                bn::fixed(0.38), bn::fixed(0.86)
+                (bursting ? bn::fixed(0.55) : bn::fixed(0.40)) + t * bn::fixed(0.18),
+                bn::fixed(0.36), bn::fixed(0.72)
             );
             foam_puffs[i].set_item(bn::sprite_items::sea_bow_wake, 4);
             foam_puffs[i].set_position(px, py);
-            foam_puffs[i].set_scale(psc, psc * bn::fixed(0.70));
+            foam_puffs[i].set_scale(psc, psc * bn::fixed(0.55));
         }
     }
 
