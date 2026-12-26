@@ -747,6 +747,23 @@ namespace
         cam.set_position(cx, cy);
     }
 
+    struct Walkable768Tag {};
+    constexpr Walkable768Tag COLL_GL_768{};
+
+    inline bool map_box_walkable_1536(Walkable768Tag, int wx, int wy, int half_w, int half_h)
+    {
+        return (wx - half_w >= GL_768_WALK_MIN) && (wx + half_w <= GL_768_WALK_MAX) &&
+               (wy - half_h >= GL_768_WALK_MIN) && (wy + half_h <= GL_768_WALK_MAX);
+    }
+
+    // Continuous Pokemon-style centered camera tracking clamped to 768x768 big-BG bounds (1:1 native scale)
+    void update_camera_768(bn::camera_ptr& cam, bn::fixed& cx, bn::fixed& cy, bn::fixed px, bn::fixed py)
+    {
+        cx = clamp_fx(px, bn::fixed(GL_768_CAM_MIN_X), bn::fixed(GL_768_CAM_MAX_X));
+        cy = clamp_fx(py, bn::fixed(GL_768_CAM_MIN_Y), bn::fixed(GL_768_CAM_MAX_Y));
+        cam.set_position(cx, cy);
+    }
+
     // VBlank 4bpp Multi-Bank Palette Cycling for Sword of Mana Overhauled Islands (128-color 8-bank palette):
     //   Bank 1 (17..22): Animated turquoise ocean wave shimmer cycle
     //   Bank 1 (23..24): Animated shoreline surf foam toggle
@@ -3320,20 +3337,20 @@ namespace
     {
         bn::bg_palettes::set_transparent_color(bn::colors::black);
 
-        constexpr int sabaody_spawn_wx = 576;
-        constexpr int sabaody_spawn_wy = 0;
-        constexpr int sabaody_cam_min_x = -640;
-        constexpr int sabaody_cam_max_x = 640;
-        constexpr int sabaody_cam_min_y = -640;
-        constexpr int sabaody_cam_max_y = 640;
+        constexpr int sabaody_spawn_wx = SABAODY_SPAWN_WX;
+        constexpr int sabaody_spawn_wy = SABAODY_SPAWN_WY;
+        constexpr int sabaody_cam_min_x = GL_768_CAM_MIN_X;
+        constexpr int sabaody_cam_max_x = GL_768_CAM_MAX_X;
+        constexpr int sabaody_cam_min_y = GL_768_CAM_MIN_Y;
+        constexpr int sabaody_cam_max_y = GL_768_CAM_MAX_Y;
 
         bn::fixed lx = bn::fixed(sabaody_spawn_wx);
         bn::fixed ly = bn::fixed(sabaody_spawn_wy);
         bn::fixed zx = lx, zy = ly, nx_p = lx, ny_p = ly, ux_p = lx, uy_p = ly, sx_p = lx, sy_p = ly;
-        place_crew_safe_1536(COLL_SABAODY_1536, lx, ly, zx, zy, 1);
-        place_crew_safe_1536(COLL_SABAODY_1536, lx, ly, nx_p, ny_p, 2);
-        place_crew_safe_1536(COLL_SABAODY_1536, lx, ly, ux_p, uy_p, 3);
-        place_crew_safe_1536(COLL_SABAODY_1536, lx, ly, sx_p, sy_p, 4);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, zx, zy, 1);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, nx_p, ny_p, 2);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, ux_p, uy_p, 3);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, sx_p, sy_p, 4);
 
         bn::fixed cx = clamp_fx(lx, bn::fixed(sabaody_cam_min_x), bn::fixed(sabaody_cam_max_x));
         bn::fixed cy = clamp_fx(ly, bn::fixed(sabaody_cam_min_y), bn::fixed(sabaody_cam_max_y));
@@ -3344,9 +3361,6 @@ namespace
         bg.set_priority(3);
         bn::bg_palette_ptr bg_pal = bg.palette();
 
-        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_sabaody_fg.create_bg(0, 0);
-        bg_fg.set_camera(cam);
-        bg_fg.set_priority(1);
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
         ui_bg.set_priority(0);
@@ -3709,11 +3723,11 @@ namespace
                 bn::fixed cx_a[5] = {lx, zx, nx_p, ux_p, sx_p};
                 bn::fixed cy_a[5] = {ly, zy, ny_p, uy_p, sy_p};
                 bool ca_a[5] = {true, true, prog.nami_joined, prog.usopp_joined, prog.sanji_joined};
-                if(prog.active_char != 0) update_crew_ai_1536(COLL_SABAODY_1536, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.active_char != 1) update_crew_ai_1536(COLL_SABAODY_1536, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_1536(COLL_SABAODY_1536, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_1536(COLL_SABAODY_1536, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_1536(COLL_SABAODY_1536, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 0) update_crew_ai_1536(COLL_GL_768, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 1) update_crew_ai_1536(COLL_GL_768, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_1536(COLL_GL_768, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_1536(COLL_GL_768, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_1536(COLL_GL_768, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
             }
 
             luffy.set_z_order(-(ly.integer() + 14)); luffy_sh.set_position(lx, ly + 13); luffy_sh.set_z_order(200);
@@ -3722,9 +3736,7 @@ namespace
             if(usopp.visible()) { usopp.set_z_order(-(uy_p.integer() + 14)); usopp_sh.set_position(ux_p, uy_p + 13); usopp_sh.set_z_order(200); }
             if(sanji.visible()) { sanji.set_z_order(-(sy_p.integer() + 14)); sanji_sh.set_position(sx_p, sy_p + 13); sanji_sh.set_z_order(200); }
 
-            bn::fixed look_x = (dir == Facing::RIGHT) ? 16 : (dir == Facing::LEFT ? -16 : 0);
-            bn::fixed look_y = (dir == Facing::DOWN) ? 20 : (dir == Facing::UP ? -8 : 8);
-            update_camera_1536(cam, cx, cy, px + look_x, py + look_y);
+            update_camera_768(cam, cx, cy, px, py);
             update_bubbles(tick, px, py, dialog_open ? bn::fixed(0) : last_dx, dialog_open ? bn::fixed(0) : last_dy, !dialog_open && bn::keypad::b_pressed());
 
             if(dialog_open)
@@ -3756,8 +3768,8 @@ namespace
             {
                 bn::fixed nx = clamp_fx(px + dx, bn::fixed(-748), bn::fixed(748));
                 bn::fixed ny = clamp_fx(py + dy, bn::fixed(-748), bn::fixed(748));
-                if(map_box_walkable_1536(COLL_SABAODY_1536, nx.integer(), (py + 10).integer(), 5, 4)) px = nx;
-                if(map_box_walkable_1536(COLL_SABAODY_1536, px.integer(), (ny + 10).integer(), 5, 4)) py = ny;
+                if(map_box_walkable_1536(COLL_GL_768, nx.integer(), (py + 10).integer(), 5, 4)) px = nx;
+                if(map_box_walkable_1536(COLL_GL_768, px.integer(), (ny + 10).integer(), 5, 4)) py = ny;
                 if(++walk_t >= TICKS_PER_WALK_FRAME)
                 {
                     walk_t = 0;
@@ -4381,10 +4393,10 @@ namespace
         bn::fixed lx = bn::fixed(MARINEFORD_SPAWN_WX);
         bn::fixed ly = bn::fixed(MARINEFORD_SPAWN_WY);
         bn::fixed zx = lx, zy = ly, nx_p = lx, ny_p = ly, ux_p = lx, uy_p = ly, sx_p = lx, sy_p = ly;
-        place_crew_safe_1536(COLL_MARINEFORD_1536, lx, ly, zx, zy, 1);
-        place_crew_safe_1536(COLL_MARINEFORD_1536, lx, ly, nx_p, ny_p, 2);
-        place_crew_safe_1536(COLL_MARINEFORD_1536, lx, ly, ux_p, uy_p, 3);
-        place_crew_safe_1536(COLL_MARINEFORD_1536, lx, ly, sx_p, sy_p, 4);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, zx, zy, 1);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, nx_p, ny_p, 2);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, ux_p, uy_p, 3);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, sx_p, sy_p, 4);
 
         bn::fixed cx = clamp_fx(lx, bn::fixed(MARINEFORD_CAM_MIN_X), bn::fixed(MARINEFORD_CAM_MAX_X));
         bn::fixed cy = clamp_fx(ly, bn::fixed(MARINEFORD_CAM_MIN_Y), bn::fixed(MARINEFORD_CAM_MAX_Y));
@@ -4395,9 +4407,6 @@ namespace
         bg.set_priority(3);
         bn::bg_palette_ptr bg_pal = bg.palette();
 
-        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_marineford_fg.create_bg(0, 0);
-        bg_fg.set_camera(cam);
-        bg_fg.set_priority(1);
         AmbientMotes motes(0);
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
@@ -4545,11 +4554,11 @@ namespace
                 bn::fixed cx_a[5] = {lx, zx, nx_p, ux_p, sx_p};
                 bn::fixed cy_a[5] = {ly, zy, ny_p, uy_p, sy_p};
                 bool ca_a[5] = {true, true, prog.nami_joined, prog.usopp_joined, prog.sanji_joined};
-                if(prog.active_char != 0) update_crew_ai_1536(COLL_MARINEFORD_1536, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.active_char != 1) update_crew_ai_1536(COLL_MARINEFORD_1536, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_1536(COLL_MARINEFORD_1536, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_1536(COLL_MARINEFORD_1536, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_1536(COLL_MARINEFORD_1536, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 0) update_crew_ai_1536(COLL_GL_768, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 1) update_crew_ai_1536(COLL_GL_768, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_1536(COLL_GL_768, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_1536(COLL_GL_768, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_1536(COLL_GL_768, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
             }
 
             luffy.set_z_order(-(ly.integer() + 14)); luffy_sh.set_position(lx, ly + 13); luffy_sh.set_z_order(200);
@@ -4558,9 +4567,7 @@ namespace
             if(usopp.visible()) { usopp.set_z_order(-(uy_p.integer() + 14)); usopp_sh.set_position(ux_p, uy_p + 13); usopp_sh.set_z_order(200); }
             if(sanji.visible()) { sanji.set_z_order(-(sy_p.integer() + 14)); sanji_sh.set_position(sx_p, sy_p + 13); sanji_sh.set_z_order(200); }
 
-            bn::fixed look_x = (dir == Facing::RIGHT) ? 16 : (dir == Facing::LEFT ? -16 : 0);
-            bn::fixed look_y = (dir == Facing::DOWN) ? 20 : (dir == Facing::UP ? -8 : 8);
-            update_camera_1536(cam, cx, cy, px + look_x, py + look_y);
+            update_camera_768(cam, cx, cy, px, py);
 
             if(dialog_open)
             {
@@ -4589,8 +4596,8 @@ namespace
             {
                 bn::fixed nx = clamp_fx(px + dx, bn::fixed(-748), bn::fixed(748));
                 bn::fixed ny = clamp_fx(py + dy, bn::fixed(-748), bn::fixed(748));
-                if(map_box_walkable_1536(COLL_MARINEFORD_1536, nx.integer(), (py + 10).integer(), 5, 4)) px = nx;
-                if(map_box_walkable_1536(COLL_MARINEFORD_1536, px.integer(), (ny + 10).integer(), 5, 4)) py = ny;
+                if(map_box_walkable_1536(COLL_GL_768, nx.integer(), (py + 10).integer(), 5, 4)) px = nx;
+                if(map_box_walkable_1536(COLL_GL_768, px.integer(), (ny + 10).integer(), 5, 4)) py = ny;
                 if(++walk_t >= TICKS_PER_WALK_FRAME)
                 {
                     walk_t = 0;
@@ -14141,10 +14148,10 @@ if(fmi_new_zone != 0)
         bn::fixed lx = WHISKY_PEAK_SPAWN_WX;
         bn::fixed ly = WHISKY_PEAK_SPAWN_WY;
         bn::fixed zx = lx, zy = ly, nx_p = lx, ny_p = ly, ux_p = lx, uy_p = ly, sx_p = lx, sy_p = ly;
-        place_crew_safe_1536(COLL_WHISKY_PEAK_1536, lx, ly, zx, zy, 1);
-        place_crew_safe_1536(COLL_WHISKY_PEAK_1536, lx, ly, nx_p, ny_p, 2);
-        place_crew_safe_1536(COLL_WHISKY_PEAK_1536, lx, ly, ux_p, uy_p, 3);
-        place_crew_safe_1536(COLL_WHISKY_PEAK_1536, lx, ly, sx_p, sy_p, 4);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, zx, zy, 1);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, nx_p, ny_p, 2);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, ux_p, uy_p, 3);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, sx_p, sy_p, 4);
 
         bn::fixed cx = clamp_fx(lx, bn::fixed(WHISKY_PEAK_CAM_MIN_X), bn::fixed(WHISKY_PEAK_CAM_MAX_X));
         bn::fixed cy = clamp_fx(ly, bn::fixed(WHISKY_PEAK_CAM_MIN_Y), bn::fixed(WHISKY_PEAK_CAM_MAX_Y));
@@ -14155,9 +14162,6 @@ if(fmi_new_zone != 0)
         bg.set_priority(3);
         bn::bg_palette_ptr bg_pal = bg.palette();
 
-        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_whisky_peak_fg.create_bg(0, 0);
-        bg_fg.set_camera(cam);
-        bg_fg.set_priority(1);
         AmbientMotes motes(0);
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
@@ -14288,11 +14292,11 @@ if(fmi_new_zone != 0)
                 bn::fixed cx_a[5] = {lx, zx, nx_p, ux_p, sx_p};
                 bn::fixed cy_a[5] = {ly, zy, ny_p, uy_p, sy_p};
                 bool ca_a[5] = {true, true, prog.nami_joined, prog.usopp_joined, prog.sanji_joined};
-                if(prog.active_char != 0) update_crew_ai_1536(COLL_WHISKY_PEAK_1536, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.active_char != 1) update_crew_ai_1536(COLL_WHISKY_PEAK_1536, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_1536(COLL_WHISKY_PEAK_1536, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_1536(COLL_WHISKY_PEAK_1536, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_1536(COLL_WHISKY_PEAK_1536, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 0) update_crew_ai_1536(COLL_GL_768, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 1) update_crew_ai_1536(COLL_GL_768, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_1536(COLL_GL_768, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_1536(COLL_GL_768, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_1536(COLL_GL_768, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
             }
 
             luffy.set_z_order(-(ly.integer() + 14)); luffy_sh.set_position(lx, ly + 13); luffy_sh.set_z_order(200);
@@ -14301,13 +14305,7 @@ if(fmi_new_zone != 0)
             if(usopp.visible()) { usopp.set_z_order(-(uy_p.integer() + 14)); usopp_sh.set_position(ux_p, uy_p + 13); usopp_sh.set_z_order(200); }
             if(sanji.visible()) { sanji.set_z_order(-(sy_p.integer() + 14)); sanji_sh.set_position(sx_p, sy_p + 13); sanji_sh.set_z_order(200); }
 
-            bn::fixed look_x = (dir == Facing::RIGHT) ? 16 : (dir == Facing::LEFT ? -16 : 0);
-            bn::fixed look_y = (dir == Facing::DOWN) ? 20 : (dir == Facing::UP ? -8 : 8);
-            bn::fixed goal_x = clamp_fx(px + look_x, bn::fixed(WHISKY_PEAK_CAM_MIN_X), bn::fixed(WHISKY_PEAK_CAM_MAX_X));
-            bn::fixed goal_y = clamp_fx(py + look_y, bn::fixed(WHISKY_PEAK_CAM_MIN_Y), bn::fixed(WHISKY_PEAK_CAM_MAX_Y));
-            cx += (goal_x - cx) / 7;
-            cy += (goal_y - cy) / 7;
-            cam.set_position(cx, cy);
+            update_camera_768(cam, cx, cy, px, py);
 
             if(dialog_open)
             {
@@ -14330,9 +14328,9 @@ if(fmi_new_zone != 0)
             if(dx != 0 || dy != 0)
             {
                 bn::fixed nx = px + dx;
-                if(map_box_walkable_1536(COLL_WHISKY_PEAK_1536, nx.integer(), (py + 10).integer(), 5, 4)) px = nx;
+                if(map_box_walkable_1536(COLL_GL_768, nx.integer(), (py + 10).integer(), 5, 4)) px = nx;
                 bn::fixed ny = py + dy;
-                if(map_box_walkable_1536(COLL_WHISKY_PEAK_1536, px.integer(), (ny + 10).integer(), 5, 4)) py = ny;
+                if(map_box_walkable_1536(COLL_GL_768, px.integer(), (ny + 10).integer(), 5, 4)) py = ny;
                 if(++walk_t >= TICKS_PER_WALK_FRAME)
                 {
                     walk_t = 0;
@@ -14769,10 +14767,10 @@ if(fmi_new_zone != 0)
         bn::fixed lx = DRUM_ISLAND_SPAWN_WX;
         bn::fixed ly = DRUM_ISLAND_SPAWN_WY;
         bn::fixed zx = lx, zy = ly, nx_p = lx, ny_p = ly, ux_p = lx, uy_p = ly, sx_p = lx, sy_p = ly;
-        place_crew_safe_1536(COLL_DRUM_ISLAND_1536, lx, ly, zx, zy, 1);
-        place_crew_safe_1536(COLL_DRUM_ISLAND_1536, lx, ly, nx_p, ny_p, 2);
-        place_crew_safe_1536(COLL_DRUM_ISLAND_1536, lx, ly, ux_p, uy_p, 3);
-        place_crew_safe_1536(COLL_DRUM_ISLAND_1536, lx, ly, sx_p, sy_p, 4);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, zx, zy, 1);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, nx_p, ny_p, 2);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, ux_p, uy_p, 3);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, sx_p, sy_p, 4);
 
         bn::fixed cx = clamp_fx(lx, bn::fixed(DRUM_ISLAND_CAM_MIN_X), bn::fixed(DRUM_ISLAND_CAM_MAX_X));
         bn::fixed cy = clamp_fx(ly, bn::fixed(DRUM_ISLAND_CAM_MIN_Y), bn::fixed(DRUM_ISLAND_CAM_MAX_Y));
@@ -14783,9 +14781,6 @@ if(fmi_new_zone != 0)
         bg.set_priority(3);
         bn::bg_palette_ptr bg_pal = bg.palette();
 
-        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_drum_island_fg.create_bg(0, 0);
-        bg_fg.set_camera(cam);
-        bg_fg.set_priority(1);
         AmbientMotes motes(0);
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
@@ -14916,11 +14911,11 @@ if(fmi_new_zone != 0)
                 bn::fixed cx_a[5] = {lx, zx, nx_p, ux_p, sx_p};
                 bn::fixed cy_a[5] = {ly, zy, ny_p, uy_p, sy_p};
                 bool ca_a[5] = {true, true, prog.nami_joined, prog.usopp_joined, prog.sanji_joined};
-                if(prog.active_char != 0) update_crew_ai_1536(COLL_DRUM_ISLAND_1536, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.active_char != 1) update_crew_ai_1536(COLL_DRUM_ISLAND_1536, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_1536(COLL_DRUM_ISLAND_1536, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_1536(COLL_DRUM_ISLAND_1536, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_1536(COLL_DRUM_ISLAND_1536, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 0) update_crew_ai_1536(COLL_GL_768, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 1) update_crew_ai_1536(COLL_GL_768, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_1536(COLL_GL_768, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_1536(COLL_GL_768, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_1536(COLL_GL_768, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
             }
 
             luffy.set_z_order(-(ly.integer() + 14)); luffy_sh.set_position(lx, ly + 13); luffy_sh.set_z_order(200);
@@ -14929,13 +14924,7 @@ if(fmi_new_zone != 0)
             if(usopp.visible()) { usopp.set_z_order(-(uy_p.integer() + 14)); usopp_sh.set_position(ux_p, uy_p + 13); usopp_sh.set_z_order(200); }
             if(sanji.visible()) { sanji.set_z_order(-(sy_p.integer() + 14)); sanji_sh.set_position(sx_p, sy_p + 13); sanji_sh.set_z_order(200); }
 
-            bn::fixed look_x = (dir == Facing::RIGHT) ? 16 : (dir == Facing::LEFT ? -16 : 0);
-            bn::fixed look_y = (dir == Facing::DOWN) ? 20 : (dir == Facing::UP ? -8 : 8);
-            bn::fixed goal_x = clamp_fx(px + look_x, bn::fixed(DRUM_ISLAND_CAM_MIN_X), bn::fixed(DRUM_ISLAND_CAM_MAX_X));
-            bn::fixed goal_y = clamp_fx(py + look_y, bn::fixed(DRUM_ISLAND_CAM_MIN_Y), bn::fixed(DRUM_ISLAND_CAM_MAX_Y));
-            cx += (goal_x - cx) / 7;
-            cy += (goal_y - cy) / 7;
-            cam.set_position(cx, cy);
+            update_camera_768(cam, cx, cy, px, py);
 
             if(dialog_open)
             {
@@ -14958,9 +14947,9 @@ if(fmi_new_zone != 0)
             if(dx != 0 || dy != 0)
             {
                 bn::fixed nx = px + dx;
-                if(map_box_walkable_1536(COLL_DRUM_ISLAND_1536, nx.integer(), (py + 10).integer(), 5, 4)) px = nx;
+                if(map_box_walkable_1536(COLL_GL_768, nx.integer(), (py + 10).integer(), 5, 4)) px = nx;
                 bn::fixed ny = py + dy;
-                if(map_box_walkable_1536(COLL_DRUM_ISLAND_1536, px.integer(), (ny + 10).integer(), 5, 4)) py = ny;
+                if(map_box_walkable_1536(COLL_GL_768, px.integer(), (ny + 10).integer(), 5, 4)) py = ny;
                 if(++walk_t >= TICKS_PER_WALK_FRAME)
                 {
                     walk_t = 0;
@@ -15030,10 +15019,10 @@ if(fmi_new_zone != 0)
         bn::fixed lx = ALABASTA_SPAWN_WX;
         bn::fixed ly = ALABASTA_SPAWN_WY;
         bn::fixed zx = lx, zy = ly, nx_p = lx, ny_p = ly, ux_p = lx, uy_p = ly, sx_p = lx, sy_p = ly;
-        place_crew_safe_1536(COLL_ALABASTA_1536, lx, ly, zx, zy, 1);
-        place_crew_safe_1536(COLL_ALABASTA_1536, lx, ly, nx_p, ny_p, 2);
-        place_crew_safe_1536(COLL_ALABASTA_1536, lx, ly, ux_p, uy_p, 3);
-        place_crew_safe_1536(COLL_ALABASTA_1536, lx, ly, sx_p, sy_p, 4);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, zx, zy, 1);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, nx_p, ny_p, 2);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, ux_p, uy_p, 3);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, sx_p, sy_p, 4);
 
         bn::fixed cx = clamp_fx(lx, bn::fixed(ALABASTA_CAM_MIN_X), bn::fixed(ALABASTA_CAM_MAX_X));
         bn::fixed cy = clamp_fx(ly, bn::fixed(ALABASTA_CAM_MIN_Y), bn::fixed(ALABASTA_CAM_MAX_Y));
@@ -15044,9 +15033,6 @@ if(fmi_new_zone != 0)
         bg.set_priority(3);
         bn::bg_palette_ptr bg_pal = bg.palette();
 
-        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_alabasta_fg.create_bg(0, 0);
-        bg_fg.set_camera(cam);
-        bg_fg.set_priority(1);
         AmbientMotes motes(0);
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
@@ -15178,11 +15164,11 @@ if(fmi_new_zone != 0)
                 bn::fixed cx_a[5] = {lx, zx, nx_p, ux_p, sx_p};
                 bn::fixed cy_a[5] = {ly, zy, ny_p, uy_p, sy_p};
                 bool ca_a[5] = {true, true, prog.nami_joined, prog.usopp_joined, prog.sanji_joined};
-                if(prog.active_char != 0) update_crew_ai_1536(COLL_ALABASTA_1536, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.active_char != 1) update_crew_ai_1536(COLL_ALABASTA_1536, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_1536(COLL_ALABASTA_1536, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_1536(COLL_ALABASTA_1536, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_1536(COLL_ALABASTA_1536, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 0) update_crew_ai_1536(COLL_GL_768, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 1) update_crew_ai_1536(COLL_GL_768, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_1536(COLL_GL_768, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_1536(COLL_GL_768, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_1536(COLL_GL_768, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
             }
 
             luffy.set_z_order(-(ly.integer() + 14)); luffy_sh.set_position(lx, ly + 13); luffy_sh.set_z_order(200);
@@ -15191,13 +15177,7 @@ if(fmi_new_zone != 0)
             if(usopp.visible()) { usopp.set_z_order(-(uy_p.integer() + 14)); usopp_sh.set_position(ux_p, uy_p + 13); usopp_sh.set_z_order(200); }
             if(sanji.visible()) { sanji.set_z_order(-(sy_p.integer() + 14)); sanji_sh.set_position(sx_p, sy_p + 13); sanji_sh.set_z_order(200); }
 
-            bn::fixed look_x = (dir == Facing::RIGHT) ? 16 : (dir == Facing::LEFT ? -16 : 0);
-            bn::fixed look_y = (dir == Facing::DOWN) ? 20 : (dir == Facing::UP ? -8 : 8);
-            bn::fixed goal_x = clamp_fx(px + look_x, bn::fixed(ALABASTA_CAM_MIN_X), bn::fixed(ALABASTA_CAM_MAX_X));
-            bn::fixed goal_y = clamp_fx(py + look_y, bn::fixed(ALABASTA_CAM_MIN_Y), bn::fixed(ALABASTA_CAM_MAX_Y));
-            cx += (goal_x - cx) / 7;
-            cy += (goal_y - cy) / 7;
-            cam.set_position(cx, cy);
+            update_camera_768(cam, cx, cy, px, py);
 
             if(dialog_open)
             {
@@ -15220,9 +15200,9 @@ if(fmi_new_zone != 0)
             if(dx != 0 || dy != 0)
             {
                 bn::fixed nx = px + dx;
-                if(map_box_walkable_1536(COLL_ALABASTA_1536, nx.integer(), (py + 10).integer(), 5, 4)) px = nx;
+                if(map_box_walkable_1536(COLL_GL_768, nx.integer(), (py + 10).integer(), 5, 4)) px = nx;
                 bn::fixed ny = py + dy;
-                if(map_box_walkable_1536(COLL_ALABASTA_1536, px.integer(), (ny + 10).integer(), 5, 4)) py = ny;
+                if(map_box_walkable_1536(COLL_GL_768, px.integer(), (ny + 10).integer(), 5, 4)) py = ny;
                 if(++walk_t >= TICKS_PER_WALK_FRAME)
                 {
                     walk_t = 0;
@@ -15297,10 +15277,10 @@ if(fmi_new_zone != 0)
         bn::fixed lx = JAYA_SPAWN_WX;
         bn::fixed ly = JAYA_SPAWN_WY;
         bn::fixed zx = lx, zy = ly, nx_p = lx, ny_p = ly, ux_p = lx, uy_p = ly, sx_p = lx, sy_p = ly;
-        place_crew_safe_1536(COLL_JAYA_1536, lx, ly, zx, zy, 1);
-        place_crew_safe_1536(COLL_JAYA_1536, lx, ly, nx_p, ny_p, 2);
-        place_crew_safe_1536(COLL_JAYA_1536, lx, ly, ux_p, uy_p, 3);
-        place_crew_safe_1536(COLL_JAYA_1536, lx, ly, sx_p, sy_p, 4);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, zx, zy, 1);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, nx_p, ny_p, 2);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, ux_p, uy_p, 3);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, sx_p, sy_p, 4);
 
         bn::fixed cx = clamp_fx(lx, bn::fixed(JAYA_CAM_MIN_X), bn::fixed(JAYA_CAM_MAX_X));
         bn::fixed cy = clamp_fx(ly, bn::fixed(JAYA_CAM_MIN_Y), bn::fixed(JAYA_CAM_MAX_Y));
@@ -15311,9 +15291,6 @@ if(fmi_new_zone != 0)
         bg.set_priority(3);
         bn::bg_palette_ptr bg_pal = bg.palette();
 
-        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_jaya_fg.create_bg(0, 0);
-        bg_fg.set_camera(cam);
-        bg_fg.set_priority(1);
         AmbientMotes motes(0);
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
@@ -15427,11 +15404,11 @@ if(fmi_new_zone != 0)
             {
                 bn::fixed cx_a[5] = {lx, zx, nx_p, ux_p, sx_p}; bn::fixed cy_a[5] = {ly, zy, ny_p, uy_p, sy_p};
                 bool ca_a[5] = {true, true, prog.nami_joined, prog.usopp_joined, prog.sanji_joined};
-                if(prog.active_char != 0) update_crew_ai_1536(COLL_JAYA_1536, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.active_char != 1) update_crew_ai_1536(COLL_JAYA_1536, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_1536(COLL_JAYA_1536, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_1536(COLL_JAYA_1536, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_1536(COLL_JAYA_1536, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 0) update_crew_ai_1536(COLL_GL_768, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 1) update_crew_ai_1536(COLL_GL_768, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_1536(COLL_GL_768, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_1536(COLL_GL_768, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_1536(COLL_GL_768, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
             }
 
             luffy.set_z_order(-(ly.integer() + 14)); luffy_sh.set_position(lx, ly + 13); luffy_sh.set_z_order(200);
@@ -15440,9 +15417,7 @@ if(fmi_new_zone != 0)
             if(usopp.visible()) { usopp.set_z_order(-(uy_p.integer() + 14)); usopp_sh.set_position(ux_p, uy_p + 13); usopp_sh.set_z_order(200); }
             if(sanji.visible()) { sanji.set_z_order(-(sy_p.integer() + 14)); sanji_sh.set_position(sx_p, sy_p + 13); sanji_sh.set_z_order(200); }
 
-            bn::fixed look_x = (dir == Facing::RIGHT) ? 16 : (dir == Facing::LEFT ? -16 : 0);
-            bn::fixed look_y = (dir == Facing::DOWN) ? 20 : (dir == Facing::UP ? -8 : 8);
-            update_camera_1536(cam, cx, cy, px + look_x, py + look_y);
+            update_camera_768(cam, cx, cy, px, py);
 
             if(dialog_open)
             {
@@ -15460,9 +15435,9 @@ if(fmi_new_zone != 0)
             if(dx != 0 || dy != 0)
             {
                 bn::fixed nx = px + dx;
-                if(map_box_walkable_1536(COLL_JAYA_1536, nx.integer(), (py + 10).integer(), 5, 4)) px = nx;
+                if(map_box_walkable_1536(COLL_GL_768, nx.integer(), (py + 10).integer(), 5, 4)) px = nx;
                 bn::fixed ny = py + dy;
-                if(map_box_walkable_1536(COLL_JAYA_1536, px.integer(), (ny + 10).integer(), 5, 4)) py = ny;
+                if(map_box_walkable_1536(COLL_GL_768, px.integer(), (ny + 10).integer(), 5, 4)) py = ny;
                 if(++walk_t >= TICKS_PER_WALK_FRAME)
                 {
                     walk_t = 0; walk_s = (walk_s + 1) & 3;
@@ -15533,10 +15508,10 @@ if(fmi_new_zone != 0)
         bn::fixed lx = SKYPIEA_SPAWN_WX;
         bn::fixed ly = SKYPIEA_SPAWN_WY;
         bn::fixed zx = lx, zy = ly, nx_p = lx, ny_p = ly, ux_p = lx, uy_p = ly, sx_p = lx, sy_p = ly;
-        place_crew_safe_1536(COLL_SKYPIEA_1536, lx, ly, zx, zy, 1);
-        place_crew_safe_1536(COLL_SKYPIEA_1536, lx, ly, nx_p, ny_p, 2);
-        place_crew_safe_1536(COLL_SKYPIEA_1536, lx, ly, ux_p, uy_p, 3);
-        place_crew_safe_1536(COLL_SKYPIEA_1536, lx, ly, sx_p, sy_p, 4);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, zx, zy, 1);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, nx_p, ny_p, 2);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, ux_p, uy_p, 3);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, sx_p, sy_p, 4);
 
         bn::fixed cx = clamp_fx(lx, bn::fixed(SKYPIEA_CAM_MIN_X), bn::fixed(SKYPIEA_CAM_MAX_X));
         bn::fixed cy = clamp_fx(ly, bn::fixed(SKYPIEA_CAM_MIN_Y), bn::fixed(SKYPIEA_CAM_MAX_Y));
@@ -15547,9 +15522,6 @@ if(fmi_new_zone != 0)
         bg.set_priority(3);
         bn::bg_palette_ptr bg_pal = bg.palette();
 
-        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_skypiea_fg.create_bg(0, 0);
-        bg_fg.set_camera(cam);
-        bg_fg.set_priority(1);
         AmbientMotes motes(0);
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
@@ -15655,11 +15627,11 @@ if(fmi_new_zone != 0)
             {
                 bn::fixed cx_a[5] = {lx, zx, nx_p, ux_p, sx_p}; bn::fixed cy_a[5] = {ly, zy, ny_p, uy_p, sy_p};
                 bool ca_a[5] = {true, true, prog.nami_joined, prog.usopp_joined, prog.sanji_joined};
-                if(prog.active_char != 0) update_crew_ai_1536(COLL_SKYPIEA_1536, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.active_char != 1) update_crew_ai_1536(COLL_SKYPIEA_1536, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_1536(COLL_SKYPIEA_1536, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_1536(COLL_SKYPIEA_1536, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_1536(COLL_SKYPIEA_1536, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 0) update_crew_ai_1536(COLL_GL_768, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 1) update_crew_ai_1536(COLL_GL_768, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_1536(COLL_GL_768, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_1536(COLL_GL_768, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_1536(COLL_GL_768, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
             }
 
             luffy.set_z_order(-(ly.integer() + 14)); luffy_sh.set_position(lx, ly + 13); luffy_sh.set_z_order(200);
@@ -15668,9 +15640,7 @@ if(fmi_new_zone != 0)
             if(usopp.visible()) { usopp.set_z_order(-(uy_p.integer() + 14)); usopp_sh.set_position(ux_p, uy_p + 13); usopp_sh.set_z_order(200); }
             if(sanji.visible()) { sanji.set_z_order(-(sy_p.integer() + 14)); sanji_sh.set_position(sx_p, sy_p + 13); sanji_sh.set_z_order(200); }
 
-            bn::fixed look_x = (dir == Facing::RIGHT) ? 16 : (dir == Facing::LEFT ? -16 : 0);
-            bn::fixed look_y = (dir == Facing::DOWN) ? 20 : (dir == Facing::UP ? -8 : 8);
-            update_camera_1536(cam, cx, cy, px + look_x, py + look_y);
+            update_camera_768(cam, cx, cy, px, py);
 
             if(dialog_open)
             {
@@ -15688,9 +15658,9 @@ if(fmi_new_zone != 0)
             if(dx != 0 || dy != 0)
             {
                 bn::fixed nx = px + dx;
-                if(map_box_walkable_1536(COLL_SKYPIEA_1536, nx.integer(), (py + 10).integer(), 5, 4)) px = nx;
+                if(map_box_walkable_1536(COLL_GL_768, nx.integer(), (py + 10).integer(), 5, 4)) px = nx;
                 bn::fixed ny = py + dy;
-                if(map_box_walkable_1536(COLL_SKYPIEA_1536, px.integer(), (ny + 10).integer(), 5, 4)) py = ny;
+                if(map_box_walkable_1536(COLL_GL_768, px.integer(), (ny + 10).integer(), 5, 4)) py = ny;
                 if(++walk_t >= TICKS_PER_WALK_FRAME)
                 {
                     walk_t = 0; walk_s = (walk_s + 1) & 3;
@@ -15749,22 +15719,20 @@ if(fmi_new_zone != 0)
     {
         bn::bg_palettes::set_transparent_color(bn::colors::black);
 
-        bn::fixed lx = -48, ly = 280;
+        bn::fixed lx = WATER_7_SPAWN_WX, ly = WATER_7_SPAWN_WY;
         bn::fixed zx = lx, zy = ly, nx_p = lx, ny_p = ly, ux_p = lx, uy_p = ly, sx_p = lx, sy_p = ly;
-        place_crew_safe_1536(COLL_WATER_7_1536, lx, ly, zx, zy, 1);
-        place_crew_safe_1536(COLL_WATER_7_1536, lx, ly, nx_p, ny_p, 2);
-        place_crew_safe_1536(COLL_WATER_7_1536, lx, ly, ux_p, uy_p, 3);
-        place_crew_safe_1536(COLL_WATER_7_1536, lx, ly, sx_p, sy_p, 4);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, zx, zy, 1);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, nx_p, ny_p, 2);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, ux_p, uy_p, 3);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, sx_p, sy_p, 4);
 
-        bn::fixed cx = clamp_fx(lx, bn::fixed(-648), bn::fixed(648));
-        bn::fixed cy = clamp_fx(ly, bn::fixed(-688), bn::fixed(688));
+        bn::fixed cx = clamp_fx(lx, bn::fixed(GL_768_CAM_MIN_X), bn::fixed(GL_768_CAM_MAX_X));
+        bn::fixed cy = clamp_fx(ly, bn::fixed(GL_768_CAM_MIN_Y), bn::fixed(GL_768_CAM_MAX_Y));
         bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
 
         bn::regular_bg_ptr bg = bn::regular_bg_items::bg_water_7.create_bg(0, 0);
         bg.set_camera(cam); bg.set_priority(3);
         bn::bg_palette_ptr bg_pal = bg.palette();
-        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_water_7_fg.create_bg(0, 0);
-        bg_fg.set_camera(cam); bg_fg.set_priority(1);
         AmbientMotes motes(1);
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
@@ -15878,11 +15846,11 @@ if(fmi_new_zone != 0)
             {
                 bn::fixed cx_a[5] = {lx, zx, nx_p, ux_p, sx_p}; bn::fixed cy_a[5] = {ly, zy, ny_p, uy_p, sy_p};
                 bool ca_a[5] = {true, true, prog.nami_joined, prog.usopp_joined, prog.sanji_joined};
-                if(prog.active_char != 0) update_crew_ai_1536(COLL_WATER_7_1536, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.active_char != 1) update_crew_ai_1536(COLL_WATER_7_1536, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_1536(COLL_WATER_7_1536, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_1536(COLL_WATER_7_1536, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_1536(COLL_WATER_7_1536, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 0) update_crew_ai_1536(COLL_GL_768, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 1) update_crew_ai_1536(COLL_GL_768, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_1536(COLL_GL_768, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_1536(COLL_GL_768, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_1536(COLL_GL_768, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
             }
 
             luffy.set_z_order(-(ly.integer() + 14)); luffy_sh.set_position(lx, ly + 13); luffy_sh.set_z_order(200);
@@ -15891,9 +15859,7 @@ if(fmi_new_zone != 0)
             if(usopp.visible()) { usopp.set_z_order(-(uy_p.integer() + 14)); usopp_sh.set_position(ux_p, uy_p + 13); usopp_sh.set_z_order(200); }
             if(sanji.visible()) { sanji.set_z_order(-(sy_p.integer() + 14)); sanji_sh.set_position(sx_p, sy_p + 13); sanji_sh.set_z_order(200); }
 
-            bn::fixed look_x = (dir == Facing::RIGHT) ? 16 : (dir == Facing::LEFT ? -16 : 0);
-            bn::fixed look_y = (dir == Facing::DOWN) ? 20 : (dir == Facing::UP ? -8 : 8);
-            update_camera_1536(cam, cx, cy, px + look_x, py + look_y);
+            update_camera_768(cam, cx, cy, px, py);
 
             if(dialog_open)
             {
@@ -15911,9 +15877,9 @@ if(fmi_new_zone != 0)
             if(dx != 0 || dy != 0)
             {
                 bn::fixed nx = px + dx;
-                if(map_box_walkable_1536(COLL_WATER_7_1536, nx.integer(), (py + 10).integer(), 5, 4)) px = nx;
+                if(map_box_walkable_1536(COLL_GL_768, nx.integer(), (py + 10).integer(), 5, 4)) px = nx;
                 bn::fixed ny = py + dy;
-                if(map_box_walkable_1536(COLL_WATER_7_1536, px.integer(), (ny + 10).integer(), 5, 4)) py = ny;
+                if(map_box_walkable_1536(COLL_GL_768, px.integer(), (ny + 10).integer(), 5, 4)) py = ny;
                 if(++walk_t >= TICKS_PER_WALK_FRAME)
                 {
                     walk_t = 0; walk_s = (walk_s + 1) & 3;
@@ -15974,22 +15940,20 @@ if(fmi_new_zone != 0)
     {
         bn::bg_palettes::set_transparent_color(bn::colors::black);
 
-        bn::fixed lx = 0, ly = -8;
+        bn::fixed lx = ENIES_LOBBY_SPAWN_WX, ly = ENIES_LOBBY_SPAWN_WY;
         bn::fixed zx = lx, zy = ly, nx_p = lx, ny_p = ly, ux_p = lx, uy_p = ly, sx_p = lx, sy_p = ly;
-        place_crew_safe_1536(COLL_ENIES_LOBBY_1536, lx, ly, zx, zy, 1);
-        place_crew_safe_1536(COLL_ENIES_LOBBY_1536, lx, ly, nx_p, ny_p, 2);
-        place_crew_safe_1536(COLL_ENIES_LOBBY_1536, lx, ly, ux_p, uy_p, 3);
-        place_crew_safe_1536(COLL_ENIES_LOBBY_1536, lx, ly, sx_p, sy_p, 4);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, zx, zy, 1);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, nx_p, ny_p, 2);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, ux_p, uy_p, 3);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, sx_p, sy_p, 4);
 
-        bn::fixed cx = clamp_fx(lx, bn::fixed(-648), bn::fixed(648));
-        bn::fixed cy = clamp_fx(ly, bn::fixed(-688), bn::fixed(688));
+        bn::fixed cx = clamp_fx(lx, bn::fixed(GL_768_CAM_MIN_X), bn::fixed(GL_768_CAM_MAX_X));
+        bn::fixed cy = clamp_fx(ly, bn::fixed(GL_768_CAM_MIN_Y), bn::fixed(GL_768_CAM_MAX_Y));
         bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
 
         bn::regular_bg_ptr bg = bn::regular_bg_items::bg_enies_lobby.create_bg(0, 0);
         bg.set_camera(cam); bg.set_priority(3);
         bn::bg_palette_ptr bg_pal = bg.palette();
-        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_enies_lobby_fg.create_bg(0, 0);
-        bg_fg.set_camera(cam); bg_fg.set_priority(1);
         AmbientMotes motes(1);
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
@@ -16094,11 +16058,11 @@ if(fmi_new_zone != 0)
             {
                 bn::fixed cx_a[5] = {lx, zx, nx_p, ux_p, sx_p}; bn::fixed cy_a[5] = {ly, zy, ny_p, uy_p, sy_p};
                 bool ca_a[5] = {true, true, prog.nami_joined, prog.usopp_joined, prog.sanji_joined};
-                if(prog.active_char != 0) update_crew_ai_1536(COLL_ENIES_LOBBY_1536, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.active_char != 1) update_crew_ai_1536(COLL_ENIES_LOBBY_1536, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_1536(COLL_ENIES_LOBBY_1536, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_1536(COLL_ENIES_LOBBY_1536, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_1536(COLL_ENIES_LOBBY_1536, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 0) update_crew_ai_1536(COLL_GL_768, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 1) update_crew_ai_1536(COLL_GL_768, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_1536(COLL_GL_768, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_1536(COLL_GL_768, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_1536(COLL_GL_768, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
             }
 
             luffy.set_z_order(-(ly.integer() + 14)); luffy_sh.set_position(lx, ly + 13); luffy_sh.set_z_order(200);
@@ -16107,9 +16071,7 @@ if(fmi_new_zone != 0)
             if(usopp.visible()) { usopp.set_z_order(-(uy_p.integer() + 14)); usopp_sh.set_position(ux_p, uy_p + 13); usopp_sh.set_z_order(200); }
             if(sanji.visible()) { sanji.set_z_order(-(sy_p.integer() + 14)); sanji_sh.set_position(sx_p, sy_p + 13); sanji_sh.set_z_order(200); }
 
-            bn::fixed look_x = (dir == Facing::RIGHT) ? 16 : (dir == Facing::LEFT ? -16 : 0);
-            bn::fixed look_y = (dir == Facing::DOWN) ? 20 : (dir == Facing::UP ? -8 : 8);
-            update_camera_1536(cam, cx, cy, px + look_x, py + look_y);
+            update_camera_768(cam, cx, cy, px, py);
 
             if(dialog_open)
             {
@@ -16127,9 +16089,9 @@ if(fmi_new_zone != 0)
             if(dx != 0 || dy != 0)
             {
                 bn::fixed nx = px + dx;
-                if(map_box_walkable_1536(COLL_ENIES_LOBBY_1536, nx.integer(), (py + 10).integer(), 5, 4)) px = nx;
+                if(map_box_walkable_1536(COLL_GL_768, nx.integer(), (py + 10).integer(), 5, 4)) px = nx;
                 bn::fixed ny = py + dy;
-                if(map_box_walkable_1536(COLL_ENIES_LOBBY_1536, px.integer(), (ny + 10).integer(), 5, 4)) py = ny;
+                if(map_box_walkable_1536(COLL_GL_768, px.integer(), (ny + 10).integer(), 5, 4)) py = ny;
                 if(++walk_t >= TICKS_PER_WALK_FRAME)
                 {
                     walk_t = 0; walk_s = (walk_s + 1) & 3;
@@ -16186,22 +16148,20 @@ if(fmi_new_zone != 0)
     {
         bn::bg_palettes::set_transparent_color(bn::colors::black);
 
-        bn::fixed lx = 0, ly = 280;
+        bn::fixed lx = THRILLER_BARK_SPAWN_WX, ly = THRILLER_BARK_SPAWN_WY;
         bn::fixed zx = lx, zy = ly, nx_p = lx, ny_p = ly, ux_p = lx, uy_p = ly, sx_p = lx, sy_p = ly;
-        place_crew_safe_1536(COLL_THRILLER_BARK_1536, lx, ly, zx, zy, 1);
-        place_crew_safe_1536(COLL_THRILLER_BARK_1536, lx, ly, nx_p, ny_p, 2);
-        place_crew_safe_1536(COLL_THRILLER_BARK_1536, lx, ly, ux_p, uy_p, 3);
-        place_crew_safe_1536(COLL_THRILLER_BARK_1536, lx, ly, sx_p, sy_p, 4);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, zx, zy, 1);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, nx_p, ny_p, 2);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, ux_p, uy_p, 3);
+        place_crew_safe_1536(COLL_GL_768, lx, ly, sx_p, sy_p, 4);
 
-        bn::fixed cx = clamp_fx(lx, bn::fixed(-648), bn::fixed(648));
-        bn::fixed cy = clamp_fx(ly, bn::fixed(-688), bn::fixed(688));
+        bn::fixed cx = clamp_fx(lx, bn::fixed(GL_768_CAM_MIN_X), bn::fixed(GL_768_CAM_MAX_X));
+        bn::fixed cy = clamp_fx(ly, bn::fixed(GL_768_CAM_MIN_Y), bn::fixed(GL_768_CAM_MAX_Y));
         bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
 
         bn::regular_bg_ptr bg = bn::regular_bg_items::bg_thriller_bark.create_bg(0, 0);
         bg.set_camera(cam); bg.set_priority(3);
         bn::bg_palette_ptr bg_pal = bg.palette();
-        bn::regular_bg_ptr bg_fg = bn::regular_bg_items::bg_thriller_bark_fg.create_bg(0, 0);
-        bg_fg.set_camera(cam); bg_fg.set_priority(1);
         AmbientMotes motes(0);
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
@@ -16305,11 +16265,11 @@ if(fmi_new_zone != 0)
             {
                 bn::fixed cx_a[5] = {lx, zx, nx_p, ux_p, sx_p}; bn::fixed cy_a[5] = {ly, zy, ny_p, uy_p, sy_p};
                 bool ca_a[5] = {true, true, prog.nami_joined, prog.usopp_joined, prog.sanji_joined};
-                if(prog.active_char != 0) update_crew_ai_1536(COLL_THRILLER_BARK_1536, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.active_char != 1) update_crew_ai_1536(COLL_THRILLER_BARK_1536, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_1536(COLL_THRILLER_BARK_1536, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_1536(COLL_THRILLER_BARK_1536, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_1536(COLL_THRILLER_BARK_1536, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 0) update_crew_ai_1536(COLL_GL_768, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 1) update_crew_ai_1536(COLL_GL_768, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_1536(COLL_GL_768, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_1536(COLL_GL_768, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_1536(COLL_GL_768, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
             }
 
             luffy.set_z_order(-(ly.integer() + 14)); luffy_sh.set_position(lx, ly + 13); luffy_sh.set_z_order(200);
@@ -16318,9 +16278,7 @@ if(fmi_new_zone != 0)
             if(usopp.visible()) { usopp.set_z_order(-(uy_p.integer() + 14)); usopp_sh.set_position(ux_p, uy_p + 13); usopp_sh.set_z_order(200); }
             if(sanji.visible()) { sanji.set_z_order(-(sy_p.integer() + 14)); sanji_sh.set_position(sx_p, sy_p + 13); sanji_sh.set_z_order(200); }
 
-            bn::fixed look_x = (dir == Facing::RIGHT) ? 16 : (dir == Facing::LEFT ? -16 : 0);
-            bn::fixed look_y = (dir == Facing::DOWN) ? 20 : (dir == Facing::UP ? -8 : 8);
-            update_camera_1536(cam, cx, cy, px + look_x, py + look_y);
+            update_camera_768(cam, cx, cy, px, py);
 
             if(dialog_open)
             {
@@ -16338,9 +16296,9 @@ if(fmi_new_zone != 0)
             if(dx != 0 || dy != 0)
             {
                 bn::fixed nx = px + dx;
-                if(map_box_walkable_1536(COLL_THRILLER_BARK_1536, nx.integer(), (py + 10).integer(), 5, 4)) px = nx;
+                if(map_box_walkable_1536(COLL_GL_768, nx.integer(), (py + 10).integer(), 5, 4)) px = nx;
                 bn::fixed ny = py + dy;
-                if(map_box_walkable_1536(COLL_THRILLER_BARK_1536, px.integer(), (ny + 10).integer(), 5, 4)) py = ny;
+                if(map_box_walkable_1536(COLL_GL_768, px.integer(), (ny + 10).integer(), 5, 4)) py = ny;
                 if(++walk_t >= TICKS_PER_WALK_FRAME)
                 {
                     walk_t = 0; walk_s = (walk_s + 1) & 3;
