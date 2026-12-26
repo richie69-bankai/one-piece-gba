@@ -585,24 +585,24 @@ namespace sea_tps
         if(hy > 74) hy = 74;
 
         constexpr int WRAP_MASK_256 = (256 << 12) - 1;
-        bn::fixed flow_x = cam_x * bn::fixed(0.42) + bn::fixed(sea_yaw * 4);
-        bn::fixed flow_z = cam_z * bn::fixed(0.42);
+        bn::fixed flow_x = cam_x * bn::fixed(0.18) + bn::fixed(sea_yaw * 4);
+        bn::fixed flow_z = cam_z * bn::fixed(0.08);
 
         for(int y = 0; y <= hy; ++y)
         {
             m7_attrs[y].set_rotation_angle(0);
-            m7_attrs[y].set_scale(bn::fixed(0.35));
+            m7_attrs[y].set_scale(bn::fixed(0.45));
             m7_attrs[y].set_position(bn::fixed(0), bn::fixed(0));
         }
         for(int y = hy + 1; y < bn::display::height(); ++y)
         {
             int dy = y - hy;
-            // Gentle horizontal widening (0.35 -> 1.65), zero vertical stretching or corner bend
-            bn::fixed inv_scale = clamp_local(bn::fixed(0.35) + bn::fixed(dy) / 56, bn::fixed(0.35), bn::fixed(1.65));
-            bn::fixed z_depth   = bn::fixed(20 * 160) / (dy + 12);
+            // Gentle horizontal widening (0.45 -> 1.35) + subtle 0.08x drift (zero waterfall!)
+            bn::fixed inv_scale = clamp_local(bn::fixed(0.45) + bn::fixed(dy) / 85, bn::fixed(0.45), bn::fixed(1.35));
+            bn::fixed z_depth   = bn::fixed(1200) / (dy + 18);
 
             bn::fixed u_c = bn::fixed::from_data(flow_x.data() & WRAP_MASK_256);
-            bn::fixed v_c = bn::fixed::from_data((flow_z - z_depth * bn::fixed(0.38)).data() & WRAP_MASK_256);
+            bn::fixed v_c = bn::fixed::from_data((flow_z - z_depth * bn::fixed(0.35)).data() & WRAP_MASK_256);
 
             m7_attrs[y].set_rotation_angle(0);
             m7_attrs[y].set_scale(inv_scale);
