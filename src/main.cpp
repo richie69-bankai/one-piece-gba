@@ -776,7 +776,7 @@ namespace
             return false;
         }
         // Keep players out of the open southern harbor canal mouth below the bridge
-        if((wx + half_w > -14) && (wx - half_w < 14) && (wy + half_h > 118))
+        if((wx + half_w > -8) && (wx - half_w < 8) && (wy + half_h > 64))
         {
             return false;
         }
@@ -14230,7 +14230,7 @@ if(fmi_new_zone != 0)
         sanji.set_visible(prog.sanji_joined);
         sanji_sh.set_visible(prog.sanji_joined);
 
-        bn::sprite_ptr boat = bn::sprite_items::going_merry.create_sprite(-4, 134, 3);
+        bn::sprite_ptr boat = bn::sprite_items::going_merry.create_sprite(-4, 72, 3);
         bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 7, UI_DUST_SM);
         dust.set_visible(false);
         bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_PARRY_SPARK);
@@ -14420,7 +14420,7 @@ if(fmi_new_zone != 0)
                 continue;
             }
 
-            boat.set_y(134 + ((tick / 18) % 2));
+            boat.set_y(72 + ((tick / 18) % 2));
             boat.set_scale(WP_BOAT_SCALE);
             set_tilt(boat, ((tick / 18) % 2 == 0) ? bn::fixed(2) : bn::fixed(-2));
 
@@ -14519,8 +14519,8 @@ if(fmi_new_zone != 0)
             if(prog.usopp_joined) usopp.set_position(ux_p, uy_p);
             if(prog.sanji_joined) sanji.set_position(sx_p, sy_p);
 
-            bool near_wp_boat = (abs_fx(px - (-4)) < 48 && abs_fx(py - 134) < 42) ||
-                                (abs_fx(px - WHISKY_PEAK_SPAWN_WX) < 40 && abs_fx(py - WHISKY_PEAK_SPAWN_WY) < 40);
+            bool near_wp_boat = (abs_fx(px - (-4)) < 36 && abs_fx(py - 72) < 32) ||
+                                (abs_fx(px - WHISKY_PEAK_SPAWN_WX) < 32 && abs_fx(py - WHISKY_PEAK_SPAWN_WY) < 32);
             if(near_wp_boat && dialog_cooldown == 0 && bn::keypad::a_pressed())
             {
                 show_hud("BOARDING GOING MERRY...", "Sailing into the Grand Line!", false);
