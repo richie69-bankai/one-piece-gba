@@ -14176,8 +14176,8 @@ if(fmi_new_zone != 0)
     // =========================================================================
     GameState run_whisky_peak_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog)
     {
-        constexpr bn::fixed WP_OVERWORLD_SCALE = bn::fixed(0.58);
-        constexpr bn::fixed WP_BOAT_SCALE = bn::fixed(0.62);
+        constexpr bn::fixed WP_OVERWORLD_SCALE = bn::fixed(0.55);
+        constexpr bn::fixed WP_BOAT_SCALE = bn::fixed(0.60);
         constexpr bn::fixed WP_WALK_SPEED = bn::fixed(1.25);
 
         bn::bg_palettes::set_transparent_color(bn::colors::black);
@@ -14240,40 +14240,37 @@ if(fmi_new_zone != 0)
             &luffy, &luffy_sh, &zoro, &zoro_sh, &nami, &nami_sh,
             &usopp, &usopp_sh, &sanji, &sanji_sh, &boat, &dust, &vfx
         };
+
+        // Single persistent affine scale matrix (0.55x) shared by Luffy, crew, shadows, and dust
+        bn::optional<bn::sprite_affine_mat_ptr> overworld_mat = bn::sprite_affine_mat_ptr::create();
+        overworld_mat->set_scale(WP_OVERWORLD_SCALE);
+
         for(int i = 0; i < 13; ++i)
         {
             w_sprs[i]->set_camera(cam);
             w_sprs[i]->set_bg_priority(2);
+            if(i < 10 || i == 11)
+            {
+                w_sprs[i]->set_affine_mat(*overworld_mat);
+            }
         }
-        // Apply clean 0.58x overworld micro-scale to Luffy, crew, shadows, and dust (boat at 0.62x)
-        auto apply_wp_overworld_scale = [&]() {
-            luffy.set_scale(WP_OVERWORLD_SCALE);
-            luffy_sh.set_scale(WP_OVERWORLD_SCALE);
-            zoro.set_scale(WP_OVERWORLD_SCALE);
-            zoro_sh.set_scale(WP_OVERWORLD_SCALE);
-            nami.set_scale(WP_OVERWORLD_SCALE);
-            nami_sh.set_scale(WP_OVERWORLD_SCALE);
-            usopp.set_scale(WP_OVERWORLD_SCALE);
-            usopp_sh.set_scale(WP_OVERWORLD_SCALE);
-            sanji.set_scale(WP_OVERWORLD_SCALE);
-            sanji_sh.set_scale(WP_OVERWORLD_SCALE);
-            dust.set_scale(WP_OVERWORLD_SCALE);
-            boat.set_scale(WP_BOAT_SCALE);
-        };
-        apply_wp_overworld_scale();
+        boat.set_scale(WP_BOAT_SCALE);
 
-        // Guarantee affine matrices are cleanly released on exit / transition to full 1.0x zones
+        // Guarantee affine matrices are cleanly removed & destroyed on exit / main-zone transition
         struct WpAffineResetGuard
         {
             bn::sprite_ptr** sprs;
+            bn::optional<bn::sprite_affine_mat_ptr>& mat;
             ~WpAffineResetGuard()
             {
                 for(int i = 0; i < 12; ++i)
                 {
                     sprs[i]->remove_affine_mat();
+                    sprs[i]->set_scale(1);
                 }
+                mat.reset();
             }
-        } wp_affine_guard{w_sprs};
+        } wp_affine_guard{w_sprs, overworld_mat};
         (void)wp_affine_guard;
 
         boat.set_z_order(-40);
@@ -14365,7 +14362,7 @@ if(fmi_new_zone != 0)
             else if(slot == 2) set_nami_walk(spr, fdir, sf, moving);
             else if(slot == 3) set_usopp_walk(spr, fdir, sf, moving);
             else set_sanji_walk(spr, fdir, sf, moving);
-            spr.set_scale(WP_OVERWORLD_SCALE);
+            if(overworld_mat) spr.set_affine_mat(*overworld_mat);
             spr.set_position(fx, fy);
             sh.set_position(fx, fy + 8);
         };
@@ -14485,7 +14482,7 @@ if(fmi_new_zone != 0)
                     {
                         dust.set_visible(true);
                         dust.set_position(px - dx * 2, py + 7);
-                        dust.set_scale(WP_OVERWORLD_SCALE);
+                        if(overworld_mat) dust.set_affine_mat(*overworld_mat);
                         dust.set_z_order(200);
                         dust_t = 9;
                     }
@@ -14505,13 +14502,12 @@ if(fmi_new_zone != 0)
                 else if(prog.active_char == 3) set_usopp_walk(usopp, dir, 0, false);
                 else set_sanji_walk(sanji, dir, 0, false);
             }
-            // Keep active sprite locked to 0.58x micro-scale (avoiding apply_breath 1.0x reset)
-            bn::fixed micro_b = ((tick / 20) & 1) ? (WP_OVERWORLD_SCALE + bn::fixed(0.02)) : WP_OVERWORLD_SCALE;
-            if(prog.active_char == 0) luffy.set_scale(WP_OVERWORLD_SCALE, micro_b);
-            else if(prog.active_char == 1) zoro.set_scale(WP_OVERWORLD_SCALE, micro_b);
-            else if(prog.active_char == 2) nami.set_scale(WP_OVERWORLD_SCALE, micro_b);
-            else if(prog.active_char == 3) usopp.set_scale(WP_OVERWORLD_SCALE, micro_b);
-            else sanji.set_scale(WP_OVERWORLD_SCALE, micro_b);
+            // Keep persistent overworld_mat at 0.55x attached to Luffy and all party sprites
+            if(overworld_mat)
+            {
+                overworld_mat->set_scale(WP_OVERWORLD_SCALE);
+                for(int i = 0; i < 10; ++i) w_sprs[i]->set_affine_mat(*overworld_mat);
+            }
 
             luffy.set_position(lx, ly);
             zoro.set_position(zx, zy);
