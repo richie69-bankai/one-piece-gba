@@ -181,7 +181,7 @@ namespace sea_tps
         pano1_r.set_bg_priority(1); pano1_r.set_z_order(40);
         // Hide floating yellow sun/pin dot cleanly in TPS Sea
         log_marker.set_visible(false);
-        bn::blending::set_fade_color(bn::blending::fade_color_type::BLACK);
+        bn::blending::set_fade_color(bn::blending::fade_color_type::WHITE);
         bn::blending::set_fade_alpha(0);
     }
 
@@ -571,10 +571,9 @@ namespace sea_tps
         }
     };
 
-    // True Mode 7 Affine Perspective (BG2 bn::affine_bg_ptr):
-    //   Zero hdma_dx sine curtain-wobble!
-    //   scale = cam_h / dy (PA large near horizon, small near HUD), z_depth = (cam_h * focal_d) / dy.
-    //   cam_x/cam_z driven strictly by ship position (ship_speed == 0 -> 0 forward cam_z scroll).
+    // Flat Horizontal Mode 7 Ocean (BG2 bn::affine_bg_ptr):
+    //   Keeps wave ridges 100% horizontal (no radial corner-bending or vertical stretching!)
+    //   Gentle 1/dy foreshortening near horizon + calm 0.35..1.65 scale + 0 forward scroll when idle.
     inline void update_mode7_ocean_hbe(bn::array<bn::affine_bg_mat_attributes, bn::display::height()>& m7_attrs,
                                        bn::fixed cam_x,
                                        bn::fixed cam_z,
@@ -585,50 +584,42 @@ namespace sea_tps
         if(hy < 54) hy = 54;
         if(hy > 74) hy = 74;
 
-        bn::fixed yaw_deg = bn::fixed(((sea_yaw & 255) * 360)) / 256;
-        if(yaw_deg >= bn::fixed(360)) yaw_deg -= bn::fixed(360);
-        if(yaw_deg < bn::fixed(0)) yaw_deg += bn::fixed(360);
-
-        bn::fixed sin_a = bn::fixed(fast_sin256(sea_yaw)) / 256;
-        bn::fixed cos_a = bn::fixed(fast_cos256(sea_yaw)) / 256;
         constexpr int WRAP_MASK_256 = (256 << 12) - 1;
-
-        bn::fixed flow_x = cam_x * bn::fixed(0.42);
+        bn::fixed flow_x = cam_x * bn::fixed(0.42) + bn::fixed(sea_yaw * 4);
         bn::fixed flow_z = cam_z * bn::fixed(0.42);
 
         for(int y = 0; y <= hy; ++y)
         {
-            m7_attrs[y].set_rotation_angle(yaw_deg);
-            m7_attrs[y].set_scale(bn::fixed(0.08));
+            m7_attrs[y].set_rotation_angle(0);
+            m7_attrs[y].set_scale(bn::fixed(0.35));
             m7_attrs[y].set_position(bn::fixed(0), bn::fixed(0));
         }
         for(int y = hy + 1; y < bn::display::height(); ++y)
         {
             int dy = y - hy;
-            // Smooth foreground scale (dy/28, max 2.20) so water glides cleanly past the stern
-            bn::fixed inv_scale = clamp_local(bn::fixed(dy) / 28, bn::fixed(0.08), bn::fixed(2.20));
-            bn::fixed z_depth   = bn::fixed(20 * 160) / dy;
+            // Gentle horizontal widening (0.35 -> 1.65), zero vertical stretching or corner bend
+            bn::fixed inv_scale = clamp_local(bn::fixed(0.35) + bn::fixed(dy) / 56, bn::fixed(0.35), bn::fixed(1.65));
+            bn::fixed z_depth   = bn::fixed(20 * 160) / (dy + 12);
 
-            bn::fixed u_c = bn::fixed::from_data((flow_x + z_depth * sin_a).data() & WRAP_MASK_256);
-            bn::fixed v_c = bn::fixed::from_data((flow_z - z_depth * cos_a).data() & WRAP_MASK_256);
+            bn::fixed u_c = bn::fixed::from_data(flow_x.data() & WRAP_MASK_256);
+            bn::fixed v_c = bn::fixed::from_data((flow_z - z_depth * bn::fixed(0.38)).data() & WRAP_MASK_256);
 
-            m7_attrs[y].set_rotation_angle(yaw_deg);
+            m7_attrs[y].set_rotation_angle(0);
             m7_attrs[y].set_scale(inv_scale);
-            bn::fixed pb = bn::fixed::from_data(m7_attrs[y].pb_register_value() << 4);
             bn::fixed pd = bn::fixed::from_data(m7_attrs[y].pd_register_value() << 4);
-            m7_attrs[y].set_position(bn::fixed(128) - u_c - pb * 80,
+            m7_attrs[y].set_position(bn::fixed(128) - u_c,
                                      bn::fixed(128) - v_c - pd * 80);
         }
     }
 
-    // Screen-anchored horizon depth fade (never scrolls downward with water tiles!)
+    // Screen-anchored sunlit horizon mist (0.24 -> 0.0 over 18px below horizon_y)
     inline void update_horizon_fade_alphas(bn::array<bn::blending_fade_alpha, bn::display::height()>& fade_alphas,
                                            int horizon_y)
     {
         int hy = horizon_y;
         if(hy < 54) hy = 54;
         if(hy > 74) hy = 74;
-        constexpr int FADE_BAND = 28;
+        constexpr int FADE_BAND = 18;
         for(int y = 0; y < bn::display::height(); ++y)
         {
             if(y < hy || y >= hy + FADE_BAND)
@@ -638,8 +629,7 @@ namespace sea_tps
             else
             {
                 int dist = y - hy;
-                // Smoothly fade from 0.34 at horizon down to 0.0 in foreground
-                fade_alphas[y].set_value(bn::fixed(0.34) * bn::fixed(FADE_BAND - dist) / FADE_BAND);
+                fade_alphas[y].set_value(bn::fixed(0.24) * bn::fixed(FADE_BAND - dist) / FADE_BAND);
             }
         }
     }

@@ -2647,7 +2647,7 @@ namespace
                 sea_tps::update_ocean_window_horizon(cur_buoy.horizon_y);
                 if(ocean_m7_hbe)
                 {
-                    sea_tps::update_mode7_ocean_hbe(m7_attrs, prog.sea_x, prog.sea_z,
+                    sea_tps::update_mode7_ocean_hbe(m7_attrs, prog.sea_x, wave_scroll,
                                                     prog.sea_yaw, cur_buoy.horizon_y);
                     ocean_m7_hbe->reload_attributes_ref();
                 }
