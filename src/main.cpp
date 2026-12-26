@@ -15590,7 +15590,6 @@ if(fmi_new_zone != 0)
         {
             bn::core::update();
             ++tick;
-            animate_sea_ocean_palette(bg_pal, tick / 6);
             motes.update(tick);
             if(dialog_cooldown > 0) --dialog_cooldown;
 
