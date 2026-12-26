@@ -586,7 +586,7 @@ namespace sea_tps
 
         constexpr int WRAP_MASK_256 = (256 << 12) - 1;
         bn::fixed flow_x = cam_x * bn::fixed(0.18) + bn::fixed(sea_yaw * 4);
-        bn::fixed flow_z = cam_z * bn::fixed(0.08);
+        bn::fixed flow_z = bn::fixed(0);
 
         for(int y = 0; y <= hy; ++y)
         {
