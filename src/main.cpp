@@ -2321,20 +2321,25 @@ namespace
         int last_pal_dist = -999;
         bn::array<bn::fixed, bn::display::height()> hdma_dx;
         bn::array<bn::fixed, bn::display::height()> hdma_dy;
+        bn::array<bn::fixed, bn::display::height()> fade_alphas;
         hdma_dx.fill(bn::fixed(0));
         hdma_dy.fill(bn::fixed(0));
+        fade_alphas.fill(bn::fixed(0));
         bn::optional<bn::regular_bg_position_hbe_ptr> ocean_hbe_x;
         bn::optional<bn::regular_bg_position_hbe_ptr> ocean_hbe_y;
+        bn::optional<bn::blending_fade_alpha_hbe_ptr> ocean_fade_hbe;
         if(wave_spike_on)
         {
             ocean_hbe_x = bn::regular_bg_position_hbe_ptr::create_horizontal(ocean_bg, hdma_dx);
             ocean_hbe_y = bn::regular_bg_position_hbe_ptr::create_vertical(ocean_bg, hdma_dy);
+            ocean_fade_hbe = bn::blending_fade_alpha_hbe_ptr::create(fade_alphas);
             for(int i = 0; i < 8; ++i) waves[i].set_visible(false);
         }
         struct SeaSpikeExitGuard
         {
             bn::optional<bn::regular_bg_position_hbe_ptr>& hbe_x;
             bn::optional<bn::regular_bg_position_hbe_ptr>& hbe_y;
+            bn::optional<bn::blending_fade_alpha_hbe_ptr>& f_hbe;
             bn::regular_bg_ptr& bg;
             bn::bg_palette_ptr& s_pal;
             bn::bg_palette_ptr& o_pal;
@@ -2342,9 +2347,9 @@ namespace
             bool active;
             ~SeaSpikeExitGuard()
             {
-                if(active) sea_tps::reset_on_exit(hbe_x, hbe_y, bg, s_pal, o_pal, w_sys);
+                if(active) sea_tps::reset_on_exit(hbe_x, hbe_y, f_hbe, bg, s_pal, o_pal, w_sys);
             }
-        } spike_exit_guard{ocean_hbe_x, ocean_hbe_y, ocean_bg, sky_pal, ocean_pal, wave_sys, wave_spike_on};
+        } spike_exit_guard{ocean_hbe_x, ocean_hbe_y, ocean_fade_hbe, ocean_bg, sky_pal, ocean_pal, wave_sys, wave_spike_on};
         (void)spike_exit_guard;
         bn::vector<bn::sprite_ptr, 4> spike_badge;
         bn::vector<bn::sprite_ptr, sea_tps::WAVE_CREST_POOL_SIZE> spike_crests;
@@ -2597,7 +2602,7 @@ namespace
 #if SEA_WAVE_SPIKE
             if(wave_spike_on)
             {
-                if(abs_fx(speed) > bn::fixed(0.05)) wave_scroll += speed * bn::fixed(0.70);
+                if(abs_fx(speed) > bn::fixed(0.05)) wave_scroll += speed * bn::fixed(0.45);
                 last_wave_phase = (wave_scroll / 3).integer();
             }
             else
@@ -2632,6 +2637,11 @@ namespace
                                                      prog.sea_yaw, cur_buoy.horizon_y, spike_weather);
                     ocean_hbe_x->reload_deltas_ref();
                     ocean_hbe_y->reload_deltas_ref();
+                }
+                if(ocean_fade_hbe)
+                {
+                    sea_tps::update_horizon_fade_alphas(fade_alphas, cur_buoy.horizon_y);
+                    ocean_fade_hbe->reload_deltas_ref();
                 }
                 ocean_bg.set_position(-(yaw_fx * 2) - (boat_sway / 2) + shake_ox, bn::fixed(0));
             }
@@ -2678,7 +2688,7 @@ namespace
 #if SEA_WAVE_SPIKE
                 if(wave_spike_on)
                 {
-                    sea_tps::apply_merry_buoyancy(boat, boat_sway, speed, bank_angle, cur_buoy);
+                    sea_tps::apply_merry_buoyancy(boat, boat_sway, speed, turn_vel, bank_angle, cur_buoy);
                 }
                 else
 #endif
