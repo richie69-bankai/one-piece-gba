@@ -3360,7 +3360,6 @@ namespace
         bn::regular_bg_ptr bg = bn::regular_bg_items::bg_sabaody.create_bg(0, 0);
         bg.set_camera(cam);
         bg.set_priority(3);
-        bn::bg_palette_ptr bg_pal = bg.palette();
 
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
@@ -3665,7 +3664,6 @@ namespace
         {
             bn::core::update();
             ++tick;
-            animate_mana_island_palette(bg_pal, tick);
             if(dialog_cooldown > 0) --dialog_cooldown;
 
             if(!dialog_open && bn::keypad::select_pressed())
@@ -4406,7 +4404,6 @@ namespace
         bn::regular_bg_ptr bg = bn::regular_bg_items::bg_marineford.create_bg(0, 0);
         bg.set_camera(cam);
         bg.set_priority(3);
-        bn::bg_palette_ptr bg_pal = bg.palette();
 
         AmbientMotes motes(0);
 
@@ -4495,7 +4492,6 @@ namespace
         {
             bn::core::update();
             ++tick;
-            animate_mana_island_palette(bg_pal, tick);
             motes.update(tick);
             if(dialog_cooldown > 0) --dialog_cooldown;
 
@@ -14172,7 +14168,6 @@ if(fmi_new_zone != 0)
         bn::regular_bg_ptr bg = bn::regular_bg_items::bg_whisky_peak.create_bg(0, 0);
         bg.set_camera(cam);
         bg.set_priority(3);
-        bn::bg_palette_ptr bg_pal = bg.palette();
 
         AmbientMotes motes(0);
 
@@ -14255,7 +14250,6 @@ if(fmi_new_zone != 0)
         {
             bn::core::update();
             ++tick;
-            animate_mana_island_palette(bg_pal, tick);
             motes.update(tick);
             if(dialog_cooldown > 0) --dialog_cooldown;
 
@@ -14791,7 +14785,6 @@ if(fmi_new_zone != 0)
         bn::regular_bg_ptr bg = bn::regular_bg_items::bg_drum_island.create_bg(0, 0);
         bg.set_camera(cam);
         bg.set_priority(3);
-        bn::bg_palette_ptr bg_pal = bg.palette();
 
         AmbientMotes motes(0);
 
@@ -14874,7 +14867,6 @@ if(fmi_new_zone != 0)
         {
             bn::core::update();
             ++tick;
-            animate_mana_island_palette(bg_pal, tick);
             motes.update(tick);
             if(dialog_cooldown > 0) --dialog_cooldown;
 
@@ -15043,7 +15035,6 @@ if(fmi_new_zone != 0)
         bn::regular_bg_ptr bg = bn::regular_bg_items::bg_alabasta.create_bg(0, 0);
         bg.set_camera(cam);
         bg.set_priority(3);
-        bn::bg_palette_ptr bg_pal = bg.palette();
 
         AmbientMotes motes(0);
 
@@ -15127,7 +15118,6 @@ if(fmi_new_zone != 0)
         {
             bn::core::update();
             ++tick;
-            animate_mana_island_palette(bg_pal, tick);
             motes.update(tick);
             if(dialog_cooldown > 0) --dialog_cooldown;
 
@@ -15301,7 +15291,6 @@ if(fmi_new_zone != 0)
         bn::regular_bg_ptr bg = bn::regular_bg_items::bg_jaya.create_bg(0, 0);
         bg.set_camera(cam);
         bg.set_priority(3);
-        bn::bg_palette_ptr bg_pal = bg.palette();
 
         AmbientMotes motes(0);
 
@@ -15377,7 +15366,6 @@ if(fmi_new_zone != 0)
         {
             bn::core::update();
             ++tick;
-            animate_mana_island_palette(bg_pal, tick);
             motes.update(tick);
             if(dialog_cooldown > 0) --dialog_cooldown;
 
@@ -15532,7 +15520,6 @@ if(fmi_new_zone != 0)
         bn::regular_bg_ptr bg = bn::regular_bg_items::bg_skypiea.create_bg(0, 0);
         bg.set_camera(cam);
         bg.set_priority(3);
-        bn::bg_palette_ptr bg_pal = bg.palette();
 
         AmbientMotes motes(0);
 
@@ -15744,7 +15731,6 @@ if(fmi_new_zone != 0)
 
         bn::regular_bg_ptr bg = bn::regular_bg_items::bg_water_7.create_bg(0, 0);
         bg.set_camera(cam); bg.set_priority(3);
-        bn::bg_palette_ptr bg_pal = bg.palette();
         AmbientMotes motes(1);
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
@@ -15819,7 +15805,6 @@ if(fmi_new_zone != 0)
         {
             bn::core::update();
             ++tick;
-            animate_mana_island_palette(bg_pal, tick);
             motes.update(tick);
             if(dialog_cooldown > 0) --dialog_cooldown;
 
@@ -15965,7 +15950,6 @@ if(fmi_new_zone != 0)
 
         bn::regular_bg_ptr bg = bn::regular_bg_items::bg_enies_lobby.create_bg(0, 0);
         bg.set_camera(cam); bg.set_priority(3);
-        bn::bg_palette_ptr bg_pal = bg.palette();
         AmbientMotes motes(1);
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
@@ -16031,7 +16015,6 @@ if(fmi_new_zone != 0)
         {
             bn::core::update();
             ++tick;
-            animate_mana_island_palette(bg_pal, tick);
             motes.update(tick);
             if(dialog_cooldown > 0) --dialog_cooldown;
 
@@ -16173,7 +16156,6 @@ if(fmi_new_zone != 0)
 
         bn::regular_bg_ptr bg = bn::regular_bg_items::bg_thriller_bark.create_bg(0, 0);
         bg.set_camera(cam); bg.set_priority(3);
-        bn::bg_palette_ptr bg_pal = bg.palette();
         AmbientMotes motes(0);
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_dialog.create_bg(0, 0);
@@ -16238,7 +16220,6 @@ if(fmi_new_zone != 0)
         {
             bn::core::update();
             ++tick;
-            animate_mana_island_palette(bg_pal, tick);
             motes.update(tick);
             if(dialog_cooldown > 0) --dialog_cooldown;
 
