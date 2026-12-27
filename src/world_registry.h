@@ -263,12 +263,106 @@ constexpr int DRUM_ISLAND_CAM_MIN_X = GL_768_CAM_MIN_X;
 constexpr int DRUM_ISLAND_CAM_MAX_X = GL_768_CAM_MAX_X;
 constexpr int DRUM_ISLAND_CAM_MIN_Y = GL_768_CAM_MIN_Y;
 constexpr int DRUM_ISLAND_CAM_MAX_Y = GL_768_CAM_MAX_Y;
-constexpr int ALABASTA_SPAWN_WX = 0;
-constexpr int ALABASTA_SPAWN_WY = 106;
-constexpr int ALABASTA_CAM_MIN_X = GL_768_CAM_MIN_X;
-constexpr int ALABASTA_CAM_MAX_X = GL_768_CAM_MAX_X;
-constexpr int ALABASTA_CAM_MIN_Y = GL_768_CAM_MIN_Y;
-constexpr int ALABASTA_CAM_MAX_Y = GL_768_CAM_MAX_Y;
+constexpr int ALABASTA_ZONE_COLS = 4;
+constexpr int ALABASTA_ZONE_ROWS = 2;
+constexpr int ALABASTA_START_ROW = 1;
+constexpr int ALABASTA_START_COL = 2; // Nanohana Harbor (r=1, c=2)
+constexpr int ALABASTA_SPAWN_WX = -104;
+constexpr int ALABASTA_SPAWN_WY = 104;
+constexpr int ALABASTA_CAM_MIN_X = -136;
+constexpr int ALABASTA_CAM_MAX_X = 136;
+constexpr int ALABASTA_CAM_MIN_Y = -176;
+constexpr int ALABASTA_CAM_MAX_Y = 176;
+
+// 128x64 CSV collision mask for Alabasta 8-zone (4x2 x 512x512) map (1 bit per 16x16 tile; 1=solid, 0=walkable)
+constexpr unsigned int COLL_ALABASTA_128x64[64][4] = {
+    { 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu },
+    { 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu },
+    { 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu },
+    { 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu },
+    { 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu },
+    { 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu },
+    { 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu },
+    { 0xFFFFFFFFu, 0xFFFFFFF0u, 0xFFFFFFFFu, 0xFFFFFFFFu },
+    { 0xFFFFFFFFu, 0xFFFFFFF0u, 0xFFFFFFFFu, 0xFFFFFFFFu },
+    { 0xFFFFFFFFu, 0x7FFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu },
+    { 0xFFFFFFFFu, 0xFE07FFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu },
+    { 0xFFFFFFFFu, 0x7C039FFFu, 0xFE0003E0u, 0xFFFFFFFFu },
+    { 0xFFFFFFFFu, 0x1003BFFFu, 0xFFC001F0u, 0xFFFFFFFFu },
+    { 0xFFFFFFFFu, 0x07007FFFu, 0xFFC001F0u, 0xFFFFFFFFu },
+    { 0xF00FFFFFu, 0x070000FFu, 0xFFC000F8u, 0xFFFFFF3Fu },
+    { 0xF01FFFFFu, 0x870000FFu, 0xFFC0000Fu, 0xFFFFE03Fu },
+    { 0xFFFFFFFFu, 0xF003FFFFu, 0xFFC00001u, 0xFFFF003Fu },
+    { 0xFFFFFFFFu, 0x3E1FFFFFu, 0xFFC00000u, 0xFFFC003Fu },
+    { 0xFFFFFFFFu, 0x0F9FFFFFu, 0xFFC00000u, 0xFFF8003Fu },
+    { 0xFF1FFFFFu, 0x03FFDFFFu, 0xFFC00000u, 0xFFF0003Fu },
+    { 0xFFC3FFFFu, 0x03E03FFFu, 0xFFC00000u, 0xFFF0003Fu },
+    { 0xF7C0FFFFu, 0x00E03FF0u, 0xFFC00000u, 0xFFE0003Fu },
+    { 0x1FC01FFFu, 0x0080FE00u, 0xFFC00000u, 0xFFF0003Fu },
+    { 0x1FC007FFu, 0x0000FE00u, 0xFFFC0000u, 0xFFF003FFu },
+    { 0x1FFE03FFu, 0xC000E000u, 0xC03C0001u, 0xFFF803FFu },
+    { 0x03FE01FFu, 0x80000000u, 0xC03C038Fu, 0xFFFC03FFu },
+    { 0x03FE00FFu, 0x03E00000u, 0xC03C0380u, 0xFFFE03FFu },
+    { 0x03FE007Fu, 0x1F000000u, 0xC03C0380u, 0xFFFF03FFu },
+    { 0x03FE007Fu, 0x7C000000u, 0xC03C0000u, 0xFFFF83FFu },
+    { 0x03FFC07Fu, 0xF07FF000u, 0xC03C0001u, 0xFFFFE3FFu },
+    { 0x0001C0FFu, 0xC07FF000u, 0xC03C0077u, 0xFFFFFBFFu },
+    { 0x0001C1FFu, 0x007FF000u, 0xC03C007Fu, 0xFFFFF8FFu },
+    { 0x3C0003FFu, 0x007FF000u, 0x0000007Eu, 0xFFFFF800u },
+    { 0x3C0F0FFFu, 0x007FF000u, 0x0000007Cu, 0xFFFFFF00u },
+    { 0xBD0F3FFFu, 0x007FF003u, 0x0000007Cu, 0xFFFFFF80u },
+    { 0xBFCFFFFFu, 0x007FF003u, 0x00000078u, 0xFFFFFF80u },
+    { 0x8FEFFFFFu, 0x00000003u, 0x00000038u, 0xFFFFFF80u },
+    { 0x1FFFFFFFu, 0x00000000u, 0x00000018u, 0xFFFFFC00u },
+    { 0x7FFFFFFFu, 0x00000000u, 0x00070000u, 0xFFFFFC00u },
+    { 0x7FFFFFFFu, 0xF0000000u, 0x00070001u, 0xFFFFFC00u },
+    { 0x7FFFFFFFu, 0x7C000000u, 0x00070000u, 0xFFFFFC00u },
+    { 0xFFFFFFFFu, 0x1F000001u, 0x00000000u, 0xFFFFFC00u },
+    { 0xFFFFFFFFu, 0x3E000071u, 0x00000000u, 0xFFFFFC00u },
+    { 0xFFFFFFFFu, 0x3E000071u, 0x00000000u, 0xFFFFFC00u },
+    { 0x7FFFFFFFu, 0xF3000070u, 0x0001F9F3u, 0xFFFFE000u },
+    { 0x7FFFFFFFu, 0xF3000000u, 0x007DF9F3u, 0xFFFF8E00u },
+    { 0xFFFFFFFFu, 0xF3800000u, 0x0E7DF9F3u, 0xFFFF0E00u },
+    { 0xFFFFFFFFu, 0xF380F800u, 0x0E7DF9F3u, 0xFFFE0E00u },
+    { 0xFFFFFFFFu, 0xF3C0FB81u, 0xCE7DF9F3u, 0xFFFF0001u },
+    { 0xFFFFFFFFu, 0x03C0FB83u, 0xC0000000u, 0xFFFF8001u },
+    { 0xFFFFFFFFu, 0xF000FB87u, 0xC07CF9F9u, 0xFFFFE001u },
+    { 0xFFFFFFFFu, 0xF01F7C1Fu, 0x007CF9F9u, 0xFFFFFFFCu },
+    { 0xFFFFFFFFu, 0xF01F7CFFu, 0xE87CF9F9u, 0xFFFFFFFFu },
+    { 0xFFFFFFFFu, 0xF01F7FFFu, 0xFF7CF9F9u, 0xFFFFFFFFu },
+    { 0xFFFFFFFFu, 0x03DF7FFFu, 0xFF000000u, 0xFFFFFFFFu },
+    { 0xFFFFFFFFu, 0x3FFFFFFFu, 0xFFE1F87Cu, 0xFFFFFFFFu },
+    { 0xFFFFFFFFu, 0x3FFFFFFFu, 0xFFE1F87Cu, 0xFFFFFFFFu },
+    { 0xFFFFFFFFu, 0x3FFFFFFFu, 0xFFE1F87Cu, 0xFFFFFFFFu },
+    { 0xFFFFFFFFu, 0x3FFFFFFFu, 0xFFE1F87Cu, 0xFFFFFFFFu },
+    { 0xFFFFFFFFu, 0x3FFFFFFFu, 0xFFE1F87Cu, 0xFFFFFFFFu },
+    { 0xFFFFFFFFu, 0x3FFFFFFFu, 0xFFE1F87Cu, 0xFFFFFFFFu },
+    { 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu },
+    { 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu },
+    { 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu },
+};
+
+inline bool alabasta_tile_solid(int gx, int gy)
+{
+    if(gx < 0 || gx >= 128 || gy < 0 || gy >= 64) return true;
+    return ((COLL_ALABASTA_128x64[gy][gx >> 5] >> (gx & 31)) & 1u) != 0u;
+}
+
+inline bool alabasta_world_walkable(int zr, int zc, int wx, int wy, int hw, int hh)
+{
+    int lx0 = wx - hw + 256;
+    int lx1 = wx + hw + 256;
+    int ly0 = wy - hh + 256;
+    int ly1 = wy + hh + 256;
+    int gx0 = zc * 32 + (lx0 >> 4);
+    int gx1 = zc * 32 + (lx1 >> 4);
+    int gy0 = zr * 32 + (ly0 >> 4);
+    int gy1 = zr * 32 + (ly1 >> 4);
+    if(alabasta_tile_solid(gx0, gy0) || alabasta_tile_solid(gx1, gy0) ||
+       alabasta_tile_solid(gx0, gy1) || alabasta_tile_solid(gx1, gy1))
+        return false;
+    return true;
+}
 constexpr int JAYA_SPAWN_WX = -106;
 constexpr int JAYA_SPAWN_WY = 26;
 constexpr int JAYA_CAM_MIN_X = GL_768_CAM_MIN_X;

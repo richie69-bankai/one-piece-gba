@@ -162,6 +162,14 @@
 #include "bn_regular_bg_items_bg_drum_island_fg.h"
 #include "bn_regular_bg_items_bg_alabasta.h"
 #include "bn_regular_bg_items_bg_alabasta_fg.h"
+#include "bn_regular_bg_items_bg_ala_nw_lagoon.h"
+#include "bn_regular_bg_items_bg_ala_pyramid_north.h"
+#include "bn_regular_bg_items_bg_ala_alubarna_falls.h"
+#include "bn_regular_bg_items_bg_ala_east_camp.h"
+#include "bn_regular_bg_items_bg_ala_west_mesas.h"
+#include "bn_regular_bg_items_bg_ala_central_ruins.h"
+#include "bn_regular_bg_items_bg_ala_nanohana_harbor.h"
+#include "bn_regular_bg_items_bg_ala_se_coast.h"
 #include "bn_regular_bg_items_bg_jaya.h"
 #include "bn_regular_bg_items_bg_jaya_fg.h"
 #include "bn_regular_bg_items_bg_skypiea.h"
@@ -755,6 +763,12 @@ namespace
     {
         return (wx - half_w >= GL_768_WALK_MIN) && (wx + half_w <= GL_768_WALK_MAX) &&
                (wy - half_h >= GL_768_WALK_MIN) && (wy + half_h <= GL_768_WALK_MAX);
+    }
+
+    struct AlabastaCollTag { int zr; int zc; };
+    inline bool map_box_walkable_1536(const AlabastaCollTag& tag, int wx, int wy, int half_w, int half_h)
+    {
+        return alabasta_world_walkable(tag.zr, tag.zc, wx, wy, half_w, half_h);
     }
 
     // Continuous Pokemon-style centered camera tracking clamped to 768x768 big-BG bounds (1:1 native scale)
@@ -15165,21 +15179,43 @@ if(fmi_new_zone != 0)
     // =========================================================================
     GameState run_alabasta_explore(bn::sprite_text_generator& text_gen, WorldProgress& prog)
     {
+        int zr = ALABASTA_START_ROW;
+        int zc = ALABASTA_START_COL;
+        AlabastaCollTag ala_coll{zr, zc};
+
         bn::fixed lx = ALABASTA_SPAWN_WX;
         bn::fixed ly = ALABASTA_SPAWN_WY;
         bn::fixed zx = lx, zy = ly, nx_p = lx, ny_p = ly, ux_p = lx, uy_p = ly, sx_p = lx, sy_p = ly;
-        place_crew_safe_1536(COLL_GL_768, lx, ly, zx, zy, 1);
-        place_crew_safe_1536(COLL_GL_768, lx, ly, nx_p, ny_p, 2);
-        place_crew_safe_1536(COLL_GL_768, lx, ly, ux_p, uy_p, 3);
-        place_crew_safe_1536(COLL_GL_768, lx, ly, sx_p, sy_p, 4);
+        place_crew_safe_1536(ala_coll, lx, ly, zx, zy, 1);
+        place_crew_safe_1536(ala_coll, lx, ly, nx_p, ny_p, 2);
+        place_crew_safe_1536(ala_coll, lx, ly, ux_p, uy_p, 3);
+        place_crew_safe_1536(ala_coll, lx, ly, sx_p, sy_p, 4);
 
         bn::fixed cx = clamp_fx(lx, bn::fixed(ALABASTA_CAM_MIN_X), bn::fixed(ALABASTA_CAM_MAX_X));
         bn::fixed cy = clamp_fx(ly, bn::fixed(ALABASTA_CAM_MIN_Y), bn::fixed(ALABASTA_CAM_MAX_Y));
         bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
 
-        bn::regular_bg_ptr bg = bn::regular_bg_items::bg_alabasta.create_bg(0, 0);
-        bg.set_camera(cam);
-        bg.set_priority(3);
+        static const bn::regular_bg_item* const ALA_ZONE_BGS[8] = {
+            &bn::regular_bg_items::bg_ala_nw_lagoon,
+            &bn::regular_bg_items::bg_ala_pyramid_north,
+            &bn::regular_bg_items::bg_ala_alubarna_falls,
+            &bn::regular_bg_items::bg_ala_east_camp,
+            &bn::regular_bg_items::bg_ala_west_mesas,
+            &bn::regular_bg_items::bg_ala_central_ruins,
+            &bn::regular_bg_items::bg_ala_nanohana_harbor,
+            &bn::regular_bg_items::bg_ala_se_coast
+        };
+
+        bn::optional<bn::regular_bg_ptr> bg;
+        auto load_ala_zone = [&](int r, int c) {
+            int zi = r * ALABASTA_ZONE_COLS + c;
+            BN_ASSERT(zi >= 0 && zi < 8, "Alabasta zone index out of range: ", zi);
+            bg.reset();
+            bg = ALA_ZONE_BGS[zi]->create_bg(0, 0);
+            bg->set_camera(cam);
+            bg->set_priority(3);
+        };
+        load_ala_zone(zr, zc);
 
         AmbientMotes motes(0);
 
@@ -15204,7 +15240,8 @@ if(fmi_new_zone != 0)
         sanji.set_visible(prog.sanji_joined);
         sanji_sh.set_visible(prog.sanji_joined);
 
-        bn::sprite_ptr boat = bn::sprite_items::going_merry.create_sprite(-176, 360, 3);
+        bn::sprite_ptr boat = bn::sprite_items::going_merry.create_sprite(-120, 188, 3);
+        boat.set_visible(zr == ALABASTA_START_ROW && zc == ALABASTA_START_COL);
         bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
         dust.set_visible(false);
         bn::sprite_ptr vfx = bn::sprite_items::ui_fx.create_sprite(0, 0, UI_PARRY_SPARK);
@@ -15243,14 +15280,15 @@ if(fmi_new_zone != 0)
             ui_bg.set_visible(false);
         };
 
-        struct LandmarkInfo { int x; int y; const char* title; const char* desc; };
-        const LandmarkInfo landmarks[6] = {
-            {  -80,  144, "NANOHANA BAZAAR:",    "Famous spice port of Alabasta!" },
-            { -464,  -80, "YUBA OASIS:",         "Toto digs for water here."      },
-            {  -64,  -48, "TOMB OF THE KINGS:",  "Ancient Poneglyph lies beneath!"},
-            { -160, -232, "RAIN DINNERS:",       "Crocodile's golden casino!"     },
-            {  288,  -64, "ALUBARNA CLOCK:",     "Stop the rebel cannon!"         },
-            {  400, -144, "ALUBARNA PALACE:",    "Royal home of Princess Vivi!"   }
+        struct AlaLandmark { int zr; int zc; int x; int y; const char* title; const char* desc; bool port; };
+        const AlaLandmark landmarks[7] = {
+            { 1, 2, -120,  136, "NANOHANA HARBOR:",   "Famous spice port of Alabasta!", false },
+            { 0, 1, -168,   16, "NW LAGOON & PYRAMID:","Ancient ziggurat by the oasis!", false },
+            { 1, 1,   24, -184, "CENTRAL RUINS:",     "Weathered stones of old kings.", false },
+            { 1, 3, -184, -120, "EAST DESERT CAMP:",  "Rebel scouts rest in the dunes.", false },
+            { 1, 0,  104, -120, "WESTERN MESAS:",     "Wind-carved red sandstone ridges.", false },
+            { 0, 2,  152,  168, "ALUBARNA FORTRESS:", "Climb the grand stairs to Vivi!", true  },
+            { 0, 2,  -88, -120, "NORTHERN FALLS:",    "Canyon cascade feeds the river.", false }
         };
 
         Facing dir = Facing::UP;
@@ -15294,8 +15332,11 @@ if(fmi_new_zone != 0)
                 continue;
             }
 
-            boat.set_y(360 + ((tick / 18) % 2));
-            set_tilt(boat, ((tick / 18) % 2 == 0) ? bn::fixed(2) : bn::fixed(-2));
+            if(boat.visible())
+            {
+                boat.set_y(188 + ((tick / 18) % 2));
+                set_tilt(boat, ((tick / 18) % 2 == 0) ? bn::fixed(2) : bn::fixed(-2));
+            }
 
             if(dust_t > 0)
             {
@@ -15311,11 +15352,11 @@ if(fmi_new_zone != 0)
                 bn::fixed cx_a[5] = {lx, zx, nx_p, ux_p, sx_p};
                 bn::fixed cy_a[5] = {ly, zy, ny_p, uy_p, sy_p};
                 bool ca_a[5] = {true, true, prog.nami_joined, prog.usopp_joined, prog.sanji_joined};
-                if(prog.active_char != 0) update_crew_ai_1536(COLL_GL_768, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.active_char != 1) update_crew_ai_1536(COLL_GL_768, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_1536(COLL_GL_768, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_1536(COLL_GL_768, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
-                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_1536(COLL_GL_768, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 0) update_crew_ai_1536(ala_coll, 0, prog.active_char, luffy, luffy_sh, lx, ly, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.active_char != 1) update_crew_ai_1536(ala_coll, 1, prog.active_char, zoro, zoro_sh, zx, zy, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.nami_joined && prog.active_char != 2) update_crew_ai_1536(ala_coll, 2, prog.active_char, nami, nami_sh, nx_p, ny_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.usopp_joined && prog.active_char != 3) update_crew_ai_1536(ala_coll, 3, prog.active_char, usopp, usopp_sh, ux_p, uy_p, px, py, cx_a, cy_a, ca_a, tick);
+                if(prog.sanji_joined && prog.active_char != 4) update_crew_ai_1536(ala_coll, 4, prog.active_char, sanji, sanji_sh, sx_p, sy_p, px, py, cx_a, cy_a, ca_a, tick);
             }
 
             luffy.set_z_order(-(ly.integer() + 14)); luffy_sh.set_position(lx, ly + 13); luffy_sh.set_z_order(200);
@@ -15324,7 +15365,7 @@ if(fmi_new_zone != 0)
             if(usopp.visible()) { usopp.set_z_order(-(uy_p.integer() + 14)); usopp_sh.set_position(ux_p, uy_p + 13); usopp_sh.set_z_order(200); }
             if(sanji.visible()) { sanji.set_z_order(-(sy_p.integer() + 14)); sanji_sh.set_position(sx_p, sy_p + 13); sanji_sh.set_z_order(200); }
 
-            update_camera_768(cam, cx, cy, px, py);
+            update_camera_512(cam, cx, cy, px, py);
 
             if(dialog_open)
             {
@@ -15347,9 +15388,39 @@ if(fmi_new_zone != 0)
             if(dx != 0 || dy != 0)
             {
                 bn::fixed nx = px + dx;
-                if(map_box_walkable_1536(COLL_GL_768, nx.integer(), (py + 10).integer(), 5, 4)) px = nx;
+                if(map_box_walkable_1536(ala_coll, nx.integer(), (py + 10).integer(), 4, 3)) px = nx;
                 bn::fixed ny = py + dy;
-                if(map_box_walkable_1536(COLL_GL_768, px.integer(), (ny + 10).integer(), 5, 4)) py = ny;
+                if(map_box_walkable_1536(ala_coll, px.integer(), (ny + 10).integer(), 4, 3)) py = ny;
+
+                // Seamless 4x2 zone-edge transitions across the 2048x1024 Alabasta world
+                int nzr = zr, nzc = zc;
+                bn::fixed npx = px, npy = py;
+                if(px < -246 && zc > 0 && alabasta_world_walkable(zr, zc - 1, 236, (py + 10).integer(), 4, 3))
+                { nzc = zc - 1; npx = 236; }
+                else if(px > 246 && zc < ALABASTA_ZONE_COLS - 1 && alabasta_world_walkable(zr, zc + 1, -236, (py + 10).integer(), 4, 3))
+                { nzc = zc + 1; npx = -236; }
+                else if(py < -246 && zr > 0 && alabasta_world_walkable(zr - 1, zc, px.integer(), 236 + 10, 4, 3))
+                { nzr = zr - 1; npy = 236; }
+                else if(py > 246 && zr < ALABASTA_ZONE_ROWS - 1 && alabasta_world_walkable(zr + 1, zc, px.integer(), -236 + 10, 4, 3))
+                { nzr = zr + 1; npy = -236; }
+
+                if(nzr != zr || nzc != zc)
+                {
+                    zr = nzr; zc = nzc;
+                    ala_coll = AlabastaCollTag{zr, zc};
+                    px = npx; py = npy;
+                    if(prog.active_char != 0) place_crew_safe_1536(ala_coll, px, py, lx, ly, 0);
+                    if(prog.active_char != 1) place_crew_safe_1536(ala_coll, px, py, zx, zy, 1);
+                    if(prog.active_char != 2) place_crew_safe_1536(ala_coll, px, py, nx_p, ny_p, 2);
+                    if(prog.active_char != 3) place_crew_safe_1536(ala_coll, px, py, ux_p, uy_p, 3);
+                    if(prog.active_char != 4) place_crew_safe_1536(ala_coll, px, py, sx_p, sy_p, 4);
+                    cx = clamp_fx(px, bn::fixed(ALABASTA_CAM_MIN_X), bn::fixed(ALABASTA_CAM_MAX_X));
+                    cy = clamp_fx(py, bn::fixed(ALABASTA_CAM_MIN_Y), bn::fixed(ALABASTA_CAM_MAX_Y));
+                    cam.set_position(cx, cy);
+                    load_ala_zone(zr, zc);
+                    boat.set_visible(zr == ALABASTA_START_ROW && zc == ALABASTA_START_COL);
+                }
+
                 if(++walk_t >= TICKS_PER_WALK_FRAME)
                 {
                     walk_t = 0;
@@ -15383,8 +15454,10 @@ if(fmi_new_zone != 0)
             if(prog.usopp_joined) usopp.set_position(ux_p, uy_p);
             if(prog.sanji_joined) sanji.set_position(sx_p, sy_p);
 
-            bool near_ala_boat = (abs_fx(px - (-176)) < 76 && abs_fx(py - 310) < 68) ||
-                                 (abs_fx(px - ALABASTA_SPAWN_WX) < 56 && abs_fx(py - ALABASTA_SPAWN_WY) < 56);
+            bool in_harbor = (zr == ALABASTA_START_ROW && zc == ALABASTA_START_COL);
+            bool near_ala_boat = in_harbor && (
+                                 (abs_fx(px - (-120)) < 68 && abs_fx(py - 168) < 56) ||
+                                 (abs_fx(px - ALABASTA_SPAWN_WX) < 48 && abs_fx(py - ALABASTA_SPAWN_WY) < 48));
             if(near_ala_boat && dialog_cooldown == 0 && bn::keypad::a_pressed())
             {
                 show_hud("BOARDING GOING MERRY...", "Sailing toward Jaya!", false);
@@ -15396,12 +15469,14 @@ if(fmi_new_zone != 0)
 
             if(dialog_cooldown == 0 && bn::keypad::a_pressed())
             {
-                for(int i = 0; i < 6; ++i)
+                for(int i = 0; i < 7; ++i)
                 {
-                    if(abs_fx(px - landmarks[i].x) < 58 && abs_fx(py - landmarks[i].y) < 58)
+                    if(zr == landmarks[i].zr && zc == landmarks[i].zc &&
+                       abs_fx(px - landmarks[i].x) < 64 && abs_fx(py - landmarks[i].y) < 64)
                     {
-                        set_portrait(portrait, (i == 5 && prog.active_char == 0) ? 0 : -1);
-                        show_hud(landmarks[i].title, landmarks[i].desc, i == 5 && prog.active_char == 0);
+                        bool use_port = landmarks[i].port && prog.active_char == 0;
+                        set_portrait(portrait, use_port ? 0 : -1);
+                        show_hud(landmarks[i].title, landmarks[i].desc, use_port);
                         dialog_open = true;
                         dialog_cooldown = 14;
                         break;
