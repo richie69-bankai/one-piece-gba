@@ -124,6 +124,42 @@
 
 #include "bn_regular_bg_items_bg_foosha.h"
 #include "bn_regular_bg_items_bg_foosha_fg.h"
+#include "bn_regular_bg_items_bg_dawn_z0_0.h"
+#include "bn_regular_bg_items_bg_dawn_z0_1.h"
+#include "bn_regular_bg_items_bg_dawn_z0_2.h"
+#include "bn_regular_bg_items_bg_dawn_z0_3.h"
+#include "bn_regular_bg_items_bg_dawn_z0_4.h"
+#include "bn_regular_bg_items_bg_dawn_z0_5.h"
+#include "bn_regular_bg_items_bg_dawn_z1_0.h"
+#include "bn_regular_bg_items_bg_dawn_z1_1.h"
+#include "bn_regular_bg_items_bg_dawn_z1_2.h"
+#include "bn_regular_bg_items_bg_dawn_z1_3.h"
+#include "bn_regular_bg_items_bg_dawn_z1_4.h"
+#include "bn_regular_bg_items_bg_dawn_z1_5.h"
+#include "bn_regular_bg_items_bg_dawn_z2_0.h"
+#include "bn_regular_bg_items_bg_dawn_z2_1.h"
+#include "bn_regular_bg_items_bg_dawn_z2_2.h"
+#include "bn_regular_bg_items_bg_dawn_z2_3.h"
+#include "bn_regular_bg_items_bg_dawn_z2_4.h"
+#include "bn_regular_bg_items_bg_dawn_z2_5.h"
+#include "bn_regular_bg_items_bg_dawn_z3_0.h"
+#include "bn_regular_bg_items_bg_dawn_z3_1.h"
+#include "bn_regular_bg_items_bg_dawn_z3_2.h"
+#include "bn_regular_bg_items_bg_dawn_z3_3.h"
+#include "bn_regular_bg_items_bg_dawn_z3_4.h"
+#include "bn_regular_bg_items_bg_dawn_z3_5.h"
+#include "bn_regular_bg_items_bg_dawn_z4_0.h"
+#include "bn_regular_bg_items_bg_dawn_z4_1.h"
+#include "bn_regular_bg_items_bg_dawn_z4_2.h"
+#include "bn_regular_bg_items_bg_dawn_z4_3.h"
+#include "bn_regular_bg_items_bg_dawn_z4_4.h"
+#include "bn_regular_bg_items_bg_dawn_z4_5.h"
+#include "bn_regular_bg_items_bg_dawn_z5_0.h"
+#include "bn_regular_bg_items_bg_dawn_z5_1.h"
+#include "bn_regular_bg_items_bg_dawn_z5_2.h"
+#include "bn_regular_bg_items_bg_dawn_z5_3.h"
+#include "bn_regular_bg_items_bg_dawn_z5_4.h"
+#include "bn_regular_bg_items_bg_dawn_z5_5.h"
 #include "bn_regular_bg_items_eb_st_z1_harbor.h"
 #include "bn_regular_bg_items_eb_st_int_foobar.h"
 #include "bn_regular_bg_items_eb_st_z2_main_st.h"
@@ -558,6 +594,7 @@ namespace
         int eb_spawn_y = 0;
         bool eb_has_spawn = false;
         bool tps_sea_spike = false;
+        bool dawn_island_complete = false; // Gates sea departure from Dawn Island until story/quests unlock
     };
 
     constexpr int WALK_SEQ[4] = {1, 2, 3, 2};
@@ -1031,10 +1068,13 @@ namespace
     };
 
     // =========================================================================
-    // ACT 1: ISOMETRIC 2.5D FOOSHA VILLAGE & HARBOR PORT
+    // ACT 1: DAWN ISLAND (3072x3072 -> 6x6 512x512 ZONES) — FOOSHA VILLAGE
+    // Legacy single-zone Foosha implementation is gated behind
+    // FOOSHA_LEGACY_ZONES_ENABLED (0) so old warps/subzones do not conflict.
     // =========================================================================
     GameState run_foosha_village(bn::sprite_text_generator& text_gen, WorldProgress& prog)
     {
+#if FOOSHA_LEGACY_ZONES_ENABLED
         bn::bg_palettes::set_transparent_color(bn::colors::black);
         bn::fixed lx = -16, ly = -88;
         bn::fixed cx = clamp_fx(lx, bn::fixed(-136), bn::fixed(136));
@@ -1317,6 +1357,152 @@ namespace
                 return prog.sea_king_cleared ? GameState::EAST_BLUE_SAILING : GameState::SEA_KING_MINIGAME;
             }
         }
+#else
+        (void)text_gen;
+        bn::bg_palettes::set_transparent_color(bn::colors::black);
+
+        // Spawn Luffy directly inside Foosha Village (zone z3_4, CSV 156,120 -> local 200,136)
+        int zr = DAWN_START_ROW;
+        int zc = DAWN_START_COL;
+        bn::fixed lx = DAWN_SPAWN_WX;
+        bn::fixed ly = DAWN_SPAWN_WY;
+        bn::fixed cx = clamp_fx(lx, bn::fixed(DAWN_CAM_MIN_X), bn::fixed(DAWN_CAM_MAX_X));
+        bn::fixed cy = clamp_fx(ly, bn::fixed(DAWN_CAM_MIN_Y), bn::fixed(DAWN_CAM_MAX_Y));
+        bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
+
+        static const bn::regular_bg_item* const DAWN_ZONE_BGS[36] = {
+            &bn::regular_bg_items::bg_dawn_z0_0, &bn::regular_bg_items::bg_dawn_z0_1, &bn::regular_bg_items::bg_dawn_z0_2,
+            &bn::regular_bg_items::bg_dawn_z0_3, &bn::regular_bg_items::bg_dawn_z0_4, &bn::regular_bg_items::bg_dawn_z0_5,
+            &bn::regular_bg_items::bg_dawn_z1_0, &bn::regular_bg_items::bg_dawn_z1_1, &bn::regular_bg_items::bg_dawn_z1_2,
+            &bn::regular_bg_items::bg_dawn_z1_3, &bn::regular_bg_items::bg_dawn_z1_4, &bn::regular_bg_items::bg_dawn_z1_5,
+            &bn::regular_bg_items::bg_dawn_z2_0, &bn::regular_bg_items::bg_dawn_z2_1, &bn::regular_bg_items::bg_dawn_z2_2,
+            &bn::regular_bg_items::bg_dawn_z2_3, &bn::regular_bg_items::bg_dawn_z2_4, &bn::regular_bg_items::bg_dawn_z2_5,
+            &bn::regular_bg_items::bg_dawn_z3_0, &bn::regular_bg_items::bg_dawn_z3_1, &bn::regular_bg_items::bg_dawn_z3_2,
+            &bn::regular_bg_items::bg_dawn_z3_3, &bn::regular_bg_items::bg_dawn_z3_4, &bn::regular_bg_items::bg_dawn_z3_5,
+            &bn::regular_bg_items::bg_dawn_z4_0, &bn::regular_bg_items::bg_dawn_z4_1, &bn::regular_bg_items::bg_dawn_z4_2,
+            &bn::regular_bg_items::bg_dawn_z4_3, &bn::regular_bg_items::bg_dawn_z4_4, &bn::regular_bg_items::bg_dawn_z4_5,
+            &bn::regular_bg_items::bg_dawn_z5_0, &bn::regular_bg_items::bg_dawn_z5_1, &bn::regular_bg_items::bg_dawn_z5_2,
+            &bn::regular_bg_items::bg_dawn_z5_3, &bn::regular_bg_items::bg_dawn_z5_4, &bn::regular_bg_items::bg_dawn_z5_5
+        };
+
+        bn::optional<bn::regular_bg_ptr> bg;
+        auto load_dawn_zone = [&](int r, int c) {
+            int zi = r * DAWN_ZONE_COLS + c;
+            BN_ASSERT(zi >= 0 && zi < 36, "Dawn Island zone index out of range: ", zi);
+            bg.reset();
+            bg = DAWN_ZONE_BGS[zi]->create_bg(0, 0);
+            bg->set_camera(cam);
+            bg->set_priority(3);
+        };
+        load_dawn_zone(zr, zc);
+
+        AmbientMotes motes(0);
+
+        // No ship sprites spawned on Dawn Island; departure is locked until dawn_island_complete == true.
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 0);
+        bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
+        bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
+        dust.set_visible(false);
+
+        luffy.set_camera(cam);
+        luffy.set_bg_priority(2);
+        luffy_sh.set_camera(cam);
+        luffy_sh.set_bg_priority(2);
+        dust.set_camera(cam);
+        dust.set_bg_priority(2);
+
+        Facing dir = Facing::DOWN;
+        int walk_t = 0, walk_s = 0, tick = 0, dust_t = 0;
+
+        fade_in();
+
+        while(true)
+        {
+            bn::core::update();
+            ++tick;
+            motes.update(tick);
+
+            if(dust_t > 0)
+            {
+                --dust_t;
+                dust.set_item(bn::sprite_items::ui_fx, (dust_t > 4) ? UI_DUST_SM : UI_DUST_LG);
+                if(dust_t == 0) dust.set_visible(false);
+            }
+
+            luffy.set_z_order(-(ly.integer() + 14));
+            luffy_sh.set_position(lx, ly + 13);
+            luffy_sh.set_z_order(200);
+
+            update_camera_512(cam, cx, cy, lx, ly);
+
+            // Sea departure is strictly locked behind prog.dawn_island_complete (false by default).
+            if(prog.dawn_island_complete && debug_skip_pressed())
+            {
+                prog.spawn_sea_at_shells = false;
+                set_sea_spawn_near_island(prog, 0, 165, 160);
+                fade_out();
+                return prog.sea_king_cleared ? GameState::EAST_BLUE_SAILING : GameState::SEA_KING_MINIGAME;
+            }
+
+            bn::fixed dx = 0, dy = 0;
+            if(bn::keypad::left_held()) { dx = bn::fixed(-1.6); dir = Facing::LEFT; }
+            else if(bn::keypad::right_held()) { dx = bn::fixed(1.6); dir = Facing::RIGHT; }
+            if(bn::keypad::up_held()) { dy = bn::fixed(-1.6); dir = Facing::UP; }
+            else if(bn::keypad::down_held()) { dy = bn::fixed(1.6); dir = Facing::DOWN; }
+            dir = resolve_facing8(dx, dy, dir);
+
+            if(dx != 0 || dy != 0)
+            {
+                bn::fixed nx = lx + dx;
+                if(dawn_world_walkable(zr, zc, nx.integer(), (ly + 10).integer(), 4, 3)) lx = nx;
+                bn::fixed ny = ly + dy;
+                if(dawn_world_walkable(zr, zc, lx.integer(), (ny + 10).integer(), 4, 3)) ly = ny;
+
+                // Smooth 512x512 edge-cross transitions across the 6x6 Dawn Island grid
+                int nzr = zr, nzc = zc;
+                bn::fixed nlx = lx, nly = ly;
+                if(lx < -246 && zc > 0 && dawn_world_walkable(zr, zc - 1, 236, (ly + 10).integer(), 4, 3))
+                { nzc = zc - 1; nlx = 236; nly = clamp_fx(ly, bn::fixed(-236), bn::fixed(236)); }
+                else if(lx > 246 && zc < DAWN_ZONE_COLS - 1 && dawn_world_walkable(zr, zc + 1, -236, (ly + 10).integer(), 4, 3))
+                { nzc = zc + 1; nlx = -236; nly = clamp_fx(ly, bn::fixed(-236), bn::fixed(236)); }
+                else if(ly < -246 && zr > 0 && dawn_world_walkable(zr - 1, zc, lx.integer(), 236 + 10, 4, 3))
+                { nzr = zr - 1; nlx = clamp_fx(lx, bn::fixed(-236), bn::fixed(236)); nly = 236; }
+                else if(ly > 246 && zr < DAWN_ZONE_ROWS - 1 && dawn_world_walkable(zr + 1, zc, lx.integer(), -236 + 10, 4, 3))
+                { nzr = zr + 1; nlx = clamp_fx(lx, bn::fixed(-236), bn::fixed(236)); nly = -236; }
+
+                if(nzr != zr || nzc != zc)
+                {
+                    zr = nzr; zc = nzc;
+                    lx = nlx; ly = nly;
+                    cx = clamp_fx(lx, bn::fixed(DAWN_CAM_MIN_X), bn::fixed(DAWN_CAM_MAX_X));
+                    cy = clamp_fx(ly, bn::fixed(DAWN_CAM_MIN_Y), bn::fixed(DAWN_CAM_MAX_Y));
+                    cam.set_position(cx, cy);
+                    load_dawn_zone(zr, zc);
+                }
+
+                if(++walk_t >= TICKS_PER_WALK_FRAME)
+                {
+                    walk_t = 0;
+                    walk_s = (walk_s + 1) & 3;
+                    if(walk_s == 0 || walk_s == 2)
+                    {
+                        dust.set_visible(true);
+                        dust.set_position(lx - dx * 3, ly + 12);
+                        dust.set_z_order(200);
+                        dust_t = 9;
+                    }
+                }
+                set_luffy_walk(luffy, dir, (tick / 6) & 7);
+            }
+            else
+            {
+                walk_t = 0; walk_s = 0;
+                set_luffy_walk(luffy, dir, 0);
+                apply_breath(luffy, tick, 7);
+            }
+            luffy.set_position(lx, ly);
+        }
+#endif
     }
 
     // =========================================================================
@@ -7222,6 +7408,7 @@ if(fmi_new_zone != 0)
             {
                 prog.log_pose_idx = sel;
                 const IslandNode& isl = WORLD_ISLANDS[sel];
+                if(isl.town_id == 1) { prog.eb_zone_id = -1; prog.eb_has_spawn = false; fade_out(6); return GameState::FOOSHA_VILLAGE; }
                 if(isl.town_id == 2) { set_sea_spawn_near_island(prog, 2, 165, 64); prog.eb_zone_id = -1; prog.eb_has_spawn = false; fade_out(6); return GameState::SHELLS_TOWN_EXPLORE; }
                 if(isl.town_id == 3) { set_sea_spawn_near_island(prog, 3, 165, 64); prog.eb_zone_id = -1; prog.eb_has_spawn = false; fade_out(6); return GameState::ORANGE_TOWN_EXPLORE; }
                 if(isl.town_id == 4) { set_sea_spawn_near_island(prog, 4, 165, 64); prog.eb_zone_id = -1; prog.eb_has_spawn = false; fade_out(6); return GameState::SYRUP_VILLAGE_EXPLORE; }
@@ -14908,8 +15095,9 @@ if(fmi_new_zone != 0)
                     prog.loguetown_cleared = true;
                     prog.ch7_logue_beat    = 4;
                     prog.free_roam         = true;
-                    prog.log_pose_idx      = 2; // Shells Town (all 31 islands selectable on unified map)
-                    set_sea_spawn_near_island(prog, 2, 165, 64);
+                    prog.dawn_island_complete = false;
+                    prog.log_pose_idx      = 0; // Foosha Village (Dawn Island starting area; all 31 islands selectable)
+                    set_sea_spawn_near_island(prog, 0, 165, 160);
                     return GameState::WORLD_SEA_CHART;
                 }
                 else
