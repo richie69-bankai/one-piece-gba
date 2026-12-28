@@ -57,6 +57,7 @@
 #include "bn_sprite_items_luffy_pistol.h"
 #include "bn_sprite_items_luffy_idle4.h"
 #include "bn_sprite_items_luffy_gatling.h"
+#include "bn_sprite_items_luffy_bazooka.h"
 #include "bn_sprite_items_dawn_bandit.h"
 #include "bn_sprite_items_dawn_npcs.h"
 #include "bn_sprite_items_dawn_portraits.h"
@@ -1827,7 +1828,8 @@ namespace
         idle_spr.set_bg_priority(2);
         luffy.set_visible(false);
         int atk_cd = 0, pistol_t = 0, hit_fx_t = 0, meat_count = 0, step_sfx_cd = 0, hit_sfx_cd = 0;
-        bool pistol_hit_done = false, pistol_is_gatling = false;
+        bool pistol_hit_done = false;
+        int active_move = 0, hitstop_t = 0, shake_t = 0;
         Facing pistol_dir = Facing::DOWN;
 
         // Starter Bandit Camp (Foosha outskirts)
@@ -2008,7 +2010,7 @@ namespace
         for(int i = 0; i < 4; ++i) { hb_spr[i].set_bg_priority(0); hb_spr[i].set_z_order(-400); }
         bn::vector<bn::sprite_ptr, 16> hb_lbl;
         auto refresh_hotbar = [&]() {
-            static constexpr const char* CMB_LBL[4] = {"CMB: PISTOL", "CMB: GATLING", "CMB: BAZOOKA*", "CMB: MEAT"};
+            static constexpr const char* CMB_LBL[4] = {"CMB: PISTOL", "CMB: GATLING", "CMB: BAZOOKA", "CMB: MEAT"};
             static constexpr const char* ADV_LBL[4] = {"ADV: MEAT", "ADV: FISHING ROD", "ADV: PLANKS 0/3", "ADV: LOG POSE"};
             int base = combat_mode ? 0 : 2;
             for(int i = 0; i < 4; ++i)
@@ -2087,7 +2089,10 @@ namespace
             luffy_sh.set_position(lx, ly + 13);
             luffy_sh.set_z_order(200);
 
-            cam.set_position(cx, cy);
+            if(hitstop_t > 0) { --hitstop_t; continue; }
+            int shx = 0, shy = 0;
+            if(shake_t > 0) { --shake_t; shx = ((shake_t & 1) ? 2 : -2); shy = ((shake_t & 2) ? 1 : -1); }
+            cam.set_position(cx + shx, cy + shy);
             update_ocean(zr, zc, cx, cy, tick);
             // Lightweight OBJ HUD meters: Powerup/Gear (L to toggle at 100%), Stamina/Guard (R dodge + regen), HP (<25% flash)
             // Day/Night cycle (Morning -> Day -> Sunset -> Night) via subtle BG palette tint (zero extra BGs)
@@ -2135,6 +2140,10 @@ namespace
             // Port Fishing state machine (restricted to Foosha port/pier; Luffy holds rod facing water)
             if(fish_state > 0)
             {
+                luffy.set_visible(false);
+                idle_spr.set_visible(true);
+                idle_spr.set_item(bn::sprite_items::luffy_idle4, 0); // face water (DOWN)
+                idle_spr.set_position(lx, ly);
                 rod_spr.set_visible(true);
                 rod_spr.set_position(lx + 14, ly + 8);
                 rod_spr.set_z_order(-(ly.integer() + 18));
@@ -2315,16 +2324,15 @@ namespace
                 }
                 else
                 {
-                    // Bazooka (slot 2) is stubbed until frames are added: safe Pistol fallback + UI cue
-                    if(hotbar_slot == 2) bn::sound_items::sfx_menu_tab.play(0.5);
-                    pistol_is_gatling = (hotbar_slot == 1);
-                    active_move_dmg = pistol_is_gatling ? 22 : 15;
-                    atk_cd = pistol_is_gatling ? 13 : 17;
-                    pistol_t = 15;
+                    active_move = (hotbar_slot == 2) ? 2 : (hotbar_slot == 1 ? 1 : 0);
+                    active_move_dmg = (active_move == 2) ? 32 : (active_move == 1 ? 22 : 15);
+                    int cost = (active_move == 2) ? 20 : 10;
+                    atk_cd = (active_move == 1) ? 13 : (active_move == 2 ? 22 : 17);
+                    pistol_t = (active_move == 2) ? 18 : 15;
                     pistol_hit_done = false;
                     pistol_dir = dir;
-                    stamina_meter = bn::max(0, stamina_meter - 10);
-                    bn::sound_items::sfx_pistol_swing.play(0.6);
+                    stamina_meter = bn::max(0, stamina_meter - cost);
+                    bn::sound_items::sfx_pistol_swing.play(active_move == 2 ? 0.8 : 0.6);
                 }
             }
             if(hb_dirty) refresh_hotbar();
@@ -2348,7 +2356,7 @@ namespace
                 idle_spr.set_visible(false);
                 pistol_spr.set_visible(true);
                 pistol_spr.set_position(lx, ly);
-                pistol_spr.set_item(pistol_is_gatling ? bn::sprite_items::luffy_gatling : bn::sprite_items::luffy_pistol, dir_row * 3 + phase);
+                pistol_spr.set_item((active_move == 2) ? bn::sprite_items::luffy_bazooka : (active_move == 1 ? bn::sprite_items::luffy_gatling : bn::sprite_items::luffy_pistol), dir_row * 3 + phase);
                 pistol_spr.set_z_order(-(ly.integer() + 16));
                 if(phase == 1 && !pistol_hit_done)
                 {
@@ -2418,7 +2426,9 @@ namespace
                             hit_fx_t = 7;
                             if(a.hp <= 0) { ++boars_defeated; award_crew_combat_xp(prog.gp, 25); bn::sound_items::sfx_ko.play(0.8); sync_dawn_quest_gate(); }
                             else if(hit_sfx_cd == 0) { bn::sound_items::sfx_boar_hit.play(0.75); hit_sfx_cd = 6; }
-                            int kx = (ddx > 0) ? -10 : 10;
+                            int kdist = (active_move == 2) ? 22 : 10;
+                            if(active_move == 2) { hitstop_t = 4; shake_t = 8; bn::sound_items::sfx_crate_break.play(0.8); }
+                            int kx = (ddx > 0) ? -kdist : kdist;
                             if(actor_walkable(a.gx.integer() + kx, a.gy.integer())) a.gx += kx;
                         }
                     }
@@ -2593,7 +2603,9 @@ namespace
                             {
                                 b.state = 4;
                                 if(hit_sfx_cd == 0) { bn::sound_items::sfx_hit.play(0.75); hit_sfx_cd = 6; }
-                                int kx = (ddx > 0) ? -10 : 10;
+                                int kdist = (active_move == 2) ? 22 : 10;
+                                if(active_move == 2) { hitstop_t = 4; shake_t = 8; bn::sound_items::sfx_crate_break.play(0.8); }
+                                int kx = (ddx > 0) ? -kdist : kdist;
                                 if(actor_walkable(b.gx.integer() + kx, b.gy.integer())) b.gx += kx;
                             }
                         }
@@ -3716,7 +3728,7 @@ namespace
         const bn::regular_bg_item& tps_sky_item =
             (prog.gp.world_time == 2) ? bn::regular_bg_items::bg_tps_sky_sunset :
             (prog.gp.world_time == 3) ? bn::regular_bg_items::bg_tps_sky_night :
-            (prog.gp.world_time == 0) ? bn::regular_bg_items::bg_tps_sky_storm :
+            (prog.gp.world_time == 4) ? bn::regular_bg_items::bg_tps_sky_storm :
             bn::regular_bg_items::bg_tps_sky_day;
         bn::regular_bg_ptr sky = tps_sky_item.create_bg(0, 0);
 #endif
