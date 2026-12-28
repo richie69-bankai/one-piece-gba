@@ -1564,20 +1564,47 @@ namespace
 
             if(dx != 0 || dy != 0)
             {
-                // 10x6 foot box (half 5x3) at Luffy's feet; X and Y resolved separately => wall sliding
+                // 10x6 foot box (inset corner probes, see dawn_foot_clear); X and Y resolved
+                // separately => wall sliding. If an axis is blocked by a tile corner, nudge Luffy
+                // 1px sideways toward a free lane (corner forgiveness, up to 4px away).
+                auto clear = [&](bn::fixed fx, bn::fixed fy) {
+                    return dawn_foot_clear(zr, zc, fx.integer(), (fy + 10).integer());
+                };
                 bn::fixed nx = lx + dx;
-                if(dawn_world_walkable(zr, zc, nx.integer(), (ly + 10).integer(), 5, 3)) lx = nx;
+                if(dx != 0)
+                {
+                    if(clear(nx, ly)) lx = nx;
+                    else
+                    {
+                        for(int k = 1; k <= 4; ++k)
+                        {
+                            if(clear(nx, ly - k) && clear(lx, ly - 1)) { ly -= 1; break; }
+                            if(clear(nx, ly + k) && clear(lx, ly + 1)) { ly += 1; break; }
+                        }
+                    }
+                }
                 bn::fixed ny = ly + dy;
-                if(dawn_world_walkable(zr, zc, lx.integer(), (ny + 10).integer(), 5, 3)) ly = ny;
+                if(dy != 0)
+                {
+                    if(clear(lx, ny)) ly = ny;
+                    else
+                    {
+                        for(int k = 1; k <= 4; ++k)
+                        {
+                            if(clear(lx - k, ny) && clear(lx - 1, ly)) { lx -= 1; break; }
+                            if(clear(lx + k, ny) && clear(lx + 1, ly)) { lx += 1; break; }
+                        }
+                    }
+                }
 
                 // Seamless 256x256 chunk crossing: collision is global, so just re-base
                 // zone-local coords by +/-256 once the feet leave the chunk (no jump, no snag).
                 int nzr = zr, nzc = zc;
                 bn::fixed nlx = lx, nly = ly;
                 if(lx < -128 && zc > 0)                                 { nzc = zc - 1; nlx = lx + 256; }
-                else if(lx >= 128 && zc < DAWN_ZONE_COLS - 1)           { nzc = zc + 1; nlx = lx - 256; }
-                else if(ly + 10 < -128 && zr > 0)                       { nzr = zr - 1; nly = ly + 256; }
-                else if(ly + 10 >= 128 && zr < DAWN_ZONE_ROWS - 1)      { nzr = zr + 1; nly = ly - 256; }
+                if(lx >= 128 && zc < DAWN_ZONE_COLS - 1)                { nzc = zc + 1; nlx = lx - 256; }
+                if(ly + 10 < -128 && zr > 0)                            { nzr = zr - 1; nly = ly + 256; }
+                if(ly + 10 >= 128 && zr < DAWN_ZONE_ROWS - 1)           { nzr = zr + 1; nly = ly - 256; }
 
                 if(nzr != zr || nzc != zc)
                 {
