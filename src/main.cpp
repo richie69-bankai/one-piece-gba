@@ -24,6 +24,7 @@
 #include "dawn_wildlife.h"
 #include "sea_tps.h"
 #include "save_data.h"
+#include "game_progression.h"
 
 #include "bn_sprite_items_luffy_walk.h"
 #include "bn_sprite_items_luffy_combat_side.h"
@@ -685,6 +686,7 @@ namespace
         bool eb_has_spawn = false;
         bool tps_sea_spike = false;
         bool dawn_island_complete = false; // Gates sea departure from Dawn Island until story/quests unlock
+        GameProgression gp;
     };
 
     constexpr int WALK_SEQ[4] = {1, 2, 3, 2};
@@ -1162,6 +1164,208 @@ namespace
     // Legacy single-zone Foosha implementation is gated behind
     // FOOSHA_LEGACY_ZONES_ENABLED (0) so old warps/subzones do not conflict.
     // =========================================================================
+    // =========================================================================
+    // START-BUTTON 5-TAB OVERLAY (QUEST / SKILLS / CREW / BAG / SYSTEM)
+    // Uses a single compact sprite-text pool (<=48 sprites), zero extra BGs.
+    // =========================================================================
+    void run_start_menu_overlay(bn::sprite_text_generator& text_gen, WorldProgress& prog)
+    {
+        static constexpr const char* TAB_NAMES[5] = {"QUEST", "SKILLS", "CREW", "BAG", "SYSTEM"};
+        int tab = 0, cursor = 0, scroll = 0;
+        const char* status_msg = "L/R:TAB  U/D:MOVE  A:OK  B:EXIT";
+        bn::vector<bn::sprite_ptr, 48> spr;
+
+        auto item_count = [&](int t) -> int {
+            if(t == 0) return DAWN_QUEST_STEPS + MAIN_STORY_ARC_COUNT + ISLAND_STUB_COUNT;
+            if(t == 1) return LUFFY_SKILL_COUNT + LUFFY_PASSIVE_COUNT;
+            if(t == 2) return CREW_MAX_MEMBERS;
+            if(t == 3) return BAG_ITEM_COUNT;
+            return 2; // SYSTEM: Save to SRAM, Resume
+        };
+
+        auto redraw = [&]() {
+            spr.clear();
+            text_gen.set_left_alignment();
+            // Header bar: active tab + HP / SP
+            char hdr[36] = {};
+            const char* tn = TAB_NAMES[tab];
+            int k = 0;
+            hdr[k++] = '[';
+            for(int i = 0; tn[i] && k < 14; ++i) hdr[k++] = tn[i];
+            hdr[k++] = ']'; hdr[k++] = ' ';
+            hdr[k++] = 'H'; hdr[k++] = 'P'; hdr[k++] = ':';
+            int hp = prog.gp.hp;
+            if(hp >= 100) hdr[k++] = char('0' + (hp / 100) % 10);
+            if(hp >= 10)  hdr[k++] = char('0' + (hp / 10) % 10);
+            hdr[k++] = char('0' + hp % 10);
+            hdr[k++] = ' '; hdr[k++] = 'S'; hdr[k++] = 'P'; hdr[k++] = ':';
+            int sp = prog.gp.skill_points;
+            if(sp >= 10) hdr[k++] = char('0' + (sp / 10) % 10);
+            hdr[k++] = char('0' + sp % 10);
+            hdr[k] = '\0';
+            text_gen.generate(-114, -68, hdr, spr);
+
+            int total = item_count(tab);
+            constexpr int VIS = 5;
+            if(cursor < scroll) scroll = cursor;
+            if(cursor >= scroll + VIS) scroll = cursor - VIS + 1;
+            if(scroll < 0) scroll = 0;
+
+            for(int row = 0; row < VIS; ++row)
+            {
+                int idx = scroll + row;
+                if(idx >= total) break;
+                char line[36] = {};
+                int p = 0;
+                line[p++] = (idx == cursor) ? '>' : ' ';
+                line[p++] = ' ';
+
+                auto append = [&](const char* txt) {
+                    for(int i = 0; txt[i] && p < 34; ++i) line[p++] = txt[i];
+                };
+
+                if(tab == 0) // QUEST
+                {
+                    if(idx < DAWN_QUEST_STEPS)
+                    {
+                        append(idx < prog.gp.dawn_quest_step ? "[X] " : "[ ] ");
+                        append(DAWN_ISLAND_QUESTS[idx]);
+                    }
+                    else if(idx < DAWN_QUEST_STEPS + MAIN_STORY_ARC_COUNT)
+                    {
+                        int a = idx - DAWN_QUEST_STEPS;
+                        append(a <= prog.gp.story_arc ? "* " : "- ");
+                        append(MAIN_STORY_ARCS[a]);
+                    }
+                    else
+                    {
+                        append(ISLAND_STUB_NAMES[idx - DAWN_QUEST_STEPS - MAIN_STORY_ARC_COUNT]);
+                    }
+                }
+                else if(tab == 1) // SKILLS (24 Luffy nodes + 4 passives)
+                {
+                    if(idx < LUFFY_SKILL_COUNT)
+                    {
+                        bool own = (prog.gp.luffy_skills_mask & (1u << idx)) != 0u;
+                        append(own ? "[OK] " : "[");
+                        if(!own) { line[p++] = char('0' + LUFFY_SKILLS[idx].sp_cost); append("SP] "); }
+                        append(LUFFY_SKILLS[idx].name);
+                    }
+                    else
+                    {
+                        int pi = idx - LUFFY_SKILL_COUNT;
+                        bool own = (prog.gp.luffy_passives_mask & (1u << pi)) != 0u;
+                        append(own ? "[OK] " : "[");
+                        if(!own) { line[p++] = char('0' + LUFFY_PASSIVES[pi].sp_cost); append("SP] "); }
+                        append(LUFFY_PASSIVES[pi].name);
+                    }
+                }
+                else if(tab == 2) // CREW
+                {
+                    const CrewMemberState& c = prog.gp.crew[idx];
+                    append(CREW_DEFS[idx].name);
+                    if(!c.joined)
+                    {
+                        append(" (LOCKED)");
+                    }
+                    else
+                    {
+                        append(c.in_roaming_party ? " [PTY] " : " [---] ");
+                        append(STANCE_LABELS[c.ai_stance]);
+                        append(" R");
+                        line[p++] = char('0' + (c.mastery_rank % 10));
+                    }
+                }
+                else if(tab == 3) // BAG
+                {
+                    append(BAG_ITEMS[idx].name);
+                    append(" x");
+                    int q = prog.gp.bag_qty[idx];
+                    if(q >= 10) line[p++] = char('0' + (q / 10) % 10);
+                    line[p++] = char('0' + q % 10);
+                }
+                else // SYSTEM
+                {
+                    append(idx == 0 ? "SAVE TO SRAM" : "RESUME GAME");
+                }
+                line[p] = '\0';
+                text_gen.generate(-114, -44 + row * 18, line, spr);
+            }
+            text_gen.generate(-114, 62, status_msg, spr);
+            for(bn::sprite_ptr& sp_ref : spr) { sp_ref.set_bg_priority(0); sp_ref.set_z_order(-500); }
+        };
+
+        redraw();
+        while(true)
+        {
+            bn::core::update();
+            if(bn::keypad::start_pressed() || bn::keypad::b_pressed()) break;
+
+            bool dirty = false;
+            if(bn::keypad::l_pressed()) { tab = (tab + 4) % 5; cursor = 0; scroll = 0; status_msg = "L/R:TAB  U/D:MOVE  A:OK  B:EXIT"; dirty = true; }
+            else if(bn::keypad::r_pressed()) { tab = (tab + 1) % 5; cursor = 0; scroll = 0; status_msg = "L/R:TAB  U/D:MOVE  A:OK  B:EXIT"; dirty = true; }
+
+            int total = item_count(tab);
+            if(bn::keypad::up_pressed()) { cursor = (cursor + total - 1) % total; dirty = true; }
+            else if(bn::keypad::down_pressed()) { cursor = (cursor + 1) % total; dirty = true; }
+
+            if(bn::keypad::a_pressed())
+            {
+                if(tab == 1)
+                {
+                    bool ok = (cursor < LUFFY_SKILL_COUNT)
+                        ? unlock_skill(prog.gp, cursor)
+                        : unlock_passive(prog.gp, cursor - LUFFY_SKILL_COUNT);
+                    status_msg = ok ? "UNLOCKED!" : "NEED PREREQ OR MORE SP";
+                    dirty = true;
+                }
+                else if(tab == 2)
+                {
+                    if(!prog.gp.crew[cursor].joined) status_msg = "NOT RECRUITED YET";
+                    else if(toggle_roaming_party(prog.gp, cursor)) status_msg = "PARTY UPDATED (SELECT:STANCE)";
+                    else status_msg = "MAX 3 ROAMING COMPANIONS";
+                    dirty = true;
+                }
+                else if(tab == 3)
+                {
+                    status_msg = use_bag_item(prog.gp, cursor) ? "RESTORED HP!" : "CANNOT USE ITEM";
+                    dirty = true;
+                }
+                else if(tab == 4)
+                {
+                    if(cursor == 0)
+                    {
+                        SaveSlot sv;
+                        init_default_save(sv);
+                        sv.story_step = prog.gp.story_arc;
+                        sv.bounty = prog.bounty;
+                        sv.berries = prog.berries;
+                        sv.sea_king_cleared = prog.sea_king_cleared ? 1 : 0;
+                        sv.alvida_cleared = prog.alvida_cleared ? 1 : 0;
+                        sv.morgan_cleared = prog.morgan_cleared ? 1 : 0;
+                        sv.zoro_joined = prog.zoro_joined ? 1 : 0;
+                        sv.nami_joined = prog.nami_joined ? 1 : 0;
+                        sv.usopp_joined = prog.usopp_joined ? 1 : 0;
+                        sv.sanji_joined = prog.sanji_joined ? 1 : 0;
+                        save_game_sram(sv);
+                        status_msg = "SAVED TO SRAM!";
+                        dirty = true;
+                    }
+                    else break;
+                }
+            }
+            else if(tab == 2 && bn::keypad::select_pressed() && prog.gp.crew[cursor].joined)
+            {
+                cycle_crew_stance(prog.gp, cursor);
+                status_msg = "AI STANCE UPDATED";
+                dirty = true;
+            }
+
+            if(dirty) redraw();
+        }
+        spr.clear();
+    }
+
     GameState run_foosha_village(bn::sprite_text_generator& text_gen, WorldProgress& prog)
     {
 #if FOOSHA_LEGACY_ZONES_ENABLED
@@ -1608,6 +1812,11 @@ namespace
         while(true)
         {
             bn::core::update();
+            if(bn::keypad::start_pressed())
+            {
+                run_start_menu_overlay(text_gen, prog);
+                continue;
+            }
             ++tick;
             motes.update(tick);
 
@@ -1662,6 +1871,8 @@ namespace
                     {
                         a.state = 7;
                         ++meat_count;
+                        if(prog.gp.bag_qty[7] < 99) ++prog.gp.bag_qty[7];
+                        if(meat_count >= 5 && prog.gp.dawn_quest_step < 2) prog.gp.dawn_quest_step = 2;
                         refresh_hunt_hud();
                         continue;
                     }
@@ -1686,6 +1897,7 @@ namespace
                             --a.hp;
                             a.timer = 0;
                             a.state = (a.hp <= 0) ? 5 : 4;
+                            if(a.hp <= 0) award_crew_combat_xp(prog.gp, 25);
                             bn::fixed kx = (ddx > 0) ? bn::fixed(-8) : bn::fixed(8);
                             int ngx = (a.gx + kx).integer();
                             if(!dawn_tile_solid(ngx >> 4, a.gy.integer() >> 4)) a.gx += kx;
@@ -17178,6 +17390,7 @@ int main()
 
     FightStats stats = {120, 0, 1};
     WorldProgress prog = {};
+    init_game_progression(prog.gp);
     GameState state = run_title_menu(text_gen, prog);
     bn::core::update(); // Flush title screen BG/sprite VRAM before entering first scene
 
