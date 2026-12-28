@@ -84,56 +84,75 @@ if os.path.exists(_ALA_SRC):
             print(f"[ALA OK] graphics/{_zname}.bmp (512x512, 9b/{len(_pal)}c) | tiles={_nt}/960 | PSNR={_st.get('psnr_db', _st.get('psnr', 0)):.2f} dB")
 
 # =============================================================================
-# DAWN ISLAND FULL ISLAND (3072x3072 -> 6x6 = 36 CONNECTED 512x512 4BPP ZONES)
-# Shared 9-bank (144-color) 15-bit GBA master palette across all 36 zones
-# so terrain colors stay 100% consistent across every border (zero seam pops).
+# DAWN ISLAND FULL ISLAND (3072x3072 -> 12x12 GRID OF 256x256 4BPP CHUNKS)
+# Max raw unique 8x8 tiles per 256x256 chunk is 910 <= 960 -> ZERO lossy tile
+# merging! Shared 9-bank (144-color) 15-bit GBA master palette prevents border
+# seam pops; pure-ocean chunks share a single 2-tile bg_dawn_ocean.bmp.
 # =============================================================================
 _DAWN_SRC = "raw_maps/dawn_island/dawn_island_3072x3072.png"
-_DAWN_ZONES = [(f"bg_dawn_z{r}_{c}", r, c) for r in range(6) for c in range(6)]
 
 if os.path.exists(_DAWN_SRC):
-    _need_dawn = [z for z in _DAWN_ZONES if not (os.path.exists(f"graphics/{z[0]}.bmp") and os.path.exists(f"graphics/{z[0]}.json"))]
-    if _need_dawn:
+    _need_ocean = not (os.path.exists("graphics/bg_dawn_ocean.bmp") and os.path.exists("graphics/bg_dawn_ocean.json"))
+    # Check if we need to generate any 256x256 chunk (fast check via sentinel chunk c7_9 Foosha)
+    _need_chunks = _need_ocean or not (os.path.exists("graphics/bg_dawn_c7_9.bmp") and os.path.exists("graphics/bg_dawn_c7_9.json"))
+    if _need_chunks:
         import sys as _sys
         import numpy as _np
         _sys.path.insert(0, "tools")
         import img_to_gba_map as _i2g
         _dawn_arr = _i2g.snap_gba_15bit(_np.array(_PILImage.open(_DAWN_SRC).convert("RGB"), dtype=_np.uint8))
-        # Build one shared 9-bank (144-color) 15-bit GBA master palette from a strided
-        # full-island 512x512 tile sample (8x8 blocks sampled every 6th tile across 3072x3072)
+        # Build one shared 9-bank (144-color) 15-bit GBA master palette across the full 3072x3072 map
         _sample_blocks = _dawn_arr.reshape(384, 8, 384, 8, 3)[::6, :, ::6, :, :].reshape(512, 512, 3)
         _, _, _dawn_pal = _i2g.quantize_4bpp_multibank(_sample_blocks, num_banks=9, em_iters=12, seed=42)
-        # Reshape shared palette banks (9, 15, 3) excluding slot-0 magenta
         _banks_rgb = _np.array([[_dawn_pal[b * 16 + s] for s in range(1, 16)] for b in range(9)], dtype=_np.float32)
         _pw = _i2g.PERCEPTUAL_SQRT_W.astype(_np.float32)
-        _banks_w = _banks_rgb * _pw[None, None, :]  # (9, 15, 3)
+        _banks_w = _banks_rgb * _pw[None, None, :]
 
-        for _zname, _zr, _zc in _need_dawn:
-            _sub = _dawn_arr[_zr * 512 : (_zr + 1) * 512, _zc * 512 : (_zc + 1) * 512]
-            _tiles = _sub.reshape(64, 8, 64, 8, 3).transpose(0, 2, 1, 3, 4).reshape(4096, 64, 3)
-            # Assign each 8x8 tile to the best shared bank (0..8) and local index (1..15)
+        def _quantize_dawn_256(_sub, _label):
+            _tiles = _sub.reshape(32, 8, 32, 8, 3).transpose(0, 2, 1, 3, 4).reshape(1024, 64, 3)
             _keys = (_tiles[..., 0].astype(_np.int32) << 16) | (_tiles[..., 1].astype(_np.int32) << 8) | _tiles[..., 2].astype(_np.int32)
             _uk, _inv = _np.unique(_keys.reshape(-1), return_inverse=True)
-            _tcid = _inv.reshape(4096, 64)
+            _tcid = _inv.reshape(1024, 64)
             _urgb = _np.stack([((_uk >> 16) & 0xFF), ((_uk >> 8) & 0xFF), (_uk & 0xFF)], axis=1).astype(_np.float32)
-            _uw = _urgb * _pw[None, :]  # (U, 3)
-            # Distance from each unique color to each bank's 15 colors -> (9, U)
+            _uw = _urgb * _pw[None, :]
             _best_err_b = _np.empty((9, len(_uk)), dtype=_np.float32)
             _best_slot_b = _np.empty((9, len(_uk)), dtype=_np.uint8)
             for _b in range(9):
-                _diff = _uw[:, None, :] - _banks_w[_b][None, :, :]  # (U, 15, 3)
-                _d2 = (_diff * _diff).sum(axis=2)                   # (U, 15)
+                _diff = _uw[:, None, :] - _banks_w[_b][None, :, :]
+                _d2 = (_diff * _diff).sum(axis=2)
                 _sl = _np.argmin(_d2, axis=1)
                 _best_slot_b[_b] = (_sl + 1).astype(_np.uint8)
                 _best_err_b[_b] = _d2[_np.arange(len(_uk)), _sl]
-            # Per-tile total bank error -> (9, 4096)
             _tile_bank_err = _best_err_b[:, _tcid].sum(axis=2)
             _tb = _np.argmin(_tile_bank_err, axis=0).astype(_np.uint8)
-            _tl = _best_slot_b[_tb[:, None], _tcid].reshape(4096, 8, 8)
+            _tl = _best_slot_b[_tb[:, None], _tcid].reshape(1024, 8, 8)
             _idx, _recon, _st = _i2g.dedup_and_merge_tiles(_sub, _tb, _tl, _dawn_pal, max_tiles=960)
-            _nt = _i2g.verify_gba_4bpp_bmp(_idx, _dawn_pal, num_banks=9, max_tiles=960, label=_zname)
-            _i2g.write_bmp_8bpp(f"graphics/{_zname}.bmp", _idx, 512, 512, _dawn_pal)
-            _i2g.write_butano_json(f"graphics/{_zname}.json", colors_count=len(_dawn_pal))
-            print(f"[DAWN OK] graphics/{_zname}.bmp (512x512, 9b/{len(_dawn_pal)}c) | tiles={_nt}/960 | PSNR={_st.get('psnr_db', _st.get('psnr', 0)):.2f} dB")
+            _nt = _i2g.verify_gba_4bpp_bmp(_idx, _dawn_pal, num_banks=9, max_tiles=960, label=_label)
+            _i2g.write_bmp_8bpp(f"graphics/{_label}.bmp", _idx, 256, 256, _dawn_pal)
+            _i2g.write_butano_json(f"graphics/{_label}.json", colors_count=len(_dawn_pal))
+            return _nt, _st.get('psnr_db', _st.get('psnr', 0.0))
+
+        if _need_ocean:
+            _nt, _psnr = _quantize_dawn_256(_dawn_arr[0:256, 0:256], "bg_dawn_ocean")
+            print(f"[DAWN256 OK] graphics/bg_dawn_ocean.bmp (256x256, 9b/144c) | tiles={_nt}/960 | PSNR={_psnr:.2f} dB")
+
+        _max_nt = 0
+        _total_nt = 0
+        _land_cnt = 0
+        for _r in range(12):
+            for _c in range(12):
+                _sub = _dawn_arr[_r * 256 : (_r + 1) * 256, _c * 256 : (_c + 1) * 256]
+                _raw_t = _sub.reshape(32, 8, 32, 8, 3).transpose(0, 2, 1, 3, 4).reshape(1024, 192)
+                if len(_np.unique(_raw_t, axis=0)) <= 4:
+                    continue  # Pure ocean -> uses shared bg_dawn_ocean
+                _cname = f"bg_dawn_c{_r}_{_c}"
+                if not (os.path.exists(f"graphics/{_cname}.bmp") and os.path.exists(f"graphics/{_cname}.json")):
+                    _nt, _psnr = _quantize_dawn_256(_sub, _cname)
+                    _max_nt = max(_max_nt, _nt)
+                    _total_nt += _nt
+                    _land_cnt += 1
+        if _land_cnt:
+            print(f"[DAWN256 DONE] Generated {_land_cnt} land/coast 256x256 chunks | max_tiles={_max_nt}/960 | total_tiles={_total_nt}")
+
 
 

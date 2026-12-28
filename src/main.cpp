@@ -160,6 +160,91 @@
 #include "bn_regular_bg_items_bg_dawn_z5_3.h"
 #include "bn_regular_bg_items_bg_dawn_z5_4.h"
 #include "bn_regular_bg_items_bg_dawn_z5_5.h"
+#include "bn_regular_bg_items_bg_dawn_ocean.h"
+#include "bn_regular_bg_items_bg_dawn_c2_3.h"
+#include "bn_regular_bg_items_bg_dawn_c2_4.h"
+#include "bn_regular_bg_items_bg_dawn_c2_5.h"
+#include "bn_regular_bg_items_bg_dawn_c2_6.h"
+#include "bn_regular_bg_items_bg_dawn_c2_7.h"
+#include "bn_regular_bg_items_bg_dawn_c2_8.h"
+#include "bn_regular_bg_items_bg_dawn_c2_9.h"
+#include "bn_regular_bg_items_bg_dawn_c3_1.h"
+#include "bn_regular_bg_items_bg_dawn_c3_2.h"
+#include "bn_regular_bg_items_bg_dawn_c3_3.h"
+#include "bn_regular_bg_items_bg_dawn_c3_4.h"
+#include "bn_regular_bg_items_bg_dawn_c3_5.h"
+#include "bn_regular_bg_items_bg_dawn_c3_6.h"
+#include "bn_regular_bg_items_bg_dawn_c3_7.h"
+#include "bn_regular_bg_items_bg_dawn_c3_8.h"
+#include "bn_regular_bg_items_bg_dawn_c3_9.h"
+#include "bn_regular_bg_items_bg_dawn_c3_10.h"
+#include "bn_regular_bg_items_bg_dawn_c4_1.h"
+#include "bn_regular_bg_items_bg_dawn_c4_2.h"
+#include "bn_regular_bg_items_bg_dawn_c4_3.h"
+#include "bn_regular_bg_items_bg_dawn_c4_4.h"
+#include "bn_regular_bg_items_bg_dawn_c4_5.h"
+#include "bn_regular_bg_items_bg_dawn_c4_6.h"
+#include "bn_regular_bg_items_bg_dawn_c4_7.h"
+#include "bn_regular_bg_items_bg_dawn_c4_8.h"
+#include "bn_regular_bg_items_bg_dawn_c4_9.h"
+#include "bn_regular_bg_items_bg_dawn_c4_10.h"
+#include "bn_regular_bg_items_bg_dawn_c5_0.h"
+#include "bn_regular_bg_items_bg_dawn_c5_1.h"
+#include "bn_regular_bg_items_bg_dawn_c5_2.h"
+#include "bn_regular_bg_items_bg_dawn_c5_3.h"
+#include "bn_regular_bg_items_bg_dawn_c5_4.h"
+#include "bn_regular_bg_items_bg_dawn_c5_5.h"
+#include "bn_regular_bg_items_bg_dawn_c5_6.h"
+#include "bn_regular_bg_items_bg_dawn_c5_7.h"
+#include "bn_regular_bg_items_bg_dawn_c5_8.h"
+#include "bn_regular_bg_items_bg_dawn_c5_9.h"
+#include "bn_regular_bg_items_bg_dawn_c5_10.h"
+#include "bn_regular_bg_items_bg_dawn_c5_11.h"
+#include "bn_regular_bg_items_bg_dawn_c6_0.h"
+#include "bn_regular_bg_items_bg_dawn_c6_1.h"
+#include "bn_regular_bg_items_bg_dawn_c6_2.h"
+#include "bn_regular_bg_items_bg_dawn_c6_3.h"
+#include "bn_regular_bg_items_bg_dawn_c6_4.h"
+#include "bn_regular_bg_items_bg_dawn_c6_5.h"
+#include "bn_regular_bg_items_bg_dawn_c6_6.h"
+#include "bn_regular_bg_items_bg_dawn_c6_7.h"
+#include "bn_regular_bg_items_bg_dawn_c6_8.h"
+#include "bn_regular_bg_items_bg_dawn_c6_9.h"
+#include "bn_regular_bg_items_bg_dawn_c6_10.h"
+#include "bn_regular_bg_items_bg_dawn_c6_11.h"
+#include "bn_regular_bg_items_bg_dawn_c7_0.h"
+#include "bn_regular_bg_items_bg_dawn_c7_1.h"
+#include "bn_regular_bg_items_bg_dawn_c7_2.h"
+#include "bn_regular_bg_items_bg_dawn_c7_3.h"
+#include "bn_regular_bg_items_bg_dawn_c7_4.h"
+#include "bn_regular_bg_items_bg_dawn_c7_5.h"
+#include "bn_regular_bg_items_bg_dawn_c7_6.h"
+#include "bn_regular_bg_items_bg_dawn_c7_7.h"
+#include "bn_regular_bg_items_bg_dawn_c7_8.h"
+#include "bn_regular_bg_items_bg_dawn_c7_9.h"
+#include "bn_regular_bg_items_bg_dawn_c7_10.h"
+#include "bn_regular_bg_items_bg_dawn_c7_11.h"
+#include "bn_regular_bg_items_bg_dawn_c8_0.h"
+#include "bn_regular_bg_items_bg_dawn_c8_1.h"
+#include "bn_regular_bg_items_bg_dawn_c8_2.h"
+#include "bn_regular_bg_items_bg_dawn_c8_3.h"
+#include "bn_regular_bg_items_bg_dawn_c8_4.h"
+#include "bn_regular_bg_items_bg_dawn_c8_5.h"
+#include "bn_regular_bg_items_bg_dawn_c8_6.h"
+#include "bn_regular_bg_items_bg_dawn_c8_7.h"
+#include "bn_regular_bg_items_bg_dawn_c8_8.h"
+#include "bn_regular_bg_items_bg_dawn_c8_9.h"
+#include "bn_regular_bg_items_bg_dawn_c8_10.h"
+#include "bn_regular_bg_items_bg_dawn_c8_11.h"
+#include "bn_regular_bg_items_bg_dawn_c9_0.h"
+#include "bn_regular_bg_items_bg_dawn_c9_1.h"
+#include "bn_regular_bg_items_bg_dawn_c9_2.h"
+#include "bn_regular_bg_items_bg_dawn_c9_3.h"
+#include "bn_regular_bg_items_bg_dawn_c9_4.h"
+#include "bn_regular_bg_items_bg_dawn_c9_5.h"
+#include "bn_regular_bg_items_bg_dawn_c9_6.h"
+#include "bn_regular_bg_items_bg_dawn_c9_7.h"
+#include "bn_regular_bg_items_bg_dawn_c9_8.h"
 #include "bn_regular_bg_items_eb_st_z1_harbor.h"
 #include "bn_regular_bg_items_eb_st_int_foobar.h"
 #include "bn_regular_bg_items_eb_st_z2_main_st.h"
@@ -1370,25 +1455,49 @@ namespace
         bn::fixed cy = clamp_fx(ly, bn::fixed(DAWN_CAM_MIN_Y), bn::fixed(DAWN_CAM_MAX_Y));
         bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
 
-        static const bn::regular_bg_item* const DAWN_ZONE_BGS[36] = {
-            &bn::regular_bg_items::bg_dawn_z0_0, &bn::regular_bg_items::bg_dawn_z0_1, &bn::regular_bg_items::bg_dawn_z0_2,
-            &bn::regular_bg_items::bg_dawn_z0_3, &bn::regular_bg_items::bg_dawn_z0_4, &bn::regular_bg_items::bg_dawn_z0_5,
-            &bn::regular_bg_items::bg_dawn_z1_0, &bn::regular_bg_items::bg_dawn_z1_1, &bn::regular_bg_items::bg_dawn_z1_2,
-            &bn::regular_bg_items::bg_dawn_z1_3, &bn::regular_bg_items::bg_dawn_z1_4, &bn::regular_bg_items::bg_dawn_z1_5,
-            &bn::regular_bg_items::bg_dawn_z2_0, &bn::regular_bg_items::bg_dawn_z2_1, &bn::regular_bg_items::bg_dawn_z2_2,
-            &bn::regular_bg_items::bg_dawn_z2_3, &bn::regular_bg_items::bg_dawn_z2_4, &bn::regular_bg_items::bg_dawn_z2_5,
-            &bn::regular_bg_items::bg_dawn_z3_0, &bn::regular_bg_items::bg_dawn_z3_1, &bn::regular_bg_items::bg_dawn_z3_2,
-            &bn::regular_bg_items::bg_dawn_z3_3, &bn::regular_bg_items::bg_dawn_z3_4, &bn::regular_bg_items::bg_dawn_z3_5,
-            &bn::regular_bg_items::bg_dawn_z4_0, &bn::regular_bg_items::bg_dawn_z4_1, &bn::regular_bg_items::bg_dawn_z4_2,
-            &bn::regular_bg_items::bg_dawn_z4_3, &bn::regular_bg_items::bg_dawn_z4_4, &bn::regular_bg_items::bg_dawn_z4_5,
-            &bn::regular_bg_items::bg_dawn_z5_0, &bn::regular_bg_items::bg_dawn_z5_1, &bn::regular_bg_items::bg_dawn_z5_2,
-            &bn::regular_bg_items::bg_dawn_z5_3, &bn::regular_bg_items::bg_dawn_z5_4, &bn::regular_bg_items::bg_dawn_z5_5
+        static const bn::regular_bg_item* const DAWN_ZONE_BGS[144] = {
+            &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean,
+            &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean,
+            &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean,
+            &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean,
+            &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean,
+            &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean,
+            &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_c2_3,
+            &bn::regular_bg_items::bg_dawn_c2_4, &bn::regular_bg_items::bg_dawn_c2_5, &bn::regular_bg_items::bg_dawn_c2_6, &bn::regular_bg_items::bg_dawn_c2_7,
+            &bn::regular_bg_items::bg_dawn_c2_8, &bn::regular_bg_items::bg_dawn_c2_9, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean,
+            &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_c3_1, &bn::regular_bg_items::bg_dawn_c3_2, &bn::regular_bg_items::bg_dawn_c3_3,
+            &bn::regular_bg_items::bg_dawn_c3_4, &bn::regular_bg_items::bg_dawn_c3_5, &bn::regular_bg_items::bg_dawn_c3_6, &bn::regular_bg_items::bg_dawn_c3_7,
+            &bn::regular_bg_items::bg_dawn_c3_8, &bn::regular_bg_items::bg_dawn_c3_9, &bn::regular_bg_items::bg_dawn_c3_10, &bn::regular_bg_items::bg_dawn_ocean,
+            &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_c4_1, &bn::regular_bg_items::bg_dawn_c4_2, &bn::regular_bg_items::bg_dawn_c4_3,
+            &bn::regular_bg_items::bg_dawn_c4_4, &bn::regular_bg_items::bg_dawn_c4_5, &bn::regular_bg_items::bg_dawn_c4_6, &bn::regular_bg_items::bg_dawn_c4_7,
+            &bn::regular_bg_items::bg_dawn_c4_8, &bn::regular_bg_items::bg_dawn_c4_9, &bn::regular_bg_items::bg_dawn_c4_10, &bn::regular_bg_items::bg_dawn_ocean,
+            &bn::regular_bg_items::bg_dawn_c5_0, &bn::regular_bg_items::bg_dawn_c5_1, &bn::regular_bg_items::bg_dawn_c5_2, &bn::regular_bg_items::bg_dawn_c5_3,
+            &bn::regular_bg_items::bg_dawn_c5_4, &bn::regular_bg_items::bg_dawn_c5_5, &bn::regular_bg_items::bg_dawn_c5_6, &bn::regular_bg_items::bg_dawn_c5_7,
+            &bn::regular_bg_items::bg_dawn_c5_8, &bn::regular_bg_items::bg_dawn_c5_9, &bn::regular_bg_items::bg_dawn_c5_10, &bn::regular_bg_items::bg_dawn_c5_11,
+            &bn::regular_bg_items::bg_dawn_c6_0, &bn::regular_bg_items::bg_dawn_c6_1, &bn::regular_bg_items::bg_dawn_c6_2, &bn::regular_bg_items::bg_dawn_c6_3,
+            &bn::regular_bg_items::bg_dawn_c6_4, &bn::regular_bg_items::bg_dawn_c6_5, &bn::regular_bg_items::bg_dawn_c6_6, &bn::regular_bg_items::bg_dawn_c6_7,
+            &bn::regular_bg_items::bg_dawn_c6_8, &bn::regular_bg_items::bg_dawn_c6_9, &bn::regular_bg_items::bg_dawn_c6_10, &bn::regular_bg_items::bg_dawn_c6_11,
+            &bn::regular_bg_items::bg_dawn_c7_0, &bn::regular_bg_items::bg_dawn_c7_1, &bn::regular_bg_items::bg_dawn_c7_2, &bn::regular_bg_items::bg_dawn_c7_3,
+            &bn::regular_bg_items::bg_dawn_c7_4, &bn::regular_bg_items::bg_dawn_c7_5, &bn::regular_bg_items::bg_dawn_c7_6, &bn::regular_bg_items::bg_dawn_c7_7,
+            &bn::regular_bg_items::bg_dawn_c7_8, &bn::regular_bg_items::bg_dawn_c7_9, &bn::regular_bg_items::bg_dawn_c7_10, &bn::regular_bg_items::bg_dawn_c7_11,
+            &bn::regular_bg_items::bg_dawn_c8_0, &bn::regular_bg_items::bg_dawn_c8_1, &bn::regular_bg_items::bg_dawn_c8_2, &bn::regular_bg_items::bg_dawn_c8_3,
+            &bn::regular_bg_items::bg_dawn_c8_4, &bn::regular_bg_items::bg_dawn_c8_5, &bn::regular_bg_items::bg_dawn_c8_6, &bn::regular_bg_items::bg_dawn_c8_7,
+            &bn::regular_bg_items::bg_dawn_c8_8, &bn::regular_bg_items::bg_dawn_c8_9, &bn::regular_bg_items::bg_dawn_c8_10, &bn::regular_bg_items::bg_dawn_c8_11,
+            &bn::regular_bg_items::bg_dawn_c9_0, &bn::regular_bg_items::bg_dawn_c9_1, &bn::regular_bg_items::bg_dawn_c9_2, &bn::regular_bg_items::bg_dawn_c9_3,
+            &bn::regular_bg_items::bg_dawn_c9_4, &bn::regular_bg_items::bg_dawn_c9_5, &bn::regular_bg_items::bg_dawn_c9_6, &bn::regular_bg_items::bg_dawn_c9_7,
+            &bn::regular_bg_items::bg_dawn_c9_8, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean,
+            &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean,
+            &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean,
+            &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean,
+            &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean,
+            &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean,
+            &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean
         };
 
         bn::optional<bn::regular_bg_ptr> bg;
         auto load_dawn_zone = [&](int r, int c) {
             int zi = r * DAWN_ZONE_COLS + c;
-            BN_ASSERT(zi >= 0 && zi < 36, "Dawn Island zone index out of range: ", zi);
+            BN_ASSERT(zi >= 0 && zi < 144, "Dawn Island chunk index out of range: ", zi);
             bg.reset();
             bg = DAWN_ZONE_BGS[zi]->create_bg(0, 0);
             bg->set_camera(cam);
@@ -1433,7 +1542,9 @@ namespace
             luffy_sh.set_position(lx, ly + 13);
             luffy_sh.set_z_order(200);
 
-            update_camera_512(cam, cx, cy, lx, ly);
+            cx = clamp_fx(lx, bn::fixed(DAWN_CAM_MIN_X), bn::fixed(DAWN_CAM_MAX_X));
+            cy = clamp_fx(ly, bn::fixed(DAWN_CAM_MIN_Y), bn::fixed(DAWN_CAM_MAX_Y));
+            cam.set_position(cx, cy);
 
             // Sea departure is strictly locked behind prog.dawn_island_complete (false by default).
             if(prog.dawn_island_complete && debug_skip_pressed())
@@ -1458,17 +1569,17 @@ namespace
                 bn::fixed ny = ly + dy;
                 if(dawn_world_walkable(zr, zc, lx.integer(), (ny + 10).integer(), 4, 3)) ly = ny;
 
-                // Smooth 512x512 edge-cross transitions across the 6x6 Dawn Island grid
+                // Smooth 256x256 edge-cross transitions across the 12x12 Dawn Island grid
                 int nzr = zr, nzc = zc;
                 bn::fixed nlx = lx, nly = ly;
-                if(lx < -246 && zc > 0 && dawn_world_walkable(zr, zc - 1, 236, (ly + 10).integer(), 4, 3))
-                { nzc = zc - 1; nlx = 236; nly = clamp_fx(ly, bn::fixed(-236), bn::fixed(236)); }
-                else if(lx > 246 && zc < DAWN_ZONE_COLS - 1 && dawn_world_walkable(zr, zc + 1, -236, (ly + 10).integer(), 4, 3))
-                { nzc = zc + 1; nlx = -236; nly = clamp_fx(ly, bn::fixed(-236), bn::fixed(236)); }
-                else if(ly < -246 && zr > 0 && dawn_world_walkable(zr - 1, zc, lx.integer(), 236 + 10, 4, 3))
-                { nzr = zr - 1; nlx = clamp_fx(lx, bn::fixed(-236), bn::fixed(236)); nly = 236; }
-                else if(ly > 246 && zr < DAWN_ZONE_ROWS - 1 && dawn_world_walkable(zr + 1, zc, lx.integer(), -236 + 10, 4, 3))
-                { nzr = zr + 1; nlx = clamp_fx(lx, bn::fixed(-236), bn::fixed(236)); nly = -236; }
+                if(lx < -120 && zc > 0 && dawn_world_walkable(zr, zc - 1, 112, (ly + 10).integer(), 4, 3))
+                { nzc = zc - 1; nlx = 112; nly = clamp_fx(ly, bn::fixed(-112), bn::fixed(102)); }
+                else if(lx > 120 && zc < DAWN_ZONE_COLS - 1 && dawn_world_walkable(zr, zc + 1, -112, (ly + 10).integer(), 4, 3))
+                { nzc = zc + 1; nlx = -112; nly = clamp_fx(ly, bn::fixed(-112), bn::fixed(102)); }
+                else if(ly + 10 < -120 && zr > 0 && dawn_world_walkable(zr - 1, zc, lx.integer(), 112, 4, 3))
+                { nzr = zr - 1; nlx = clamp_fx(lx, bn::fixed(-112), bn::fixed(112)); nly = 102; }
+                else if(ly + 10 > 120 && zr < DAWN_ZONE_ROWS - 1 && dawn_world_walkable(zr + 1, zc, lx.integer(), -112, 4, 3))
+                { nzr = zr + 1; nlx = clamp_fx(lx, bn::fixed(-112), bn::fixed(112)); nly = -122; }
 
                 if(nzr != zr || nzc != zc)
                 {

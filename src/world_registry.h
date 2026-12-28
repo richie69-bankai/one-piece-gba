@@ -653,30 +653,30 @@ constexpr EbZoneMeta EB_ZONES[EB_ZONE_COUNT] = {
 
 
 // =============================================================================
-// DAWN ISLAND FULL ISLAND (3072x3072 -> 6x6 GRID OF 512x512 4BPP ZONES)
-// Active Foosha Village starting area. Compile-time gate disables legacy
-// Foosha main zones / subzones so old warps do not conflict with the 6x6 grid.
+// DAWN ISLAND FULL ISLAND (3072x3072 -> 12x12 GRID OF 256x256 4BPP CHUNKS)
+// Active Foosha Village starting area (zero lossy tile-merging; max 910 tiles).
+// Compile-time gate disables legacy Foosha main zones / subzones.
 // =============================================================================
 #ifndef FOOSHA_LEGACY_ZONES_ENABLED
 #define FOOSHA_LEGACY_ZONES_ENABLED 0
 #endif
 
-constexpr int DAWN_ZONE_COLS = 6;
-constexpr int DAWN_ZONE_ROWS = 6;
-constexpr int DAWN_START_ROW = 3;      // z3_4 (Foosha Village main road)
-constexpr int DAWN_START_COL = 4;
-constexpr int DAWN_SPAWN_WX  = 200;    // CSV (156, 120) -> world (2504, 1928)
-constexpr int DAWN_SPAWN_WY  = 136;
-constexpr int DAWN_CAM_MIN_X = -136;
-constexpr int DAWN_CAM_MAX_X =  136;
-constexpr int DAWN_CAM_MIN_Y = -176;
-constexpr int DAWN_CAM_MAX_Y =  176;
+constexpr int DAWN_ZONE_COLS = 12;
+constexpr int DAWN_ZONE_ROWS = 12;
+constexpr int DAWN_START_ROW = 7;      // c7_9 (Foosha Village open main road)
+constexpr int DAWN_START_COL = 9;
+constexpr int DAWN_SPAWN_WX  = 72;     // CSV (156, 121) ROAD(8), feet at (72, 24)
+constexpr int DAWN_SPAWN_WY  = 14;     // sprite center = feet_y(24) - 10
+constexpr int DAWN_CAM_MIN_X = -8;
+constexpr int DAWN_CAM_MAX_X =  8;
+constexpr int DAWN_CAM_MIN_Y = -48;
+constexpr int DAWN_CAM_MAX_Y =  48;
 
 // 192x192 CSV collision bitmask (6 x uint32_t = 192 bits/row; bit=1 is SOLID).
-// Walkable IDs: MEADOW(4), GRASS(5), FOREST(6), ROAD(8), BRIDGE(9), PIER(10),
-//               PLAZA(12), FIELD(15), SCRAPYARD(16), STAIRS(18).
-// Solid IDs:    OCEAN(0), SHALLOW(1), SURF(2), RIVER(3), CLIFF(7), WALL(11),
-//               BUILDING(13), CASTLE(14), FOUNTAIN(17), TREE(19).
+// ONLY SOLID: OCEAN(0), SHALLOW(1), SURF(2), RIVER(3), CLIFF(7), WALL(11),
+//             BUILDING(13), CASTLE(14), TREE(19).
+// WALKABLE:   MEADOW(4), GRASS(5), FOREST(6), ROAD(8), BRIDGE(9), PIER(10),
+//             PLAZA(12), FIELD(15), SCRAPYARD(16), FOUNTAIN(17), STAIRS(18).
 constexpr uint32_t COLL_DAWN_192x192[192][6] = {
     {0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu},
     {0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu},
@@ -802,8 +802,8 @@ constexpr uint32_t COLL_DAWN_192x192[192][6] = {
     {0x3FC3FFFFu, 0xEFA1F800u, 0x7BFE0001u, 0x00700000u, 0xC0FF8780u, 0xFFFF80F3u},
     {0x3F91FFFFu, 0xEFA1F884u, 0x7BFE0001u, 0x017A1000u, 0xCFFF87C1u, 0xFFFF00F3u},
     {0x3F81FFFFu, 0xEFA1FC00u, 0x7BFE0001u, 0x00180000u, 0xCFFF83E0u, 0xFFFFC0F3u},
-    {0xBF51FFFFu, 0x0FA1FC24u, 0x78000C00u, 0x405C0000u, 0xCFFF81F8u, 0xFFFFE003u},
-    {0x7F03FFFFu, 0x0021FC00u, 0x00000C00u, 0x000C0001u, 0x0F0000FCu, 0xFFFFF700u},
+    {0xBF51FFFFu, 0x0FA1FC24u, 0x78000000u, 0x405C0000u, 0xCFFF81F8u, 0xFFFFE003u},
+    {0x7F03FFFFu, 0x0021FC00u, 0x00000000u, 0x000C0001u, 0x0F0000FCu, 0xFFFFF700u},
     {0x7F17FFFFu, 0xC029FC80u, 0x01F00003u, 0x06044011u, 0xFC00040Eu, 0xFFFFFF8Fu},
     {0x7F07FFFFu, 0xCF40FC00u, 0x3DF38073u, 0x07840001u, 0xE400000Eu, 0xFFFFFFFCu},
     {0x7F07FFFFu, 0xCF45F154u, 0x3DF38073u, 0x4FCC0011u, 0xE6060006u, 0xFFFFFFFCu},
@@ -881,15 +881,15 @@ inline bool dawn_tile_solid(int tx, int ty)
 inline bool dawn_world_walkable(int zr, int zc, int wx, int wy, int half_w, int half_h)
 {
     if(zr < 0 || zr >= DAWN_ZONE_ROWS || zc < 0 || zc >= DAWN_ZONE_COLS) return false;
-    int px0 = wx - half_w + 256;
-    int px1 = wx + half_w + 256;
-    int py0 = wy - half_h + 256;
-    int py1 = wy + half_h + 256;
-    if(px0 < 0 || px1 >= 512 || py0 < 0 || py1 >= 512) return false;
-    int tx0 = zc * 32 + (px0 >> 4);
-    int tx1 = zc * 32 + (px1 >> 4);
-    int ty0 = zr * 32 + (py0 >> 4);
-    int ty1 = zr * 32 + (py1 >> 4);
+    int px0 = wx - half_w + 128;
+    int px1 = wx + half_w + 128;
+    int py0 = wy - half_h + 128;
+    int py1 = wy + half_h + 128;
+    if(px0 < 0 || px1 >= 256 || py0 < 0 || py1 >= 256) return false;
+    int tx0 = zc * 16 + (px0 >> 4);
+    int tx1 = zc * 16 + (px1 >> 4);
+    int ty0 = zr * 16 + (py0 >> 4);
+    int ty1 = zr * 16 + (py1 >> 4);
     for(int ty = ty0; ty <= ty1; ++ty)
         for(int tx = tx0; tx <= tx1; ++tx)
             if(dawn_tile_solid(tx, ty)) return false;
