@@ -13028,7 +13028,8 @@ def write_collision_header(foosha_64, shells_town_128, orange_192, syrup_192, ba
     # non-FMI islands. FMI zones keep real mask-sourced collision (>0% blocked).
     ZERO64 = [0] * 64
     ZERO192 = [[0, 0, 0] for _ in range(192)]
-    foosha_64 = ZERO64
+    # Foosha uses its real BFS-verified mask (was wrongly forced to ZERO64 = no collision)
+    foosha_64 = foosha_64 if foosha_64 is not None else ZERO64
     shells_town_128 = ZERO192
     orange_192 = ZERO192
     syrup_192 = ZERO192

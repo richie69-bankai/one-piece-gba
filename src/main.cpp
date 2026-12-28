@@ -1079,13 +1079,13 @@ namespace
             if(dx != 0 || dy != 0)
             {
                 bn::fixed nx = lx + dx;
-                if(map_box_walkable(COLL_FOOSHA, nx.integer(), (ly + 10).integer(), 5, 4) &&
+                if(map_box_walkable(COLL_FOOSHA, nx.integer(), (ly + 11).integer(), 5, 3) &&
                    !npc_blocked(nx, ly, npc_x, npc_y, 3))
                 {
                     lx = nx;
                 }
                 bn::fixed ny = ly + dy;
-                if(map_box_walkable(COLL_FOOSHA, lx.integer(), (ny + 10).integer(), 5, 4) &&
+                if(map_box_walkable(COLL_FOOSHA, lx.integer(), (ny + 11).integer(), 5, 3) &&
                    !npc_blocked(lx, ny, npc_x, npc_y, 3))
                 {
                     ly = ny;
