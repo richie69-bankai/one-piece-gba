@@ -1579,9 +1579,8 @@ namespace
         auto refresh_hunt_hud = [&]() {
             hunt_hud.clear();
             if(meat_count <= 0) return;
-            bn::string<24> msg;
-            bn::ostringstream oss(msg);
-            oss << "MEAT: " << meat_count << "/5";
+            char msg[12] = "MEAT: 0/5";
+            msg[6] = char('0' + bn::min(9, meat_count));
             text_gen.set_left_alignment();
             text_gen.generate(-112, -70, msg, hunt_hud);
             for(bn::sprite_ptr& sp : hunt_hud) { sp.set_bg_priority(0); sp.set_z_order(-300); }
@@ -1771,7 +1770,7 @@ namespace
                     else if(a.state == 2) fr = BOAR_RUN_BASE + ((tick >> 2) & 3);
                     else if(a.state == 3) fr = BOAR_ATTACK_BASE + ((tick >> 3) & 3);
                     else if(a.state == 4) fr = BOAR_HURT_BASE + ((a.timer >> 3) & 1);
-                    else if(a.state == 5) fr = BOAR_DEATH_BASE + bn::min(3, int(a.timer / 7));
+                    else if(a.state == 5) fr = BOAR_DEATH_BASE + bn::min(3, a.timer / 7);
                     if(!sp) { sp = bn::sprite_items::dawn_boar.create_sprite(wx, wy, fr); sp->set_camera(cam); sp->set_bg_priority(2); }
                     else { sp->set_item(bn::sprite_items::dawn_boar, fr); sp->set_position(wx, wy); }
                     sp->set_horizontal_flip(a.flip_x);
