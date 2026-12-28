@@ -98,6 +98,29 @@ def main():
     cur0.paste(ui07.crop((0, 32, 16, 48)), (0, 0))
     cur1 = tint_rgba(cur0, (255, 224, 80))
     save_4bpp_sheet([cur0, cur1], 16, 16, "hud_cursor")
+    ui02 = Image.open(os.path.join(SRC, "02.png")).convert("RGBA")
+    slot_24 = ui02.crop((4, 20, 28, 44))
+    def make_slot(tint_rgb=None, hi=False):
+        c = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+        im = tint_rgba(slot_24, tint_rgb) if tint_rgb else slot_24
+        c.paste(im, (4, 4), im)
+        if hi:
+            a = np.asarray(c).copy()
+            # Crisp 2px gold selection border around the 24x24 slot
+            a[3:5, 3:29] = [255, 224, 64, 255]
+            a[27:29, 3:29] = [255, 224, 64, 255]
+            a[3:29, 3:5] = [255, 224, 64, 255]
+            a[3:29, 27:29] = [255, 224, 64, 255]
+            c = Image.fromarray(a, "RGBA")
+        return c
+    hotbar = [
+        make_slot((168, 72, 64), False),   # 0: Combat slot
+        make_slot((224, 96, 80), True),    # 1: Combat selected
+        make_slot((72, 136, 176), False),  # 2: Adventure slot
+        make_slot((96, 176, 224), True),   # 3: Adventure selected
+    ]
+    save_4bpp_sheet(hotbar, 32, 32, "hud_hotbar")
+
 
 
 if __name__ == "__main__":

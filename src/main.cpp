@@ -59,6 +59,7 @@
 #include "bn_sprite_items_dawn_npcs.h"
 #include "bn_sprite_items_dawn_portraits.h"
 #include "bn_sprite_items_dawn_textbox.h"
+#include "bn_sprite_items_hud_hotbar.h"
 #include "bn_sprite_items_port_landmarks.h"
 #include "bn_sprite_items_foosha_sea_l.h"
 #include "bn_sprite_items_foosha_sea_r.h"
@@ -1945,6 +1946,35 @@ namespace
         hud_hp.set_bg_priority(0);  hud_hp.set_z_order(-400);
         hud_pwr.set_bg_priority(0); hud_pwr.set_z_order(-400);
         hud_sta.set_bg_priority(0); hud_sta.set_z_order(-400);
+
+        // Dual-Mode 4-Slot Hotbar (Combat vs Adventure) using Pixel UI Pack 3 OBJ sprites
+        bool combat_mode = false;
+        int combat_timer = 0, hotbar_slot = 0, dodge_iframes = 0, b_hold_t = 0;
+        int active_move_dmg = 15;
+        bn::sprite_ptr hb_spr[4] = {
+            bn::sprite_items::hud_hotbar.create_sprite(-48, 64, 3),
+            bn::sprite_items::hud_hotbar.create_sprite(-16, 64, 2),
+            bn::sprite_items::hud_hotbar.create_sprite( 16, 64, 2),
+            bn::sprite_items::hud_hotbar.create_sprite( 48, 64, 2),
+        };
+        for(int i = 0; i < 4; ++i) { hb_spr[i].set_bg_priority(0); hb_spr[i].set_z_order(-400); }
+        bn::vector<bn::sprite_ptr, 16> hb_lbl;
+        auto refresh_hotbar = [&]() {
+            static constexpr const char* CMB_LBL[4] = {"CMB: PISTOL", "CMB: GATLING", "CMB: BAZOOKA", "CMB: MEAT"};
+            static constexpr const char* ADV_LBL[4] = {"ADV: MEAT", "ADV: FISHING ROD", "ADV: PLANKS 0/3", "ADV: LOG POSE"};
+            int base = combat_mode ? 0 : 2;
+            for(int i = 0; i < 4; ++i)
+                hb_spr[i].set_item(bn::sprite_items::hud_hotbar, base + (i == hotbar_slot ? 1 : 0));
+            hb_lbl.clear();
+            text_gen.set_center_alignment();
+            text_gen.generate(0, 44, combat_mode ? CMB_LBL[hotbar_slot] : ADV_LBL[hotbar_slot], hb_lbl);
+            for(bn::sprite_ptr& sp : hb_lbl) { sp.set_bg_priority(0); sp.set_z_order(-410); }
+        };
+        auto set_hotbar_visible = [&](bool vis) {
+            for(int i = 0; i < 4; ++i) hb_spr[i].set_visible(vis);
+            for(bn::sprite_ptr& sp : hb_lbl) sp.set_visible(vis);
+        };
+        refresh_hotbar();
         bn::vector<bn::sprite_ptr, 12> hunt_hud;
         auto refresh_hunt_hud = [&]() {
             hunt_hud.clear();
@@ -1973,7 +2003,10 @@ namespace
             bn::core::update();
             if(bn::keypad::start_pressed())
             {
+                set_hotbar_visible(false);
                 run_start_menu_overlay(text_gen, prog);
+                set_hotbar_visible(true);
+                refresh_hotbar();
                 continue;
             }
             ++tick;
@@ -1995,16 +2028,74 @@ namespace
             // Lightweight OBJ HUD meters: Powerup/Gear (L to toggle at 100%), Stamina/Guard (R dodge + regen), HP (<25% flash)
             if(step_sfx_cd > 0) --step_sfx_cd;
             if(hit_sfx_cd > 0) --hit_sfx_cd;
-            if(bn::keypad::l_pressed() && power_meter >= 100 && !gear_active) { gear_active = true; bn::sound_items::sfx_gear_toggle.play(0.8); }
+            if(dodge_iframes > 0) --dodge_iframes;
+
+            // Hotbar L/R slot navigation, SELECT manual mode flip, and auto-return to Adventure after ~5s
+            bool hb_dirty = false;
+            if(bn::keypad::l_pressed()) { hotbar_slot = (hotbar_slot + 3) & 3; bn::sound_items::sfx_menu_tab.play(0.45); hb_dirty = true; }
+            else if(bn::keypad::r_pressed()) { hotbar_slot = (hotbar_slot + 1) & 3; bn::sound_items::sfx_menu_tab.play(0.45); hb_dirty = true; }
+            if(bn::keypad::select_pressed())
+            {
+                combat_mode = !combat_mode;
+                combat_timer = combat_mode ? 300 : 0;
+                bn::sound_items::sfx_menu_tab.play(0.55);
+                hb_dirty = true;
+            }
+            if(combat_mode && combat_timer > 0 && --combat_timer == 0)
+            {
+                combat_mode = false;
+                hb_dirty = true;
+            }
+            // Gear / Powerup Mode toggle when Powerup meter reaches 100% (L+R)
+            if(power_meter >= 100 && !gear_active && bn::keypad::l_held() && bn::keypad::r_held())
+            {
+                gear_active = true;
+                bn::sound_items::sfx_gear_toggle.play(0.8);
+            }
             if(gear_active)
             {
                 if((tick % 4) == 0 && --power_meter <= 0) { power_meter = 0; gear_active = false; }
             }
-            if(bn::keypad::r_pressed() && stamina_meter >= 25)
+
+            // Quick Item / Tool helper (used on B in Adventure Mode or Hold B in Combat Mode)
+            auto use_quick_item = [&]() {
+                if(hotbar_slot == 0 || (combat_mode && hotbar_slot == 3))
+                {
+                    if(use_bag_item(prog.gp, 0) || use_bag_item(prog.gp, 1))
+                        bn::sound_items::sfx_pickup.play(0.75);
+                    else
+                        bn::sound_items::sfx_menu_tab.play(0.4);
+                }
+                else if(hotbar_slot == 1) bn::sound_items::sfx_dash.play(0.55);     // Fishing Rod cast
+                else if(hotbar_slot == 2) bn::sound_items::sfx_menu_ok.play(0.55);  // Repair Planks
+                else                      bn::sound_items::sfx_menu_tab.play(0.5);  // Compass/Log Pose
+            };
+
+            // B button: Quick Dodge/Dash in Combat Mode (hold B for item), Quick Item in Adventure Mode
+            if(combat_mode)
             {
-                stamina_meter -= 25;
-                bn::sound_items::sfx_dash.play(0.65);
-                if(!gear_active && power_meter < 100) power_meter = bn::min(100, power_meter + 15);
+                if(bn::keypad::b_pressed() && stamina_meter >= 25 && dodge_iframes == 0)
+                {
+                    stamina_meter -= 25;
+                    dodge_iframes = 14;
+                    if(!gear_active && power_meter < 100) power_meter = bn::min(100, power_meter + 15);
+                    int dox = (dir == Facing::LEFT) ? -14 : (dir == Facing::RIGHT ? 14 : 0);
+                    int doy = (dir == Facing::UP) ? -14 : (dir == Facing::DOWN ? 14 : 0);
+                    if(dawn_foot_clear(zr, zc, (lx + dox).integer(), ly.integer())) lx += dox;
+                    if(dawn_foot_clear(zr, zc, lx.integer(), (ly + doy).integer())) ly += doy;
+                    dust.set_visible(true);
+                    dust.set_position(lx, ly + 12);
+                    dust.set_z_order(200);
+                    dust_t = 9;
+                    bn::sound_items::sfx_dash.play(0.65);
+                }
+                if(bn::keypad::b_held()) { if(++b_hold_t == 18) use_quick_item(); }
+                else b_hold_t = 0;
+            }
+            else
+            {
+                b_hold_t = 0;
+                if(bn::keypad::b_pressed()) use_quick_item();
             }
             if((tick % 3) == 0 && stamina_meter < 100) ++stamina_meter;
 
@@ -2049,25 +2140,41 @@ namespace
             }
             if(talk_npc >= 0 && bn::keypad::a_pressed())
             {
+                set_hotbar_visible(false);
                 run_dawn_dialogue(talk_npc);
+                set_hotbar_visible(true);
+                refresh_hotbar();
                 continue;
             }
 
-            if(atk_cd == 0 && pistol_t == 0 && (bn::keypad::a_pressed() || bn::keypad::b_pressed()))
+            if(atk_cd == 0 && pistol_t == 0 && bn::keypad::a_pressed())
             {
-                atk_cd = 18;
-                pistol_t = 15;
-                pistol_hit_done = false;
-                pistol_dir = dir;
-                stamina_meter = bn::max(0, stamina_meter - 12);
-                bn::sound_items::sfx_pistol_swing.play(0.6);
+                if(!combat_mode) { combat_mode = true; hb_dirty = true; }
+                combat_timer = 300;
+                if(hotbar_slot == 3)
+                {
+                    use_quick_item();
+                    atk_cd = 12;
+                }
+                else
+                {
+                    int cost = (hotbar_slot == 2) ? 20 : 10;
+                    active_move_dmg = (hotbar_slot == 2) ? 30 : (hotbar_slot == 1 ? 22 : 15);
+                    atk_cd = (hotbar_slot == 1) ? 13 : (hotbar_slot == 2 ? 22 : 17);
+                    pistol_t = 15;
+                    pistol_hit_done = false;
+                    pistol_dir = dir;
+                    stamina_meter = bn::max(0, stamina_meter - cost);
+                    bn::sound_items::sfx_pistol_swing.play(0.6);
+                }
             }
+            if(hb_dirty) refresh_hotbar();
 
             int l_gx = zc * 256 + lx.integer() + 128;
             int l_gy = zr * 256 + ly.integer() + 128;
             bool pistol_active_hit = false;
             int atk_gx = l_gx, atk_gy = l_gy;
-            int atk_dmg = gear_active ? 25 : 15;
+            int atk_dmg = active_move_dmg + (gear_active ? 10 : 0);
 
             if(pistol_t > 0)
             {
@@ -2331,7 +2438,7 @@ namespace
                     }
                     else if(b.state == 3) // ACTIVE melee swing
                     {
-                        if(b.timer == 2 && dist_sq < 28 * 28 && prog.gp.hp > 5)
+                        if(b.timer == 2 && dist_sq < 28 * 28 && dodge_iframes == 0 && prog.gp.hp > 5)
                             prog.gp.hp = bn::max(1, prog.gp.hp - 6);
                         if(++b.timer >= 14) { b.state = 0; b.timer = 0; }
                     }
@@ -2347,6 +2454,8 @@ namespace
                     }
                     else if(dist_sq < 72 * 72)
                     {
+                        if(!combat_mode) { combat_mode = true; refresh_hotbar(); }
+                        combat_timer = 300;
                         b.flip_x = (ddx < 0);
                         if(dist_sq < 24 * 24)
                         {
