@@ -55,6 +55,8 @@
 #include "bn_sprite_items_hud_meters.h"
 #include "bn_sprite_items_hud_cursor.h"
 #include "bn_sprite_items_luffy_pistol.h"
+#include "bn_sprite_items_luffy_idle4.h"
+#include "bn_sprite_items_luffy_gatling.h"
 #include "bn_sprite_items_dawn_bandit.h"
 #include "bn_sprite_items_dawn_npcs.h"
 #include "bn_sprite_items_dawn_portraits.h"
@@ -1820,8 +1822,12 @@ namespace
         pistol_spr.set_camera(cam);
         pistol_spr.set_bg_priority(2);
         pistol_spr.set_visible(false);
+        bn::sprite_ptr idle_spr = bn::sprite_items::luffy_idle4.create_sprite(lx, ly, 0);
+        idle_spr.set_camera(cam);
+        idle_spr.set_bg_priority(2);
+        luffy.set_visible(false);
         int atk_cd = 0, pistol_t = 0, hit_fx_t = 0, meat_count = 0, step_sfx_cd = 0, hit_sfx_cd = 0;
-        bool pistol_hit_done = false;
+        bool pistol_hit_done = false, pistol_is_gatling = false;
         Facing pistol_dir = Facing::DOWN;
 
         // Starter Bandit Camp (Foosha outskirts)
@@ -2002,7 +2008,7 @@ namespace
         for(int i = 0; i < 4; ++i) { hb_spr[i].set_bg_priority(0); hb_spr[i].set_z_order(-400); }
         bn::vector<bn::sprite_ptr, 16> hb_lbl;
         auto refresh_hotbar = [&]() {
-            static constexpr const char* CMB_LBL[4] = {"CMB: PISTOL", "CMB: GATLING", "CMB: BAZOOKA", "CMB: MEAT"};
+            static constexpr const char* CMB_LBL[4] = {"CMB: PISTOL", "CMB: GATLING", "CMB: BAZOOKA*", "CMB: MEAT"};
             static constexpr const char* ADV_LBL[4] = {"ADV: MEAT", "ADV: FISHING ROD", "ADV: PLANKS 0/3", "ADV: LOG POSE"};
             int base = combat_mode ? 0 : 2;
             for(int i = 0; i < 4; ++i)
@@ -2309,13 +2315,15 @@ namespace
                 }
                 else
                 {
-                    int cost = (hotbar_slot == 2) ? 20 : 10;
-                    active_move_dmg = (hotbar_slot == 2) ? 30 : (hotbar_slot == 1 ? 22 : 15);
-                    atk_cd = (hotbar_slot == 1) ? 13 : (hotbar_slot == 2 ? 22 : 17);
+                    // Bazooka (slot 2) is stubbed until frames are added: safe Pistol fallback + UI cue
+                    if(hotbar_slot == 2) bn::sound_items::sfx_menu_tab.play(0.5);
+                    pistol_is_gatling = (hotbar_slot == 1);
+                    active_move_dmg = pistol_is_gatling ? 22 : 15;
+                    atk_cd = pistol_is_gatling ? 13 : 17;
                     pistol_t = 15;
                     pistol_hit_done = false;
                     pistol_dir = dir;
-                    stamina_meter = bn::max(0, stamina_meter - cost);
+                    stamina_meter = bn::max(0, stamina_meter - 10);
                     bn::sound_items::sfx_pistol_swing.play(0.6);
                 }
             }
@@ -2337,9 +2345,10 @@ namespace
                 else if(pistol_dir == Facing::RIGHT) { dir_row = 3; ox = 32;  oy = 0;   }
                 int phase = (pistol_t >= 10) ? 0 : (pistol_t >= 4 ? 1 : 2);
                 luffy.set_visible(false);
+                idle_spr.set_visible(false);
                 pistol_spr.set_visible(true);
                 pistol_spr.set_position(lx, ly);
-                pistol_spr.set_item(bn::sprite_items::luffy_pistol, dir_row * 3 + phase);
+                pistol_spr.set_item(pistol_is_gatling ? bn::sprite_items::luffy_gatling : bn::sprite_items::luffy_pistol, dir_row * 3 + phase);
                 pistol_spr.set_z_order(-(ly.integer() + 16));
                 if(phase == 1 && !pistol_hit_done)
                 {
@@ -2350,7 +2359,7 @@ namespace
                 if(pistol_t == 0)
                 {
                     pistol_spr.set_visible(false);
-                    luffy.set_visible(true);
+                    idle_spr.set_visible(true);
                 }
             }
 
@@ -2822,13 +2831,22 @@ namespace
                         dust_t = 9;
                     }
                 }
+                if(pistol_t == 0) { idle_spr.set_visible(false); luffy.set_visible(true); }
                 set_luffy_walk(luffy, dir, (tick / 6) & 7);
             }
             else
             {
                 walk_t = 0; walk_s = 0;
-                set_luffy_walk(luffy, dir, 0);
-                apply_breath(luffy, tick, 7);
+                if(pistol_t == 0)
+                {
+                    int idir = (dir == Facing::UP) ? 1 : (dir == Facing::LEFT ? 2 : (dir == Facing::RIGHT ? 3 : 0));
+                    luffy.set_visible(false);
+                    idle_spr.set_visible(true);
+                    idle_spr.set_item(bn::sprite_items::luffy_idle4, idir);
+                    idle_spr.set_position(lx, ly);
+                    idle_spr.set_z_order(-(ly.integer() + 14));
+                    apply_breath(idle_spr, tick, 7);
+                }
             }
             luffy.set_position(lx, ly);
         }
