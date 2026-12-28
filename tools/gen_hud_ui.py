@@ -64,14 +64,14 @@ def tint_rgba(im, rgb_target):
 
 
 def make_bar(frame_48, fill_48, frac, color_rgb, border_tint=None):
-    canvas = Image.new("RGBA", (64, 16), (0, 0, 0, 0))
+    canvas = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
     fr = tint_rgba(frame_48, border_tint) if border_tint else frame_48
-    canvas.paste(fr, (8, 0), fr)
+    canvas.paste(fr, (8, 8), fr)
     if frac > 0:
         fl = tint_rgba(fill_48, color_rgb)
         crop_w = max(4, int(round(42 * frac)))
         sub = fl.crop((3, 0, 3 + crop_w, 16))
-        canvas.paste(sub, (11, 0), sub)
+        canvas.paste(sub, (11, 8), sub)
     return canvas
 
 
@@ -91,7 +91,7 @@ def main():
     meters.append(make_bar(frame_48, fill_48, 1.0, (255, 240, 128), (255, 224, 96)))  # 12: Powerup pulse
     for f in (0.0, 0.25, 0.5, 0.75, 1.0):                                     # 13..17: Stamina/Guard
         meters.append(make_bar(frame_48, fill_48, f, (48, 208, 144)))
-    save_4bpp_sheet(meters, 64, 16, "hud_meters")
+    save_4bpp_sheet(meters, 64, 32, "hud_meters")
 
     ui07 = Image.open(os.path.join(SRC, "07.png")).convert("RGBA")
     cur0 = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
