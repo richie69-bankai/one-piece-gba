@@ -1564,22 +1564,20 @@ namespace
 
             if(dx != 0 || dy != 0)
             {
+                // 10x6 foot box (half 5x3) at Luffy's feet; X and Y resolved separately => wall sliding
                 bn::fixed nx = lx + dx;
-                if(dawn_world_walkable(zr, zc, nx.integer(), (ly + 10).integer(), 4, 3)) lx = nx;
+                if(dawn_world_walkable(zr, zc, nx.integer(), (ly + 10).integer(), 5, 3)) lx = nx;
                 bn::fixed ny = ly + dy;
-                if(dawn_world_walkable(zr, zc, lx.integer(), (ny + 10).integer(), 4, 3)) ly = ny;
+                if(dawn_world_walkable(zr, zc, lx.integer(), (ny + 10).integer(), 5, 3)) ly = ny;
 
-                // Smooth 256x256 edge-cross transitions across the 12x12 Dawn Island grid
+                // Seamless 256x256 chunk crossing: collision is global, so just re-base
+                // zone-local coords by +/-256 once the feet leave the chunk (no jump, no snag).
                 int nzr = zr, nzc = zc;
                 bn::fixed nlx = lx, nly = ly;
-                if(lx < -120 && zc > 0 && dawn_world_walkable(zr, zc - 1, 112, (ly + 10).integer(), 4, 3))
-                { nzc = zc - 1; nlx = 112; nly = clamp_fx(ly, bn::fixed(-112), bn::fixed(102)); }
-                else if(lx > 120 && zc < DAWN_ZONE_COLS - 1 && dawn_world_walkable(zr, zc + 1, -112, (ly + 10).integer(), 4, 3))
-                { nzc = zc + 1; nlx = -112; nly = clamp_fx(ly, bn::fixed(-112), bn::fixed(102)); }
-                else if(ly + 10 < -120 && zr > 0 && dawn_world_walkable(zr - 1, zc, lx.integer(), 112, 4, 3))
-                { nzr = zr - 1; nlx = clamp_fx(lx, bn::fixed(-112), bn::fixed(112)); nly = 102; }
-                else if(ly + 10 > 120 && zr < DAWN_ZONE_ROWS - 1 && dawn_world_walkable(zr + 1, zc, lx.integer(), -112, 4, 3))
-                { nzr = zr + 1; nlx = clamp_fx(lx, bn::fixed(-112), bn::fixed(112)); nly = -122; }
+                if(lx < -128 && zc > 0)                                 { nzc = zc - 1; nlx = lx + 256; }
+                else if(lx >= 128 && zc < DAWN_ZONE_COLS - 1)           { nzc = zc + 1; nlx = lx - 256; }
+                else if(ly + 10 < -128 && zr > 0)                       { nzr = zr - 1; nly = ly + 256; }
+                else if(ly + 10 >= 128 && zr < DAWN_ZONE_ROWS - 1)      { nzr = zr + 1; nly = ly - 256; }
 
                 if(nzr != zr || nzc != zc)
                 {
