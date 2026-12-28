@@ -49,6 +49,8 @@
 #include "bn_sprite_items_dawn_ocean.h"
 #include "bn_sprite_items_dawn_boar.h"
 #include "bn_sprite_items_dawn_fauna.h"
+#include "bn_sprite_items_hud_meters.h"
+#include "bn_sprite_items_hud_cursor.h"
 #include "bn_sprite_items_port_landmarks.h"
 #include "bn_sprite_items_foosha_sea_l.h"
 #include "bn_sprite_items_foosha_sea_r.h"
@@ -1174,6 +1176,10 @@ namespace
         int tab = 0, cursor = 0, scroll = 0;
         const char* status_msg = "L/R:TAB  U/D:MOVE  A:OK  B:EXIT";
         bn::vector<bn::sprite_ptr, 48> spr;
+        bn::sprite_ptr cur_spr = bn::sprite_items::hud_cursor.create_sprite(-116, -44, 0);
+        cur_spr.set_bg_priority(0);
+        cur_spr.set_z_order(-501);
+        int menu_tick = 0;
 
         auto item_count = [&](int t) -> int {
             if(t == 0) return DAWN_QUEST_STEPS + MAIN_STORY_ARC_COUNT + ISLAND_STUB_COUNT;
@@ -1299,6 +1305,11 @@ namespace
         while(true)
         {
             bn::core::update();
+            ++menu_tick;
+            int bob = ((menu_tick >> 3) & 3);
+            if(bob == 3) bob = 1;
+            cur_spr.set_position(-116 + bob, -44 + (cursor - scroll) * 18);
+            cur_spr.set_item(bn::sprite_items::hud_cursor, (menu_tick >> 4) & 1);
             if(bn::keypad::start_pressed() || bn::keypad::b_pressed()) break;
 
             bool dirty = false;
@@ -1784,6 +1795,14 @@ namespace
         hit_fx.set_bg_priority(2);
         hit_fx.set_visible(false);
         int atk_cd = 0, hit_fx_t = 0, meat_count = 0;
+        int power_meter = 0, stamina_meter = 100;
+        bool gear_active = false;
+        bn::sprite_ptr hud_hp  = bn::sprite_items::hud_meters.create_sprite(-88, -68, 6);
+        bn::sprite_ptr hud_pwr = bn::sprite_items::hud_meters.create_sprite(-88, -56, 7);
+        bn::sprite_ptr hud_sta = bn::sprite_items::hud_meters.create_sprite(-88, -44, 17);
+        hud_hp.set_bg_priority(0);  hud_hp.set_z_order(-400);
+        hud_pwr.set_bg_priority(0); hud_pwr.set_z_order(-400);
+        hud_sta.set_bg_priority(0); hud_sta.set_z_order(-400);
         bn::vector<bn::sprite_ptr, 12> hunt_hud;
         auto refresh_hunt_hud = [&]() {
             hunt_hud.clear();
@@ -1791,7 +1810,7 @@ namespace
             char msg[12] = "MEAT: 0/5";
             msg[6] = char('0' + bn::min(9, meat_count));
             text_gen.set_left_alignment();
-            text_gen.generate(-112, -70, msg, hunt_hud);
+            text_gen.generate(-44, -70, msg, hunt_hud);
             for(bn::sprite_ptr& sp : hunt_hud) { sp.set_bg_priority(0); sp.set_z_order(-300); }
         };
 
@@ -1831,6 +1850,27 @@ namespace
 
             cam.set_position(cx, cy);
             update_ocean(zr, zc, cx, cy, tick);
+            // Lightweight OBJ HUD meters: Powerup/Gear (L to toggle at 100%), Stamina/Guard (R dodge + regen), HP (<25% flash)
+            if(bn::keypad::l_pressed() && power_meter >= 100 && !gear_active) gear_active = true;
+            if(gear_active)
+            {
+                if((tick % 4) == 0 && --power_meter <= 0) { power_meter = 0; gear_active = false; }
+            }
+            if(bn::keypad::r_pressed() && stamina_meter >= 25)
+            {
+                stamina_meter -= 25;
+                if(!gear_active && power_meter < 100) power_meter = bn::min(100, power_meter + 15);
+            }
+            if((tick % 3) == 0 && stamina_meter < 100) ++stamina_meter;
+
+            int hp_pct = (prog.gp.max_hp > 0) ? (prog.gp.hp * 100 / prog.gp.max_hp) : 0;
+            int hp_fr = (hp_pct <= 0) ? 0 : (hp_pct < 25 ? (((tick >> 3) & 1) ? 1 : 2) : (2 + bn::min(4, (hp_pct - 1) / 20)));
+            int pwr_fr = (power_meter >= 100) ? (((tick >> 3) & 1) ? 12 : 11) : (7 + bn::min(4, power_meter / 25));
+            int sta_fr = 13 + bn::min(4, stamina_meter / 25);
+            hud_hp.set_item(bn::sprite_items::hud_meters, hp_fr);
+            hud_pwr.set_item(bn::sprite_items::hud_meters, pwr_fr);
+            hud_sta.set_item(bn::sprite_items::hud_meters, sta_fr);
+
             // Dawn Island wildlife update, boar hunting (A/B to punch), and camera-culled rendering
             if(atk_cd > 0) --atk_cd;
             if(hit_fx_t > 0 && --hit_fx_t == 0) hit_fx.set_visible(false);
@@ -1841,6 +1881,7 @@ namespace
             if(do_atk)
             {
                 atk_cd = 12;
+                stamina_meter = bn::max(0, stamina_meter - 12);
                 int ox = (dir == Facing::LEFT) ? -18 : (dir == Facing::RIGHT ? 18 : 0);
                 int oy = (dir == Facing::UP) ? -18 : (dir == Facing::DOWN ? 18 : 0);
                 atk_gx += ox; atk_gy += oy;
@@ -1893,6 +1934,7 @@ namespace
                         if(hx * hx + hy * hy < 30 * 30)
                         {
                             --a.hp;
+                            if(!gear_active && power_meter < 100) power_meter = bn::min(100, power_meter + 20);
                             a.timer = 0;
                             a.state = (a.hp <= 0) ? 5 : 4;
                             if(a.hp <= 0) award_crew_combat_xp(prog.gp, 25);
