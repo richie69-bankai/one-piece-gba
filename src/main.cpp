@@ -1338,8 +1338,6 @@ namespace
                         SaveSlot sv;
                         init_default_save(sv);
                         sv.story_step = prog.gp.story_arc;
-                        sv.bounty = prog.bounty;
-                        sv.berries = prog.berries;
                         sv.sea_king_cleared = prog.sea_king_cleared ? 1 : 0;
                         sv.alvida_cleared = prog.alvida_cleared ? 1 : 0;
                         sv.morgan_cleared = prog.morgan_cleared ? 1 : 0;
