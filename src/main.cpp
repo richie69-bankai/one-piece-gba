@@ -1568,7 +1568,7 @@ namespace
                 // separately => wall sliding. If an axis is blocked by a tile corner, nudge Luffy
                 // 1px sideways toward a free lane (corner forgiveness, up to 4px away).
                 auto clear = [&](bn::fixed fx, bn::fixed fy) {
-                    return dawn_foot_clear(zr, zc, fx.integer(), (fy + 10).integer());
+                    return dawn_foot_clear(zr, zc, fx.integer(), fy.integer());
                 };
                 bn::fixed nx = lx + dx;
                 if(dx != 0)
