@@ -1840,8 +1840,42 @@ namespace
         };
         // Outdoor Dawn Island NPCs (Makino, Mayor Woop Slap, Curly Dadan) & OBJ Dialogue Textbox
         bn::optional<bn::sprite_ptr> npc_spr[DAWN_NPC_COUNT];
-        int boars_defeated = 0, bandits_defeated = 0;
-        bool talked_dadan = false;
+        int boars_defeated = 0, bandits_defeated = 0, luffy_hurt_cd = 0;
+        bool talked_dadan = false, makino_quest_done = false, mayor_quest_done = false;
+
+        // Reset aggro & return all active boars/bandits to their camp/trail home positions
+        auto reset_all_aggro = [&]() {
+            for(int i = 0; i < DAWN_WILDLIFE_COUNT; ++i)
+            {
+                if(wl[i].state < 5)
+                {
+                    wl[i].gx = wl[i].home_gx; wl[i].gy = wl[i].home_gy;
+                    wl[i].vx = 0; wl[i].vy = 0;
+                    wl[i].state = 0; wl[i].timer = 30;
+                }
+            }
+            for(int i = 0; i < DAWN_BANDIT_COUNT; ++i)
+            {
+                if(bd[i].state < 5)
+                {
+                    bd[i].gx = bd[i].home_gx; bd[i].gy = bd[i].home_gy;
+                    bd[i].state = 0; bd[i].timer = 0;
+                }
+            }
+        };
+
+        auto sync_dawn_quest_gate = [&]() {
+            if(boars_defeated > 0) makino_quest_done = true;
+            if(bandits_defeated >= 2) mayor_quest_done = true;
+            int done = (makino_quest_done ? 1 : 0) + (mayor_quest_done ? 1 : 0);
+            if(prog.gp.dawn_quest_step < done) prog.gp.dawn_quest_step = uint8_t(done);
+            if(makino_quest_done && mayor_quest_done && !prog.dawn_island_complete)
+            {
+                prog.dawn_island_complete = true;
+                if(prog.gp.dawn_quest_step < 4) prog.gp.dawn_quest_step = 4;
+                bn::sound_items::sfx_stage_clear.play(0.85);
+            }
+        };
 
         auto run_dawn_dialogue = [&](int npc_id) {
             struct DlgLine { uint8_t portrait; const char* l1; const char* l2; };
@@ -1879,13 +1913,12 @@ namespace
             {
                 talked_dadan = true;
                 if(prog.gp.dawn_quest_step < 3) prog.gp.dawn_quest_step = 3;
-                if(boars_defeated > 0 && bandits_defeated >= 2)
+                if(makino_quest_done && mayor_quest_done)
                 {
-                    prog.gp.dawn_quest_step = 5;
+                    prog.gp.dawn_quest_step = 4;
                     prog.dawn_island_complete = true;
-                    bn::sound_items::sfx_stage_clear.play(0.85);
-                    lines[0] = {3, "DADAN: Tch! You're strong", "enough now, brat! Go sail!"};
-                    lines[1] = {0, "LUFFY: Shishishi! Dock", "departure is unlocked!"};
+                    lines[0] = {3, "DADAN: Tch! You're strong", "enough now, brat! Head to"};
+                    lines[1] = {0, "LUFFY: Foosha Dock! (Dinghy", "departure swap ready soon!)"};
                 }
                 else
                 {
@@ -2029,6 +2062,7 @@ namespace
             if(step_sfx_cd > 0) --step_sfx_cd;
             if(hit_sfx_cd > 0) --hit_sfx_cd;
             if(dodge_iframes > 0) --dodge_iframes;
+            if(luffy_hurt_cd > 0) --luffy_hurt_cd;
 
             // Hotbar L/R slot navigation, SELECT manual mode flip, and auto-return to Adventure after ~5s
             bool hb_dirty = false;
@@ -2256,7 +2290,7 @@ namespace
                             hit_fx.set_z_order(-250);
                             hit_fx.set_visible(true);
                             hit_fx_t = 7;
-                            if(a.hp <= 0) { ++boars_defeated; award_crew_combat_xp(prog.gp, 25); bn::sound_items::sfx_ko.play(0.8); }
+                            if(a.hp <= 0) { ++boars_defeated; award_crew_combat_xp(prog.gp, 25); bn::sound_items::sfx_ko.play(0.8); sync_dawn_quest_gate(); }
                             else if(hit_sfx_cd == 0) { bn::sound_items::sfx_boar_hit.play(0.75); hit_sfx_cd = 6; }
                             int kx = (ddx > 0) ? -10 : 10;
                             if(actor_walkable(a.gx.integer() + kx, a.gy.integer())) a.gx += kx;
@@ -2270,6 +2304,12 @@ namespace
                             if(dist_sq < 30 * 30)
                             {
                                 a.state = 3; // Giant Boar ATTACK
+                                if((tick & 31) == 0 && dodge_iframes == 0 && luffy_hurt_cd == 0)
+                                {
+                                    prog.gp.hp = bn::max(0, prog.gp.hp - 10);
+                                    luffy_hurt_cd = 28;
+                                    bn::sound_items::sfx_boar_hit.play(0.7);
+                                }
                             }
                             else if(a.state == 0 && a.timer > 0)
                             {
@@ -2418,6 +2458,7 @@ namespace
                                 b.state = 5;
                                 ++bandits_defeated;
                                 award_crew_combat_xp(prog.gp, 20);
+                                sync_dawn_quest_gate();
                                 prog.gp.skill_points = uint16_t(prog.gp.skill_points + 1);
                                 bn::sound_items::sfx_crate_break.play(0.75);
                                 continue;
@@ -2438,8 +2479,12 @@ namespace
                     }
                     else if(b.state == 3) // ACTIVE melee swing
                     {
-                        if(b.timer == 2 && dist_sq < 28 * 28 && dodge_iframes == 0 && prog.gp.hp > 5)
-                            prog.gp.hp = bn::max(1, prog.gp.hp - 6);
+                        if(b.timer == 2 && dist_sq < 28 * 28 && dodge_iframes == 0 && luffy_hurt_cd == 0)
+                        {
+                            prog.gp.hp = bn::max(0, prog.gp.hp - 8);
+                            luffy_hurt_cd = 24;
+                            bn::sound_items::sfx_hit.play(0.7);
+                        }
                         if(++b.timer >= 14) { b.state = 0; b.timer = 0; }
                     }
                     else if(over_leash)
@@ -2494,6 +2539,52 @@ namespace
                 bsp->set_z_order(-(by + 14));
             }
             for(int k = bd_used; k < BANDIT_POOL; ++k) bd_spr[k].reset();
+
+            // KO / Respawn Loop: play JDSherbert Die SFX, pause ~1s with lightweight OBJ banner,
+            // then respawn Luffy outside Makino's Bar with full HP, cleared aggro, and reset camera grid.
+            if(prog.gp.hp <= 0)
+            {
+                bn::sound_items::sfx_ko.play(0.85);
+                set_hotbar_visible(false);
+                bn::sprite_ptr kb0 = bn::sprite_items::dawn_textbox.create_sprite(-88, 0, 0);
+                bn::sprite_ptr kb1 = bn::sprite_items::dawn_textbox.create_sprite(-24, 0, 1);
+                bn::sprite_ptr kb2 = bn::sprite_items::dawn_textbox.create_sprite( 40, 0, 1);
+                bn::sprite_ptr kb3 = bn::sprite_items::dawn_textbox.create_sprite(104, 0, 2);
+                kb0.set_bg_priority(0); kb0.set_z_order(-450);
+                kb1.set_bg_priority(0); kb1.set_z_order(-450);
+                kb2.set_bg_priority(0); kb2.set_z_order(-450);
+                kb3.set_bg_priority(0); kb3.set_z_order(-450);
+                bn::vector<bn::sprite_ptr, 28> ko_txt;
+                text_gen.set_center_alignment();
+                text_gen.generate(0, -4, "KNOCKED OUT!", ko_txt);
+                text_gen.generate(0,  8, "Resting at Partys Bar...", ko_txt);
+                for(bn::sprite_ptr& sp : ko_txt) { sp.set_bg_priority(0); sp.set_z_order(-500); }
+                for(int f = 0; f < 60; ++f) bn::core::update();
+                ko_txt.clear();
+
+                prog.gp.hp = prog.gp.max_hp;
+                stamina_meter = 100;
+                gear_active = false;
+                combat_mode = false;
+                combat_timer = 0;
+                pistol_t = 0;
+                pistol_spr.set_visible(false);
+                luffy.set_visible(true);
+                zr = DAWN_START_ROW;
+                zc = DAWN_START_COL;
+                lx = DAWN_SPAWN_WX;
+                ly = DAWN_SPAWN_WY;
+                cam_gx = ((zc * 256 + lx.integer() + 128) / 240) * 240 + 120;
+                cam_gy = ((zr * 256 + ly.integer() + 128) / 160) * 160 + 80;
+                cx = clamp_fx(bn::fixed(cam_gx - (zc * 256 + 128)), bn::fixed(DAWN_CAM_MIN_X), bn::fixed(DAWN_CAM_MAX_X));
+                cy = clamp_fx(bn::fixed(cam_gy - (zr * 256 + 128)), bn::fixed(DAWN_CAM_MIN_Y), bn::fixed(DAWN_CAM_MAX_Y));
+                cam.set_position(cx, cy);
+                load_dawn_zone(zr, zc);
+                reset_all_aggro();
+                set_hotbar_visible(true);
+                refresh_hotbar();
+                continue;
+            }
 
 
             // Sea departure is strictly locked behind prog.dawn_island_complete (false by default).
@@ -2598,6 +2689,7 @@ namespace
                     cx = clamp_fx(bn::fixed(cam_gx - (zc * 256 + 128)), bn::fixed(DAWN_CAM_MIN_X), bn::fixed(DAWN_CAM_MAX_X));
                     cy = clamp_fx(bn::fixed(cam_gy - (zr * 256 + 128)), bn::fixed(DAWN_CAM_MIN_Y), bn::fixed(DAWN_CAM_MAX_Y));
                     cam.set_position(cx, cy);
+                    reset_all_aggro(); // Flip-screen enemy leash: no enemy chases across screen boundaries
                 }
 
                 if(++walk_t >= TICKS_PER_WALK_FRAME)
