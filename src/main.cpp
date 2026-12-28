@@ -22,6 +22,7 @@
 #include "world_registry.h"
 #include "dawn_ocean.h"
 #include "dawn_wildlife.h"
+#include "dawn_bandits.h"
 #include "sea_tps.h"
 #include "save_data.h"
 #include "game_progression.h"
@@ -51,6 +52,8 @@
 #include "bn_sprite_items_dawn_fauna.h"
 #include "bn_sprite_items_hud_meters.h"
 #include "bn_sprite_items_hud_cursor.h"
+#include "bn_sprite_items_luffy_pistol.h"
+#include "bn_sprite_items_dawn_bandit.h"
 #include "bn_sprite_items_port_landmarks.h"
 #include "bn_sprite_items_foosha_sea_l.h"
 #include "bn_sprite_items_foosha_sea_r.h"
@@ -1784,7 +1787,7 @@ namespace
                 bn::fixed(DAWN_WILDLIFE_SPAWNS[i].gx), bn::fixed(DAWN_WILDLIFE_SPAWNS[i].gy),
                 bn::fixed(DAWN_WILDLIFE_SPAWNS[i].gx), bn::fixed(DAWN_WILDLIFE_SPAWNS[i].gy),
                 0, 0,
-                int8_t(DAWN_WILDLIFE_SPAWNS[i].kind == 0 ? 3 : 1),
+                int8_t(DAWN_WILDLIFE_SPAWNS[i].kind == 0 ? 90 : 15),
                 DAWN_WILDLIFE_SPAWNS[i].kind, 0, uint16_t(30 + (i * 19) % 60), (i & 1) != 0
             };
         }
@@ -1794,7 +1797,37 @@ namespace
         hit_fx.set_camera(cam);
         hit_fx.set_bg_priority(2);
         hit_fx.set_visible(false);
-        int atk_cd = 0, hit_fx_t = 0, meat_count = 0;
+        bn::sprite_ptr pistol_spr = bn::sprite_items::luffy_pistol.create_sprite(lx, ly, 0);
+        pistol_spr.set_camera(cam);
+        pistol_spr.set_bg_priority(2);
+        pistol_spr.set_visible(false);
+        int atk_cd = 0, pistol_t = 0, hit_fx_t = 0, meat_count = 0;
+        bool pistol_hit_done = false;
+        Facing pistol_dir = Facing::DOWN;
+
+        // Starter Bandit Camp + Higuma (story_stage 3 mini-boss)
+        struct BanditActor {
+            bn::fixed gx, gy, home_gx, home_gy;
+            int16_t hp;
+            uint8_t boss, state; // 0=IDLE,1=CHASE,2=TELEGRAPH,3=SWING,4=HURT,5=DEAD_RESPAWN
+            uint16_t timer;
+            bool flip_x;
+        };
+        BanditActor bd[DAWN_BANDIT_COUNT];
+        for(int i = 0; i < DAWN_BANDIT_COUNT; ++i)
+        {
+            bd[i] = {
+                bn::fixed(DAWN_BANDIT_SPAWNS[i].gx), bn::fixed(DAWN_BANDIT_SPAWNS[i].gy),
+                bn::fixed(DAWN_BANDIT_SPAWNS[i].gx), bn::fixed(DAWN_BANDIT_SPAWNS[i].gy),
+                int16_t(DAWN_BANDIT_SPAWNS[i].boss ? 120 : 45),
+                DAWN_BANDIT_SPAWNS[i].boss, 0, 0, false
+            };
+        }
+        constexpr int BANDIT_POOL = 4;
+        bn::optional<bn::sprite_ptr> bd_spr[BANDIT_POOL];
+        auto actor_walkable = [&](int gx, int gy) -> bool {
+            return dawn_world_walkable(gy >> 8, gx >> 8, (gx & 255) - 128, (gy & 255) - 128, 6, 4);
+        };
         int power_meter = 0, stamina_meter = 100;
         bool gear_active = false;
         bn::sprite_ptr hud_hp  = bn::sprite_items::hud_meters.create_sprite(-88, -68, 6);
@@ -1871,25 +1904,52 @@ namespace
             hud_pwr.set_item(bn::sprite_items::hud_meters, pwr_fr);
             hud_sta.set_item(bn::sprite_items::hud_meters, sta_fr);
 
-            // Dawn Island wildlife update, boar hunting (A/B to punch), and camera-culled rendering
+            // Gum-Gum Pistol 4-directional 3-frame animation & active forward hurtbox
             if(atk_cd > 0) --atk_cd;
             if(hit_fx_t > 0 && --hit_fx_t == 0) hit_fx.set_visible(false);
-            bool do_atk = (atk_cd == 0) && (bn::keypad::a_pressed() || bn::keypad::b_pressed());
+            if(atk_cd == 0 && pistol_t == 0 && (bn::keypad::a_pressed() || bn::keypad::b_pressed()))
+            {
+                atk_cd = 18;
+                pistol_t = 15;
+                pistol_hit_done = false;
+                pistol_dir = dir;
+                stamina_meter = bn::max(0, stamina_meter - 12);
+            }
+
             int l_gx = zc * 256 + lx.integer() + 128;
             int l_gy = zr * 256 + ly.integer() + 128;
+            bool pistol_active_hit = false;
             int atk_gx = l_gx, atk_gy = l_gy;
-            if(do_atk)
+            int atk_dmg = gear_active ? 25 : 15;
+
+            if(pistol_t > 0)
             {
-                atk_cd = 12;
-                stamina_meter = bn::max(0, stamina_meter - 12);
-                int ox = (dir == Facing::LEFT) ? -18 : (dir == Facing::RIGHT ? 18 : 0);
-                int oy = (dir == Facing::UP) ? -18 : (dir == Facing::DOWN ? 18 : 0);
-                atk_gx += ox; atk_gy += oy;
-                hit_fx.set_position(lx + ox, ly + oy);
-                hit_fx.set_z_order(-250);
-                hit_fx.set_visible(true);
-                hit_fx_t = 7;
+                --pistol_t;
+                int dir_row = 0; // front(DOWN)=0, back(UP)=1, left=2, right=3
+                int ox = 0, oy = 32;
+                if(pistol_dir == Facing::UP)         { dir_row = 1; ox = 0;   oy = -32; }
+                else if(pistol_dir == Facing::LEFT)  { dir_row = 2; ox = -32; oy = 0;   }
+                else if(pistol_dir == Facing::RIGHT) { dir_row = 3; ox = 32;  oy = 0;   }
+                int phase = (pistol_t >= 10) ? 0 : (pistol_t >= 4 ? 1 : 2);
+                luffy.set_visible(false);
+                pistol_spr.set_visible(true);
+                pistol_spr.set_position(lx, ly);
+                pistol_spr.set_item(bn::sprite_items::luffy_pistol, dir_row * 3 + phase);
+                pistol_spr.set_z_order(-(ly.integer() + 16));
+                if(phase == 1 && !pistol_hit_done)
+                {
+                    pistol_active_hit = true;
+                    atk_gx = l_gx + ox;
+                    atk_gy = l_gy + oy;
+                }
+                if(pistol_t == 0)
+                {
+                    pistol_spr.set_visible(false);
+                    luffy.set_visible(true);
+                }
             }
+
+            // Wildlife AI (strictly checks actor_walkable / COLL_DAWN_192x192) & Giant Anime Boar
             int wl_used = 0;
             for(int i = 0; i < DAWN_WILDLIFE_COUNT; ++i)
             {
@@ -1899,14 +1959,13 @@ namespace
                 int wy = a.gy.integer() - (zr * 256 + 128);
                 if(wx < -120 || wx > 120 || wy < -120 || wy > 120) continue;
 
-                // AI / combat update only for animals in the active chunk
                 int ddx = l_gx - a.gx.integer();
                 int ddy = l_gy - a.gy.integer();
                 int dist_sq = ddx * ddx + ddy * ddy;
 
                 if(a.state == 6) // LOOT_DROPPED (UI_MEAT)
                 {
-                    if(dist_sq < 22 * 22)
+                    if(dist_sq < 24 * 24)
                     {
                         a.state = 7;
                         ++meat_count;
@@ -1922,44 +1981,51 @@ namespace
                 }
                 else if(a.state == 4) // HURT
                 {
-                    if(++a.timer >= 14) { a.state = 0; a.timer = 20; }
+                    if(++a.timer >= 14) { a.state = 0; a.timer = 18; }
                 }
                 else
                 {
-                    // Check player attack hit on huntable Boars (kind == 0)
-                    if(do_atk && a.kind == 0)
+                    // Gum-Gum Pistol extended hurtbox check against Giant Boars
+                    if(pistol_active_hit && a.kind == 0)
                     {
                         int hx = atk_gx - a.gx.integer();
                         int hy = atk_gy - a.gy.integer();
-                        if(hx * hx + hy * hy < 30 * 30)
+                        if(hx * hx + hy * hy < 42 * 42)
                         {
-                            --a.hp;
+                            pistol_hit_done = true;
+                            a.hp = int8_t(bn::max(0, int(a.hp) - atk_dmg));
                             if(!gear_active && power_meter < 100) power_meter = bn::min(100, power_meter + 20);
                             a.timer = 0;
                             a.state = (a.hp <= 0) ? 5 : 4;
+                            hit_fx.set_position(wx, wy);
+                            hit_fx.set_z_order(-250);
+                            hit_fx.set_visible(true);
+                            hit_fx_t = 7;
                             if(a.hp <= 0) award_crew_combat_xp(prog.gp, 25);
-                            bn::fixed kx = (ddx > 0) ? bn::fixed(-8) : bn::fixed(8);
-                            int ngx = (a.gx + kx).integer();
-                            if(!dawn_tile_solid(ngx >> 4, a.gy.integer() >> 4)) a.gx += kx;
+                            int kx = (ddx > 0) ? -10 : 10;
+                            if(actor_walkable(a.gx.integer() + kx, a.gy.integer())) a.gx += kx;
                         }
                     }
                     if(a.state < 4)
                     {
-                        if(a.kind == 0 && dist_sq < 64 * 64)
+                        if(a.kind == 0 && dist_sq < 76 * 76)
                         {
                             a.flip_x = (ddx < 0);
-                            if(dist_sq < 24 * 24)
+                            if(dist_sq < 30 * 30)
                             {
-                                a.state = 3; // ATTACK
+                                a.state = 3; // Giant Boar ATTACK
+                            }
+                            else if(a.state == 0 && a.timer > 0)
+                            {
+                                --a.timer; // Brief telegraph before charge
                             }
                             else
                             {
-                                a.state = 2; // RUN toward Luffy
-                                bn::fixed sx = (ddx > 4) ? bn::fixed(0.9) : (ddx < -4 ? bn::fixed(-0.9) : bn::fixed(0));
-                                bn::fixed sy = (ddy > 4) ? bn::fixed(0.9) : (ddy < -4 ? bn::fixed(-0.9) : bn::fixed(0));
-                                int ngx = (a.gx + sx).integer(), ngy = (a.gy + sy).integer();
-                                if(!dawn_tile_solid(ngx >> 4, a.gy.integer() >> 4)) a.gx += sx;
-                                if(!dawn_tile_solid(a.gx.integer() >> 4, ngy >> 4)) a.gy += sy;
+                                a.state = 2; // Telegraphed CHARGE toward Luffy
+                                bn::fixed sx = (ddx > 4) ? bn::fixed(1.25) : (ddx < -4 ? bn::fixed(-1.25) : bn::fixed(0));
+                                bn::fixed sy = (ddy > 4) ? bn::fixed(1.25) : (ddy < -4 ? bn::fixed(-1.25) : bn::fixed(0));
+                                if(actor_walkable((a.gx + sx).integer(), a.gy.integer())) a.gx += sx;
+                                if(actor_walkable(a.gx.integer(), (a.gy + sy).integer())) a.gy += sy;
                             }
                         }
                         else
@@ -1991,20 +2057,20 @@ namespace
                                 bn::fixed ngx = a.gx + a.vx, ngy = a.gy + a.vy;
                                 bool in_home = (ngx - a.home_gx > -40 && ngx - a.home_gx < 40 &&
                                                 ngy - a.home_gy > -40 && ngy - a.home_gy < 40);
-                                if(in_home && !dawn_tile_solid(ngx.integer() >> 4, ngy.integer() >> 4))
+                                if(in_home && actor_walkable(ngx.integer(), ngy.integer()))
                                 {
                                     a.gx = ngx; a.gy = ngy;
                                 }
                                 else
                                 {
-                                    a.state = 0; a.timer = 24;
+                                    // Blocked by tree/house/water: immediately pick a new direction next tick
+                                    a.state = 0; a.timer = 4;
                                 }
                             }
                         }
                     }
                 }
 
-                // Recompute chunk-local position after movement & cull to camera
                 wx = a.gx.integer() - (zc * 256 + 128);
                 wy = a.gy.integer() - (zr * 256 + 128);
                 if(wl_used >= WILDLIFE_POOL) continue;
@@ -2012,7 +2078,7 @@ namespace
                    wy - cy.integer() < -104 || wy - cy.integer() > 104) continue;
 
                 bn::optional<bn::sprite_ptr>& sp = wl_spr[wl_used++];
-                if(a.state == 6) // Meat drop
+                if(a.state == 6)
                 {
                     int by = wy + ((tick / 10) & 3) - 2;
                     if(!sp) { sp = bn::sprite_items::ui_fx.create_sprite(wx, by, UI_MEAT); sp->set_camera(cam); sp->set_bg_priority(2); }
@@ -2020,7 +2086,7 @@ namespace
                     sp->set_horizontal_flip(false);
                     sp->set_z_order(-(wy + 10));
                 }
-                else if(a.kind == 0) // Boar
+                else if(a.kind == 0) // Giant 64x64 Anime Boar
                 {
                     int fr = BOAR_IDLE_BASE + ((tick >> 4) & 1);
                     if(a.state == 1) fr = BOAR_WALK_BASE + ((tick >> 3) & 3);
@@ -2031,9 +2097,9 @@ namespace
                     if(!sp) { sp = bn::sprite_items::dawn_boar.create_sprite(wx, wy, fr); sp->set_camera(cam); sp->set_bg_priority(2); }
                     else { sp->set_item(bn::sprite_items::dawn_boar, fr); sp->set_position(wx, wy); }
                     sp->set_horizontal_flip(a.flip_x);
-                    sp->set_z_order(-(wy + 12));
+                    sp->set_z_order(-(wy + 16));
                 }
-                else // Ambient fauna (Deer=1, Fox=2, Hare=3, Black_grouse=4)
+                else
                 {
                     int base = (a.kind - 1) * 6;
                     int fr = (a.state == 1) ? (base + 2 + ((tick >> 3) & 3)) : (base + ((tick >> 4) & 1));
@@ -2044,6 +2110,130 @@ namespace
                 }
             }
             for(int k = wl_used; k < WILDLIFE_POOL; ++k) wl_spr[k].reset();
+
+            // Starter Bandit Camp (aggro, telegraphed melee swing, leash reset, ~10s respawn) + Higuma
+            int bd_used = 0;
+            for(int i = 0; i < DAWN_BANDIT_COUNT; ++i)
+            {
+                BanditActor& b = bd[i];
+                if(b.boss && prog.gp.dawn_quest_step < 3) continue; // Higuma = story_stage 3 mini-boss
+                if(b.state == 5) // Respawn timer (~10s = 600 frames)
+                {
+                    if(++b.timer >= 600)
+                    {
+                        b.gx = b.home_gx; b.gy = b.home_gy;
+                        b.hp = int16_t(b.boss ? 120 : 45);
+                        b.state = 0; b.timer = 0;
+                    }
+                    continue;
+                }
+                int bx = b.gx.integer() - (zc * 256 + 128);
+                int by = b.gy.integer() - (zr * 256 + 128);
+                if(bx < -120 || bx > 120 || by < -120 || by > 120) continue;
+
+                int ddx = l_gx - b.gx.integer();
+                int ddy = l_gy - b.gy.integer();
+                int dist_sq = ddx * ddx + ddy * ddy;
+                int hdx = b.gx.integer() - b.home_gx.integer();
+                int hdy = b.gy.integer() - b.home_gy.integer();
+                bool over_leash = (hdx * hdx + hdy * hdy > 110 * 110);
+
+                if(b.state == 4) // HURT
+                {
+                    if(++b.timer >= 14) { b.state = 0; b.timer = 0; }
+                }
+                else
+                {
+                    if(pistol_active_hit)
+                    {
+                        int hx = atk_gx - b.gx.integer();
+                        int hy = atk_gy - b.gy.integer();
+                        if(hx * hx + hy * hy < 38 * 38)
+                        {
+                            pistol_hit_done = true;
+                            b.hp = int16_t(bn::max(0, int(b.hp) - atk_dmg));
+                            if(!gear_active && power_meter < 100) power_meter = bn::min(100, power_meter + 20);
+                            b.timer = 0;
+                            hit_fx.set_position(bx, by);
+                            hit_fx.set_z_order(-250);
+                            hit_fx.set_visible(true);
+                            hit_fx_t = 7;
+                            if(b.hp <= 0)
+                            {
+                                b.state = 5;
+                                award_crew_combat_xp(prog.gp, b.boss ? 60 : 20);
+                                prog.gp.skill_points = uint16_t(prog.gp.skill_points + (b.boss ? 2 : 1));
+                                continue;
+                            }
+                            else
+                            {
+                                b.state = 4;
+                                int kx = (ddx > 0) ? -10 : 10;
+                                if(actor_walkable(b.gx.integer() + kx, b.gy.integer())) b.gx += kx;
+                            }
+                        }
+                    }
+
+                    if(b.state == 2) // TELEGRAPH swing
+                    {
+                        if(++b.timer >= 18) { b.state = 3; b.timer = 0; }
+                    }
+                    else if(b.state == 3) // ACTIVE melee swing
+                    {
+                        if(b.timer == 2 && dist_sq < 28 * 28 && prog.gp.hp > 5)
+                            prog.gp.hp = bn::max(1, prog.gp.hp - (b.boss ? 12 : 6));
+                        if(++b.timer >= 14) { b.state = 0; b.timer = 0; }
+                    }
+                    else if(over_leash)
+                    {
+                        // Leash reset back toward camp
+                        bn::fixed sx = (hdx > 4) ? bn::fixed(-0.8) : (hdx < -4 ? bn::fixed(0.8) : bn::fixed(0));
+                        bn::fixed sy = (hdy > 4) ? bn::fixed(-0.8) : (hdy < -4 ? bn::fixed(0.8) : bn::fixed(0));
+                        if(sx != 0) b.flip_x = (sx < 0);
+                        if(actor_walkable((b.gx + sx).integer(), b.gy.integer())) b.gx += sx;
+                        if(actor_walkable(b.gx.integer(), (b.gy + sy).integer())) b.gy += sy;
+                        b.state = 1;
+                    }
+                    else if(dist_sq < 72 * 72)
+                    {
+                        b.flip_x = (ddx < 0);
+                        if(dist_sq < 24 * 24)
+                        {
+                            b.state = 2; b.timer = 0; // Start telegraph
+                        }
+                        else
+                        {
+                            b.state = 1;
+                            bn::fixed sx = (ddx > 4) ? bn::fixed(0.75) : (ddx < -4 ? bn::fixed(-0.75) : bn::fixed(0));
+                            bn::fixed sy = (ddy > 4) ? bn::fixed(0.75) : (ddy < -4 ? bn::fixed(-0.75) : bn::fixed(0));
+                            if(actor_walkable((b.gx + sx).integer(), b.gy.integer())) b.gx += sx;
+                            if(actor_walkable(b.gx.integer(), (b.gy + sy).integer())) b.gy += sy;
+                        }
+                    }
+                    else
+                    {
+                        b.state = 0;
+                    }
+                }
+
+                bx = b.gx.integer() - (zc * 256 + 128);
+                by = b.gy.integer() - (zr * 256 + 128);
+                if(bd_used >= BANDIT_POOL) continue;
+                if(bx - cx.integer() < -144 || bx - cx.integer() > 144 ||
+                   by - cy.integer() < -104 || by - cy.integer() > 104) continue;
+
+                int bfr = 0;
+                if(b.state == 1) bfr = 1 + ((tick >> 3) & 1);
+                else if(b.state == 2) bfr = 3;
+                else if(b.state == 3) bfr = 4;
+                else if(b.state == 4) bfr = 5;
+                bn::optional<bn::sprite_ptr>& bsp = bd_spr[bd_used++];
+                if(!bsp) { bsp = bn::sprite_items::dawn_bandit.create_sprite(bx, by, bfr); bsp->set_camera(cam); bsp->set_bg_priority(2); }
+                else { bsp->set_item(bn::sprite_items::dawn_bandit, bfr); bsp->set_position(bx, by); }
+                bsp->set_horizontal_flip(b.flip_x);
+                bsp->set_z_order(-(by + 14));
+            }
+            for(int k = bd_used; k < BANDIT_POOL; ++k) bd_spr[k].reset();
 
 
             // Sea departure is strictly locked behind prog.dawn_island_complete (false by default).
