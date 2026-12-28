@@ -60,6 +60,13 @@
 #include "bn_sprite_items_dawn_portraits.h"
 #include "bn_sprite_items_dawn_textbox.h"
 #include "bn_sprite_items_hud_hotbar.h"
+#include "bn_sprite_items_vessel_dinghy.h"
+#include "bn_sprite_items_fishing_icons.h"
+#include "bn_sprite_items_luffy_rod.h"
+#include "bn_regular_bg_items_bg_tps_sky_day.h"
+#include "bn_regular_bg_items_bg_tps_sky_sunset.h"
+#include "bn_regular_bg_items_bg_tps_sky_night.h"
+#include "bn_regular_bg_items_bg_tps_sky_storm.h"
 #include "bn_sprite_items_port_landmarks.h"
 #include "bn_sprite_items_foosha_sea_l.h"
 #include "bn_sprite_items_foosha_sea_r.h"
@@ -1368,6 +1375,8 @@ namespace
                         sv.nami_joined = prog.nami_joined ? 1 : 0;
                         sv.usopp_joined = prog.usopp_joined ? 1 : 0;
                         sv.sanji_joined = prog.sanji_joined ? 1 : 0;
+                        sv.world_time = prog.gp.world_time;
+                        sv.fish_caught = prog.gp.fish_caught;
                         save_game_sram(sv);
                         bn::sound_items::sfx_save.play(0.8);
                         status_msg = "SAVED TO SRAM!";
@@ -2008,6 +2017,22 @@ namespace
             for(bn::sprite_ptr& sp : hb_lbl) sp.set_visible(vis);
         };
         refresh_hotbar();
+
+        // Port Dinghy (spawns at Foosha pier once Makino + Mayor quests complete) & Port Fishing
+        constexpr int PORT_BOAT_GX = 156 * 16 + 8;
+        constexpr int PORT_BOAT_GY = 130 * 16 + 8;
+        bn::optional<bn::sprite_ptr> port_boat_spr;
+        bn::sprite_ptr rod_spr = bn::sprite_items::luffy_rod.create_sprite(lx, ly, 0);
+        rod_spr.set_camera(cam); rod_spr.set_bg_priority(2); rod_spr.set_visible(false);
+        bn::sprite_ptr bite_spr = bn::sprite_items::ui_fx.create_sprite(lx, ly - 20, UI_ALERT);
+        bite_spr.set_camera(cam); bite_spr.set_bg_priority(1); bite_spr.set_visible(false);
+        int fish_state = 0, fish_timer = 0; // 0=none, 1=waiting(2-4s), 2=bite("!")
+        auto apply_dawn_time_tint = [&]() {
+            if(prog.gp.world_time == 2)      bn::bg_palettes::set_fade(bn::color(28, 12, 4), bn::fixed(0.14));
+            else if(prog.gp.world_time == 3) bn::bg_palettes::set_fade(bn::color(2, 4, 14),  bn::fixed(0.26));
+            else                             bn::bg_palettes::set_fade(bn::colors::black,     bn::fixed(0));
+        };
+        apply_dawn_time_tint();
         bn::vector<bn::sprite_ptr, 12> hunt_hud;
         auto refresh_hunt_hud = [&]() {
             hunt_hud.clear();
@@ -2059,6 +2084,89 @@ namespace
             cam.set_position(cx, cy);
             update_ocean(zr, zc, cx, cy, tick);
             // Lightweight OBJ HUD meters: Powerup/Gear (L to toggle at 100%), Stamina/Guard (R dodge + regen), HP (<25% flash)
+            // Day/Night cycle (Morning -> Day -> Sunset -> Night) via subtle BG palette tint (zero extra BGs)
+            if((tick % 1800) == 0)
+            {
+                prog.gp.world_time = uint8_t((prog.gp.world_time + 1) & 3);
+                apply_dawn_time_tint();
+            }
+
+            // Spawn starter dinghy (boat.png) at Foosha port once Makino + Mayor quests are complete
+            int l_gx_p = zc * 256 + lx.integer() + 128;
+            int l_gy_p = zr * 256 + ly.integer() + 128;
+            bool at_port_pier = (l_gy_p >= 2016 && l_gx_p >= 2464 && l_gx_p <= 2592);
+            if(prog.dawn_island_complete)
+            {
+                int pbx = PORT_BOAT_GX - (zc * 256 + 128);
+                int pby = PORT_BOAT_GY - (zr * 256 + 128) + (((tick >> 4) & 1) ? 1 : 0);
+                bool bvis = (pbx >= -124 && pbx <= 124 && pby >= -124 && pby <= 124 &&
+                             pbx - cx.integer() > -144 && pbx - cx.integer() < 144 &&
+                             pby - cy.integer() > -104 && pby - cy.integer() < 104);
+                if(bvis)
+                {
+                    if(!port_boat_spr)
+                    {
+                        port_boat_spr = bn::sprite_items::vessel_dinghy.create_sprite(pbx, pby, 0);
+                        port_boat_spr->set_camera(cam);
+                        port_boat_spr->set_bg_priority(2);
+                    }
+                    else port_boat_spr->set_position(pbx, pby);
+                    port_boat_spr->set_z_order(-(pby + 10));
+                    int bdx = l_gx_p - PORT_BOAT_GX, bdy = l_gy_p - PORT_BOAT_GY;
+                    if(bdx * bdx + bdy * bdy < 44 * 44 && bn::keypad::a_pressed())
+                    {
+                        bn::sound_items::sfx_stage_clear.play(0.85);
+                        bn::bg_palettes::set_fade(bn::colors::black, bn::fixed(0));
+                        prog.spawn_sea_at_shells = false;
+                        set_sea_spawn_near_island(prog, 0, 165, 160);
+                        fade_out();
+                        return GameState::EAST_BLUE_SAILING;
+                    }
+                }
+                else port_boat_spr.reset();
+            }
+
+            // Port Fishing state machine (restricted to Foosha port/pier; Luffy holds rod facing water)
+            if(fish_state > 0)
+            {
+                rod_spr.set_visible(true);
+                rod_spr.set_position(lx + 14, ly + 8);
+                rod_spr.set_z_order(-(ly.integer() + 18));
+                rod_spr.set_item(bn::sprite_items::luffy_rod, (fish_state == 2) ? ((tick >> 2) & 1) : 0);
+                if(fish_state == 1)
+                {
+                    if(--fish_timer <= 0)
+                    {
+                        fish_state = 2;
+                        fish_timer = 90;
+                        bite_spr.set_position(lx, ly - 22);
+                        bite_spr.set_visible(true);
+                        bn::sound_items::sfx_pickup.play(0.8);
+                    }
+                    else if(bn::keypad::b_pressed())
+                    {
+                        fish_state = 0; rod_spr.set_visible(false); bite_spr.set_visible(false);
+                    }
+                }
+                else if(fish_state == 2)
+                {
+                    bite_spr.set_position(lx, ly - 22 + (((tick >> 2) & 1) ? -2 : 0));
+                    if(bn::keypad::a_pressed())
+                    {
+                        fish_state = 0; rod_spr.set_visible(false); bite_spr.set_visible(false);
+                        ++prog.gp.fish_caught;
+                        if(prog.gp.bag_qty[12] < 99) ++prog.gp.bag_qty[12]; // Cooked Fish
+                        ++prog.gp.skill_points;
+                        bn::sound_items::sfx_stage_clear.play(0.8);
+                    }
+                    else if(--fish_timer <= 0 || bn::keypad::b_pressed())
+                    {
+                        fish_state = 0; rod_spr.set_visible(false); bite_spr.set_visible(false);
+                    }
+                }
+                continue;
+            }
+
             if(step_sfx_cd > 0) --step_sfx_cd;
             if(hit_sfx_cd > 0) --hit_sfx_cd;
             if(dodge_iframes > 0) --dodge_iframes;
@@ -2100,7 +2208,16 @@ namespace
                     else
                         bn::sound_items::sfx_menu_tab.play(0.4);
                 }
-                else if(hotbar_slot == 1) bn::sound_items::sfx_dash.play(0.55);     // Fishing Rod cast
+                else if(hotbar_slot == 1)
+                {
+                    if(at_port_pier)
+                    {
+                        fish_state = 1;
+                        fish_timer = 120 + (tick & 127); // ~2-4s bite wait
+                        bn::sound_items::sfx_dash.play(0.6);
+                    }
+                    else bn::sound_items::sfx_menu_tab.play(0.4);
+                }
                 else if(hotbar_slot == 2) bn::sound_items::sfx_menu_ok.play(0.55);  // Repair Planks
                 else                      bn::sound_items::sfx_menu_tab.play(0.5);  // Compass/Log Pose
             };
@@ -3578,7 +3695,12 @@ namespace
             ? bn::regular_bg_items::sea_horizon.create_bg(0, 0)
             : bn::regular_bg_items::bg_sailing_sky.create_bg(0, 0);
 #else
-        bn::regular_bg_ptr sky = bn::regular_bg_items::bg_sailing_sky.create_bg(0, 0);
+        const bn::regular_bg_item& tps_sky_item =
+            (prog.gp.world_time == 2) ? bn::regular_bg_items::bg_tps_sky_sunset :
+            (prog.gp.world_time == 3) ? bn::regular_bg_items::bg_tps_sky_night :
+            (prog.gp.world_time == 0) ? bn::regular_bg_items::bg_tps_sky_storm :
+            bn::regular_bg_items::bg_tps_sky_day;
+        bn::regular_bg_ptr sky = tps_sky_item.create_bg(0, 0);
 #endif
         sky.set_priority(3);
         bn::bg_palette_ptr sky_pal = sky.palette();

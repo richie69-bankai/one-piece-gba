@@ -124,7 +124,7 @@ struct CrewMemberState {
 };
 
 // Bag Items (Healing, Quest/Key, Materials/Rods, Collectibles/Gear)
-constexpr int BAG_ITEM_COUNT = 12;
+constexpr int BAG_ITEM_COUNT = 13;
 
 enum BagCategory : uint8_t {
     BAG_HEAL = 0,
@@ -152,6 +152,7 @@ constexpr BagItemDef BAG_ITEMS[BAG_ITEM_COUNT] = {
     {"Bounty Poster",   BAG_GEAR,  0},
     {"Den Den Mushi",   BAG_GEAR,  0},
     {"Haki Bandana",    BAG_GEAR,  0},
+    {"Cooked Fish",     BAG_HEAL, 35},
 };
 
 struct GameProgression {
@@ -165,6 +166,8 @@ struct GameProgression {
     uint32_t side_quests_completed[2]; // reserved for later side quests
     CrewMemberState crew[CREW_MAX_MEMBERS];
     uint8_t bag_qty[BAG_ITEM_COUNT];
+    uint8_t world_time;   // 0=Morning, 1=Day, 2=Sunset, 3=Night
+    uint16_t fish_caught;
 };
 
 inline void init_game_progression(GameProgression& gp)
@@ -191,6 +194,8 @@ inline void init_game_progression(GameProgression& gp)
     gp.bag_qty[1] = 3; // 3x Tangerine
     gp.bag_qty[3] = 1; // Straw Hat
     gp.bag_qty[6] = 1; // Bamboo Rod
+    gp.world_time = 1; // Day
+    gp.fish_caught = 0;
 }
 
 inline bool can_unlock_skill(const GameProgression& gp, int idx)

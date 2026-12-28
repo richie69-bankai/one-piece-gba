@@ -27,6 +27,8 @@ struct SaveSlot
     unsigned char sanji_joined;
     unsigned char arlong_cleared;
     unsigned char loguetown_cleared;
+    unsigned char world_time; // 0=Morning, 1=Day, 2=Sunset, 3=Night
+    unsigned short fish_caught;
 };
 
 inline void init_default_save(SaveSlot& s)
@@ -50,6 +52,8 @@ inline void init_default_save(SaveSlot& s)
     s.sanji_joined = 0;
     s.arlong_cleared = 0;
     s.loguetown_cleared = 0;
+    s.world_time = 1;
+    s.fish_caught = 0;
 }
 
 inline bool load_game_sram(SaveSlot& out)
