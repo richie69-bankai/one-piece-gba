@@ -20,6 +20,7 @@
 #include "world_maps.h"
 #include "fmi_jump_nodes.h"
 #include "world_registry.h"
+#include "dawn_waves.h"
 #include "sea_tps.h"
 #include "save_data.h"
 
@@ -43,6 +44,7 @@
 #include "bn_sprite_items_sea_king_bl.h"
 #include "bn_sprite_items_sea_king_br.h"
 #include "bn_sprite_items_ui_fx.h"
+#include "bn_sprite_items_dawn_wave.h"
 #include "bn_sprite_items_port_landmarks.h"
 #include "bn_sprite_items_foosha_sea_l.h"
 #include "bn_sprite_items_foosha_sea_r.h"
@@ -1513,6 +1515,37 @@ namespace
         bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
         dust.set_visible(false);
 
+        // Shore waves: small sprite pool, only spots fully inside the active 256x256 chunk
+        // and near the camera get a sprite (one shared tile set per wave kind/frame).
+        constexpr int WAVE_POOL = 8;
+        bn::optional<bn::sprite_ptr> wave_spr[WAVE_POOL];
+        auto update_waves = [&](int zr_, int zc_, bn::fixed cx_, bn::fixed cy_, int t) {
+            int used = 0;
+            for(int i = 0; i < DAWN_WAVE_COUNT && used < WAVE_POOL; ++i)
+            {
+                int wx = DAWN_WAVE_SPOTS[i].gx - (zc_ * 256 + 128);
+                int wy = DAWN_WAVE_SPOTS[i].gy - (zr_ * 256 + 128);
+                if(wx < -96 || wx > 96 || wy < -96 || wy > 96) continue;
+                if(wx - cx_.integer() < -150 || wx - cx_.integer() > 150) continue;
+                if(wy - cy_.integer() < -94 || wy - cy_.integer() > 94) continue;
+                int frame = ((t / 7 + i) & 7) + DAWN_WAVE_SPOTS[i].kind * 8;
+                bn::optional<bn::sprite_ptr>& sp = wave_spr[used++];
+                if(!sp)
+                {
+                    sp = bn::sprite_items::dawn_wave.create_sprite(wx, wy, frame);
+                    sp->set_camera(cam);
+                    sp->set_bg_priority(3);
+                    sp->set_z_order(300);
+                }
+                else
+                {
+                    sp->set_position(wx, wy);
+                    sp->set_item(bn::sprite_items::dawn_wave, frame);
+                }
+            }
+            for(int k = used; k < WAVE_POOL; ++k) wave_spr[k].reset();
+        };
+
         luffy.set_camera(cam);
         luffy.set_bg_priority(2);
         luffy_sh.set_camera(cam);
@@ -1545,6 +1578,7 @@ namespace
             cx = clamp_fx(lx, bn::fixed(DAWN_CAM_MIN_X), bn::fixed(DAWN_CAM_MAX_X));
             cy = clamp_fx(ly, bn::fixed(DAWN_CAM_MIN_Y), bn::fixed(DAWN_CAM_MAX_Y));
             cam.set_position(cx, cy);
+            update_waves(zr, zc, cx, cy, tick);
 
             // Sea departure is strictly locked behind prog.dawn_island_complete (false by default).
             if(prog.dawn_island_complete && debug_skip_pressed())
