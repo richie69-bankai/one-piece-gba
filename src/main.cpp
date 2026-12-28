@@ -1,4 +1,5 @@
 #include "bn_core.h"
+#include "bn_sound_items.h"
 #include "bn_keypad.h"
 #include "bn_fixed.h"
 #include "bn_color.h"
@@ -1316,12 +1317,12 @@ namespace
             if(bn::keypad::start_pressed() || bn::keypad::b_pressed()) break;
 
             bool dirty = false;
-            if(bn::keypad::l_pressed()) { tab = (tab + 4) % 5; cursor = 0; scroll = 0; status_msg = "L/R:TAB  U/D:MOVE  A:OK  B:EXIT"; dirty = true; }
-            else if(bn::keypad::r_pressed()) { tab = (tab + 1) % 5; cursor = 0; scroll = 0; status_msg = "L/R:TAB  U/D:MOVE  A:OK  B:EXIT"; dirty = true; }
+            if(bn::keypad::l_pressed()) { tab = (tab + 4) % 5; cursor = 0; scroll = 0; status_msg = "L/R:TAB  U/D:MOVE  A:OK  B:EXIT"; bn::sound_items::sfx_menu_tab.play(0.5); dirty = true; }
+            else if(bn::keypad::r_pressed()) { tab = (tab + 1) % 5; cursor = 0; scroll = 0; status_msg = "L/R:TAB  U/D:MOVE  A:OK  B:EXIT"; bn::sound_items::sfx_menu_tab.play(0.5); dirty = true; }
 
             int total = item_count(tab);
-            if(bn::keypad::up_pressed()) { cursor = (cursor + total - 1) % total; dirty = true; }
-            else if(bn::keypad::down_pressed()) { cursor = (cursor + 1) % total; dirty = true; }
+            if(bn::keypad::up_pressed()) { cursor = (cursor + total - 1) % total; bn::sound_items::sfx_menu_tab.play(0.4); dirty = true; }
+            else if(bn::keypad::down_pressed()) { cursor = (cursor + 1) % total; bn::sound_items::sfx_menu_tab.play(0.4); dirty = true; }
 
             if(bn::keypad::a_pressed())
             {
@@ -1330,6 +1331,7 @@ namespace
                     bool ok = (cursor < LUFFY_SKILL_COUNT)
                         ? unlock_skill(prog.gp, cursor)
                         : unlock_passive(prog.gp, cursor - LUFFY_SKILL_COUNT);
+                    if(ok) bn::sound_items::sfx_menu_ok.play(0.7);
                     status_msg = ok ? "UNLOCKED!" : "NEED PREREQ OR MORE SP";
                     dirty = true;
                 }
@@ -1342,7 +1344,9 @@ namespace
                 }
                 else if(tab == 3)
                 {
-                    status_msg = use_bag_item(prog.gp, cursor) ? "RESTORED HP!" : "CANNOT USE ITEM";
+                    bool used = use_bag_item(prog.gp, cursor);
+                    if(used) bn::sound_items::sfx_menu_ok.play(0.7);
+                    status_msg = used ? "RESTORED HP!" : "CANNOT USE ITEM";
                     dirty = true;
                 }
                 else if(tab == 4)
@@ -1360,6 +1364,7 @@ namespace
                         sv.usopp_joined = prog.usopp_joined ? 1 : 0;
                         sv.sanji_joined = prog.sanji_joined ? 1 : 0;
                         save_game_sram(sv);
+                        bn::sound_items::sfx_save.play(0.8);
                         status_msg = "SAVED TO SRAM!";
                         dirty = true;
                     }
@@ -1801,7 +1806,7 @@ namespace
         pistol_spr.set_camera(cam);
         pistol_spr.set_bg_priority(2);
         pistol_spr.set_visible(false);
-        int atk_cd = 0, pistol_t = 0, hit_fx_t = 0, meat_count = 0;
+        int atk_cd = 0, pistol_t = 0, hit_fx_t = 0, meat_count = 0, step_sfx_cd = 0, hit_sfx_cd = 0;
         bool pistol_hit_done = false;
         Facing pistol_dir = Facing::DOWN;
 
@@ -1884,7 +1889,9 @@ namespace
             cam.set_position(cx, cy);
             update_ocean(zr, zc, cx, cy, tick);
             // Lightweight OBJ HUD meters: Powerup/Gear (L to toggle at 100%), Stamina/Guard (R dodge + regen), HP (<25% flash)
-            if(bn::keypad::l_pressed() && power_meter >= 100 && !gear_active) gear_active = true;
+            if(step_sfx_cd > 0) --step_sfx_cd;
+            if(hit_sfx_cd > 0) --hit_sfx_cd;
+            if(bn::keypad::l_pressed() && power_meter >= 100 && !gear_active) { gear_active = true; bn::sound_items::sfx_gear_toggle.play(0.8); }
             if(gear_active)
             {
                 if((tick % 4) == 0 && --power_meter <= 0) { power_meter = 0; gear_active = false; }
@@ -1892,6 +1899,7 @@ namespace
             if(bn::keypad::r_pressed() && stamina_meter >= 25)
             {
                 stamina_meter -= 25;
+                bn::sound_items::sfx_dash.play(0.65);
                 if(!gear_active && power_meter < 100) power_meter = bn::min(100, power_meter + 15);
             }
             if((tick % 3) == 0 && stamina_meter < 100) ++stamina_meter;
@@ -1914,6 +1922,7 @@ namespace
                 pistol_hit_done = false;
                 pistol_dir = dir;
                 stamina_meter = bn::max(0, stamina_meter - 12);
+                bn::sound_items::sfx_pistol_swing.play(0.6);
             }
 
             int l_gx = zc * 256 + lx.integer() + 128;
@@ -1970,7 +1979,8 @@ namespace
                         a.state = 7;
                         ++meat_count;
                         if(prog.gp.bag_qty[7] < 99) ++prog.gp.bag_qty[7];
-                        if(meat_count >= 5 && prog.gp.dawn_quest_step < 2) prog.gp.dawn_quest_step = 2;
+                        if(meat_count >= 5 && prog.gp.dawn_quest_step < 2) { prog.gp.dawn_quest_step = 2; bn::sound_items::sfx_stage_clear.play(0.85); }
+                        else bn::sound_items::sfx_pickup.play(0.7);
                         refresh_hunt_hud();
                         continue;
                     }
@@ -2001,7 +2011,8 @@ namespace
                             hit_fx.set_z_order(-250);
                             hit_fx.set_visible(true);
                             hit_fx_t = 7;
-                            if(a.hp <= 0) award_crew_combat_xp(prog.gp, 25);
+                            if(a.hp <= 0) { award_crew_combat_xp(prog.gp, 25); bn::sound_items::sfx_ko.play(0.8); }
+                            else if(hit_sfx_cd == 0) { bn::sound_items::sfx_boar_hit.play(0.75); hit_sfx_cd = 6; }
                             int kx = (ddx > 0) ? -10 : 10;
                             if(actor_walkable(a.gx.integer() + kx, a.gy.integer())) a.gx += kx;
                         }
@@ -2163,11 +2174,14 @@ namespace
                                 b.state = 5;
                                 award_crew_combat_xp(prog.gp, b.boss ? 60 : 20);
                                 prog.gp.skill_points = uint16_t(prog.gp.skill_points + (b.boss ? 2 : 1));
+                                if(b.boss) bn::sound_items::sfx_stage_clear.play(0.85);
+                                else bn::sound_items::sfx_crate_break.play(0.75);
                                 continue;
                             }
                             else
                             {
                                 b.state = 4;
+                                if(hit_sfx_cd == 0) { bn::sound_items::sfx_hit.play(0.75); hit_sfx_cd = 6; }
                                 int kx = (ddx > 0) ? -10 : 10;
                                 if(actor_walkable(b.gx.integer() + kx, b.gy.integer())) b.gx += kx;
                             }
@@ -2346,6 +2360,7 @@ namespace
                     walk_s = (walk_s + 1) & 3;
                     if(walk_s == 0 || walk_s == 2)
                     {
+                        if(step_sfx_cd == 0) { bn::sound_items::sfx_footstep.play(0.35); step_sfx_cd = 14; }
                         dust.set_visible(true);
                         dust.set_position(lx - dx * 3, ly + 12);
                         dust.set_z_order(200);
