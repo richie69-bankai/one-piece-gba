@@ -21,11 +21,11 @@ constexpr const char* MAIN_STORY_ARCS[MAIN_STORY_ARC_COUNT] = {
 
 constexpr int DAWN_QUEST_STEPS = 5;
 constexpr const char* DAWN_ISLAND_QUESTS[DAWN_QUEST_STEPS] = {
-    "1. Talk to Makino at Bar",
-    "2. Hunt 5 Boars (Mt. Corvo)",
-    "3. Bring Meat to Dadan",
-    "4. Visit Mayor Woop Slap",
-    "5. Set Sail from Foosha Pier",
+    "1. Makino: Hunt Giant Boar",
+    "2. Mayor: Clear Bandit Camp",
+    "3. Dadan: Visit Mt. Corvo",
+    "4. Report Back at Foosha",
+    "5. Sail from Foosha Dock",
 };
 
 // Other islands: empty stubs ready for future population

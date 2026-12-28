@@ -24,6 +24,7 @@
 #include "dawn_ocean.h"
 #include "dawn_wildlife.h"
 #include "dawn_bandits.h"
+#include "dawn_npcs.h"
 #include "sea_tps.h"
 #include "save_data.h"
 #include "game_progression.h"
@@ -55,6 +56,9 @@
 #include "bn_sprite_items_hud_cursor.h"
 #include "bn_sprite_items_luffy_pistol.h"
 #include "bn_sprite_items_dawn_bandit.h"
+#include "bn_sprite_items_dawn_npcs.h"
+#include "bn_sprite_items_dawn_portraits.h"
+#include "bn_sprite_items_dawn_textbox.h"
 #include "bn_sprite_items_port_landmarks.h"
 #include "bn_sprite_items_foosha_sea_l.h"
 #include "bn_sprite_items_foosha_sea_r.h"
@@ -1810,11 +1814,11 @@ namespace
         bool pistol_hit_done = false;
         Facing pistol_dir = Facing::DOWN;
 
-        // Starter Bandit Camp + Higuma (story_stage 3 mini-boss)
+        // Starter Bandit Camp (Foosha outskirts)
         struct BanditActor {
             bn::fixed gx, gy, home_gx, home_gy;
             int16_t hp;
-            uint8_t boss, state; // 0=IDLE,1=CHASE,2=TELEGRAPH,3=SWING,4=HURT,5=DEAD_RESPAWN
+            uint8_t state; // 0=IDLE,1=CHASE,2=TELEGRAPH,3=SWING,4=HURT,5=DEAD_RESPAWN
             uint16_t timer;
             bool flip_x;
         };
@@ -1824,14 +1828,114 @@ namespace
             bd[i] = {
                 bn::fixed(DAWN_BANDIT_SPAWNS[i].gx), bn::fixed(DAWN_BANDIT_SPAWNS[i].gy),
                 bn::fixed(DAWN_BANDIT_SPAWNS[i].gx), bn::fixed(DAWN_BANDIT_SPAWNS[i].gy),
-                int16_t(DAWN_BANDIT_SPAWNS[i].boss ? 120 : 45),
-                DAWN_BANDIT_SPAWNS[i].boss, 0, 0, false
+                45,
+                0, 0, false
             };
         }
         constexpr int BANDIT_POOL = 4;
         bn::optional<bn::sprite_ptr> bd_spr[BANDIT_POOL];
         auto actor_walkable = [&](int gx, int gy) -> bool {
             return dawn_world_walkable(gy >> 8, gx >> 8, (gx & 255) - 128, (gy & 255) - 128, 6, 4);
+        };
+        // Outdoor Dawn Island NPCs (Makino, Mayor Woop Slap, Curly Dadan) & OBJ Dialogue Textbox
+        bn::optional<bn::sprite_ptr> npc_spr[DAWN_NPC_COUNT];
+        int boars_defeated = 0, bandits_defeated = 0;
+        bool talked_dadan = false;
+
+        auto run_dawn_dialogue = [&](int npc_id) {
+            struct DlgLine { uint8_t portrait; const char* l1; const char* l2; };
+            DlgLine lines[3];
+            int count = 2;
+            if(npc_id == 0) // Makino (Boar Hunt Quest)
+            {
+                if(boars_defeated == 0)
+                {
+                    lines[0] = {1, "MAKINO: Welcome back, Luffy!", "Giant Boars roam Mt. Corvo."};
+                    lines[1] = {0, "LUFFY: Leave it to me!", "I'll hunt a Giant Boar!"};
+                }
+                else
+                {
+                    if(prog.gp.dawn_quest_step < 1) { prog.gp.dawn_quest_step = 1; bn::sound_items::sfx_stage_clear.play(0.8); }
+                    lines[0] = {1, "MAKINO: Amazing! You beat", "the Giant Boar! Check the"};
+                    lines[1] = {1, "MAKINO: Mayor by the dock", "about those noisy bandits."};
+                }
+            }
+            else if(npc_id == 1) // Mayor Woop Slap (Bandit Camp Quest)
+            {
+                if(bandits_defeated < 2)
+                {
+                    lines[0] = {2, "MAYOR: Luffy! Bandits are", "camping outside Foosha!"};
+                    lines[1] = {2, "MAYOR: Clear 2 bandits", "before you think of sailing!"};
+                }
+                else
+                {
+                    if(prog.gp.dawn_quest_step < 2) { prog.gp.dawn_quest_step = 2; bn::sound_items::sfx_stage_clear.play(0.8); }
+                    lines[0] = {2, "MAYOR: Hmph! You drove off", "those bandits! Go say bye"};
+                    lines[1] = {2, "MAYOR: to Dadan on Mt. Corvo", "then the dock dinghy is yours!"};
+                }
+            }
+            else // Curly Dadan (Mt. Corvo Hideout)
+            {
+                talked_dadan = true;
+                if(prog.gp.dawn_quest_step < 3) prog.gp.dawn_quest_step = 3;
+                if(boars_defeated > 0 && bandits_defeated >= 2)
+                {
+                    prog.gp.dawn_quest_step = 5;
+                    prog.dawn_island_complete = true;
+                    bn::sound_items::sfx_stage_clear.play(0.85);
+                    lines[0] = {3, "DADAN: Tch! You're strong", "enough now, brat! Go sail!"};
+                    lines[1] = {0, "LUFFY: Shishishi! Dock", "departure is unlocked!"};
+                }
+                else
+                {
+                    lines[0] = {3, "DADAN: Train hard in these", "woods! Help Makino and the"};
+                    lines[1] = {3, "DADAN: Mayor first before", "you head out to sea!"};
+                }
+            }
+
+            // Lightweight OBJ-only textbox (4 x 64x32 sprites, zero extra BGs)
+            bn::sprite_ptr tb0 = bn::sprite_items::dawn_textbox.create_sprite(-88, 60, 0);
+            bn::sprite_ptr tb1 = bn::sprite_items::dawn_textbox.create_sprite(-24, 60, 1);
+            bn::sprite_ptr tb2 = bn::sprite_items::dawn_textbox.create_sprite( 40, 60, 1);
+            bn::sprite_ptr tb3 = bn::sprite_items::dawn_textbox.create_sprite(104, 60, 2);
+            tb0.set_bg_priority(0); tb0.set_z_order(-450);
+            tb1.set_bg_priority(0); tb1.set_z_order(-450);
+            tb2.set_bg_priority(0); tb2.set_z_order(-450);
+            tb3.set_bg_priority(0); tb3.set_z_order(-450);
+
+            bn::sprite_ptr port = bn::sprite_items::dawn_portraits.create_sprite(-98, 58, lines[0].portrait);
+            port.set_bg_priority(0); port.set_z_order(-480);
+
+            bn::vector<bn::sprite_ptr, 36> dlg_txt;
+            auto show_line = [&](int idx) {
+                dlg_txt.clear();
+                port.set_item(bn::sprite_items::dawn_portraits, lines[idx].portrait);
+                text_gen.set_left_alignment();
+                text_gen.generate(-74, 52, lines[idx].l1, dlg_txt);
+                text_gen.generate(-74, 64, lines[idx].l2, dlg_txt);
+                for(bn::sprite_ptr& sp : dlg_txt) { sp.set_bg_priority(0); sp.set_z_order(-500); }
+            };
+
+            int step = 0, dtick = 0;
+            show_line(0);
+            bn::sound_items::sfx_menu_tab.play(0.5);
+            while(true)
+            {
+                bn::core::update();
+                ++dtick;
+                // Animate the talking NPC's 4 frames while speaking
+                if(npc_spr[npc_id])
+                    npc_spr[npc_id]->set_item(bn::sprite_items::dawn_npcs, npc_id * 4 + ((dtick >> 3) & 3));
+                if(bn::keypad::a_pressed() || bn::keypad::b_pressed())
+                {
+                    ++step;
+                    if(step >= count) break;
+                    bn::sound_items::sfx_menu_tab.play(0.5);
+                    show_line(step);
+                }
+            }
+            if(npc_spr[npc_id]) npc_spr[npc_id]->set_item(bn::sprite_items::dawn_npcs, npc_id * 4);
+            dlg_txt.clear();
         };
         int power_meter = 0, stamina_meter = 100;
         bool gear_active = false;
@@ -1915,6 +2019,40 @@ namespace
             // Gum-Gum Pistol 4-directional 3-frame animation & active forward hurtbox
             if(atk_cd > 0) --atk_cd;
             if(hit_fx_t > 0 && --hit_fx_t == 0) hit_fx.set_visible(false);
+            // Render outdoor NPCs (Makino, Mayor, Dadan) in active chunk & handle A-button talk
+            int l_gx_n = zc * 256 + lx.integer() + 128;
+            int l_gy_n = zr * 256 + ly.integer() + 128;
+            int talk_npc = -1;
+            for(int i = 0; i < DAWN_NPC_COUNT; ++i)
+            {
+                int nx = DAWN_NPCS[i].gx - (zc * 256 + 128);
+                int ny = DAWN_NPCS[i].gy - (zr * 256 + 128);
+                bool vis = (nx >= -124 && nx <= 124 && ny >= -124 && ny <= 124 &&
+                            nx - cx.integer() > -144 && nx - cx.integer() < 144 &&
+                            ny - cy.integer() > -104 && ny - cy.integer() < 104);
+                if(!vis) { npc_spr[i].reset(); continue; }
+                int idle_fr = i * 4 + (((tick >> 5) & 1) ? 0 : 2); // gentle idle/wave
+                if(!npc_spr[i])
+                {
+                    npc_spr[i] = bn::sprite_items::dawn_npcs.create_sprite(nx, ny, idle_fr);
+                    npc_spr[i]->set_camera(cam);
+                    npc_spr[i]->set_bg_priority(2);
+                }
+                else
+                {
+                    npc_spr[i]->set_position(nx, ny);
+                    npc_spr[i]->set_item(bn::sprite_items::dawn_npcs, idle_fr);
+                }
+                npc_spr[i]->set_z_order(-(ny + 14));
+                int dxn = l_gx_n - DAWN_NPCS[i].gx, dyn = l_gy_n - DAWN_NPCS[i].gy;
+                if(dxn * dxn + dyn * dyn < 34 * 34) talk_npc = i;
+            }
+            if(talk_npc >= 0 && bn::keypad::a_pressed())
+            {
+                run_dawn_dialogue(talk_npc);
+                continue;
+            }
+
             if(atk_cd == 0 && pistol_t == 0 && (bn::keypad::a_pressed() || bn::keypad::b_pressed()))
             {
                 atk_cd = 18;
@@ -2011,7 +2149,7 @@ namespace
                             hit_fx.set_z_order(-250);
                             hit_fx.set_visible(true);
                             hit_fx_t = 7;
-                            if(a.hp <= 0) { award_crew_combat_xp(prog.gp, 25); bn::sound_items::sfx_ko.play(0.8); }
+                            if(a.hp <= 0) { ++boars_defeated; award_crew_combat_xp(prog.gp, 25); bn::sound_items::sfx_ko.play(0.8); }
                             else if(hit_sfx_cd == 0) { bn::sound_items::sfx_boar_hit.play(0.75); hit_sfx_cd = 6; }
                             int kx = (ddx > 0) ? -10 : 10;
                             if(actor_walkable(a.gx.integer() + kx, a.gy.integer())) a.gx += kx;
@@ -2127,13 +2265,12 @@ namespace
             for(int i = 0; i < DAWN_BANDIT_COUNT; ++i)
             {
                 BanditActor& b = bd[i];
-                if(b.boss && prog.gp.dawn_quest_step < 3) continue; // Higuma = story_stage 3 mini-boss
                 if(b.state == 5) // Respawn timer (~10s = 600 frames)
                 {
                     if(++b.timer >= 600)
                     {
                         b.gx = b.home_gx; b.gy = b.home_gy;
-                        b.hp = int16_t(b.boss ? 120 : 45);
+                        b.hp = 45;
                         b.state = 0; b.timer = 0;
                     }
                     continue;
@@ -2172,10 +2309,10 @@ namespace
                             if(b.hp <= 0)
                             {
                                 b.state = 5;
-                                award_crew_combat_xp(prog.gp, b.boss ? 60 : 20);
-                                prog.gp.skill_points = uint16_t(prog.gp.skill_points + (b.boss ? 2 : 1));
-                                if(b.boss) bn::sound_items::sfx_stage_clear.play(0.85);
-                                else bn::sound_items::sfx_crate_break.play(0.75);
+                                ++bandits_defeated;
+                                award_crew_combat_xp(prog.gp, 20);
+                                prog.gp.skill_points = uint16_t(prog.gp.skill_points + 1);
+                                bn::sound_items::sfx_crate_break.play(0.75);
                                 continue;
                             }
                             else
@@ -2195,7 +2332,7 @@ namespace
                     else if(b.state == 3) // ACTIVE melee swing
                     {
                         if(b.timer == 2 && dist_sq < 28 * 28 && prog.gp.hp > 5)
-                            prog.gp.hp = bn::max(1, prog.gp.hp - (b.boss ? 12 : 6));
+                            prog.gp.hp = bn::max(1, prog.gp.hp - 6);
                         if(++b.timer >= 14) { b.state = 0; b.timer = 0; }
                     }
                     else if(over_leash)
