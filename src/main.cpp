@@ -1455,8 +1455,15 @@ namespace
         int zc = DAWN_START_COL;
         bn::fixed lx = DAWN_SPAWN_WX;
         bn::fixed ly = DAWN_SPAWN_WY;
-        bn::fixed cx = clamp_fx(lx, bn::fixed(DAWN_CAM_MIN_X), bn::fixed(DAWN_CAM_MAX_X));
-        bn::fixed cy = clamp_fx(ly, bn::fixed(DAWN_CAM_MIN_Y), bn::fixed(DAWN_CAM_MAX_Y));
+        // Fixed 240x160 flip-screen camera (half_w=120, half_h=80), locked to 240x160 grid steps
+        int cam_gx = ((zc * 256 + lx.integer() + 128) / 240) * 240 + 120;
+        int cam_gy = ((zr * 256 + ly.integer() + 128) / 160) * 160 + 80;
+        if(cam_gx < 120) cam_gx = 120;
+        if(cam_gx > 2952) cam_gx = 2952;
+        if(cam_gy < 80) cam_gy = 80;
+        if(cam_gy > 2992) cam_gy = 2992;
+        bn::fixed cx = clamp_fx(bn::fixed(cam_gx - (zc * 256 + 128)), bn::fixed(DAWN_CAM_MIN_X), bn::fixed(DAWN_CAM_MAX_X));
+        bn::fixed cy = clamp_fx(bn::fixed(cam_gy - (zr * 256 + 128)), bn::fixed(DAWN_CAM_MIN_Y), bn::fixed(DAWN_CAM_MAX_Y));
         bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
 
         static const bn::regular_bg_item* const DAWN_ZONE_BGS[144] = {
@@ -1615,8 +1622,6 @@ namespace
             luffy_sh.set_position(lx, ly + 13);
             luffy_sh.set_z_order(200);
 
-            cx = clamp_fx(lx, bn::fixed(DAWN_CAM_MIN_X), bn::fixed(DAWN_CAM_MAX_X));
-            cy = clamp_fx(ly, bn::fixed(DAWN_CAM_MIN_Y), bn::fixed(DAWN_CAM_MAX_Y));
             cam.set_position(cx, cy);
             update_ocean(zr, zc, cx, cy, tick);
             // Dawn Island wildlife update, boar hunting (A/B to punch), and camera-culled rendering
@@ -1840,6 +1845,36 @@ namespace
                     }
                 }
 
+                // Fixed 240x160 flip-screen camera: step by +/-240 X or +/-160 Y when Luffy crosses
+                // +/-120 X or +/-80 Y from camera center, and nudge Luffy 6px inside the opposite edge.
+                bool cam_flipped = false;
+                int cur_gx = zc * 256 + lx.integer() + 128;
+                int cur_gy = zr * 256 + ly.integer() + 128;
+                if(cur_gx - cam_gx >= 120 && cam_gx < 2952)
+                {
+                    cam_gx = bn::min(2952, cam_gx + 240);
+                    if(clear(lx + 6, ly)) lx += 6;
+                    cam_flipped = true;
+                }
+                else if(cur_gx - cam_gx <= -120 && cam_gx > 120)
+                {
+                    cam_gx = bn::max(120, cam_gx - 240);
+                    if(clear(lx - 6, ly)) lx -= 6;
+                    cam_flipped = true;
+                }
+                if(cur_gy - cam_gy >= 80 && cam_gy < 2992)
+                {
+                    cam_gy = bn::min(2992, cam_gy + 160);
+                    if(clear(lx, ly + 6)) ly += 6;
+                    cam_flipped = true;
+                }
+                else if(cur_gy - cam_gy <= -80 && cam_gy > 80)
+                {
+                    cam_gy = bn::max(80, cam_gy - 160);
+                    if(clear(lx, ly - 6)) ly -= 6;
+                    cam_flipped = true;
+                }
+
                 // Seamless 256x256 chunk crossing: collision is global, so just re-base
                 // zone-local coords by +/-256 once the feet leave the chunk (no jump, no snag).
                 int nzr = zr, nzc = zc;
@@ -1853,10 +1888,14 @@ namespace
                 {
                     zr = nzr; zc = nzc;
                     lx = nlx; ly = nly;
-                    cx = clamp_fx(lx, bn::fixed(DAWN_CAM_MIN_X), bn::fixed(DAWN_CAM_MAX_X));
-                    cy = clamp_fx(ly, bn::fixed(DAWN_CAM_MIN_Y), bn::fixed(DAWN_CAM_MAX_Y));
-                    cam.set_position(cx, cy);
+                    cam_flipped = true;
                     load_dawn_zone(zr, zc);
+                }
+                if(cam_flipped)
+                {
+                    cx = clamp_fx(bn::fixed(cam_gx - (zc * 256 + 128)), bn::fixed(DAWN_CAM_MIN_X), bn::fixed(DAWN_CAM_MAX_X));
+                    cy = clamp_fx(bn::fixed(cam_gy - (zr * 256 + 128)), bn::fixed(DAWN_CAM_MIN_Y), bn::fixed(DAWN_CAM_MAX_Y));
+                    cam.set_position(cx, cy);
                 }
 
                 if(++walk_t >= TICKS_PER_WALK_FRAME)
