@@ -15,6 +15,15 @@
 #include "bn_sprite_affine_mat_ptr.h"
 #include "bn_optional.h"
 #include "bn_regular_bg_ptr.h"
+#include "bn_regular_bg_tiles_ptr.h"
+#include "bn_regular_bg_tiles_item.h"
+#include "bn_regular_bg_map_ptr.h"
+#include "bn_regular_bg_map_item.h"
+#include "bn_regular_bg_map_cell.h"
+#include "bn_regular_bg_map_cell_info.h"
+#include "bn_bpp_mode.h"
+#include "bn_tile.h"
+#include "bn_fixed_point.h"
 #include "bn_sprite_text_generator.h"
 
 #include "common_variable_8x16_sprite_font.h"
@@ -1716,15 +1725,18 @@ namespace
         if(prog.gp.max_hp <= 0) init_game_progression(prog.gp);
         if(prog.gp.hp <= 0 || prog.gp.hp > prog.gp.max_hp) prog.gp.hp = prog.gp.max_hp;
 
-        // Spawn Luffy directly inside Foosha Village (zone z3_4, CSV 156,120 -> local 200,136)
-        int zr = DAWN_START_ROW;
-        int zc = DAWN_START_COL;
-        bn::fixed lx = DAWN_SPAWN_WX;
-        bn::fixed ly = DAWN_SPAWN_WY;
-        // Smooth Luffy-tracking camera clamped to active 256x256 chunk bounds
-        bn::fixed cx = clamp_fx(lx, bn::fixed(DAWN_CAM_MIN_X), bn::fixed(DAWN_CAM_MAX_X));
-        bn::fixed cy = clamp_fx(ly, bn::fixed(DAWN_CAM_MIN_Y), bn::fixed(DAWN_CAM_MAX_Y));
-        bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
+        // Full 3072x3072 world coordinates (384x384 8x8 tiles)
+        constexpr int DAWN_MAP_W = 3072;
+        constexpr int DAWN_MAP_H = 3072;
+        constexpr int DAWN_SPAWN_GX = DAWN_START_COL * 256 + DAWN_SPAWN_WX + 128;
+        constexpr int DAWN_SPAWN_GY = DAWN_START_ROW * 256 + DAWN_SPAWN_WY + 128;
+
+        bn::fixed_point player_world(DAWN_SPAWN_GX, DAWN_SPAWN_GY);
+        bn::fixed_point cam_world(
+            clamp_fx(player_world.x(), bn::fixed(120), bn::fixed(DAWN_MAP_W - 120)),
+            clamp_fx(player_world.y(), bn::fixed(80),  bn::fixed(DAWN_MAP_H - 80))
+        );
+        bn::camera_ptr cam = bn::camera_ptr::create(cam_world);
 
         static const bn::regular_bg_item* const DAWN_ZONE_BGS[144] = {
             &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean,
@@ -1765,38 +1777,73 @@ namespace
             &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean, &bn::regular_bg_items::bg_dawn_ocean
         };
 
-        bn::optional<bn::regular_bg_ptr> bg;
-        auto load_dawn_zone = [&](int r, int c) {
-            int zi = r * DAWN_ZONE_COLS + c;
-            BN_ASSERT(zi >= 0 && zi < 144, "Dawn Island chunk index out of range: ", zi);
-            bg.reset();
-            bg = DAWN_ZONE_BGS[zi]->create_bg(0, 0);
-            bg->set_camera(cam);
-            bg->set_priority(3);
+        // Dynamic 32x24 (768-tile) writable VRAM ring buffer + 32x32 EWRAM map + shared 16-bank palette
+        BN_DATA_EWRAM alignas(int) static bn::regular_bg_map_cell dawn_stream_cells[32 * 32];
+        bn::regular_bg_tiles_ptr dawn_tiles = bn::regular_bg_tiles_ptr::allocate(768, bn::bpp_mode::BPP_4, false);
+        bn::span<bn::tile> tiles_vram = *dawn_tiles.vram();
+        bn::bg_palette_ptr dawn_pal = bn::regular_bg_items::bg_dawn_c7_9.palette_item().create_palette();
+        bn::regular_bg_map_item dawn_map_item(dawn_stream_cells[0], bn::size(32, 32));
+        bn::regular_bg_map_ptr dawn_map = bn::regular_bg_map_ptr::create(dawn_map_item, dawn_tiles, dawn_pal);
+        bn::regular_bg_ptr bg = bn::regular_bg_ptr::create(dawn_map);
+        bg.set_position(128, 128); // Aligns cell (tx&31, ty&31) directly to world px (tx*8, ty*8)
+        bg.set_camera(cam);
+        bg.set_priority(3);
+
+        auto stream_tile = [&](int tx, int ty) {
+            if(tx < 0 || tx >= 384 || ty < 0 || ty >= 384) return;
+            int zc_ = tx >> 5;
+            int zr_ = ty >> 5;
+            int lx_ = tx & 31;
+            int ly_ = ty & 31;
+            const bn::regular_bg_item* item = DAWN_ZONE_BGS[zr_ * DAWN_ZONE_COLS + zc_];
+            bn::regular_bg_map_cell src_cell = item->map_item().cells_ptr()[ly_ * 32 + lx_];
+            bn::regular_bg_map_cell_info info(src_cell);
+            int slot_x = tx & 31;
+            int slot_y = ((ty % 24) + 24) % 24; // Safe non-negative wrap for 32x24 ring
+            int vram_ti = slot_y * 32 + slot_x;
+            tiles_vram[vram_ti] = item->tiles_item().tiles_ref()[info.tile_index()];
+            info.set_tile_index(vram_ti);
+            dawn_stream_cells[(ty & 31) * 32 + (tx & 31)] = info.cell();
         };
-        load_dawn_zone(zr, zc);
+
+        int prev_tx = (cam_world.x().integer() - 120) >> 3;
+        int prev_ty = (cam_world.y().integer() - 80) >> 3;
+        auto stream_full_window = [&]() {
+            prev_tx = (cam_world.x().integer() - 120) >> 3;
+            prev_ty = (cam_world.y().integer() - 80) >> 3;
+            for(int ty = prev_ty - 1; ty <= prev_ty + 21; ++ty)
+                for(int tx = prev_tx - 1; tx <= prev_tx + 30; ++tx)
+                    stream_tile(tx, ty);
+            dawn_map.reload_cells_ref();
+        };
+        stream_full_window();
+
+        // 3/4 foot-Y depth sort helper (keeps z_order cleanly inside [-200..+200], below HUD -400)
+        auto foot_z = [&](int foot_y) -> int {
+            return -(foot_y - cam_world.y().integer());
+        };
+
+        // Collision wrapper (unchanged dawn_foot_clear / COLL_DAWN_192x192)
+        auto clear = [&](bn::fixed fx, bn::fixed fy) -> bool {
+            int ix = fx.integer(), iy = fy.integer();
+            return dawn_foot_clear(iy >> 8, ix >> 8, (ix & 255) - 128, (iy & 255) - 128);
+        };
+        auto actor_walkable = [&](int gx, int gy) -> bool {
+            return dawn_world_walkable(gy >> 8, gx >> 8, (gx & 255) - 128, (gy & 255) - 128, 6, 4);
+        };
 
         AmbientMotes motes(0);
 
-        // No ship sprites spawned on Dawn Island; departure is locked until dawn_island_complete == true.
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(lx, ly, 0);
-        bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
-        bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(lx, ly + 12, UI_DUST_SM);
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(player_world, 0);
+        bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(player_world.x(), player_world.y() + 13, UI_GROUND_SHADOW);
+        bn::sprite_ptr dust = bn::sprite_items::ui_fx.create_sprite(player_world.x(), player_world.y() + 12, UI_DUST_SM);
         dust.set_visible(false);
 
-        // Animated ocean: 64x64 water sprites over blocks that are 100% OCEAN(0) in the active
-        // 256x256 chunk (max 16). Static chunk art is untouched; piers/shore are never covered.
-        bn::optional<bn::sprite_ptr> ocean_spr[16];
-        auto update_ocean = [&](int, int, bn::fixed, bn::fixed, int) {
-            // Disabled 64x64 opaque sprite blocks to eliminate rectangular ocean seams on Dawn Island
-            for(int k = 0; k < 16; ++k) ocean_spr[k].reset();
-        };
-
-        // Camera-culled Dawn Island wildlife & boar hunting (strictly within walkable tiles)
+        // Camera-culled Dawn Island wildlife & Giant Anime Boars
         struct WildlifeActor {
             bn::fixed gx, gy, home_gx, home_gy, vx, vy;
             int8_t hp;
-            uint8_t kind, state; // state: 0=IDLE,1=WALK,2=RUN,3=ATK,4=HURT,5=DEATH,6=LOOT,7=DONE
+            uint8_t kind, state; // 0=IDLE,1=WALK,2=RUN,3=ATK,4=HURT,5=DEATH,6=LOOT,7=DONE
             uint16_t timer;
             bool flip_x;
         };
@@ -1813,17 +1860,12 @@ namespace
         }
         constexpr int WILDLIFE_POOL = 6;
         bn::optional<bn::sprite_ptr> wl_spr[WILDLIFE_POOL];
-        bn::sprite_ptr hit_fx = bn::sprite_items::ui_fx.create_sprite(lx, ly, UI_HIT_STAR);
-        hit_fx.set_camera(cam);
-        hit_fx.set_bg_priority(2);
-        hit_fx.set_visible(false);
-        bn::sprite_ptr pistol_spr = bn::sprite_items::luffy_pistol.create_sprite(lx, ly, 0);
-        pistol_spr.set_camera(cam);
-        pistol_spr.set_bg_priority(2);
-        pistol_spr.set_visible(false);
-        bn::sprite_ptr idle_spr = bn::sprite_items::luffy_idle4.create_sprite(lx, ly, 0);
-        idle_spr.set_camera(cam);
-        idle_spr.set_bg_priority(2);
+        bn::sprite_ptr hit_fx = bn::sprite_items::ui_fx.create_sprite(player_world, UI_HIT_STAR);
+        hit_fx.set_camera(cam); hit_fx.set_bg_priority(2); hit_fx.set_visible(false);
+        bn::sprite_ptr pistol_spr = bn::sprite_items::luffy_pistol.create_sprite(player_world, 0);
+        pistol_spr.set_camera(cam); pistol_spr.set_bg_priority(2); pistol_spr.set_visible(false);
+        bn::sprite_ptr idle_spr = bn::sprite_items::luffy_idle4.create_sprite(player_world, 0);
+        idle_spr.set_camera(cam); idle_spr.set_bg_priority(2);
         luffy.set_visible(false);
         int atk_cd = 0, pistol_t = 0, hit_fx_t = 0, meat_count = 0, step_sfx_cd = 0, hit_sfx_cd = 0;
         bool pistol_hit_done = false;
@@ -1844,21 +1886,17 @@ namespace
             bd[i] = {
                 bn::fixed(DAWN_BANDIT_SPAWNS[i].gx), bn::fixed(DAWN_BANDIT_SPAWNS[i].gy),
                 bn::fixed(DAWN_BANDIT_SPAWNS[i].gx), bn::fixed(DAWN_BANDIT_SPAWNS[i].gy),
-                45,
-                0, 0, false
+                45, 0, 0, false
             };
         }
         constexpr int BANDIT_POOL = 4;
         bn::optional<bn::sprite_ptr> bd_spr[BANDIT_POOL];
-        auto actor_walkable = [&](int gx, int gy) -> bool {
-            return dawn_world_walkable(gy >> 8, gx >> 8, (gx & 255) - 128, (gy & 255) - 128, 6, 4);
-        };
+
         // Outdoor Dawn Island NPCs (Makino, Mayor Woop Slap, Curly Dadan) & OBJ Dialogue Textbox
         bn::optional<bn::sprite_ptr> npc_spr[DAWN_NPC_COUNT];
         int boars_defeated = 0, bandits_defeated = 0, luffy_hurt_cd = 0, spawn_guard_t = 12;
         bool talked_dadan = false, makino_quest_done = false, mayor_quest_done = false;
 
-        // Reset aggro & return all active boars/bandits to their camp/trail home positions
         auto reset_all_aggro = [&]() {
             for(int i = 0; i < DAWN_WILDLIFE_COUNT; ++i)
             {
@@ -1894,9 +1932,8 @@ namespace
 
         auto run_dawn_dialogue = [&](int npc_id) {
             struct DlgLine { uint8_t portrait; const char* l1; const char* l2; };
-            DlgLine lines[3];
-            int count = 2;
-            if(npc_id == 0) // Makino (Boar Hunt Quest)
+            DlgLine lines[2];
+            if(npc_id == 0)
             {
                 if(boars_defeated == 0)
                 {
@@ -1910,7 +1947,7 @@ namespace
                     lines[1] = {1, "MAKINO: Mayor by the dock", "about those noisy bandits."};
                 }
             }
-            else if(npc_id == 1) // Mayor Woop Slap (Bandit Camp Quest)
+            else if(npc_id == 1)
             {
                 if(bandits_defeated < 2)
                 {
@@ -1924,7 +1961,7 @@ namespace
                     lines[1] = {2, "MAYOR: to Dadan on Mt. Corvo", "then the dock dinghy is yours!"};
                 }
             }
-            else // Curly Dadan (Mt. Corvo Hideout)
+            else
             {
                 talked_dadan = true;
                 if(prog.gp.dawn_quest_step < 3) prog.gp.dawn_quest_step = 3;
@@ -1933,7 +1970,7 @@ namespace
                     prog.gp.dawn_quest_step = 4;
                     prog.dawn_island_complete = true;
                     lines[0] = {3, "DADAN: Tch! You're strong", "enough now, brat! Head to"};
-                    lines[1] = {0, "LUFFY: Foosha Dock! (Dinghy", "departure swap ready soon!)"};
+                    lines[1] = {0, "LUFFY: Foosha Dock! The", "dinghy is ready to sail!"};
                 }
                 else
                 {
@@ -1942,7 +1979,6 @@ namespace
                 }
             }
 
-            // Lightweight OBJ-only textbox (4 x 64x32 sprites, zero extra BGs)
             bn::sprite_ptr tb0 = bn::sprite_items::dawn_textbox.create_sprite(-88, 60, 0);
             bn::sprite_ptr tb1 = bn::sprite_items::dawn_textbox.create_sprite(-24, 60, 1);
             bn::sprite_ptr tb2 = bn::sprite_items::dawn_textbox.create_sprite( 40, 60, 1);
@@ -1972,13 +2008,11 @@ namespace
             {
                 bn::core::update();
                 ++dtick;
-                // Animate the talking NPC's 4 frames while speaking
                 if(npc_spr[npc_id])
                     npc_spr[npc_id]->set_item(bn::sprite_items::dawn_npcs, npc_id * 4 + ((dtick >> 3) & 3));
                 if(bn::keypad::a_pressed() || bn::keypad::b_pressed())
                 {
-                    ++step;
-                    if(step >= count) break;
+                    if(++step >= 2) break;
                     bn::sound_items::sfx_menu_tab.play(0.5);
                     show_line(step);
                 }
@@ -1986,6 +2020,7 @@ namespace
             if(npc_spr[npc_id]) npc_spr[npc_id]->set_item(bn::sprite_items::dawn_npcs, npc_id * 4);
             dlg_txt.clear();
         };
+
         int power_meter = 0, stamina_meter = 100;
         bool gear_active = false;
         bn::sprite_ptr hud_hp  = bn::sprite_items::hud_meters.create_sprite(-88, -68, 6);
@@ -1995,7 +2030,7 @@ namespace
         hud_pwr.set_bg_priority(0); hud_pwr.set_z_order(-400);
         hud_sta.set_bg_priority(0); hud_sta.set_z_order(-400);
 
-        // Dual-Mode 4-Slot Hotbar (Combat vs Adventure) using Pixel UI Pack 3 OBJ sprites
+        // Dual-Mode 4-Slot Hotbar (Pixel UI Pack 3 OBJ sprites)
         bool combat_mode = false;
         int combat_timer = 0, hotbar_slot = 0, dodge_iframes = 0, b_hold_t = 0;
         int active_move_dmg = 15;
@@ -2024,21 +2059,22 @@ namespace
         };
         refresh_hotbar();
 
-        // Port Dinghy (spawns at Foosha pier once Makino + Mayor quests complete) & Port Fishing
+        // Port Dinghy (strictly gated on Makino + Mayor quests) & Port Fishing
         constexpr int PORT_BOAT_GX = 156 * 16 + 8;
         constexpr int PORT_BOAT_GY = 130 * 16 + 8;
         bn::optional<bn::sprite_ptr> port_boat_spr;
-        bn::sprite_ptr rod_spr = bn::sprite_items::luffy_rod.create_sprite(lx, ly, 0);
+        bn::sprite_ptr rod_spr = bn::sprite_items::luffy_rod.create_sprite(player_world, 0);
         rod_spr.set_camera(cam); rod_spr.set_bg_priority(2); rod_spr.set_visible(false);
-        bn::sprite_ptr bite_spr = bn::sprite_items::ui_fx.create_sprite(lx, ly - 20, UI_ALERT);
+        bn::sprite_ptr bite_spr = bn::sprite_items::ui_fx.create_sprite(player_world.x(), player_world.y() - 20, UI_ALERT);
         bite_spr.set_camera(cam); bite_spr.set_bg_priority(1); bite_spr.set_visible(false);
-        int fish_state = 0, fish_timer = 0; // 0=none, 1=waiting(2-4s), 2=bite("!")
+        int fish_state = 0, fish_timer = 0;
         auto apply_dawn_time_tint = [&]() {
             if(prog.gp.world_time == 2)      bn::bg_palettes::set_fade(bn::color(28, 12, 4), bn::fixed(0.14));
             else if(prog.gp.world_time == 3) bn::bg_palettes::set_fade(bn::color(2, 4, 14),  bn::fixed(0.26));
             else                             bn::bg_palettes::set_fade(bn::colors::black,     bn::fixed(0));
         };
         apply_dawn_time_tint();
+
         bn::vector<bn::sprite_ptr, 12> hunt_hud;
         auto refresh_hunt_hud = [&]() {
             hunt_hud.clear();
@@ -2050,12 +2086,9 @@ namespace
             for(bn::sprite_ptr& sp : hunt_hud) { sp.set_bg_priority(0); sp.set_z_order(-300); }
         };
 
-        luffy.set_camera(cam);
-        luffy.set_bg_priority(2);
-        luffy_sh.set_camera(cam);
-        luffy_sh.set_bg_priority(2);
-        dust.set_camera(cam);
-        dust.set_bg_priority(2);
+        luffy.set_camera(cam); luffy.set_bg_priority(2);
+        luffy_sh.set_camera(cam); luffy_sh.set_bg_priority(2);
+        dust.set_camera(cam); dust.set_bg_priority(2);
 
         Facing dir = Facing::DOWN;
         int walk_t = 0, walk_s = 0, tick = 0, dust_t = 0;
@@ -2067,8 +2100,6 @@ namespace
             bn::core::update();
             if(bn::keypad::start_pressed())
             {
-                // Free non-menu overworld/ocean/wildlife/bandit/NPC OBJ tiles so START menu never hits VRAM limit
-                for(int k = 0; k < 16; ++k) ocean_spr[k].reset();
                 for(int k = 0; k < WILDLIFE_POOL; ++k) wl_spr[k].reset();
                 for(int k = 0; k < BANDIT_POOL; ++k) bd_spr[k].reset();
                 for(int k = 0; k < DAWN_NPC_COUNT; ++k) npc_spr[k].reset();
@@ -2093,47 +2124,82 @@ namespace
                 if(dust_t == 0) dust.set_visible(false);
             }
 
-            luffy.set_z_order(-(ly.integer() + 14));
-            luffy_sh.set_position(lx, ly + 13);
-            luffy_sh.set_z_order(200);
-
             if(hitstop_t > 0) { --hitstop_t; continue; }
-            cx = clamp_fx(lx, bn::fixed(DAWN_CAM_MIN_X), bn::fixed(DAWN_CAM_MAX_X));
-            cy = clamp_fx(ly, bn::fixed(DAWN_CAM_MIN_Y), bn::fixed(DAWN_CAM_MAX_Y));
+
+            // Smooth 1px sub-tile camera following Luffy across full 3072x3072 map
+            cam_world.set_x(clamp_fx(player_world.x(), bn::fixed(120), bn::fixed(DAWN_MAP_W - 120)));
+            cam_world.set_y(clamp_fx(player_world.y(), bn::fixed(80),  bn::fixed(DAWN_MAP_H - 80)));
             int shx = 0, shy = 0;
             if(shake_t > 0) { --shake_t; shx = ((shake_t & 1) ? 2 : -2); shy = ((shake_t & 2) ? 1 : -1); }
-            cam.set_position(cx + shx, cy + shy);
-            update_ocean(zr, zc, cx, cy, tick);
-            // Lightweight OBJ HUD meters: Powerup/Gear (L to toggle at 100%), Stamina/Guard (R dodge + regen), HP (<25% flash)
-            // Day/Night cycle (Morning -> Day -> Sunset -> Night) via subtle BG palette tint (zero extra BGs)
+            cam.set_position(cam_world.x() + shx, cam_world.y() + shy);
+
+            // Stream only newly exposed 1-tile column (23 tiles = 736 B) or row (32 tiles = 1024 B)
+            int new_tx = (cam_world.x().integer() - 120) >> 3;
+            int new_ty = (cam_world.y().integer() - 80) >> 3;
+            bool map_dirty = false;
+            while(prev_tx < new_tx)
+            {
+                ++prev_tx;
+                int col = prev_tx + 30;
+                for(int ty = prev_ty - 1; ty <= prev_ty + 21; ++ty) stream_tile(col, ty);
+                map_dirty = true;
+            }
+            while(prev_tx > new_tx)
+            {
+                --prev_tx;
+                int col = prev_tx - 1;
+                for(int ty = prev_ty - 1; ty <= prev_ty + 21; ++ty) stream_tile(col, ty);
+                map_dirty = true;
+            }
+            while(prev_ty < new_ty)
+            {
+                ++prev_ty;
+                int row = prev_ty + 21;
+                for(int tx = prev_tx - 1; tx <= prev_tx + 30; ++tx) stream_tile(tx, row);
+                map_dirty = true;
+            }
+            while(prev_ty > new_ty)
+            {
+                --prev_ty;
+                int row = prev_ty - 1;
+                for(int tx = prev_tx - 1; tx <= prev_tx + 30; ++tx) stream_tile(tx, row);
+                map_dirty = true;
+            }
+            if(map_dirty) dawn_map.reload_cells_ref();
+
+            int l_gx = player_world.x().integer();
+            int l_gy = player_world.y().integer();
+            int cam_ix = cam_world.x().integer();
+            int cam_iy = cam_world.y().integer();
+
+            luffy.set_z_order(foot_z(l_gy + 14));
+            luffy_sh.set_position(player_world.x(), player_world.y() + 13);
+            luffy_sh.set_z_order(200);
+
             if((tick % 1800) == 0)
             {
                 prog.gp.world_time = uint8_t((prog.gp.world_time + 1) & 3);
                 apply_dawn_time_tint();
             }
 
-            // Spawn starter dinghy (boat.png) at Foosha port once Makino + Mayor quests are complete
-            int l_gx_p = zc * 256 + lx.integer() + 128;
-            int l_gy_p = zr * 256 + ly.integer() + 128;
-            bool at_port_pier = (l_gy_p >= 2016 && l_gx_p >= 2464 && l_gx_p <= 2592);
+            // Single starter dinghy strictly gated on Makino + Mayor quests
+            bool at_port_pier = (l_gy >= 2016 && l_gx >= 2464 && l_gx <= 2592);
             if(prog.dawn_island_complete && makino_quest_done && mayor_quest_done)
             {
-                int pbx = PORT_BOAT_GX - (zc * 256 + 128);
-                int pby = PORT_BOAT_GY - (zr * 256 + 128) + (((tick >> 4) & 1) ? 1 : 0);
-                bool bvis = (pbx >= -124 && pbx <= 124 && pby >= -124 && pby <= 124 &&
-                             pbx - cx.integer() > -144 && pbx - cx.integer() < 144 &&
-                             pby - cy.integer() > -104 && pby - cy.integer() < 104);
+                int pby = PORT_BOAT_GY + (((tick >> 4) & 1) ? 1 : 0);
+                bool bvis = (PORT_BOAT_GX - cam_ix > -144 && PORT_BOAT_GX - cam_ix < 144 &&
+                             pby - cam_iy > -104 && pby - cam_iy < 104);
                 if(bvis)
                 {
                     if(!port_boat_spr)
                     {
-                        port_boat_spr = bn::sprite_items::vessel_dinghy.create_sprite(pbx, pby, 0);
+                        port_boat_spr = bn::sprite_items::vessel_dinghy.create_sprite(PORT_BOAT_GX, pby, 0);
                         port_boat_spr->set_camera(cam);
                         port_boat_spr->set_bg_priority(2);
                     }
-                    else port_boat_spr->set_position(pbx, pby);
-                    port_boat_spr->set_z_order(-(pby + 10));
-                    int bdx = l_gx_p - PORT_BOAT_GX, bdy = l_gy_p - PORT_BOAT_GY;
+                    else port_boat_spr->set_position(PORT_BOAT_GX, pby);
+                    port_boat_spr->set_z_order(foot_z(pby + 10));
+                    int bdx = l_gx - PORT_BOAT_GX, bdy = l_gy - PORT_BOAT_GY;
                     if(bdx * bdx + bdy * bdy < 44 * 44 && bn::keypad::a_pressed())
                     {
                         bn::sound_items::sfx_stage_clear.play(0.85);
@@ -2148,24 +2214,24 @@ namespace
             }
             else port_boat_spr.reset();
 
-            // Port Fishing state machine (restricted to Foosha port/pier; Luffy holds rod facing water)
+            // Port Fishing state machine
             if(fish_state > 0)
             {
                 luffy.set_visible(false);
                 idle_spr.set_visible(true);
-                idle_spr.set_item(bn::sprite_items::luffy_idle4, 0); // face water (DOWN)
-                idle_spr.set_position(lx, ly);
+                idle_spr.set_item(bn::sprite_items::luffy_idle4, 0);
+                idle_spr.set_position(player_world);
+                idle_spr.set_z_order(foot_z(l_gy + 14));
                 rod_spr.set_visible(true);
-                rod_spr.set_position(lx + 14, ly + 8);
-                rod_spr.set_z_order(-(ly.integer() + 18));
+                rod_spr.set_position(player_world.x() + 14, player_world.y() + 8);
+                rod_spr.set_z_order(foot_z(l_gy + 18));
                 rod_spr.set_item(bn::sprite_items::luffy_rod, (fish_state == 2) ? ((tick >> 2) & 1) : 0);
                 if(fish_state == 1)
                 {
                     if(--fish_timer <= 0)
                     {
-                        fish_state = 2;
-                        fish_timer = 90;
-                        bite_spr.set_position(lx, ly - 22);
+                        fish_state = 2; fish_timer = 90;
+                        bite_spr.set_position(player_world.x(), player_world.y() - 22);
                         bite_spr.set_visible(true);
                         bn::sound_items::sfx_pickup.play(0.8);
                     }
@@ -2176,22 +2242,19 @@ namespace
                 }
                 else if(fish_state == 2)
                 {
-                    bite_spr.set_position(lx, ly - 22 + (((tick >> 2) & 1) ? -2 : 0));
+                    bite_spr.set_position(player_world.x(), player_world.y() - 22 + (((tick >> 2) & 1) ? -2 : 0));
                     if(bn::keypad::a_pressed())
                     {
                         fish_state = 0; rod_spr.set_visible(false); bite_spr.set_visible(false);
                         ++prog.gp.fish_caught;
-                        if(prog.gp.bag_qty[12] < 99) ++prog.gp.bag_qty[12]; // Cooked Fish
+                        if(prog.gp.bag_qty[12] < 99) ++prog.gp.bag_qty[12];
                         ++prog.gp.skill_points;
                         bn::sound_items::sfx_stage_clear.play(0.8);
-
-                        // Clean catch popup/toast using dark dawn_textbox + fishing_icons sprite
                         static constexpr const char* FISH_NAMES[6] = {
                             "CAUGHT: SEA BREAM!", "CAUGHT: EAST BLUE COD!", "CAUGHT: GOLDEN CARP!",
                             "CAUGHT: RED SNAPPER!", "CAUGHT: HARBOR TUNA!", "CAUGHT: GIANT MACKEREL!"
                         };
                         int fi = prog.gp.fish_caught % 6;
-                        for(int k = 0; k < 16; ++k) ocean_spr[k].reset();
                         set_hotbar_visible(false);
                         bn::core::update();
                         bn::sprite_ptr fb0 = bn::sprite_items::dawn_textbox.create_sprite(-88, 60, 0);
@@ -2232,7 +2295,7 @@ namespace
             if(luffy_hurt_cd > 0) --luffy_hurt_cd;
             if(spawn_guard_t > 0) --spawn_guard_t;
 
-            // Hotbar L/R slot navigation, SELECT manual mode flip, and auto-return to Adventure after ~5s
+            // Hotbar L/R navigation, SELECT mode flip, auto-return after ~5s
             bool hb_dirty = false;
             if(bn::keypad::l_pressed()) { hotbar_slot = (hotbar_slot + 3) & 3; bn::sound_items::sfx_menu_tab.play(0.45); hb_dirty = true; }
             else if(bn::keypad::r_pressed()) { hotbar_slot = (hotbar_slot + 1) & 3; bn::sound_items::sfx_menu_tab.play(0.45); hb_dirty = true; }
@@ -2243,46 +2306,34 @@ namespace
                 bn::sound_items::sfx_menu_tab.play(0.55);
                 hb_dirty = true;
             }
-            if(combat_mode && combat_timer > 0 && --combat_timer == 0)
-            {
-                combat_mode = false;
-                hb_dirty = true;
-            }
-            // Gear / Powerup Mode toggle when Powerup meter reaches 100% (L+R)
+            if(combat_mode && combat_timer > 0 && --combat_timer == 0) { combat_mode = false; hb_dirty = true; }
             if(power_meter >= 100 && !gear_active && bn::keypad::l_held() && bn::keypad::r_held())
             {
                 gear_active = true;
                 bn::sound_items::sfx_gear_toggle.play(0.8);
             }
-            if(gear_active)
-            {
-                if((tick % 4) == 0 && --power_meter <= 0) { power_meter = 0; gear_active = false; }
-            }
+            if(gear_active && (tick % 4) == 0 && --power_meter <= 0) { power_meter = 0; gear_active = false; }
 
-            // Quick Item / Tool helper (used on B in Adventure Mode or Hold B in Combat Mode)
             auto use_quick_item = [&]() {
                 if(hotbar_slot == 0 || (combat_mode && hotbar_slot == 3))
                 {
-                    if(use_bag_item(prog.gp, 0) || use_bag_item(prog.gp, 1))
-                        bn::sound_items::sfx_pickup.play(0.75);
-                    else
-                        bn::sound_items::sfx_menu_tab.play(0.4);
+                    if(use_bag_item(prog.gp, 0) || use_bag_item(prog.gp, 1)) bn::sound_items::sfx_pickup.play(0.75);
+                    else bn::sound_items::sfx_menu_tab.play(0.4);
                 }
                 else if(hotbar_slot == 1)
                 {
                     if(at_port_pier)
                     {
                         fish_state = 1;
-                        fish_timer = 120 + (tick & 127); // ~2-4s bite wait
+                        fish_timer = 120 + (tick & 127);
                         bn::sound_items::sfx_dash.play(0.6);
                     }
                     else bn::sound_items::sfx_menu_tab.play(0.4);
                 }
-                else if(hotbar_slot == 2) bn::sound_items::sfx_menu_ok.play(0.55);  // Repair Planks
-                else                      bn::sound_items::sfx_menu_tab.play(0.5);  // Compass/Log Pose
+                else if(hotbar_slot == 2) bn::sound_items::sfx_menu_ok.play(0.55);
+                else                      bn::sound_items::sfx_menu_tab.play(0.5);
             };
 
-            // B button: Quick Dodge/Dash in Combat Mode (hold B for item), Quick Item in Adventure Mode
             if(combat_mode)
             {
                 if(bn::keypad::b_pressed() && stamina_meter >= 25 && dodge_iframes == 0)
@@ -2292,10 +2343,10 @@ namespace
                     if(!gear_active && power_meter < 100) power_meter = bn::min(100, power_meter + 15);
                     int dox = (dir == Facing::LEFT) ? -14 : (dir == Facing::RIGHT ? 14 : 0);
                     int doy = (dir == Facing::UP) ? -14 : (dir == Facing::DOWN ? 14 : 0);
-                    if(dawn_foot_clear(zr, zc, (lx + dox).integer(), ly.integer())) lx += dox;
-                    if(dawn_foot_clear(zr, zc, lx.integer(), (ly + doy).integer())) ly += doy;
+                    if(clear(player_world.x() + dox, player_world.y())) player_world.set_x(player_world.x() + dox);
+                    if(clear(player_world.x(), player_world.y() + doy)) player_world.set_y(player_world.y() + doy);
                     dust.set_visible(true);
-                    dust.set_position(lx, ly + 12);
+                    dust.set_position(player_world.x(), player_world.y() + 12);
                     dust.set_z_order(200);
                     dust_t = 9;
                     bn::sound_items::sfx_dash.play(0.65);
@@ -2318,22 +2369,14 @@ namespace
             hud_pwr.set_item(bn::sprite_items::hud_meters, pwr_fr);
             hud_sta.set_item(bn::sprite_items::hud_meters, sta_fr);
 
-            // Gum-Gum Pistol 4-directional 3-frame animation & active forward hurtbox
-            if(atk_cd > 0) --atk_cd;
-            if(hit_fx_t > 0 && --hit_fx_t == 0) hit_fx.set_visible(false);
-            // Render outdoor NPCs (Makino, Mayor, Dadan) in active chunk & handle A-button talk
-            int l_gx_n = zc * 256 + lx.integer() + 128;
-            int l_gy_n = zr * 256 + ly.integer() + 128;
+            // Outdoor NPCs (full world coords + 3/4 foot-Y depth sort)
             int talk_npc = -1;
             for(int i = 0; i < DAWN_NPC_COUNT; ++i)
             {
-                int nx = DAWN_NPCS[i].gx - (zc * 256 + 128);
-                int ny = DAWN_NPCS[i].gy - (zr * 256 + 128);
-                bool vis = (nx >= -124 && nx <= 124 && ny >= -124 && ny <= 124 &&
-                            nx - cx.integer() > -144 && nx - cx.integer() < 144 &&
-                            ny - cy.integer() > -104 && ny - cy.integer() < 104);
+                int nx = DAWN_NPCS[i].gx, ny = DAWN_NPCS[i].gy;
+                bool vis = (nx - cam_ix > -144 && nx - cam_ix < 144 && ny - cam_iy > -104 && ny - cam_iy < 104);
                 if(!vis) { npc_spr[i].reset(); continue; }
-                int idle_fr = i * 4 + (((tick >> 5) & 1) ? 0 : 2); // gentle idle/wave
+                int idle_fr = i * 4 + (((tick >> 5) & 1) ? 0 : 2);
                 if(!npc_spr[i])
                 {
                     npc_spr[i] = bn::sprite_items::dawn_npcs.create_sprite(nx, ny, idle_fr);
@@ -2345,13 +2388,12 @@ namespace
                     npc_spr[i]->set_position(nx, ny);
                     npc_spr[i]->set_item(bn::sprite_items::dawn_npcs, idle_fr);
                 }
-                npc_spr[i]->set_z_order(-(ny + 14));
-                int dxn = l_gx_n - DAWN_NPCS[i].gx, dyn = l_gy_n - DAWN_NPCS[i].gy;
+                npc_spr[i]->set_z_order(foot_z(ny + 14));
+                int dxn = l_gx - nx, dyn = l_gy - ny;
                 if(dxn * dxn + dyn * dyn < 34 * 34) talk_npc = i;
             }
             if(talk_npc >= 0 && bn::keypad::a_pressed())
             {
-                for(int k = 0; k < 16; ++k) ocean_spr[k].reset();
                 for(int k = 0; k < WILDLIFE_POOL; ++k) wl_spr[k].reset();
                 for(int k = 0; k < BANDIT_POOL; ++k) bd_spr[k].reset();
                 hb_lbl.clear();
@@ -2363,15 +2405,14 @@ namespace
                 continue;
             }
 
+            // Gum-Gum Pistol / Gatling / Bazooka trigger
+            if(atk_cd > 0) --atk_cd;
+            if(hit_fx_t > 0 && --hit_fx_t == 0) hit_fx.set_visible(false);
             if(atk_cd == 0 && pistol_t == 0 && bn::keypad::a_pressed())
             {
                 if(!combat_mode) { combat_mode = true; hb_dirty = true; }
                 combat_timer = 300;
-                if(hotbar_slot == 3)
-                {
-                    use_quick_item();
-                    atk_cd = 12;
-                }
+                if(hotbar_slot == 3) { use_quick_item(); atk_cd = 12; }
                 else
                 {
                     active_move = (hotbar_slot == 2) ? 2 : (hotbar_slot == 1 ? 1 : 0);
@@ -2387,8 +2428,6 @@ namespace
             }
             if(hb_dirty) refresh_hotbar();
 
-            int l_gx = zc * 256 + lx.integer() + 128;
-            int l_gy = zr * 256 + ly.integer() + 128;
             bool pistol_active_hit = false;
             int atk_gx = l_gx, atk_gy = l_gy;
             int atk_dmg = active_move_dmg + (gear_active ? 10 : 0);
@@ -2396,8 +2435,7 @@ namespace
             if(pistol_t > 0)
             {
                 --pistol_t;
-                int dir_row = 0; // front(DOWN)=0, back(UP)=1, left=2, right=3
-                int ox = 0, oy = 32;
+                int dir_row = 0, ox = 0, oy = 32;
                 if(pistol_dir == Facing::UP)         { dir_row = 1; ox = 0;   oy = -32; }
                 else if(pistol_dir == Facing::LEFT)  { dir_row = 2; ox = -32; oy = 0;   }
                 else if(pistol_dir == Facing::RIGHT) { dir_row = 3; ox = 32;  oy = 0;   }
@@ -2405,37 +2443,26 @@ namespace
                 luffy.set_visible(false);
                 idle_spr.set_visible(false);
                 pistol_spr.set_visible(true);
-                pistol_spr.set_position(lx, ly);
+                pistol_spr.set_position(player_world);
                 pistol_spr.set_item((active_move == 2) ? bn::sprite_items::luffy_bazooka : (active_move == 1 ? bn::sprite_items::luffy_gatling : bn::sprite_items::luffy_pistol), dir_row * 3 + phase);
-                pistol_spr.set_z_order(-(ly.integer() + 16));
-                if(phase == 1 && !pistol_hit_done)
-                {
-                    pistol_active_hit = true;
-                    atk_gx = l_gx + ox;
-                    atk_gy = l_gy + oy;
-                }
-                if(pistol_t == 0)
-                {
-                    pistol_spr.set_visible(false);
-                    idle_spr.set_visible(true);
-                }
+                pistol_spr.set_z_order(foot_z(l_gy + 16));
+                if(phase == 1 && !pistol_hit_done) { pistol_active_hit = true; atk_gx = l_gx + ox; atk_gy = l_gy + oy; }
+                if(pistol_t == 0) { pistol_spr.set_visible(false); idle_spr.set_visible(true); }
             }
 
-            // Wildlife AI (strictly checks actor_walkable / COLL_DAWN_192x192) & Giant Anime Boar
+            // Wildlife AI & Giant Anime Boars (full world coords + 3/4 foot-Y depth sort)
             int wl_used = 0;
             for(int i = 0; i < DAWN_WILDLIFE_COUNT; ++i)
             {
                 WildlifeActor& a = wl[i];
                 if(a.state == 7) continue;
-                int wx = a.gx.integer() - (zc * 256 + 128);
-                int wy = a.gy.integer() - (zr * 256 + 128);
-                if(wx < -120 || wx > 120 || wy < -120 || wy > 120) continue;
+                int agx = a.gx.integer(), agy = a.gy.integer();
+                if(agx - cam_ix < -180 || agx - cam_ix > 180 || agy - cam_iy < -140 || agy - cam_iy > 140) continue;
 
-                int ddx = l_gx - a.gx.integer();
-                int ddy = l_gy - a.gy.integer();
+                int ddx = l_gx - agx, ddy = l_gy - agy;
                 int dist_sq = ddx * ddx + ddy * ddy;
 
-                if(a.state == 6) // LOOT_DROPPED (UI_MEAT)
+                if(a.state == 6)
                 {
                     if(dist_sq < 24 * 24)
                     {
@@ -2448,21 +2475,13 @@ namespace
                         continue;
                     }
                 }
-                else if(a.state == 5) // DEATH
-                {
-                    if(++a.timer >= 28) { a.state = 6; a.timer = 0; }
-                }
-                else if(a.state == 4) // HURT
-                {
-                    if(++a.timer >= 14) { a.state = 0; a.timer = 18; }
-                }
+                else if(a.state == 5) { if(++a.timer >= 28) { a.state = 6; a.timer = 0; } }
+                else if(a.state == 4) { if(++a.timer >= 14) { a.state = 0; a.timer = 18; } }
                 else
                 {
-                    // Gum-Gum Pistol extended hurtbox check against Giant Boars
                     if(pistol_active_hit && a.kind == 0)
                     {
-                        int hx = atk_gx - a.gx.integer();
-                        int hy = atk_gy - a.gy.integer();
+                        int hx = atk_gx - agx, hy = atk_gy - agy;
                         if(hx * hx + hy * hy < 42 * 42)
                         {
                             pistol_hit_done = true;
@@ -2470,7 +2489,7 @@ namespace
                             if(!gear_active && power_meter < 100) power_meter = bn::min(100, power_meter + 20);
                             a.timer = 0;
                             a.state = (a.hp <= 0) ? 5 : 4;
-                            hit_fx.set_position(wx, wy);
+                            hit_fx.set_position(agx, agy);
                             hit_fx.set_z_order(-250);
                             hit_fx.set_visible(true);
                             hit_fx_t = 7;
@@ -2479,7 +2498,7 @@ namespace
                             int kdist = (active_move == 2) ? 22 : 10;
                             if(active_move == 2) { hitstop_t = 4; shake_t = 8; bn::sound_items::sfx_crate_break.play(0.8); }
                             int kx = (ddx > 0) ? -kdist : kdist;
-                            if(actor_walkable(a.gx.integer() + kx, a.gy.integer())) a.gx += kx;
+                            if(actor_walkable(agx + kx, agy)) a.gx += kx;
                         }
                     }
                     if(a.state < 4)
@@ -2489,7 +2508,7 @@ namespace
                             a.flip_x = (ddx < 0);
                             if(dist_sq < 30 * 30)
                             {
-                                a.state = 3; // Giant Boar ATTACK
+                                a.state = 3;
                                 if((tick & 31) == 0 && spawn_guard_t == 0 && dodge_iframes == 0 && luffy_hurt_cd == 0)
                                 {
                                     prog.gp.hp = bn::max(0, prog.gp.hp - 10);
@@ -2497,13 +2516,10 @@ namespace
                                     bn::sound_items::sfx_boar_hit.play(0.7);
                                 }
                             }
-                            else if(a.state == 0 && a.timer > 0)
-                            {
-                                --a.timer; // Brief telegraph before charge
-                            }
+                            else if(a.state == 0 && a.timer > 0) --a.timer;
                             else
                             {
-                                a.state = 2; // Telegraphed CHARGE toward Luffy
+                                a.state = 2;
                                 bn::fixed sx = (ddx > 4) ? bn::fixed(1.25) : (ddx < -4 ? bn::fixed(-1.25) : bn::fixed(0));
                                 bn::fixed sy = (ddy > 4) ? bn::fixed(1.25) : (ddy < -4 ? bn::fixed(-1.25) : bn::fixed(0));
                                 if(actor_walkable((a.gx + sx).integer(), a.gy.integer())) a.gx += sx;
@@ -2525,50 +2541,35 @@ namespace
                                     a.state = 1;
                                     a.timer = 32 + ((tick + i * 11) & 31);
                                 }
-                                else
-                                {
-                                    a.state = 0;
-                                    a.vx = 0; a.vy = 0;
-                                    a.timer = 40 + ((tick + i * 13) & 31);
-                                }
+                                else { a.state = 0; a.vx = 0; a.vy = 0; a.timer = 40 + ((tick + i * 13) & 31); }
                             }
                             else --a.timer;
-
                             if(a.state == 1)
                             {
                                 bn::fixed ngx = a.gx + a.vx, ngy = a.gy + a.vy;
                                 bool in_home = (ngx - a.home_gx > -40 && ngx - a.home_gx < 40 &&
                                                 ngy - a.home_gy > -40 && ngy - a.home_gy < 40);
-                                if(in_home && actor_walkable(ngx.integer(), ngy.integer()))
-                                {
-                                    a.gx = ngx; a.gy = ngy;
-                                }
-                                else
-                                {
-                                    // Blocked by tree/house/water: immediately pick a new direction next tick
-                                    a.state = 0; a.timer = 4;
-                                }
+                                if(in_home && actor_walkable(ngx.integer(), ngy.integer())) { a.gx = ngx; a.gy = ngy; }
+                                else { a.state = 0; a.timer = 4; }
                             }
                         }
                     }
                 }
 
-                wx = a.gx.integer() - (zc * 256 + 128);
-                wy = a.gy.integer() - (zr * 256 + 128);
+                agx = a.gx.integer(); agy = a.gy.integer();
                 if(wl_used >= WILDLIFE_POOL) continue;
-                if(wx - cx.integer() < -144 || wx - cx.integer() > 144 ||
-                   wy - cy.integer() < -104 || wy - cy.integer() > 104) continue;
+                if(agx - cam_ix < -144 || agx - cam_ix > 144 || agy - cam_iy < -104 || agy - cam_iy > 104) continue;
 
                 bn::optional<bn::sprite_ptr>& sp = wl_spr[wl_used++];
                 if(a.state == 6)
                 {
-                    int by = wy + ((tick / 10) & 3) - 2;
-                    if(!sp) { sp = bn::sprite_items::ui_fx.create_sprite(wx, by, UI_MEAT); sp->set_camera(cam); sp->set_bg_priority(2); }
-                    else { sp->set_item(bn::sprite_items::ui_fx, UI_MEAT); sp->set_position(wx, by); }
+                    int by = agy + ((tick / 10) & 3) - 2;
+                    if(!sp) { sp = bn::sprite_items::ui_fx.create_sprite(agx, by, UI_MEAT); sp->set_camera(cam); sp->set_bg_priority(2); }
+                    else { sp->set_item(bn::sprite_items::ui_fx, UI_MEAT); sp->set_position(agx, by); }
                     sp->set_horizontal_flip(false);
-                    sp->set_z_order(-(wy + 10));
+                    sp->set_z_order(foot_z(agy + 10));
                 }
-                else if(a.kind == 0) // Giant 64x64 Anime Boar
+                else if(a.kind == 0)
                 {
                     int fr = BOAR_IDLE_BASE + ((tick >> 4) & 1);
                     if(a.state == 1) fr = BOAR_WALK_BASE + ((tick >> 3) & 3);
@@ -2576,66 +2577,54 @@ namespace
                     else if(a.state == 3) fr = BOAR_ATTACK_BASE + ((tick >> 3) & 3);
                     else if(a.state == 4) fr = BOAR_HURT_BASE + ((a.timer >> 3) & 1);
                     else if(a.state == 5) fr = BOAR_DEATH_BASE + bn::min(3, a.timer / 7);
-                    if(!sp) { sp = bn::sprite_items::dawn_boar.create_sprite(wx, wy, fr); sp->set_camera(cam); sp->set_bg_priority(2); }
-                    else { sp->set_item(bn::sprite_items::dawn_boar, fr); sp->set_position(wx, wy); }
+                    if(!sp) { sp = bn::sprite_items::dawn_boar.create_sprite(agx, agy, fr); sp->set_camera(cam); sp->set_bg_priority(2); }
+                    else { sp->set_item(bn::sprite_items::dawn_boar, fr); sp->set_position(agx, agy); }
                     sp->set_horizontal_flip(a.flip_x);
-                    sp->set_z_order(-(wy + 16));
+                    sp->set_z_order(foot_z(agy + 24));
                 }
                 else
                 {
                     int base = (a.kind - 1) * 6;
                     int fr = (a.state == 1) ? (base + 2 + ((tick >> 3) & 3)) : (base + ((tick >> 4) & 1));
-                    if(!sp) { sp = bn::sprite_items::dawn_fauna.create_sprite(wx, wy, fr); sp->set_camera(cam); sp->set_bg_priority(2); }
-                    else { sp->set_item(bn::sprite_items::dawn_fauna, fr); sp->set_position(wx, wy); }
+                    if(!sp) { sp = bn::sprite_items::dawn_fauna.create_sprite(agx, agy, fr); sp->set_camera(cam); sp->set_bg_priority(2); }
+                    else { sp->set_item(bn::sprite_items::dawn_fauna, fr); sp->set_position(agx, agy); }
                     sp->set_horizontal_flip(a.flip_x);
-                    sp->set_z_order(-(wy + 12));
+                    sp->set_z_order(foot_z(agy + 12));
                 }
             }
             for(int k = wl_used; k < WILDLIFE_POOL; ++k) wl_spr[k].reset();
 
-            // Starter Bandit Camp (aggro, telegraphed melee swing, leash reset, ~10s respawn) + Higuma
+            // Starter Bandit Camp (full world coords + camp leash + 3/4 foot-Y depth sort)
             int bd_used = 0;
             for(int i = 0; i < DAWN_BANDIT_COUNT; ++i)
             {
                 BanditActor& b = bd[i];
-                if(b.state == 5) // Respawn timer (~10s = 600 frames)
+                if(b.state == 5)
                 {
-                    if(++b.timer >= 600)
-                    {
-                        b.gx = b.home_gx; b.gy = b.home_gy;
-                        b.hp = 45;
-                        b.state = 0; b.timer = 0;
-                    }
+                    if(++b.timer >= 600) { b.gx = b.home_gx; b.gy = b.home_gy; b.hp = 45; b.state = 0; b.timer = 0; }
                     continue;
                 }
-                int bx = b.gx.integer() - (zc * 256 + 128);
-                int by = b.gy.integer() - (zr * 256 + 128);
-                if(bx < -120 || bx > 120 || by < -120 || by > 120) continue;
+                int bgx = b.gx.integer(), bgy = b.gy.integer();
+                if(bgx - cam_ix < -180 || bgx - cam_ix > 180 || bgy - cam_iy < -140 || bgy - cam_iy > 140) continue;
 
-                int ddx = l_gx - b.gx.integer();
-                int ddy = l_gy - b.gy.integer();
+                int ddx = l_gx - bgx, ddy = l_gy - bgy;
                 int dist_sq = ddx * ddx + ddy * ddy;
-                int hdx = b.gx.integer() - b.home_gx.integer();
-                int hdy = b.gy.integer() - b.home_gy.integer();
+                int hdx = bgx - b.home_gx.integer(), hdy = bgy - b.home_gy.integer();
                 bool over_leash = (hdx * hdx + hdy * hdy > 110 * 110);
 
-                if(b.state == 4) // HURT
-                {
-                    if(++b.timer >= 14) { b.state = 0; b.timer = 0; }
-                }
+                if(b.state == 4) { if(++b.timer >= 14) { b.state = 0; b.timer = 0; } }
                 else
                 {
                     if(pistol_active_hit)
                     {
-                        int hx = atk_gx - b.gx.integer();
-                        int hy = atk_gy - b.gy.integer();
+                        int hx = atk_gx - bgx, hy = atk_gy - bgy;
                         if(hx * hx + hy * hy < 38 * 38)
                         {
                             pistol_hit_done = true;
                             b.hp = int16_t(bn::max(0, int(b.hp) - atk_dmg));
                             if(!gear_active && power_meter < 100) power_meter = bn::min(100, power_meter + 20);
                             b.timer = 0;
-                            hit_fx.set_position(bx, by);
+                            hit_fx.set_position(bgx, bgy);
                             hit_fx.set_z_order(-250);
                             hit_fx.set_visible(true);
                             hit_fx_t = 7;
@@ -2656,16 +2645,12 @@ namespace
                                 int kdist = (active_move == 2) ? 22 : 10;
                                 if(active_move == 2) { hitstop_t = 4; shake_t = 8; bn::sound_items::sfx_crate_break.play(0.8); }
                                 int kx = (ddx > 0) ? -kdist : kdist;
-                                if(actor_walkable(b.gx.integer() + kx, b.gy.integer())) b.gx += kx;
+                                if(actor_walkable(bgx + kx, bgy)) b.gx += kx;
                             }
                         }
                     }
-
-                    if(b.state == 2) // TELEGRAPH swing
-                    {
-                        if(++b.timer >= 18) { b.state = 3; b.timer = 0; }
-                    }
-                    else if(b.state == 3) // ACTIVE melee swing
+                    if(b.state == 2) { if(++b.timer >= 18) { b.state = 3; b.timer = 0; } }
+                    else if(b.state == 3)
                     {
                         if(b.timer == 2 && dist_sq < 28 * 28 && spawn_guard_t == 0 && dodge_iframes == 0 && luffy_hurt_cd == 0)
                         {
@@ -2677,7 +2662,6 @@ namespace
                     }
                     else if(over_leash)
                     {
-                        // Leash reset back toward camp
                         bn::fixed sx = (hdx > 4) ? bn::fixed(-0.8) : (hdx < -4 ? bn::fixed(0.8) : bn::fixed(0));
                         bn::fixed sy = (hdy > 4) ? bn::fixed(-0.8) : (hdy < -4 ? bn::fixed(0.8) : bn::fixed(0));
                         if(sx != 0) b.flip_x = (sx < 0);
@@ -2690,10 +2674,7 @@ namespace
                         if(!combat_mode) { combat_mode = true; refresh_hotbar(); }
                         combat_timer = 300;
                         b.flip_x = (ddx < 0);
-                        if(dist_sq < 24 * 24)
-                        {
-                            b.state = 2; b.timer = 0; // Start telegraph
-                        }
+                        if(dist_sq < 24 * 24) { b.state = 2; b.timer = 0; }
                         else
                         {
                             b.state = 1;
@@ -2703,33 +2684,23 @@ namespace
                             if(actor_walkable(b.gx.integer(), (b.gy + sy).integer())) b.gy += sy;
                         }
                     }
-                    else
-                    {
-                        b.state = 0;
-                    }
+                    else b.state = 0;
                 }
 
-                bx = b.gx.integer() - (zc * 256 + 128);
-                by = b.gy.integer() - (zr * 256 + 128);
+                bgx = b.gx.integer(); bgy = b.gy.integer();
                 if(bd_used >= BANDIT_POOL) continue;
-                if(bx - cx.integer() < -144 || bx - cx.integer() > 144 ||
-                   by - cy.integer() < -104 || by - cy.integer() > 104) continue;
+                if(bgx - cam_ix < -144 || bgx - cam_ix > 144 || bgy - cam_iy < -104 || bgy - cam_iy > 104) continue;
 
-                int bfr = 0;
-                if(b.state == 1) bfr = 1 + ((tick >> 3) & 1);
-                else if(b.state == 2) bfr = 3;
-                else if(b.state == 3) bfr = 4;
-                else if(b.state == 4) bfr = 5;
+                int bfr = (b.state == 1) ? (1 + ((tick >> 3) & 1)) : (b.state == 2 ? 3 : (b.state == 3 ? 4 : (b.state == 4 ? 5 : 0)));
                 bn::optional<bn::sprite_ptr>& bsp = bd_spr[bd_used++];
-                if(!bsp) { bsp = bn::sprite_items::dawn_bandit.create_sprite(bx, by, bfr); bsp->set_camera(cam); bsp->set_bg_priority(2); }
-                else { bsp->set_item(bn::sprite_items::dawn_bandit, bfr); bsp->set_position(bx, by); }
+                if(!bsp) { bsp = bn::sprite_items::dawn_bandit.create_sprite(bgx, bgy, bfr); bsp->set_camera(cam); bsp->set_bg_priority(2); }
+                else { bsp->set_item(bn::sprite_items::dawn_bandit, bfr); bsp->set_position(bgx, bgy); }
                 bsp->set_horizontal_flip(b.flip_x);
-                bsp->set_z_order(-(by + 14));
+                bsp->set_z_order(foot_z(bgy + 14));
             }
             for(int k = bd_used; k < BANDIT_POOL; ++k) bd_spr[k].reset();
 
-            // KO / Respawn Loop: play JDSherbert Die SFX, pause ~1s with lightweight OBJ banner,
-            // then respawn Luffy outside Makino's Bar with full HP, cleared aggro, and reset camera grid.
+            // KO / Respawn Loop
             if(spawn_guard_t == 0 && prog.gp.hp <= 0)
             {
                 bn::sound_items::sfx_ko.play(0.85);
@@ -2760,23 +2731,20 @@ namespace
                 combat_timer = 0;
                 pistol_t = 0;
                 pistol_spr.set_visible(false);
-                luffy.set_visible(true);
-                zr = DAWN_START_ROW;
-                zc = DAWN_START_COL;
-                lx = DAWN_SPAWN_WX;
-                ly = DAWN_SPAWN_WY;
-                cx = clamp_fx(lx, bn::fixed(DAWN_CAM_MIN_X), bn::fixed(DAWN_CAM_MAX_X));
-                cy = clamp_fx(ly, bn::fixed(DAWN_CAM_MIN_Y), bn::fixed(DAWN_CAM_MAX_Y));
-                cam.set_position(cx, cy);
-                load_dawn_zone(zr, zc);
+                idle_spr.set_visible(true);
+                player_world = bn::fixed_point(DAWN_SPAWN_GX, DAWN_SPAWN_GY);
+                cam_world = bn::fixed_point(
+                    clamp_fx(player_world.x(), bn::fixed(120), bn::fixed(DAWN_MAP_W - 120)),
+                    clamp_fx(player_world.y(), bn::fixed(80),  bn::fixed(DAWN_MAP_H - 80))
+                );
+                cam.set_position(cam_world);
+                stream_full_window();
                 reset_all_aggro();
                 set_hotbar_visible(true);
                 refresh_hotbar();
                 continue;
             }
 
-
-            // Sea departure is strictly locked behind prog.dawn_island_complete (false by default).
             if(prog.dawn_island_complete && debug_skip_pressed())
             {
                 prog.spawn_sea_at_shells = false;
@@ -2785,6 +2753,7 @@ namespace
                 return prog.sea_king_cleared ? GameState::EAST_BLUE_SAILING : GameState::SEA_KING_MINIGAME;
             }
 
+            // Smooth full-world movement with corner-forgiveness & wall sliding (unchanged foot-box)
             bn::fixed dx = 0, dy = 0;
             if(bn::keypad::left_held()) { dx = bn::fixed(-1.6); dir = Facing::LEFT; }
             else if(bn::keypad::right_held()) { dx = bn::fixed(1.6); dir = Facing::RIGHT; }
@@ -2794,58 +2763,32 @@ namespace
 
             if(dx != 0 || dy != 0)
             {
-                // 10x6 foot box (inset corner probes, see dawn_foot_clear); X and Y resolved
-                // separately => wall sliding. If an axis is blocked by a tile corner, nudge Luffy
-                // 1px sideways toward a free lane (corner forgiveness, up to 4px away).
-                auto clear = [&](bn::fixed fx, bn::fixed fy) {
-                    return dawn_foot_clear(zr, zc, fx.integer(), fy.integer());
-                };
-                bn::fixed nx = lx + dx;
+                bn::fixed nx = player_world.x() + dx;
                 if(dx != 0)
                 {
-                    if(clear(nx, ly)) lx = nx;
+                    if(clear(nx, player_world.y())) player_world.set_x(nx);
                     else
                     {
                         for(int k = 1; k <= 4; ++k)
                         {
-                            if(clear(nx, ly - k) && clear(lx, ly - 1)) { ly -= 1; break; }
-                            if(clear(nx, ly + k) && clear(lx, ly + 1)) { ly += 1; break; }
+                            if(clear(nx, player_world.y() - k) && clear(player_world.x(), player_world.y() - 1)) { player_world.set_y(player_world.y() - 1); break; }
+                            if(clear(nx, player_world.y() + k) && clear(player_world.x(), player_world.y() + 1)) { player_world.set_y(player_world.y() + 1); break; }
                         }
                     }
                 }
-                bn::fixed ny = ly + dy;
+                bn::fixed ny = player_world.y() + dy;
                 if(dy != 0)
                 {
-                    if(clear(lx, ny)) ly = ny;
+                    if(clear(player_world.x(), ny)) player_world.set_y(ny);
                     else
                     {
                         for(int k = 1; k <= 4; ++k)
                         {
-                            if(clear(lx - k, ny) && clear(lx - 1, ly)) { lx -= 1; break; }
-                            if(clear(lx + k, ny) && clear(lx + 1, ly)) { lx += 1; break; }
+                            if(clear(player_world.x() - k, ny) && clear(player_world.x() - 1, player_world.y())) { player_world.set_x(player_world.x() - 1); break; }
+                            if(clear(player_world.x() + k, ny) && clear(player_world.x() + 1, player_world.y())) { player_world.set_x(player_world.x() + 1); break; }
                         }
                     }
                 }
-
-                // Seamless 256x256 chunk crossing: re-base zone-local coords by +/-256,
-                // immediately re-sync camera to Luffy, and leash enemies to their home zones.
-                int nzr = zr, nzc = zc;
-                bn::fixed nlx = lx, nly = ly;
-                if(lx < -128 && zc > 0)                                 { nzc = zc - 1; nlx = lx + 256; }
-                if(lx >= 128 && zc < DAWN_ZONE_COLS - 1)                { nzc = zc + 1; nlx = lx - 256; }
-                if(ly + 10 < -128 && zr > 0)                            { nzr = zr - 1; nly = ly + 256; }
-                if(ly + 10 >= 128 && zr < DAWN_ZONE_ROWS - 1)           { nzr = zr + 1; nly = ly - 256; }
-
-                if(nzr != zr || nzc != zc)
-                {
-                    zr = nzr; zc = nzc;
-                    lx = nlx; ly = nly;
-                    load_dawn_zone(zr, zc);
-                    reset_all_aggro(); // Enemy leash: no enemy chases across chunk boundaries
-                }
-                cx = clamp_fx(lx, bn::fixed(DAWN_CAM_MIN_X), bn::fixed(DAWN_CAM_MAX_X));
-                cy = clamp_fx(ly, bn::fixed(DAWN_CAM_MIN_Y), bn::fixed(DAWN_CAM_MAX_Y));
-                cam.set_position(cx, cy);
 
                 if(++walk_t >= TICKS_PER_WALK_FRAME)
                 {
@@ -2855,7 +2798,7 @@ namespace
                     {
                         if(step_sfx_cd == 0) { bn::sound_items::sfx_footstep.play(0.35); step_sfx_cd = 14; }
                         dust.set_visible(true);
-                        dust.set_position(lx - dx * 3, ly + 12);
+                        dust.set_position(player_world.x() - dx * 3, player_world.y() + 12);
                         dust.set_z_order(200);
                         dust_t = 9;
                     }
@@ -2872,12 +2815,12 @@ namespace
                     luffy.set_visible(false);
                     idle_spr.set_visible(true);
                     idle_spr.set_item(bn::sprite_items::luffy_idle4, idir);
-                    idle_spr.set_position(lx, ly);
-                    idle_spr.set_z_order(-(ly.integer() + 14));
+                    idle_spr.set_position(player_world);
+                    idle_spr.set_z_order(foot_z(player_world.y().integer() + 14));
                     apply_breath(idle_spr, tick, 7);
                 }
             }
-            luffy.set_position(lx, ly);
+            luffy.set_position(player_world);
         }
 #endif
     }
