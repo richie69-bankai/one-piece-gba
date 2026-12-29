@@ -1210,8 +1210,17 @@ namespace
         bn::regular_bg_ptr panel_bg = bn::regular_bg_items::bg_start_panel.create_bg(0, 0);
         panel_bg.set_priority(2);
 
-        // Fixed reusable sprite pools (never reallocated on U/D/L/R input)
-        bn::vector<bn::sprite_ptr, 16> w_spr;
+        // Fixed reusable sprite pools: pre-allocate 12 ui_menu_widgets ONCE on menu open
+        // (zero create_sprite() calls during tab switches or U/D/L/R navigation)
+        bn::vector<bn::sprite_ptr, 12> w_spr;
+        for(int i = 0; i < 12; ++i)
+        {
+            bn::sprite_ptr sp = bn::sprite_items::ui_menu_widgets.create_sprite(0, 0, 0);
+            sp.set_bg_priority(1);
+            sp.set_z_order(Z_WIDGET);
+            sp.set_visible(false);
+            w_spr.push_back(bn::move(sp));
+        }
         bn::vector<bn::sprite_ptr, 14> i_spr;
         bn::vector<bn::sprite_ptr, 36> t_spr;
 
@@ -1243,36 +1252,37 @@ namespace
         };
 
         auto build_tab_widgets = [&]() {
-            w_spr.clear();
             i_spr.clear();
-            if(tab == 0) // [SKILLS]: 4 branch connectors + 5 node sprites
+            if(tab == 0) // [SKILLS]: 7 branch connectors + 5 node sprites (reusing w_spr[0..11])
             {
-                // Horizontal/vertical connectors between Pistol -> Gatling/Bazooka -> Whip/Axe
                 struct Conn { int x, y, fr; };
                 static constexpr Conn CONNS[7] = {
                     {-46, -12, 3}, {-46, -22, 4}, {-46, -2, 4}, {-46, -32, 3}, {-46, 8, 3}, {14, -32, 3}, {14, 8, 3}
                 };
-                for(const Conn& c : CONNS)
+                for(int i = 0; i < 7; ++i)
                 {
-                    bn::sprite_ptr sp = bn::sprite_items::ui_menu_widgets.create_sprite(c.x, c.y, c.fr);
-                    sp.set_bg_priority(1); sp.set_z_order(Z_WIDGET);
-                    w_spr.push_back(bn::move(sp));
+                    w_spr[i].set_position(CONNS[i].x, CONNS[i].y);
+                    w_spr[i].set_item(bn::sprite_items::ui_menu_widgets, CONNS[i].fr);
+                    w_spr[i].set_z_order(Z_WIDGET);
+                    w_spr[i].set_visible(true);
                 }
                 for(int n = 0; n < 5; ++n)
                 {
-                    bn::sprite_ptr sp = bn::sprite_items::ui_menu_widgets.create_sprite(SK_X[n], SK_Y[n], 0);
-                    sp.set_bg_priority(1); sp.set_z_order(Z_ICON);
-                    w_spr.push_back(bn::move(sp));
+                    w_spr[7 + n].set_position(SK_X[n], SK_Y[n]);
+                    w_spr[7 + n].set_item(bn::sprite_items::ui_menu_widgets, 0);
+                    w_spr[7 + n].set_z_order(Z_ICON);
+                    w_spr[7 + n].set_visible(true);
                 }
             }
-            else if(tab == 1) // [BAG]: 4x3 slot grid on left + occupied item icons + right preview icon
+            else if(tab == 1) // [BAG]: 4x3 slot grid on left (reusing w_spr[0..11]) + occupied item icons
             {
                 for(int idx = 0; idx < 12; ++idx)
                 {
                     int gx = BAG_X[idx & 3], gy = BAG_Y[idx >> 2];
-                    bn::sprite_ptr sp = bn::sprite_items::ui_menu_widgets.create_sprite(gx, gy, 5);
-                    sp.set_bg_priority(1); sp.set_z_order(Z_WIDGET);
-                    w_spr.push_back(bn::move(sp));
+                    w_spr[idx].set_position(gx, gy);
+                    w_spr[idx].set_item(bn::sprite_items::ui_menu_widgets, 5);
+                    w_spr[idx].set_z_order(Z_WIDGET);
+                    w_spr[idx].set_visible(true);
                     if(prog.gp.bag_qty[idx] > 0)
                     {
                         int ik = bag_icon_for(idx);
@@ -1285,15 +1295,17 @@ namespace
                     }
                 }
             }
-            else // [QUEST]: 4 stacked row banners on left (3x32px wide each = 96px banner)
+            else // [QUEST]: 4 stacked row banners on left (reusing w_spr[0..11])
             {
                 for(int r = 0; r < 4; ++r)
                 {
                     for(int c = 0; c < 3; ++c)
                     {
-                        bn::sprite_ptr sp = bn::sprite_items::ui_menu_widgets.create_sprite(-90 + c * 32, Q_Y[r], 7);
-                        sp.set_bg_priority(1); sp.set_z_order(Z_WIDGET);
-                        w_spr.push_back(bn::move(sp));
+                        int wi = r * 3 + c;
+                        w_spr[wi].set_position(-90 + c * 32, Q_Y[r]);
+                        w_spr[wi].set_item(bn::sprite_items::ui_menu_widgets, 7);
+                        w_spr[wi].set_z_order(Z_WIDGET);
+                        w_spr[wi].set_visible(true);
                     }
                 }
             }
@@ -4137,6 +4149,13 @@ namespace
 #endif
         {
             set_sea_hud("EAST BLUE  SEL:WORLD MAP", "UP:Sail L/R:Turn B:Boost");
+        }
+        {
+            char ebuf[40];
+            int ep = append_str(ebuf, 0, (prog.ship_tier >= 1) ? "VESSEL:V1 MERRY  " : "VESSEL:V0 DINGHY ");
+            append_str(ebuf, ep, TPS_THEME_TAG[prog.gp.world_time & 3]);
+            set_sea_hud(ebuf, "SELECT:Cycle Theme  UP:Sail");
+            msg_timer = 140;
         }
         fade_in();
 
