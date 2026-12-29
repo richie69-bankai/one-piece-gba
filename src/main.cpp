@@ -72,6 +72,8 @@
 #include "bn_sprite_items_dawn_portraits.h"
 #include "bn_sprite_items_dawn_textbox.h"
 #include "bn_sprite_items_hud_hotbar.h"
+#include "bn_regular_bg_items_bg_start_panel.h"
+#include "bn_sprite_items_ui_menu_widgets.h"
 #include "bn_sprite_items_vessel_dinghy.h"
 #include "bn_sprite_items_fishing_icons.h"
 #include "bn_sprite_items_luffy_rod.h"
@@ -1195,235 +1197,273 @@ namespace
     // FOOSHA_LEGACY_ZONES_ENABLED (0) so old warps/subzones do not conflict.
     // =========================================================================
     // =========================================================================
-    // START-BUTTON 5-TAB OVERLAY (QUEST / SKILLS / CREW / BAG / SYSTEM)
-    // Uses a single compact sprite-text pool (<=48 sprites), zero extra BGs.
+    // START-BUTTON 3-TAB MENU ([SKILLS] / [BAG] / [QUEST]) — Pixel UI Pack 3
+    // Priority 3: live dimmed town map | Priority 2: bg_start_panel (22 tiles)
+    // Priority 1: fixed widget/icon sprite pool | Priority 0: crisp text labels
     // =========================================================================
     void run_start_menu_overlay(bn::sprite_text_generator& text_gen, WorldProgress& prog)
     {
-        static constexpr const char* TAB_NAMES[5] = {"QUEST", "SKILLS", "CREW", "BAG", "SYSTEM"};
-        int tab = 0, cursor = 0, scroll = 0;
-        const char* status_msg = "L/R:TAB  U/D:MOVE  A:OK  B:EXIT";
-        // Solid borderless dark backing (dawn_textbox frame 3, 1 shared tile set, zero striping, zero extra BGs)
-        bn::vector<bn::sprite_ptr, 20> bg_pan;
-        for(int r = 0; r < 5; ++r)
-        {
-            int py = -64 + r * 32;
-            for(int c = 0; c < 4; ++c)
-            {
-                bn::sprite_ptr ps = bn::sprite_items::dawn_textbox.create_sprite(-88 + c * 64, py, 3);
-                ps.set_bg_priority(0);
-                ps.set_z_order(-450);
-                bg_pan.push_back(bn::move(ps));
-            }
-        }
-        bn::vector<bn::sprite_ptr, 48> spr;
-        bn::sprite_ptr cur_spr = bn::sprite_items::hud_cursor.create_sprite(-116, -44, 0);
-        cur_spr.set_bg_priority(0);
-        cur_spr.set_z_order(-501);
-        int menu_tick = 0;
+        constexpr int Z_WIDGET = -400;
+        constexpr int Z_ICON   = -420;
+        constexpr int Z_TEXT   = -450;
 
-        auto item_count = [&](int t) -> int {
-            if(t == 0) return DAWN_QUEST_STEPS + MAIN_STORY_ARC_COUNT + ISLAND_STUB_COUNT;
-            if(t == 1) return LUFFY_SKILL_COUNT + LUFFY_PASSIVE_COUNT;
-            if(t == 2) return CREW_MAX_MEMBERS;
-            if(t == 3) return BAG_ITEM_COUNT;
-            return 2; // SYSTEM: Save to SRAM, Resume
+        bn::regular_bg_ptr panel_bg = bn::regular_bg_items::bg_start_panel.create_bg(0, 0);
+        panel_bg.set_priority(2);
+
+        // Fixed reusable sprite pools (never reallocated on U/D/L/R input)
+        bn::vector<bn::sprite_ptr, 16> w_spr;
+        bn::vector<bn::sprite_ptr, 14> i_spr;
+        bn::vector<bn::sprite_ptr, 36> t_spr;
+
+        int tab = 0; // 0=SKILLS, 1=BAG, 2=QUEST
+        int sk_sel = 0, bag_sel = 0, q_sel = 0;
+        const char* toast = nullptr;
+
+        // 5-node Skill Tree layout (x: -112..112, y: -56..56):
+        //   0:Gomu Pistol -> 1:Gomu Gatling -> 3:Gomu Whip
+        //                 -> 2:Gomu Bazooka -> 4:Gomu Axe
+        static constexpr int SK_X[5] = {-76, -16, -16,  44,  44};
+        static constexpr int SK_Y[5] = {-12, -32,   8, -32,   8};
+        static constexpr const char* SK_DESC[5] = {
+            "Fast elastic punch (charges gauge)",
+            "Rapid barrage (25G) - 1SP",
+            "Heavy knockback + hitstop (40G) - 1SP",
+            "Wide sweeping kick - 1SP",
+            "Overhead crushing heel drop - 1SP",
+        };
+        static constexpr int BAG_X[4] = {-92, -62, -32, -2};
+        static constexpr int BAG_Y[3] = {-28,   0,  28};
+        static constexpr int Q_Y[4]   = {-34, -12,  10, 32};
+
+        auto bag_icon_for = [&](int idx) -> int {
+            if(idx == 0 || idx == 7) return 0; // UI_MEAT
+            if(idx == 6) return 1;             // fishing_icons rod (frame 0)
+            if(idx == 12) return 2;            // fishing_icons fish (frame 2)
+            return 3;                          // UI_STAR_BADGE
         };
 
-        auto redraw = [&]() {
-            spr.clear();
-            text_gen.set_left_alignment();
-            // Header bar: active tab + HP / SP
-            char hdr[36] = {};
-            const char* tn = TAB_NAMES[tab];
-            int k = 0;
-            hdr[k++] = '[';
-            for(int i = 0; tn[i] && k < 14; ++i) hdr[k++] = tn[i];
-            hdr[k++] = ']'; hdr[k++] = ' ';
-            hdr[k++] = 'H'; hdr[k++] = 'P'; hdr[k++] = ':';
-            int hp = prog.gp.hp;
-            if(hp >= 100) hdr[k++] = char('0' + (hp / 100) % 10);
-            if(hp >= 10)  hdr[k++] = char('0' + (hp / 10) % 10);
-            hdr[k++] = char('0' + hp % 10);
-            hdr[k++] = ' '; hdr[k++] = 'S'; hdr[k++] = 'P'; hdr[k++] = ':';
-            int sp = prog.gp.skill_points;
-            if(sp >= 10) hdr[k++] = char('0' + (sp / 10) % 10);
-            hdr[k++] = char('0' + sp % 10);
-            hdr[k] = '\0';
-            text_gen.generate(-114, -68, hdr, spr);
-
-            int total = item_count(tab);
-            constexpr int VIS = 5;
-            if(cursor < scroll) scroll = cursor;
-            if(cursor >= scroll + VIS) scroll = cursor - VIS + 1;
-            if(scroll < 0) scroll = 0;
-
-            for(int row = 0; row < VIS; ++row)
+        auto build_tab_widgets = [&]() {
+            w_spr.clear();
+            i_spr.clear();
+            if(tab == 0) // [SKILLS]: 4 branch connectors + 5 node sprites
             {
-                int idx = scroll + row;
-                if(idx >= total) break;
-                char line[36] = {};
-                int p = 0;
-                line[p++] = ' ';
-                line[p++] = ' ';
-
-                auto append = [&](const char* txt) {
-                    for(int i = 0; txt[i] && p < 34; ++i) line[p++] = txt[i];
+                // Horizontal/vertical connectors between Pistol -> Gatling/Bazooka -> Whip/Axe
+                struct Conn { int x, y, fr; };
+                static constexpr Conn CONNS[5] = {
+                    {-46, -12, 3}, {-46, -32, 3}, {-46, 8, 3}, {14, -32, 3}, {14, 8, 3}
                 };
-
-                if(tab == 0) // QUEST
+                for(const Conn& c : CONNS)
                 {
-                    if(idx < DAWN_QUEST_STEPS)
-                    {
-                        append(idx < prog.gp.dawn_quest_step ? "[X] " : "[ ] ");
-                        append(DAWN_ISLAND_QUESTS[idx]);
-                    }
-                    else if(idx < DAWN_QUEST_STEPS + MAIN_STORY_ARC_COUNT)
-                    {
-                        int a = idx - DAWN_QUEST_STEPS;
-                        append(a <= prog.gp.story_arc ? "* " : "- ");
-                        append(MAIN_STORY_ARCS[a]);
-                    }
-                    else
-                    {
-                        append(ISLAND_STUB_NAMES[idx - DAWN_QUEST_STEPS - MAIN_STORY_ARC_COUNT]);
-                    }
+                    bn::sprite_ptr sp = bn::sprite_items::ui_menu_widgets.create_sprite(c.x, c.y, c.fr);
+                    sp.set_bg_priority(1); sp.set_z_order(Z_WIDGET);
+                    w_spr.push_back(bn::move(sp));
                 }
-                else if(tab == 1) // SKILLS (24 Luffy nodes + 4 passives)
+                for(int n = 0; n < 5; ++n)
                 {
-                    if(idx < LUFFY_SKILL_COUNT)
-                    {
-                        bool own = (prog.gp.luffy_skills_mask & (1u << idx)) != 0u;
-                        append(own ? "[OK] " : "[");
-                        if(!own) { line[p++] = char('0' + LUFFY_SKILLS[idx].sp_cost); append("SP] "); }
-                        append(LUFFY_SKILLS[idx].name);
-                    }
-                    else
-                    {
-                        int pi = idx - LUFFY_SKILL_COUNT;
-                        bool own = (prog.gp.luffy_passives_mask & (1u << pi)) != 0u;
-                        append(own ? "[OK] " : "[");
-                        if(!own) { line[p++] = char('0' + LUFFY_PASSIVES[pi].sp_cost); append("SP] "); }
-                        append(LUFFY_PASSIVES[pi].name);
-                    }
+                    bn::sprite_ptr sp = bn::sprite_items::ui_menu_widgets.create_sprite(SK_X[n], SK_Y[n], 0);
+                    sp.set_bg_priority(1); sp.set_z_order(Z_ICON);
+                    w_spr.push_back(bn::move(sp));
                 }
-                else if(tab == 2) // CREW
-                {
-                    const CrewMemberState& c = prog.gp.crew[idx];
-                    append(CREW_DEFS[idx].name);
-                    if(!c.joined)
-                    {
-                        append(" (LOCKED)");
-                    }
-                    else
-                    {
-                        append(c.in_roaming_party ? " [PTY] " : " [---] ");
-                        append(STANCE_LABELS[c.ai_stance]);
-                        append(" R");
-                        line[p++] = char('0' + (c.mastery_rank % 10));
-                    }
-                }
-                else if(tab == 3) // BAG
-                {
-                    append(BAG_ITEMS[idx].name);
-                    append(" x");
-                    int q = prog.gp.bag_qty[idx];
-                    if(q >= 10) line[p++] = char('0' + (q / 10) % 10);
-                    line[p++] = char('0' + q % 10);
-                }
-                else // SYSTEM
-                {
-                    append(idx == 0 ? "SAVE TO SRAM" : "RESUME GAME");
-                }
-                line[p] = '\0';
-                text_gen.generate(-104, -44 + row * 18, line, spr);
             }
-            text_gen.generate(-114, 62, status_msg, spr);
-            for(bn::sprite_ptr& sp_ref : spr) { sp_ref.set_bg_priority(0); sp_ref.set_z_order(-500); }
+            else if(tab == 1) // [BAG]: 4x3 slot grid on left + occupied item icons + right preview icon
+            {
+                for(int idx = 0; idx < 12; ++idx)
+                {
+                    int gx = BAG_X[idx & 3], gy = BAG_Y[idx >> 2];
+                    bn::sprite_ptr sp = bn::sprite_items::ui_menu_widgets.create_sprite(gx, gy, 5);
+                    sp.set_bg_priority(1); sp.set_z_order(Z_WIDGET);
+                    w_spr.push_back(bn::move(sp));
+                    if(prog.gp.bag_qty[idx] > 0)
+                    {
+                        int ik = bag_icon_for(idx);
+                        bn::sprite_ptr ic = (ik == 0) ? bn::sprite_items::ui_fx.create_sprite(gx, gy, UI_MEAT)
+                                          : (ik == 1) ? bn::sprite_items::fishing_icons.create_sprite(gx, gy, 0)
+                                          : (ik == 2) ? bn::sprite_items::fishing_icons.create_sprite(gx, gy, 2)
+                                                      : bn::sprite_items::ui_fx.create_sprite(gx, gy, UI_STAR_BADGE);
+                        ic.set_bg_priority(1); ic.set_z_order(Z_ICON);
+                        i_spr.push_back(bn::move(ic));
+                    }
+                }
+            }
+            else // [QUEST]: 4 stacked row banners on left (3x32px wide each = 96px banner)
+            {
+                for(int r = 0; r < 4; ++r)
+                {
+                    for(int c = 0; c < 3; ++c)
+                    {
+                        bn::sprite_ptr sp = bn::sprite_items::ui_menu_widgets.create_sprite(-90 + c * 32, Q_Y[r], 7);
+                        sp.set_bg_priority(1); sp.set_z_order(Z_WIDGET);
+                        w_spr.push_back(bn::move(sp));
+                    }
+                }
+            }
         };
 
-        redraw();
+        auto refresh_selection_and_text = [&]() {
+            // 1. Update widget frames in-place (ZERO sprite allocations!)
+            if(tab == 0)
+            {
+                for(int n = 0; n < 5; ++n)
+                {
+                    bool own = (prog.gp.luffy_skills_mask & (1u << n)) != 0u;
+                    int fr = (n == sk_sel) ? 2 : (own ? 1 : 0);
+                    w_spr[5 + n].set_item(bn::sprite_items::ui_menu_widgets, fr);
+                }
+            }
+            else if(tab == 1)
+            {
+                for(int idx = 0; idx < 12; ++idx)
+                    w_spr[idx].set_item(bn::sprite_items::ui_menu_widgets, (idx == bag_sel) ? 6 : 5);
+            }
+            else
+            {
+                for(int r = 0; r < 4; ++r)
+                {
+                    bool done = (r < prog.gp.dawn_quest_step);
+                    int fr = (r == q_sel) ? 9 : (done ? 8 : 7);
+                    for(int c = 0; c < 3; ++c)
+                        w_spr[r * 3 + c].set_item(bn::sprite_items::ui_menu_widgets, fr);
+                }
+            }
+
+            // 2. Refresh crisp Priority 0 text labels
+            t_spr.clear();
+            text_gen.set_left_alignment();
+            // Header bar
+            char hdr[36] = {};
+            const char* tlbl = (tab == 0) ? "[SKILLS]  BAG  QUEST" : (tab == 1 ? " SKILLS  [BAG] QUEST" : " SKILLS   BAG [QUEST]");
+            int k = 0;
+            for(int i = 0; tlbl[i] && k < 22; ++i) hdr[k++] = tlbl[i];
+            hdr[k++] = ' '; hdr[k++] = 'S'; hdr[k++] = 'P'; hdr[k++] = ':';
+            int spv = prog.gp.skill_points;
+            if(spv >= 10) hdr[k++] = char('0' + (spv / 10) % 10);
+            hdr[k++] = char('0' + spv % 10);
+            hdr[k] = '\0';
+            text_gen.generate(-106, -64, hdr, t_spr);
+
+            if(tab == 0) // [SKILLS] bottom info box
+            {
+                static constexpr const char* SHORT_N[5] = {"PST", "GAT", "BAZ", "WHP", "AXE"};
+                text_gen.set_center_alignment();
+                for(int n = 0; n < 5; ++n)
+                    text_gen.generate(SK_X[n], SK_Y[n] - 2, SHORT_N[n], t_spr);
+                text_gen.set_left_alignment();
+                bool own = (prog.gp.luffy_skills_mask & (1u << sk_sel)) != 0u;
+                char l1[36] = {};
+                int p = 0;
+                const char* nm = LUFFY_SKILLS[sk_sel].name;
+                for(int i = 0; nm[i] && p < 20; ++i) l1[p++] = nm[i];
+                const char* st = toast ? toast : (own ? " [OWNED]" : " [1SP A:BUY]");
+                for(int i = 0; st[i] && p < 34; ++i) l1[p++] = st[i];
+                l1[p] = '\0';
+                text_gen.generate(-104, 52, l1, t_spr);
+                text_gen.generate(-104, 64, SK_DESC[sk_sel], t_spr);
+            }
+            else if(tab == 1) // [BAG] right detail panel
+            {
+                text_gen.generate(22, -32, BAG_ITEMS[bag_sel].name, t_spr);
+                char qbuf[16] = "QTY: x0";
+                int q = prog.gp.bag_qty[bag_sel];
+                if(q >= 10) { qbuf[6] = char('0' + (q / 10) % 10); qbuf[7] = char('0' + q % 10); qbuf[8] = '\0'; }
+                else        { qbuf[6] = char('0' + q % 10); qbuf[7] = '\0'; }
+                text_gen.generate(22, -14, qbuf, t_spr);
+                const char* eff = (BAG_ITEMS[bag_sel].category == BAG_HEAL) ? "A: RESTORE HP" :
+                                  (BAG_ITEMS[bag_sel].category == BAG_KEY)  ? "KEY ITEM" : "MATERIAL/GEAR";
+                text_gen.generate(22, 4, eff, t_spr);
+                text_gen.generate(-104, 58, toast ? toast : "L/R:TAB  A:USE  B:EXIT", t_spr);
+            }
+            else // [QUEST] stacked left rows + right detail box
+            {
+                static constexpr const char* Q_SHORT[4] = {"MAKINO: BOAR", "MAYOR: BANDIT", "DADAN: CORVO", "FOOSHA DOCK"};
+                static constexpr const char* Q_OBJ[4]   = {"Beat Giant Boar", "Clear 2 Bandits", "Visit Mt. Corvo", "Board Port Boat"};
+                static constexpr const char* Q_REW[4]   = {"REW: +25 XP", "REW: +2 SP", "REW: SAIL GATE", "REW: EAST BLUE"};
+                for(int r = 0; r < 4; ++r)
+                    text_gen.generate(-102, Q_Y[r] - 2, Q_SHORT[r], t_spr);
+                text_gen.generate(12, -30, Q_OBJ[q_sel], t_spr);
+                text_gen.generate(12, -12, (q_sel < prog.gp.dawn_quest_step) ? "STATUS: DONE" : "STATUS: ACTIVE", t_spr);
+                text_gen.generate(12,   6, Q_REW[q_sel], t_spr);
+                text_gen.generate(-104, 58, toast ? toast : "L/R:TAB  SEL:SAVE  B:EXIT", t_spr);
+            }
+            for(bn::sprite_ptr& sp : t_spr) { sp.set_bg_priority(0); sp.set_z_order(Z_TEXT); }
+        };
+
+        build_tab_widgets();
+        refresh_selection_and_text();
+
         while(true)
         {
             bn::core::update();
-            ++menu_tick;
-            int bob = ((menu_tick >> 3) & 3);
-            if(bob == 3) bob = 1;
-            cur_spr.set_position(-116 + bob, -44 + (cursor - scroll) * 18);
-            cur_spr.set_item(bn::sprite_items::hud_cursor, (menu_tick >> 4) & 1);
             if(bn::keypad::start_pressed() || bn::keypad::b_pressed()) break;
 
-            bool dirty = false;
-            if(bn::keypad::l_pressed()) { tab = (tab + 4) % 5; cursor = 0; scroll = 0; status_msg = "L/R:TAB  U/D:MOVE  A:OK  B:EXIT"; bn::sound_items::sfx_menu_tab.play(0.5); dirty = true; }
-            else if(bn::keypad::r_pressed()) { tab = (tab + 1) % 5; cursor = 0; scroll = 0; status_msg = "L/R:TAB  U/D:MOVE  A:OK  B:EXIT"; bn::sound_items::sfx_menu_tab.play(0.5); dirty = true; }
+            bool tab_chg = false, sel_chg = false;
+            if(bn::keypad::l_pressed())      { tab = (tab + 2) % 3; toast = nullptr; bn::sound_items::sfx_menu_tab.play(0.5); tab_chg = true; }
+            else if(bn::keypad::r_pressed()) { tab = (tab + 1) % 3; toast = nullptr; bn::sound_items::sfx_menu_tab.play(0.5); tab_chg = true; }
 
-            int total = item_count(tab);
-            int prev_scroll = scroll;
-            if(bn::keypad::up_pressed()) { cursor = (cursor + total - 1) % total; bn::sound_items::sfx_menu_tab.play(0.4); }
-            else if(bn::keypad::down_pressed()) { cursor = (cursor + 1) % total; bn::sound_items::sfx_menu_tab.play(0.4); }
-            if(cursor < scroll) scroll = cursor;
-            if(cursor >= scroll + 5) scroll = cursor - 4;
-            if(scroll != prev_scroll) dirty = true;
-
-            if(bn::keypad::a_pressed())
+            if(tab == 0)
             {
-                if(tab == 1)
+                if(bn::keypad::right_pressed() && sk_sel < 4)     { sk_sel = (sk_sel == 0) ? 1 : (sk_sel < 3 ? sk_sel + 2 : sk_sel); sel_chg = true; }
+                else if(bn::keypad::left_pressed() && sk_sel > 0) { sk_sel = (sk_sel <= 2) ? 0 : sk_sel - 2; sel_chg = true; }
+                else if(bn::keypad::down_pressed())               { sk_sel = (sk_sel + 1) % 5; sel_chg = true; }
+                else if(bn::keypad::up_pressed())                 { sk_sel = (sk_sel + 4) % 5; sel_chg = true; }
+                if(sel_chg) { toast = nullptr; bn::sound_items::sfx_menu_tab.play(0.4); }
+                if(bn::keypad::a_pressed())
                 {
-                    bool ok = (cursor < LUFFY_SKILL_COUNT)
-                        ? unlock_skill(prog.gp, cursor)
-                        : unlock_passive(prog.gp, cursor - LUFFY_SKILL_COUNT);
-                    if(ok) bn::sound_items::sfx_menu_ok.play(0.7);
-                    status_msg = ok ? "UNLOCKED!" : "NEED PREREQ OR MORE SP";
-                    dirty = true;
-                }
-                else if(tab == 2)
-                {
-                    if(!prog.gp.crew[cursor].joined) status_msg = "NOT RECRUITED YET";
-                    else if(toggle_roaming_party(prog.gp, cursor)) status_msg = "PARTY UPDATED (SELECT:STANCE)";
-                    else status_msg = "MAX 3 ROAMING COMPANIONS";
-                    dirty = true;
-                }
-                else if(tab == 3)
-                {
-                    bool used = use_bag_item(prog.gp, cursor);
-                    if(used) bn::sound_items::sfx_menu_ok.play(0.7);
-                    status_msg = used ? "RESTORED HP!" : "CANNOT USE ITEM";
-                    dirty = true;
-                }
-                else if(tab == 4)
-                {
-                    if(cursor == 0)
-                    {
-                        SaveSlot sv;
-                        init_default_save(sv);
-                        sv.story_step = prog.gp.story_arc;
-                        sv.sea_king_cleared = prog.sea_king_cleared ? 1 : 0;
-                        sv.alvida_cleared = prog.alvida_cleared ? 1 : 0;
-                        sv.morgan_cleared = prog.morgan_cleared ? 1 : 0;
-                        sv.zoro_joined = prog.zoro_joined ? 1 : 0;
-                        sv.nami_joined = prog.nami_joined ? 1 : 0;
-                        sv.usopp_joined = prog.usopp_joined ? 1 : 0;
-                        sv.sanji_joined = prog.sanji_joined ? 1 : 0;
-                        sv.world_time = prog.gp.world_time;
-                        sv.fish_caught = prog.gp.fish_caught;
-                        save_game_sram(sv);
-                        bn::sound_items::sfx_save.play(0.8);
-                        status_msg = "SAVED TO SRAM!";
-                        dirty = true;
-                    }
-                    else break;
+                    bool ok = unlock_skill(prog.gp, sk_sel);
+                    if(ok) bn::sound_items::sfx_menu_ok.play(0.75);
+                    else   bn::sound_items::sfx_menu_tab.play(0.35);
+                    toast = ok ? " UNLOCKED!" : " NEED PREREQ/SP";
+                    sel_chg = true;
                 }
             }
-            else if(tab == 2 && bn::keypad::select_pressed() && prog.gp.crew[cursor].joined)
+            else if(tab == 1)
             {
-                cycle_crew_stance(prog.gp, cursor);
-                status_msg = "AI STANCE UPDATED";
-                dirty = true;
+                if(bn::keypad::right_pressed())     { bag_sel = (bag_sel + 1) % 12; sel_chg = true; }
+                else if(bn::keypad::left_pressed()) { bag_sel = (bag_sel + 11) % 12; sel_chg = true; }
+                else if(bn::keypad::down_pressed()) { bag_sel = (bag_sel + 4) % 12; sel_chg = true; }
+                else if(bn::keypad::up_pressed())   { bag_sel = (bag_sel + 8) % 12; sel_chg = true; }
+                if(sel_chg) { toast = nullptr; bn::sound_items::sfx_menu_tab.play(0.4); }
+                if(bn::keypad::a_pressed())
+                {
+                    bool ok = use_bag_item(prog.gp, bag_sel);
+                    if(ok) bn::sound_items::sfx_menu_ok.play(0.75);
+                    else   bn::sound_items::sfx_menu_tab.play(0.35);
+                    toast = ok ? "RESTORED HP!" : "CANNOT USE ITEM";
+                    tab_chg = ok; // refresh icon grid if qty hit 0
+                    sel_chg = true;
+                }
+            }
+            else
+            {
+                if(bn::keypad::down_pressed())    { q_sel = (q_sel + 1) & 3; sel_chg = true; }
+                else if(bn::keypad::up_pressed()) { q_sel = (q_sel + 3) & 3; sel_chg = true; }
+                if(sel_chg) { toast = nullptr; bn::sound_items::sfx_menu_tab.play(0.4); }
+                if(bn::keypad::select_pressed())
+                {
+                    SaveSlot sv;
+                    init_default_save(sv);
+                    sv.story_step = prog.gp.story_arc;
+                    sv.sea_king_cleared = prog.sea_king_cleared ? 1 : 0;
+                    sv.alvida_cleared = prog.alvida_cleared ? 1 : 0;
+                    sv.morgan_cleared = prog.morgan_cleared ? 1 : 0;
+                    sv.zoro_joined = prog.zoro_joined ? 1 : 0;
+                    sv.nami_joined = prog.nami_joined ? 1 : 0;
+                    sv.usopp_joined = prog.usopp_joined ? 1 : 0;
+                    sv.sanji_joined = prog.sanji_joined ? 1 : 0;
+                    sv.world_time = prog.gp.world_time;
+                    sv.fish_caught = prog.gp.fish_caught;
+                    save_game_sram(sv);
+                    bn::sound_items::sfx_save.play(0.8);
+                    toast = "SAVED TO SRAM!";
+                    sel_chg = true;
+                }
             }
 
-            if(dirty) redraw();
+            if(tab_chg) build_tab_widgets();
+            if(tab_chg || sel_chg) refresh_selection_and_text();
         }
-        spr.clear();
+        t_spr.clear();
+        i_spr.clear();
+        w_spr.clear();
     }
 
     GameState run_foosha_village(bn::sprite_text_generator& text_gen, WorldProgress& prog)
@@ -2130,8 +2170,13 @@ namespace
                 hb_lbl.clear();
                 hunt_hud.clear();
                 set_hotbar_visible(false);
+                bg.set_blending_enabled(true);
+                bn::blending::set_fade_alpha(bn::fixed(0.45));
                 bn::core::update();
                 run_start_menu_overlay(text_gen, prog);
+                bn::blending::set_fade_alpha(bn::fixed(0));
+                bg.set_blending_enabled(false);
+                bn::blending::set_transparency_alpha(bn::fixed(0.65));
                 set_hotbar_visible(true);
                 refresh_hotbar();
                 refresh_hunt_hud();
