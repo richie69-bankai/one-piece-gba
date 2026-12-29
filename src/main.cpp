@@ -1811,9 +1811,13 @@ namespace
         };
         stream_full_window();
 
-        // 3/4 foot-Y depth sort helper (keeps z_order cleanly inside [-200..+200], below HUD -400)
+        // Quantized 3/4 foot-Y sort (8 coarse 32px buckets in [-4..+3]) + 2 shared UI z_orders
+        // Guarantees <= 12 total sprite sort layers (well below Butano's default 16-layer limit).
+        constexpr int UI_Z_FRAME = -400;
+        constexpr int UI_Z_TEXT  = -450;
         auto foot_z = [&](int foot_y) -> int {
-            return -(foot_y - cam_world.y().integer());
+            int bucket = (foot_y - cam_world.y().integer()) >> 5;
+            return -bn::clamp(bucket, -4, 3);
         };
 
         // Collision wrapper (unchanged dawn_foot_clear / COLL_DAWN_192x192)
@@ -1976,13 +1980,13 @@ namespace
             bn::sprite_ptr tb1 = bn::sprite_items::dawn_textbox.create_sprite(-24, 60, 1);
             bn::sprite_ptr tb2 = bn::sprite_items::dawn_textbox.create_sprite( 40, 60, 1);
             bn::sprite_ptr tb3 = bn::sprite_items::dawn_textbox.create_sprite(104, 60, 2);
-            tb0.set_bg_priority(0); tb0.set_z_order(-450);
-            tb1.set_bg_priority(0); tb1.set_z_order(-450);
-            tb2.set_bg_priority(0); tb2.set_z_order(-450);
-            tb3.set_bg_priority(0); tb3.set_z_order(-450);
+            tb0.set_bg_priority(0); tb0.set_z_order(UI_Z_FRAME);
+            tb1.set_bg_priority(0); tb1.set_z_order(UI_Z_FRAME);
+            tb2.set_bg_priority(0); tb2.set_z_order(UI_Z_FRAME);
+            tb3.set_bg_priority(0); tb3.set_z_order(UI_Z_FRAME);
 
             bn::sprite_ptr port = bn::sprite_items::dawn_portraits.create_sprite(-98, 58, lines[0].portrait);
-            port.set_bg_priority(0); port.set_z_order(-480);
+            port.set_bg_priority(0); port.set_z_order(UI_Z_TEXT);
 
             bn::vector<bn::sprite_ptr, 36> dlg_txt;
             auto show_line = [&](int idx) {
@@ -1991,7 +1995,7 @@ namespace
                 text_gen.set_left_alignment();
                 text_gen.generate(-74, 52, lines[idx].l1, dlg_txt);
                 text_gen.generate(-74, 64, lines[idx].l2, dlg_txt);
-                for(bn::sprite_ptr& sp : dlg_txt) { sp.set_bg_priority(0); sp.set_z_order(-500); }
+                for(bn::sprite_ptr& sp : dlg_txt) { sp.set_bg_priority(0); sp.set_z_order(UI_Z_TEXT); }
             };
 
             int step = 0, dtick = 0;
@@ -2019,9 +2023,9 @@ namespace
         bn::sprite_ptr hud_hp  = bn::sprite_items::hud_meters.create_sprite(-88, -68, 6);
         bn::sprite_ptr hud_pwr = bn::sprite_items::hud_meters.create_sprite(-88, -56, 7);
         bn::sprite_ptr hud_sta = bn::sprite_items::hud_meters.create_sprite(-88, -44, 17);
-        hud_hp.set_bg_priority(0);  hud_hp.set_z_order(-400);
-        hud_pwr.set_bg_priority(0); hud_pwr.set_z_order(-400);
-        hud_sta.set_bg_priority(0); hud_sta.set_z_order(-400);
+        hud_hp.set_bg_priority(0);  hud_hp.set_z_order(UI_Z_FRAME);
+        hud_pwr.set_bg_priority(0); hud_pwr.set_z_order(UI_Z_FRAME);
+        hud_sta.set_bg_priority(0); hud_sta.set_z_order(UI_Z_FRAME);
 
         // Dual-Mode 4-Slot Hotbar (Pixel UI Pack 3 OBJ sprites)
         bool combat_mode = false;
@@ -2033,18 +2037,34 @@ namespace
             bn::sprite_items::hud_hotbar.create_sprite( 16, 64, 2),
             bn::sprite_items::hud_hotbar.create_sprite( 48, 64, 2),
         };
-        for(int i = 0; i < 4; ++i) { hb_spr[i].set_bg_priority(0); hb_spr[i].set_z_order(-400); }
+        for(int i = 0; i < 4; ++i) { hb_spr[i].set_bg_priority(0); hb_spr[i].set_z_order(UI_Z_FRAME); }
         bn::vector<bn::sprite_ptr, 16> hb_lbl;
+        auto move_unlocked = [&](int slot) -> bool {
+            if(slot == 1) return (prog.gp.luffy_skills_mask & (1u << 1)) != 0u; // Gum-Gum Gatling
+            if(slot == 2) return (prog.gp.luffy_skills_mask & (1u << 2)) != 0u; // Gum-Gum Bazooka
+            return true; // Gum-Gum Pistol (slot 0) & Meat (slot 3) always available
+        };
         auto refresh_hotbar = [&]() {
-            static constexpr const char* CMB_LBL[4] = {"CMB: PISTOL", "CMB: GATLING", "CMB: BAZOOKA", "CMB: MEAT"};
             static constexpr const char* ADV_LBL[4] = {"ADV: MEAT", "ADV: FISHING ROD", "ADV: PLANKS 0/3", "ADV: LOG POSE"};
             int base = combat_mode ? 0 : 2;
             for(int i = 0; i < 4; ++i)
-                hb_spr[i].set_item(bn::sprite_items::hud_hotbar, base + (i == hotbar_slot ? 1 : 0));
+            {
+                bool locked = combat_mode && !move_unlocked(i);
+                // Locked slots stay dimmed (unhighlighted base frame) until unlocked in [SKILLS]
+                hb_spr[i].set_item(bn::sprite_items::hud_hotbar, locked ? 2 : (base + (i == hotbar_slot ? 1 : 0)));
+            }
+            const char* lbl = ADV_LBL[hotbar_slot];
+            if(combat_mode)
+            {
+                if(hotbar_slot == 0)      lbl = "CMB: PISTOL";
+                else if(hotbar_slot == 1) lbl = move_unlocked(1) ? "CMB: GATLING (25G)" : "CMB: GATLING [LOCK]";
+                else if(hotbar_slot == 2) lbl = move_unlocked(2) ? "CMB: BAZOOKA (40G)" : "CMB: BAZOOKA [LOCK]";
+                else                      lbl = "CMB: MEAT";
+            }
             hb_lbl.clear();
             text_gen.set_center_alignment();
-            text_gen.generate(0, 44, combat_mode ? CMB_LBL[hotbar_slot] : ADV_LBL[hotbar_slot], hb_lbl);
-            for(bn::sprite_ptr& sp : hb_lbl) { sp.set_bg_priority(0); sp.set_z_order(-410); }
+            text_gen.generate(0, 44, lbl, hb_lbl);
+            for(bn::sprite_ptr& sp : hb_lbl) { sp.set_bg_priority(0); sp.set_z_order(UI_Z_TEXT); }
         };
         auto set_hotbar_visible = [&](bool vis) {
             for(int i = 0; i < 4; ++i) hb_spr[i].set_visible(vis);
@@ -2076,7 +2096,7 @@ namespace
             msg[6] = char('0' + bn::min(9, meat_count));
             text_gen.set_left_alignment();
             text_gen.generate(-44, -70, msg, hunt_hud);
-            for(bn::sprite_ptr& sp : hunt_hud) { sp.set_bg_priority(0); sp.set_z_order(-300); }
+            for(bn::sprite_ptr& sp : hunt_hud) { sp.set_bg_priority(0); sp.set_z_order(UI_Z_TEXT); }
         };
 
         luffy.set_camera(cam); luffy.set_bg_priority(2);
@@ -2167,7 +2187,7 @@ namespace
 
             luffy.set_z_order(foot_z(l_gy + 14));
             luffy_sh.set_position(player_world.x(), player_world.y() + 13);
-            luffy_sh.set_z_order(200);
+            luffy_sh.set_z_order(10);
 
             if((tick % 1800) == 0)
             {
@@ -2254,17 +2274,17 @@ namespace
                         bn::sprite_ptr fb1 = bn::sprite_items::dawn_textbox.create_sprite(-24, 60, 1);
                         bn::sprite_ptr fb2 = bn::sprite_items::dawn_textbox.create_sprite( 40, 60, 1);
                         bn::sprite_ptr fb3 = bn::sprite_items::dawn_textbox.create_sprite(104, 60, 2);
-                        fb0.set_bg_priority(0); fb0.set_z_order(-450);
-                        fb1.set_bg_priority(0); fb1.set_z_order(-450);
-                        fb2.set_bg_priority(0); fb2.set_z_order(-450);
-                        fb3.set_bg_priority(0); fb3.set_z_order(-450);
+                        fb0.set_bg_priority(0); fb0.set_z_order(UI_Z_FRAME);
+                        fb1.set_bg_priority(0); fb1.set_z_order(UI_Z_FRAME);
+                        fb2.set_bg_priority(0); fb2.set_z_order(UI_Z_FRAME);
+                        fb3.set_bg_priority(0); fb3.set_z_order(UI_Z_FRAME);
                         bn::sprite_ptr ficon = bn::sprite_items::fishing_icons.create_sprite(-96, 60, 2 + fi);
-                        ficon.set_bg_priority(0); ficon.set_z_order(-480);
+                        ficon.set_bg_priority(0); ficon.set_z_order(UI_Z_TEXT);
                         bn::vector<bn::sprite_ptr, 28> ftxt;
                         text_gen.set_left_alignment();
                         text_gen.generate(-76, 52, FISH_NAMES[fi], ftxt);
                         text_gen.generate(-76, 64, "+1 COOKED FISH  +1 SP", ftxt);
-                        for(bn::sprite_ptr& sp : ftxt) { sp.set_bg_priority(0); sp.set_z_order(-500); }
+                        for(bn::sprite_ptr& sp : ftxt) { sp.set_bg_priority(0); sp.set_z_order(UI_Z_TEXT); }
                         for(int f = 0; f < 70; ++f)
                         {
                             bn::core::update();
@@ -2340,7 +2360,7 @@ namespace
                     if(clear(player_world.x(), player_world.y() + doy)) player_world.set_y(player_world.y() + doy);
                     dust.set_visible(true);
                     dust.set_position(player_world.x(), player_world.y() + 12);
-                    dust.set_z_order(200);
+                    dust.set_z_order(10);
                     dust_t = 9;
                     bn::sound_items::sfx_dash.play(0.65);
                 }
@@ -2406,17 +2426,34 @@ namespace
                 if(!combat_mode) { combat_mode = true; hb_dirty = true; }
                 combat_timer = 300;
                 if(hotbar_slot == 3) { use_quick_item(); atk_cd = 12; }
+                else if(!move_unlocked(hotbar_slot))
+                {
+                    // Unpurchased skill: play JDSherbert cancel/error cue and block firing
+                    bn::sound_items::sfx_menu_tab.play(0.35);
+                    atk_cd = 10;
+                }
                 else
                 {
-                    active_move = (hotbar_slot == 2) ? 2 : (hotbar_slot == 1 ? 1 : 0);
-                    active_move_dmg = (active_move == 2) ? 32 : (active_move == 1 ? 22 : 15);
-                    int cost = (active_move == 2) ? 20 : 10;
-                    atk_cd = (active_move == 1) ? 13 : (active_move == 2 ? 22 : 17);
-                    pistol_t = (active_move == 2) ? 18 : 15;
-                    pistol_hit_done = false;
-                    pistol_dir = dir;
-                    stamina_meter = bn::max(0, stamina_meter - cost);
-                    bn::sound_items::sfx_pistol_swing.play(active_move == 2 ? 0.8 : 0.6);
+                    int req_pwr = (hotbar_slot == 2) ? 40 : (hotbar_slot == 1 ? 25 : 0);
+                    if(req_pwr > 0 && power_meter < req_pwr)
+                    {
+                        // Not enough yellow Special/Combo gauge energy
+                        bn::sound_items::sfx_menu_tab.play(0.35);
+                        atk_cd = 10;
+                    }
+                    else
+                    {
+                        active_move = (hotbar_slot == 2) ? 2 : (hotbar_slot == 1 ? 1 : 0);
+                        active_move_dmg = (active_move == 2) ? 32 : (active_move == 1 ? 22 : 15);
+                        if(req_pwr > 0) power_meter = bn::max(0, power_meter - req_pwr);
+                        int sta_cost = (active_move == 2) ? 15 : 8;
+                        atk_cd = (active_move == 1) ? 13 : (active_move == 2 ? 22 : 17);
+                        pistol_t = (active_move == 2) ? 18 : 15;
+                        pistol_hit_done = false;
+                        pistol_dir = dir;
+                        stamina_meter = bn::max(0, stamina_meter - sta_cost);
+                        bn::sound_items::sfx_pistol_swing.play(active_move == 2 ? 0.8 : 0.6);
+                    }
                 }
             }
             if(hb_dirty) refresh_hotbar();
@@ -2479,11 +2516,11 @@ namespace
                         {
                             pistol_hit_done = true;
                             a.hp = int8_t(bn::max(0, int(a.hp) - atk_dmg));
-                            if(!gear_active && power_meter < 100) power_meter = bn::min(100, power_meter + 20);
+                            if(active_move == 0 && !gear_active && power_meter < 100) power_meter = bn::min(100, power_meter + 20);
                             a.timer = 0;
                             a.state = (a.hp <= 0) ? 5 : 4;
                             hit_fx.set_position(agx, agy);
-                            hit_fx.set_z_order(-250);
+                            hit_fx.set_z_order(-10);
                             hit_fx.set_visible(true);
                             hit_fx_t = 7;
                             if(a.hp <= 0) { ++boars_defeated; award_crew_combat_xp(prog.gp, 25); bn::sound_items::sfx_ko.play(0.8); sync_dawn_quest_gate(); }
@@ -2615,10 +2652,10 @@ namespace
                         {
                             pistol_hit_done = true;
                             b.hp = int16_t(bn::max(0, int(b.hp) - atk_dmg));
-                            if(!gear_active && power_meter < 100) power_meter = bn::min(100, power_meter + 20);
+                            if(active_move == 0 && !gear_active && power_meter < 100) power_meter = bn::min(100, power_meter + 20);
                             b.timer = 0;
                             hit_fx.set_position(bgx, bgy);
-                            hit_fx.set_z_order(-250);
+                            hit_fx.set_z_order(-10);
                             hit_fx.set_visible(true);
                             hit_fx_t = 7;
                             if(b.hp <= 0)
@@ -2697,20 +2734,27 @@ namespace
             if(spawn_guard_t == 0 && prog.gp.hp <= 0)
             {
                 bn::sound_items::sfx_ko.play(0.85);
+                for(int k = 0; k < WILDLIFE_POOL; ++k) wl_spr[k].reset();
+                for(int k = 0; k < BANDIT_POOL; ++k) bd_spr[k].reset();
+                for(int k = 0; k < DAWN_NPC_COUNT; ++k) npc_spr[k].reset();
+                port_boat_spr.reset();
+                hb_lbl.clear();
+                hunt_hud.clear();
                 set_hotbar_visible(false);
+                bn::core::update();
                 bn::sprite_ptr kb0 = bn::sprite_items::dawn_textbox.create_sprite(-88, 0, 0);
                 bn::sprite_ptr kb1 = bn::sprite_items::dawn_textbox.create_sprite(-24, 0, 1);
                 bn::sprite_ptr kb2 = bn::sprite_items::dawn_textbox.create_sprite( 40, 0, 1);
                 bn::sprite_ptr kb3 = bn::sprite_items::dawn_textbox.create_sprite(104, 0, 2);
-                kb0.set_bg_priority(0); kb0.set_z_order(-450);
-                kb1.set_bg_priority(0); kb1.set_z_order(-450);
-                kb2.set_bg_priority(0); kb2.set_z_order(-450);
-                kb3.set_bg_priority(0); kb3.set_z_order(-450);
+                kb0.set_bg_priority(0); kb0.set_z_order(UI_Z_FRAME);
+                kb1.set_bg_priority(0); kb1.set_z_order(UI_Z_FRAME);
+                kb2.set_bg_priority(0); kb2.set_z_order(UI_Z_FRAME);
+                kb3.set_bg_priority(0); kb3.set_z_order(UI_Z_FRAME);
                 bn::vector<bn::sprite_ptr, 28> ko_txt;
                 text_gen.set_center_alignment();
                 text_gen.generate(0, -4, "KNOCKED OUT!", ko_txt);
                 text_gen.generate(0,  8, "Resting at Partys Bar...", ko_txt);
-                for(bn::sprite_ptr& sp : ko_txt) { sp.set_bg_priority(0); sp.set_z_order(-500); }
+                for(bn::sprite_ptr& sp : ko_txt) { sp.set_bg_priority(0); sp.set_z_order(UI_Z_TEXT); }
                 for(int f = 0; f < 60; ++f) bn::core::update();
                 ko_txt.clear();
 
@@ -2735,6 +2779,7 @@ namespace
                 reset_all_aggro();
                 set_hotbar_visible(true);
                 refresh_hotbar();
+                refresh_hunt_hud();
                 continue;
             }
 
@@ -2792,7 +2837,7 @@ namespace
                         if(step_sfx_cd == 0) { bn::sound_items::sfx_footstep.play(0.35); step_sfx_cd = 14; }
                         dust.set_visible(true);
                         dust.set_position(player_world.x() - dx * 3, player_world.y() + 12);
-                        dust.set_z_order(200);
+                        dust.set_z_order(10);
                         dust_t = 9;
                     }
                 }
