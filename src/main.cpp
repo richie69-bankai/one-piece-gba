@@ -1509,8 +1509,9 @@ namespace
         bn::sprite_ptr makino = bn::sprite_items::npc_makino.create_sprite(npc_x[0], npc_y[0], 0);
         bn::sprite_ptr woop = bn::sprite_items::npc_woop.create_sprite(npc_x[1], npc_y[1], 0);
         bn::sprite_ptr dadan = bn::sprite_items::npc_dadan.create_sprite(npc_x[2], npc_y[2], 0);
-        // Full-size 64x64 boat moored cleanly next to the SW pier tip!
+        // Full-size 64x64 boat moored cleanly next to the SW pier tip (hidden until quest-gated dinghy is active)
         bn::sprite_ptr boat = (prog.ship_tier >= 1) ? bn::sprite_items::going_merry.create_sprite(-204, 16, 3) : bn::sprite_items::boat_battle.create_sprite(-204, 20, 0);
+        boat.set_visible(prog.ship_tier >= 1);
 
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
         bn::sprite_ptr mak_sh = bn::sprite_items::ui_fx.create_sprite(npc_x[0], npc_y[0] + 13, UI_GROUND_SHADOW);
