@@ -1194,6 +1194,20 @@ namespace
         static constexpr const char* TAB_NAMES[5] = {"QUEST", "SKILLS", "CREW", "BAG", "SYSTEM"};
         int tab = 0, cursor = 0, scroll = 0;
         const char* status_msg = "L/R:TAB  U/D:MOVE  A:OK  B:EXIT";
+        // Dark opaque backing panel reusing dawn_textbox tiles (zero extra BGs, 3 shared tile frames)
+        bn::vector<bn::sprite_ptr, 16> bg_pan;
+        for(int r = 0; r < 4; ++r)
+        {
+            int py = -56 + r * 36;
+            for(int c = 0; c < 4; ++c)
+            {
+                int fr = (c == 0) ? 0 : (c == 3 ? 2 : 1);
+                bn::sprite_ptr ps = bn::sprite_items::dawn_textbox.create_sprite(-88 + c * 64, py, fr);
+                ps.set_bg_priority(0);
+                ps.set_z_order(-450);
+                bg_pan.push_back(bn::move(ps));
+            }
+        }
         bn::vector<bn::sprite_ptr, 48> spr;
         bn::sprite_ptr cur_spr = bn::sprite_items::hud_cursor.create_sprite(-116, -44, 0);
         cur_spr.set_bg_priority(0);
@@ -1242,7 +1256,7 @@ namespace
                 if(idx >= total) break;
                 char line[36] = {};
                 int p = 0;
-                line[p++] = (idx == cursor) ? '>' : ' ';
+                line[p++] = ' ';
                 line[p++] = ' ';
 
                 auto append = [&](const char* txt) {
@@ -1336,8 +1350,12 @@ namespace
             else if(bn::keypad::r_pressed()) { tab = (tab + 1) % 5; cursor = 0; scroll = 0; status_msg = "L/R:TAB  U/D:MOVE  A:OK  B:EXIT"; bn::sound_items::sfx_menu_tab.play(0.5); dirty = true; }
 
             int total = item_count(tab);
-            if(bn::keypad::up_pressed()) { cursor = (cursor + total - 1) % total; bn::sound_items::sfx_menu_tab.play(0.4); dirty = true; }
-            else if(bn::keypad::down_pressed()) { cursor = (cursor + 1) % total; bn::sound_items::sfx_menu_tab.play(0.4); dirty = true; }
+            int prev_scroll = scroll;
+            if(bn::keypad::up_pressed()) { cursor = (cursor + total - 1) % total; bn::sound_items::sfx_menu_tab.play(0.4); }
+            else if(bn::keypad::down_pressed()) { cursor = (cursor + 1) % total; bn::sound_items::sfx_menu_tab.play(0.4); }
+            if(cursor < scroll) scroll = cursor;
+            if(cursor >= scroll + 5) scroll = cursor - 4;
+            if(scroll != prev_scroll) dirty = true;
 
             if(bn::keypad::a_pressed())
             {
@@ -2073,10 +2091,20 @@ namespace
             bn::core::update();
             if(bn::keypad::start_pressed())
             {
+                // Free non-menu overworld/ocean/wildlife/bandit/NPC OBJ tiles so START menu never hits VRAM limit
+                for(int k = 0; k < 16; ++k) ocean_spr[k].reset();
+                for(int k = 0; k < WILDLIFE_POOL; ++k) wl_spr[k].reset();
+                for(int k = 0; k < BANDIT_POOL; ++k) bd_spr[k].reset();
+                for(int k = 0; k < DAWN_NPC_COUNT; ++k) npc_spr[k].reset();
+                port_boat_spr.reset();
+                hb_lbl.clear();
+                hunt_hud.clear();
                 set_hotbar_visible(false);
+                bn::core::update();
                 run_start_menu_overlay(text_gen, prog);
                 set_hotbar_visible(true);
                 refresh_hotbar();
+                refresh_hunt_hud();
                 continue;
             }
             ++tick;
@@ -2094,6 +2122,8 @@ namespace
             luffy_sh.set_z_order(200);
 
             if(hitstop_t > 0) { --hitstop_t; continue; }
+            cx = clamp_fx(lx, bn::fixed(DAWN_CAM_MIN_X), bn::fixed(DAWN_CAM_MAX_X));
+            cy = clamp_fx(ly, bn::fixed(DAWN_CAM_MIN_Y), bn::fixed(DAWN_CAM_MAX_Y));
             int shx = 0, shy = 0;
             if(shake_t > 0) { --shake_t; shx = ((shake_t & 1) ? 2 : -2); shy = ((shake_t & 2) ? 1 : -1); }
             cam.set_position(cx + shx, cy + shy);
@@ -2177,6 +2207,39 @@ namespace
                         if(prog.gp.bag_qty[12] < 99) ++prog.gp.bag_qty[12]; // Cooked Fish
                         ++prog.gp.skill_points;
                         bn::sound_items::sfx_stage_clear.play(0.8);
+
+                        // Clean catch popup/toast using dark dawn_textbox + fishing_icons sprite
+                        static constexpr const char* FISH_NAMES[6] = {
+                            "CAUGHT: SEA BREAM!", "CAUGHT: EAST BLUE COD!", "CAUGHT: GOLDEN CARP!",
+                            "CAUGHT: RED SNAPPER!", "CAUGHT: HARBOR TUNA!", "CAUGHT: GIANT MACKEREL!"
+                        };
+                        int fi = prog.gp.fish_caught % 6;
+                        for(int k = 0; k < 16; ++k) ocean_spr[k].reset();
+                        set_hotbar_visible(false);
+                        bn::core::update();
+                        bn::sprite_ptr fb0 = bn::sprite_items::dawn_textbox.create_sprite(-88, 60, 0);
+                        bn::sprite_ptr fb1 = bn::sprite_items::dawn_textbox.create_sprite(-24, 60, 1);
+                        bn::sprite_ptr fb2 = bn::sprite_items::dawn_textbox.create_sprite( 40, 60, 1);
+                        bn::sprite_ptr fb3 = bn::sprite_items::dawn_textbox.create_sprite(104, 60, 2);
+                        fb0.set_bg_priority(0); fb0.set_z_order(-450);
+                        fb1.set_bg_priority(0); fb1.set_z_order(-450);
+                        fb2.set_bg_priority(0); fb2.set_z_order(-450);
+                        fb3.set_bg_priority(0); fb3.set_z_order(-450);
+                        bn::sprite_ptr ficon = bn::sprite_items::fishing_icons.create_sprite(-96, 60, 2 + fi);
+                        ficon.set_bg_priority(0); ficon.set_z_order(-480);
+                        bn::vector<bn::sprite_ptr, 28> ftxt;
+                        text_gen.set_left_alignment();
+                        text_gen.generate(-76, 52, FISH_NAMES[fi], ftxt);
+                        text_gen.generate(-76, 64, "+1 COOKED FISH  +1 SP", ftxt);
+                        for(bn::sprite_ptr& sp : ftxt) { sp.set_bg_priority(0); sp.set_z_order(-500); }
+                        for(int f = 0; f < 70; ++f)
+                        {
+                            bn::core::update();
+                            if(f > 15 && (bn::keypad::a_pressed() || bn::keypad::b_pressed())) break;
+                        }
+                        ftxt.clear();
+                        set_hotbar_visible(true);
+                        refresh_hotbar();
                     }
                     else if(--fish_timer <= 0 || bn::keypad::b_pressed())
                     {
@@ -2311,7 +2374,12 @@ namespace
             }
             if(talk_npc >= 0 && bn::keypad::a_pressed())
             {
+                for(int k = 0; k < 16; ++k) ocean_spr[k].reset();
+                for(int k = 0; k < WILDLIFE_POOL; ++k) wl_spr[k].reset();
+                for(int k = 0; k < BANDIT_POOL; ++k) bd_spr[k].reset();
+                hb_lbl.clear();
                 set_hotbar_visible(false);
+                bn::core::update();
                 run_dawn_dialogue(talk_npc);
                 set_hotbar_visible(true);
                 refresh_hotbar();

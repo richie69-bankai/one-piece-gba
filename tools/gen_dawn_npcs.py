@@ -95,8 +95,17 @@ def build_npcs_and_portraits():
 
 def build_textbox():
     ui01 = Image.open(UI01_SRC).convert("RGBA")
-    # Panel at y=100..140, x=0..160 -> resize to 192x32 and slice into 3 x 64x32 (left, mid, right)
+    # Dark opaque navy interior (18,24,44) framed by crisp Pixel UI Pack 3 border so white text pops cleanly
     panel = ui01.crop((0, 100, 160, 140)).resize((192, 32), Image.NEAREST)
+    a = np.asarray(panel).copy()
+    # Fill interior (y=3..29, x=3..189) with solid dark navy so there is zero cutout washout
+    a[3:29, 3:189] = [18, 24, 44, 255]
+    # Crisp 2px outer border + 1px warm gold inner trim
+    a[0:2, :] = [12, 16, 28, 255]; a[30:32, :] = [12, 16, 28, 255]
+    a[:, 0:2] = [12, 16, 28, 255]; a[:, 190:192] = [12, 16, 28, 255]
+    a[2:3, 2:190] = [216, 176, 88, 255]; a[29:30, 2:190] = [216, 176, 88, 255]
+    a[2:30, 2:3] = [216, 176, 88, 255]; a[2:30, 189:190] = [216, 176, 88, 255]
+    panel = Image.fromarray(a, "RGBA")
     frames = [panel.crop((i * 64, 0, (i + 1) * 64, 32)) for i in range(3)]
     save_4bpp_sheet(frames, 64, 32, "dawn_textbox")
 
