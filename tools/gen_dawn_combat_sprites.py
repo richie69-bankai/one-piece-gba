@@ -80,11 +80,11 @@ def build_bandit():
     # Slice 6 compact 32x32 frames from the pirate sheet body (y=24..88):
     # idle, walk1, walk2, atk1, atk2, hurt (red-tinted)
     boxes = [
-        (0, 24, 30, 48),    # 0: idle (exact 24px NES row, no bleed from row below)
-        (34, 24, 62, 48),   # 1: walk 1
-        (62, 24, 90, 48),   # 2: walk 2
-        (114, 24, 143, 48), # 3: attack 1
-        (145, 24, 173, 48), # 4: attack 2
+        (17, 24, 31, 48),   # 0: idle (col 1, skips 'T' label at x=2..15)
+        (34, 24, 46, 48),   # 1: walk 1 (col 2)
+        (49, 24, 63, 48),   # 2: walk 2 (col 3)
+        (65, 24, 79, 48),   # 3: attack 1 (col 4)
+        (128, 24, 144, 48), # 4: attack 2 (col 8)
     ]
     frames = [fit_nearest(im.crop(b), 32, 32, 30) for b in boxes]
     # Hurt frame: bright red-flash tint of idle

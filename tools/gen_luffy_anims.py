@@ -46,11 +46,15 @@ def find_frame(folder, idx):
 
 
 def build_shared_palette(all_frames):
-    strip = Image.new("RGB", (64, 64 * len(all_frames)), (0, 0, 0))
-    for i, f in enumerate(all_frames):
-        fr = f.resize((64, 64), Image.NEAREST) if f.size != (64, 64) else f
-        strip.paste(fr.convert("RGB"), (0, i * 64), fr.split()[3])
-    q = strip.quantize(colors=15, method=Image.Quantize.MAXCOVERAGE, dither=Image.Dither.NONE)
+    chunks = []
+    for f in all_frames:
+        a = np.asarray(f)
+        op = a[..., :3][a[..., 3] >= 128]
+        if len(op):
+            chunks.append(op)
+    all_op = np.concatenate(chunks, axis=0)
+    sample = Image.fromarray(all_op.reshape(1, -1, 3).astype(np.uint8), "RGB")
+    q = sample.quantize(colors=15, method=Image.Quantize.MAXCOVERAGE, dither=Image.Dither.NONE)
     pal = (q.getpalette() or [])[:45]
     pal += [0] * (45 - len(pal))
     return [(255, 0, 255)] + [tuple(snap15(c) for c in pal[i * 3:i * 3 + 3]) for i in range(15)]

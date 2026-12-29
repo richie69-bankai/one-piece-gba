@@ -26,15 +26,20 @@ def save_4bpp_sheet(frames, fw, fh, name):
     sheet = Image.new("RGBA", (fw, fh * len(frames)), (0, 0, 0, 0))
     for i, f in enumerate(frames):
         sheet.paste(f, (0, i * fh))
-    rgb = Image.new("RGB", sheet.size, (0, 0, 0))
-    rgb.paste(sheet.convert("RGB"), mask=sheet.split()[3])
-    q = rgb.quantize(colors=15, method=Image.Quantize.MAXCOVERAGE, dither=Image.Dither.NONE)
+    a = np.asarray(sheet)
+    alpha = a[..., 3].reshape(-1)
+    rgb_all = a[..., :3].reshape(-1, 3)
+    opaque_rgb = rgb_all[alpha >= 128]
+    # Build palette strictly from opaque character pixels (no black bg dilution)
+    sample = Image.fromarray(opaque_rgb.reshape(1, -1, 3).astype(np.uint8), "RGB")
+    q = sample.quantize(colors=15, method=Image.Quantize.MAXCOVERAGE, dither=Image.Dither.NONE)
     pal = (q.getpalette() or [])[:45]
     pal += [0] * (45 - len(pal))
     entries = [(255, 0, 255)] + [tuple(snap15(c) for c in pal[i * 3:i * 3 + 3]) for i in range(15)]
-    alpha = np.asarray(sheet.split()[3]).reshape(-1)
-    qpx = np.asarray(q).reshape(-1)
-    px = [0 if a < 128 else min(int(p) + 1, 15) for p, a in zip(qpx, alpha)]
+    pal_arr = np.array(entries[1:], dtype=int)
+    d2 = ((rgb_all.astype(int)[:, None, :] - pal_arr[None, :, :]) ** 2).sum(axis=-1)
+    idx = np.argmin(d2, axis=-1) + 1
+    px = np.where(alpha < 128, 0, idx).tolist()
     w, h = sheet.size
     data = bytearray()
     for y in range(h - 1, -1, -1):
@@ -58,8 +63,15 @@ def key_blue(im):
     bg = np.array([24, 45, 136], dtype=int)
     diff = np.abs(a[..., :3].astype(int) - bg).sum(axis=-1)
     # Key out solid royal-blue background (and slightly darker/lighter blue edge)
-    is_bg = (diff < 60) | ((a[..., 2].astype(int) > 105) & (a[..., 0].astype(int) < 55) & (a[..., 1].astype(int) < 75))
-    a[is_bg, 3] = 0
+    is_bg = (diff < 85) | ((a[..., 2].astype(int) > 90) & (a[..., 2].astype(int) > a[..., 0].astype(int) + 30) & (a[..., 2].astype(int) > a[..., 1].astype(int) + 20))
+    m = ~is_bg
+    # 3px alpha erosion on 500x500 cell removes anti-aliased blue fringe before 32x32 downscale
+    for _ in range(3):
+        er = m.copy()
+        er[1:, :] &= m[:-1, :]; er[:-1, :] &= m[1:, :]
+        er[:, 1:] &= m[:, :-1]; er[:, :-1] &= m[:, 1:]
+        m = er
+    a[~m, 3] = 0
     return Image.fromarray(a, "RGBA")
 
 
