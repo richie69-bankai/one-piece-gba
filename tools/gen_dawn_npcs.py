@@ -28,7 +28,7 @@ def save_4bpp_sheet(frames, fw, fh, name):
         sheet.paste(f, (0, i * fh))
     rgb = Image.new("RGB", sheet.size, (0, 0, 0))
     rgb.paste(sheet.convert("RGB"), mask=sheet.split()[3])
-    q = rgb.convert("P", palette=Image.ADAPTIVE, colors=15, dither=Image.Dither.NONE)
+    q = rgb.quantize(colors=15, method=Image.Quantize.MAXCOVERAGE, dither=Image.Dither.NONE)
     pal = (q.getpalette() or [])[:45]
     pal += [0] * (45 - len(pal))
     entries = [(255, 0, 255)] + [tuple(snap15(c) for c in pal[i * 3:i * 3 + 3]) for i in range(15)]
@@ -107,6 +107,9 @@ def build_textbox():
     a[2:30, 2:3] = [216, 176, 88, 255]; a[2:30, 189:190] = [216, 176, 88, 255]
     panel = Image.fromarray(a, "RGBA")
     frames = [panel.crop((i * 64, 0, (i + 1) * 64, 32)) for i in range(3)]
+    # Frame 3: borderless solid dark navy (18,24,44) for clean non-striped START menu backing
+    solid = Image.new("RGBA", (64, 32), (18, 24, 44, 255))
+    frames.append(solid)
     save_4bpp_sheet(frames, 64, 32, "dawn_textbox")
 
 

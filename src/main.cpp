@@ -1194,15 +1194,14 @@ namespace
         static constexpr const char* TAB_NAMES[5] = {"QUEST", "SKILLS", "CREW", "BAG", "SYSTEM"};
         int tab = 0, cursor = 0, scroll = 0;
         const char* status_msg = "L/R:TAB  U/D:MOVE  A:OK  B:EXIT";
-        // Dark opaque backing panel reusing dawn_textbox tiles (zero extra BGs, 3 shared tile frames)
-        bn::vector<bn::sprite_ptr, 16> bg_pan;
-        for(int r = 0; r < 4; ++r)
+        // Solid borderless dark backing (dawn_textbox frame 3, 1 shared tile set, zero striping, zero extra BGs)
+        bn::vector<bn::sprite_ptr, 20> bg_pan;
+        for(int r = 0; r < 5; ++r)
         {
-            int py = -56 + r * 36;
+            int py = -64 + r * 32;
             for(int c = 0; c < 4; ++c)
             {
-                int fr = (c == 0) ? 0 : (c == 3 ? 2 : 1);
-                bn::sprite_ptr ps = bn::sprite_items::dawn_textbox.create_sprite(-88 + c * 64, py, fr);
+                bn::sprite_ptr ps = bn::sprite_items::dawn_textbox.create_sprite(-88 + c * 64, py, 3);
                 ps.set_bg_priority(0);
                 ps.set_z_order(-450);
                 bg_pan.push_back(bn::move(ps));
@@ -1328,7 +1327,7 @@ namespace
                     append(idx == 0 ? "SAVE TO SRAM" : "RESUME GAME");
                 }
                 line[p] = '\0';
-                text_gen.generate(-114, -44 + row * 18, line, spr);
+                text_gen.generate(-104, -44 + row * 18, line, spr);
             }
             text_gen.generate(-114, 62, status_msg, spr);
             for(bn::sprite_ptr& sp_ref : spr) { sp_ref.set_bg_priority(0); sp_ref.set_z_order(-500); }
@@ -1450,6 +1449,13 @@ namespace
         bn::sprite_ptr woop = bn::sprite_items::npc_woop.create_sprite(npc_x[1], npc_y[1], 0);
         bn::sprite_ptr dadan = bn::sprite_items::npc_dadan.create_sprite(npc_x[2], npc_y[2], 0);
         // Full-size 64x64 boat moored cleanly next to the SW pier tip!
+        static constexpr const char* TPS_THEME_TAG[4] = {"T0:MORN", "T1:DAY", "T2:SUNSET", "T3:NIGHT"};
+        bn::vector<bn::sprite_ptr, 12> tps_dbg_spr;
+        text_gen.set_left_alignment();
+        text_gen.generate(-116, -72, TPS_THEME_TAG[prog.gp.world_time & 3], tps_dbg_spr);
+        text_gen.generate(-52, -72, (prog.ship_tier >= 1) ? "V1:MERRY" : "V0:DINGHY", tps_dbg_spr);
+        for(bn::sprite_ptr& sp : tps_dbg_spr) { sp.set_bg_priority(0); sp.set_z_order(-500); }
+
         bn::sprite_ptr boat = (prog.ship_tier >= 1) ? bn::sprite_items::going_merry.create_sprite(-204, 16, 3) : bn::sprite_items::boat_battle.create_sprite(-204, 20, 0);
 
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
@@ -1715,15 +1721,9 @@ namespace
         int zc = DAWN_START_COL;
         bn::fixed lx = DAWN_SPAWN_WX;
         bn::fixed ly = DAWN_SPAWN_WY;
-        // Fixed 240x160 flip-screen camera (half_w=120, half_h=80), locked to 240x160 grid steps
-        int cam_gx = ((zc * 256 + lx.integer() + 128) / 240) * 240 + 120;
-        int cam_gy = ((zr * 256 + ly.integer() + 128) / 160) * 160 + 80;
-        if(cam_gx < 120) cam_gx = 120;
-        if(cam_gx > 2952) cam_gx = 2952;
-        if(cam_gy < 80) cam_gy = 80;
-        if(cam_gy > 2992) cam_gy = 2992;
-        bn::fixed cx = clamp_fx(bn::fixed(cam_gx - (zc * 256 + 128)), bn::fixed(DAWN_CAM_MIN_X), bn::fixed(DAWN_CAM_MAX_X));
-        bn::fixed cy = clamp_fx(bn::fixed(cam_gy - (zr * 256 + 128)), bn::fixed(DAWN_CAM_MIN_Y), bn::fixed(DAWN_CAM_MAX_Y));
+        // Smooth Luffy-tracking camera clamped to active 256x256 chunk bounds
+        bn::fixed cx = clamp_fx(lx, bn::fixed(DAWN_CAM_MIN_X), bn::fixed(DAWN_CAM_MAX_X));
+        bn::fixed cy = clamp_fx(ly, bn::fixed(DAWN_CAM_MIN_Y), bn::fixed(DAWN_CAM_MAX_Y));
         bn::camera_ptr cam = bn::camera_ptr::create(cx, cy);
 
         static const bn::regular_bg_item* const DAWN_ZONE_BGS[144] = {
@@ -1787,33 +1787,9 @@ namespace
         // Animated ocean: 64x64 water sprites over blocks that are 100% OCEAN(0) in the active
         // 256x256 chunk (max 16). Static chunk art is untouched; piers/shore are never covered.
         bn::optional<bn::sprite_ptr> ocean_spr[16];
-        auto update_ocean = [&](int zr_, int zc_, bn::fixed cx_, bn::fixed cy_, int t) {
-            int frame = (t >> 3) & 7, n = 0;
-            for(int by = 0; by < 4; ++by)
-            {
-                for(int bx = 0; bx < 4; ++bx)
-                {
-                    int gbx = zc_ * 4 + bx, gby = zr_ * 4 + by;
-                    bn::optional<bn::sprite_ptr>& sp = ocean_spr[n++];
-                    int wx = bx * 64 + 32 - 128, wy = by * 64 + 32 - 128;
-                    bool vis = gbx < 48 && gby < 48 &&
-                               ((DAWN_OCEAN_BLOCKS[gby] >> gbx) & 1ULL) != 0ULL &&
-                               wx - cx_.integer() > -152 && wx - cx_.integer() < 152 &&
-                               wy - cy_.integer() > -112 && wy - cy_.integer() < 112;
-                    if(!vis) { sp.reset(); continue; }
-                    if(!sp)
-                    {
-                        sp = bn::sprite_items::dawn_ocean.create_sprite(wx, wy, frame);
-                        sp->set_camera(cam);
-                        sp->set_bg_priority(3);
-                        sp->set_z_order(400);
-                    }
-                    else
-                    {
-                        sp->set_item(bn::sprite_items::dawn_ocean, frame);
-                    }
-                }
-            }
+        auto update_ocean = [&](int, int, bn::fixed, bn::fixed, int) {
+            // Disabled 64x64 opaque sprite blocks to eliminate rectangular ocean seams on Dawn Island
+            for(int k = 0; k < 16; ++k) ocean_spr[k].reset();
         };
 
         // Camera-culled Dawn Island wildlife & boar hunting (strictly within walkable tiles)
@@ -2140,7 +2116,7 @@ namespace
             int l_gx_p = zc * 256 + lx.integer() + 128;
             int l_gy_p = zr * 256 + ly.integer() + 128;
             bool at_port_pier = (l_gy_p >= 2016 && l_gx_p >= 2464 && l_gx_p <= 2592);
-            if(prog.dawn_island_complete)
+            if(prog.dawn_island_complete && makino_quest_done && mayor_quest_done)
             {
                 int pbx = PORT_BOAT_GX - (zc * 256 + 128);
                 int pby = PORT_BOAT_GY - (zr * 256 + 128) + (((tick >> 4) & 1) ? 1 : 0);
@@ -2170,6 +2146,7 @@ namespace
                 }
                 else port_boat_spr.reset();
             }
+            else port_boat_spr.reset();
 
             // Port Fishing state machine (restricted to Foosha port/pier; Luffy holds rod facing water)
             if(fish_state > 0)
@@ -2788,10 +2765,8 @@ namespace
                 zc = DAWN_START_COL;
                 lx = DAWN_SPAWN_WX;
                 ly = DAWN_SPAWN_WY;
-                cam_gx = ((zc * 256 + lx.integer() + 128) / 240) * 240 + 120;
-                cam_gy = ((zr * 256 + ly.integer() + 128) / 160) * 160 + 80;
-                cx = clamp_fx(bn::fixed(cam_gx - (zc * 256 + 128)), bn::fixed(DAWN_CAM_MIN_X), bn::fixed(DAWN_CAM_MAX_X));
-                cy = clamp_fx(bn::fixed(cam_gy - (zr * 256 + 128)), bn::fixed(DAWN_CAM_MIN_Y), bn::fixed(DAWN_CAM_MAX_Y));
+                cx = clamp_fx(lx, bn::fixed(DAWN_CAM_MIN_X), bn::fixed(DAWN_CAM_MAX_X));
+                cy = clamp_fx(ly, bn::fixed(DAWN_CAM_MIN_Y), bn::fixed(DAWN_CAM_MAX_Y));
                 cam.set_position(cx, cy);
                 load_dawn_zone(zr, zc);
                 reset_all_aggro();
@@ -2852,38 +2827,8 @@ namespace
                     }
                 }
 
-                // Fixed 240x160 flip-screen camera: step by +/-240 X or +/-160 Y when Luffy crosses
-                // +/-120 X or +/-80 Y from camera center, and nudge Luffy 6px inside the opposite edge.
-                bool cam_flipped = false;
-                int cur_gx = zc * 256 + lx.integer() + 128;
-                int cur_gy = zr * 256 + ly.integer() + 128;
-                if(cur_gx - cam_gx >= 120 && cam_gx < 2952)
-                {
-                    cam_gx = bn::min(2952, cam_gx + 240);
-                    if(clear(lx + 6, ly)) lx += 6;
-                    cam_flipped = true;
-                }
-                else if(cur_gx - cam_gx <= -120 && cam_gx > 120)
-                {
-                    cam_gx = bn::max(120, cam_gx - 240);
-                    if(clear(lx - 6, ly)) lx -= 6;
-                    cam_flipped = true;
-                }
-                if(cur_gy - cam_gy >= 80 && cam_gy < 2992)
-                {
-                    cam_gy = bn::min(2992, cam_gy + 160);
-                    if(clear(lx, ly + 6)) ly += 6;
-                    cam_flipped = true;
-                }
-                else if(cur_gy - cam_gy <= -80 && cam_gy > 80)
-                {
-                    cam_gy = bn::max(80, cam_gy - 160);
-                    if(clear(lx, ly - 6)) ly -= 6;
-                    cam_flipped = true;
-                }
-
-                // Seamless 256x256 chunk crossing: collision is global, so just re-base
-                // zone-local coords by +/-256 once the feet leave the chunk (no jump, no snag).
+                // Seamless 256x256 chunk crossing: re-base zone-local coords by +/-256,
+                // immediately re-sync camera to Luffy, and leash enemies to their home zones.
                 int nzr = zr, nzc = zc;
                 bn::fixed nlx = lx, nly = ly;
                 if(lx < -128 && zc > 0)                                 { nzc = zc - 1; nlx = lx + 256; }
@@ -2895,16 +2840,12 @@ namespace
                 {
                     zr = nzr; zc = nzc;
                     lx = nlx; ly = nly;
-                    cam_flipped = true;
                     load_dawn_zone(zr, zc);
+                    reset_all_aggro(); // Enemy leash: no enemy chases across chunk boundaries
                 }
-                if(cam_flipped)
-                {
-                    cx = clamp_fx(bn::fixed(cam_gx - (zc * 256 + 128)), bn::fixed(DAWN_CAM_MIN_X), bn::fixed(DAWN_CAM_MAX_X));
-                    cy = clamp_fx(bn::fixed(cam_gy - (zr * 256 + 128)), bn::fixed(DAWN_CAM_MIN_Y), bn::fixed(DAWN_CAM_MAX_Y));
-                    cam.set_position(cx, cy);
-                    reset_all_aggro(); // Flip-screen enemy leash: no enemy chases across screen boundaries
-                }
+                cx = clamp_fx(lx, bn::fixed(DAWN_CAM_MIN_X), bn::fixed(DAWN_CAM_MAX_X));
+                cy = clamp_fx(ly, bn::fixed(DAWN_CAM_MIN_Y), bn::fixed(DAWN_CAM_MAX_Y));
+                cam.set_position(cx, cy);
 
                 if(++walk_t >= TICKS_PER_WALK_FRAME)
                 {
@@ -3795,17 +3736,17 @@ namespace
         bn::bg_palettes::set_transparent_color(bn::colors::black);
 
         // 4 Hardware BG Layers
-#if SEA_WAVE_SPIKE
-        const bool wave_spike_on = prog.tps_sea_spike;
-        bn::regular_bg_ptr sky = wave_spike_on
-            ? bn::regular_bg_items::sea_horizon.create_bg(0, 0)
-            : bn::regular_bg_items::bg_sailing_sky.create_bg(0, 0);
-#else
         const bn::regular_bg_item& tps_sky_item =
             (prog.gp.world_time == 2) ? bn::regular_bg_items::bg_tps_sky_sunset :
             (prog.gp.world_time == 3) ? bn::regular_bg_items::bg_tps_sky_night :
             (prog.gp.world_time == 4) ? bn::regular_bg_items::bg_tps_sky_storm :
             bn::regular_bg_items::bg_tps_sky_day;
+#if SEA_WAVE_SPIKE
+        const bool wave_spike_on = prog.tps_sea_spike;
+        bn::regular_bg_ptr sky = wave_spike_on
+            ? bn::regular_bg_items::sea_horizon.create_bg(0, 0)
+            : tps_sky_item.create_bg(0, 0);
+#else
         bn::regular_bg_ptr sky = tps_sky_item.create_bg(0, 0);
 #endif
         sky.set_priority(3);
@@ -3850,7 +3791,7 @@ namespace
         // All TPS sprites on bg_priority(1) with strictly FIXED sort layers
         bn::sprite_ptr boat = (prog.ship_tier >= 1)
             ? bn::sprite_items::going_merry.create_sprite(0, 28, 0)
-            : bn::sprite_items::boat_tps.create_sprite(0, 34, 0);
+            : bn::sprite_items::vessel_dinghy.create_sprite(0, 34, 0);
         boat.set_bg_priority(1);
         boat.set_z_order(-40);
 

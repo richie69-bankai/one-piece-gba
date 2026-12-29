@@ -50,7 +50,7 @@ def build_shared_palette(all_frames):
     for i, f in enumerate(all_frames):
         fr = f.resize((64, 64), Image.NEAREST) if f.size != (64, 64) else f
         strip.paste(fr.convert("RGB"), (0, i * 64), fr.split()[3])
-    q = strip.convert("P", palette=Image.ADAPTIVE, colors=15, dither=Image.Dither.NONE)
+    q = strip.quantize(colors=15, method=Image.Quantize.MAXCOVERAGE, dither=Image.Dither.NONE)
     pal = (q.getpalette() or [])[:45]
     pal += [0] * (45 - len(pal))
     return [(255, 0, 255)] + [tuple(snap15(c) for c in pal[i * 3:i * 3 + 3]) for i in range(15)]
