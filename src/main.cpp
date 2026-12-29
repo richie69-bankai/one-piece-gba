@@ -1688,6 +1688,10 @@ namespace
 #else
         bn::bg_palettes::set_transparent_color(bn::colors::black);
 
+        // Guarantee valid positive HP/max_hp on boot or SRAM load before first frame
+        if(prog.gp.max_hp <= 0) init_game_progression(prog.gp);
+        if(prog.gp.hp <= 0 || prog.gp.hp > prog.gp.max_hp) prog.gp.hp = prog.gp.max_hp;
+
         // Spawn Luffy directly inside Foosha Village (zone z3_4, CSV 156,120 -> local 200,136)
         int zr = DAWN_START_ROW;
         int zc = DAWN_START_COL;
@@ -1857,7 +1861,7 @@ namespace
         };
         // Outdoor Dawn Island NPCs (Makino, Mayor Woop Slap, Curly Dadan) & OBJ Dialogue Textbox
         bn::optional<bn::sprite_ptr> npc_spr[DAWN_NPC_COUNT];
-        int boars_defeated = 0, bandits_defeated = 0, luffy_hurt_cd = 0;
+        int boars_defeated = 0, bandits_defeated = 0, luffy_hurt_cd = 0, spawn_guard_t = 12;
         bool talked_dadan = false, makino_quest_done = false, mayor_quest_done = false;
 
         // Reset aggro & return all active boars/bandits to their camp/trail home positions
@@ -2186,6 +2190,7 @@ namespace
             if(hit_sfx_cd > 0) --hit_sfx_cd;
             if(dodge_iframes > 0) --dodge_iframes;
             if(luffy_hurt_cd > 0) --luffy_hurt_cd;
+            if(spawn_guard_t > 0) --spawn_guard_t;
 
             // Hotbar L/R slot navigation, SELECT manual mode flip, and auto-return to Adventure after ~5s
             bool hb_dirty = false;
@@ -2265,7 +2270,7 @@ namespace
             }
             if((tick % 3) == 0 && stamina_meter < 100) ++stamina_meter;
 
-            int hp_pct = (prog.gp.max_hp > 0) ? (prog.gp.hp * 100 / prog.gp.max_hp) : 0;
+            int hp_pct = (prog.gp.max_hp > 0) ? bn::clamp(prog.gp.hp * 100 / prog.gp.max_hp, 0, 100) : 100;
             int hp_fr = (hp_pct <= 0) ? 0 : (hp_pct < 25 ? (((tick >> 3) & 1) ? 1 : 2) : (2 + bn::min(4, (hp_pct - 1) / 20)));
             int pwr_fr = (power_meter >= 100) ? (((tick >> 3) & 1) ? 12 : 11) : (7 + bn::min(4, power_meter / 25));
             int sta_fr = 13 + bn::min(4, stamina_meter / 25);
@@ -2440,7 +2445,7 @@ namespace
                             if(dist_sq < 30 * 30)
                             {
                                 a.state = 3; // Giant Boar ATTACK
-                                if((tick & 31) == 0 && dodge_iframes == 0 && luffy_hurt_cd == 0)
+                                if((tick & 31) == 0 && spawn_guard_t == 0 && dodge_iframes == 0 && luffy_hurt_cd == 0)
                                 {
                                     prog.gp.hp = bn::max(0, prog.gp.hp - 10);
                                     luffy_hurt_cd = 28;
@@ -2617,7 +2622,7 @@ namespace
                     }
                     else if(b.state == 3) // ACTIVE melee swing
                     {
-                        if(b.timer == 2 && dist_sq < 28 * 28 && dodge_iframes == 0 && luffy_hurt_cd == 0)
+                        if(b.timer == 2 && dist_sq < 28 * 28 && spawn_guard_t == 0 && dodge_iframes == 0 && luffy_hurt_cd == 0)
                         {
                             prog.gp.hp = bn::max(0, prog.gp.hp - 8);
                             luffy_hurt_cd = 24;
@@ -2680,7 +2685,7 @@ namespace
 
             // KO / Respawn Loop: play JDSherbert Die SFX, pause ~1s with lightweight OBJ banner,
             // then respawn Luffy outside Makino's Bar with full HP, cleared aggro, and reset camera grid.
-            if(prog.gp.hp <= 0)
+            if(spawn_guard_t == 0 && prog.gp.hp <= 0)
             {
                 bn::sound_items::sfx_ko.play(0.85);
                 set_hotbar_visible(false);
@@ -2700,7 +2705,10 @@ namespace
                 for(int f = 0; f < 60; ++f) bn::core::update();
                 ko_txt.clear();
 
+                if(prog.gp.max_hp <= 0) prog.gp.max_hp = 100;
                 prog.gp.hp = prog.gp.max_hp;
+                spawn_guard_t = 12;
+                luffy_hurt_cd = 30;
                 stamina_meter = 100;
                 gear_active = false;
                 combat_mode = false;
@@ -16433,6 +16441,7 @@ if(fmi_new_zone != 0)
             {
                 fade_out();
                 prog = {};
+                init_game_progression(prog.gp);
                 prog.sea_king_cleared  = true;
                 prog.alvida_cleared    = true;
                 prog.zoro_joined       = true;
