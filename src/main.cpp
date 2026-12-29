@@ -1249,8 +1249,8 @@ namespace
             {
                 // Horizontal/vertical connectors between Pistol -> Gatling/Bazooka -> Whip/Axe
                 struct Conn { int x, y, fr; };
-                static constexpr Conn CONNS[5] = {
-                    {-46, -12, 3}, {-46, -32, 3}, {-46, 8, 3}, {14, -32, 3}, {14, 8, 3}
+                static constexpr Conn CONNS[7] = {
+                    {-46, -12, 3}, {-46, -22, 4}, {-46, -2, 4}, {-46, -32, 3}, {-46, 8, 3}, {14, -32, 3}, {14, 8, 3}
                 };
                 for(const Conn& c : CONNS)
                 {
@@ -1307,7 +1307,7 @@ namespace
                 {
                     bool own = (prog.gp.luffy_skills_mask & (1u << n)) != 0u;
                     int fr = (n == sk_sel) ? 2 : (own ? 1 : 0);
-                    w_spr[5 + n].set_item(bn::sprite_items::ui_menu_widgets, fr);
+                    w_spr[7 + n].set_item(bn::sprite_items::ui_menu_widgets, fr);
                 }
             }
             else if(tab == 1)
@@ -2246,12 +2246,14 @@ namespace
 
             if((tick % 14) == 0)
             {
-                // Subtle 2-slot ocean water shimmer directly in dawn_pal (idx 6 & 10, zero extra sprites/BGs)
+                // Subtle 3-slot water + lantern/forge shimmer in dawn_pal (idx 6, 10, 61; zero extra sprites/BGs)
                 static constexpr bn::color W6[3]  = {bn::color(3, 13, 19), bn::color(4, 14, 21), bn::color(3, 12, 18)};
                 static constexpr bn::color W10[3] = {bn::color(4, 16, 23), bn::color(6, 18, 25), bn::color(5, 17, 24)};
+                static constexpr bn::color L61[3] = {bn::color(28, 25, 6), bn::color(31, 28, 9), bn::color(26, 22, 5)};
                 int ph = (tick / 14) % 3;
                 dawn_pal.set_color(6, W6[ph]);
                 dawn_pal.set_color(10, W10[(ph + 1) % 3]);
+                dawn_pal.set_color(61, L61[ph]);
             }
             if((tick % 1800) == 0)
             {
