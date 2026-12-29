@@ -1891,6 +1891,7 @@ namespace
 
         // Outdoor Dawn Island NPCs (Makino, Mayor Woop Slap, Curly Dadan) & OBJ Dialogue Textbox
         bn::optional<bn::sprite_ptr> npc_spr[DAWN_NPC_COUNT];
+        bn::optional<bn::sprite_ptr> npc_sh[DAWN_NPC_COUNT];
         int boars_defeated = 0, bandits_defeated = 0, luffy_hurt_cd = 0, spawn_guard_t = 12;
         bool talked_dadan = false, makino_quest_done = false, mayor_quest_done = false;
 
@@ -2031,6 +2032,14 @@ namespace
         bool combat_mode = false;
         int combat_timer = 0, hotbar_slot = 0, dodge_iframes = 0, b_hold_t = 0;
         int active_move_dmg = 15;
+        // Semi-transparent dark backing strip behind bottom hotbar (zero extra BGs)
+        bn::blending::set_transparency_alpha(bn::fixed(0.65));
+        bn::sprite_ptr hb_bg[3] = {
+            bn::sprite_items::dawn_textbox.create_sprite(-64, 58, 3),
+            bn::sprite_items::dawn_textbox.create_sprite(  0, 58, 3),
+            bn::sprite_items::dawn_textbox.create_sprite( 64, 58, 3),
+        };
+        for(int i = 0; i < 3; ++i) { hb_bg[i].set_bg_priority(0); hb_bg[i].set_z_order(UI_Z_FRAME); hb_bg[i].set_blending_enabled(true); }
         bn::sprite_ptr hb_spr[4] = {
             bn::sprite_items::hud_hotbar.create_sprite(-48, 64, 3),
             bn::sprite_items::hud_hotbar.create_sprite(-16, 64, 2),
@@ -2067,6 +2076,7 @@ namespace
             for(bn::sprite_ptr& sp : hb_lbl) { sp.set_bg_priority(0); sp.set_z_order(UI_Z_TEXT); }
         };
         auto set_hotbar_visible = [&](bool vis) {
+            for(int i = 0; i < 3; ++i) hb_bg[i].set_visible(vis);
             for(int i = 0; i < 4; ++i) hb_spr[i].set_visible(vis);
             for(bn::sprite_ptr& sp : hb_lbl) sp.set_visible(vis);
         };
@@ -2115,7 +2125,7 @@ namespace
             {
                 for(int k = 0; k < WILDLIFE_POOL; ++k) wl_spr[k].reset();
                 for(int k = 0; k < BANDIT_POOL; ++k) bd_spr[k].reset();
-                for(int k = 0; k < DAWN_NPC_COUNT; ++k) npc_spr[k].reset();
+                for(int k = 0; k < DAWN_NPC_COUNT; ++k) { npc_spr[k].reset(); npc_sh[k].reset(); }
                 port_boat_spr.reset();
                 hb_lbl.clear();
                 hunt_hud.clear();
@@ -2189,6 +2199,15 @@ namespace
             luffy_sh.set_position(player_world.x(), player_world.y() + 13);
             luffy_sh.set_z_order(10);
 
+            if((tick % 14) == 0)
+            {
+                // Subtle 2-slot ocean water shimmer directly in dawn_pal (idx 6 & 10, zero extra sprites/BGs)
+                static constexpr bn::color W6[3]  = {bn::color(3, 13, 19), bn::color(4, 14, 21), bn::color(3, 12, 18)};
+                static constexpr bn::color W10[3] = {bn::color(4, 16, 23), bn::color(6, 18, 25), bn::color(5, 17, 24)};
+                int ph = (tick / 14) % 3;
+                dawn_pal.set_color(6, W6[ph]);
+                dawn_pal.set_color(10, W10[(ph + 1) % 3]);
+            }
             if((tick % 1800) == 0)
             {
                 prog.gp.world_time = uint8_t((prog.gp.world_time + 1) & 3);
@@ -2217,6 +2236,8 @@ namespace
                     {
                         bn::sound_items::sfx_stage_clear.play(0.85);
                         bn::bg_palettes::set_fade(bn::colors::black, bn::fixed(0));
+                        prog.ship_tier = 0;         // VESSEL_DINGHY (boat.png) — never fallback to Going Merry
+                        prog.tps_sea_spike = false; // Use Craftpix TPS ocean/sky themes
                         prog.spawn_sea_at_shells = false;
                         set_sea_spawn_near_island(prog, 0, 165, 160);
                         fade_out();
@@ -2388,20 +2409,29 @@ namespace
             {
                 int nx = DAWN_NPCS[i].gx, ny = DAWN_NPCS[i].gy;
                 bool vis = (nx - cam_ix > -144 && nx - cam_ix < 144 && ny - cam_iy > -104 && ny - cam_iy < 104);
-                if(!vis) { npc_spr[i].reset(); continue; }
+                if(!vis) { npc_spr[i].reset(); npc_sh[i].reset(); continue; }
                 int idle_fr = i * 4 + (((tick >> 5) & 1) ? 0 : 2);
+                int bob_y = (((tick >> 4) + i) & 1) ? -1 : 0; // subtle 2-frame idle breathing bob
                 if(!npc_spr[i])
                 {
-                    npc_spr[i] = bn::sprite_items::dawn_npcs.create_sprite(nx, ny, idle_fr);
+                    npc_spr[i] = bn::sprite_items::dawn_npcs.create_sprite(nx, ny + bob_y, idle_fr);
                     npc_spr[i]->set_camera(cam);
                     npc_spr[i]->set_bg_priority(2);
                 }
                 else
                 {
-                    npc_spr[i]->set_position(nx, ny);
+                    npc_spr[i]->set_position(nx, ny + bob_y);
                     npc_spr[i]->set_item(bn::sprite_items::dawn_npcs, idle_fr);
                 }
                 npc_spr[i]->set_z_order(foot_z(ny + 14));
+                if(!npc_sh[i])
+                {
+                    npc_sh[i] = bn::sprite_items::ui_fx.create_sprite(nx, ny + 13, UI_GROUND_SHADOW);
+                    npc_sh[i]->set_camera(cam);
+                    npc_sh[i]->set_bg_priority(2);
+                    npc_sh[i]->set_z_order(10); // shared shadow z_order layer (zero extra sort layers)
+                }
+                else npc_sh[i]->set_position(nx, ny + 13);
                 int dxn = l_gx - nx, dyn = l_gy - ny;
                 if(dxn * dxn + dyn * dyn < 34 * 34) talk_npc = i;
             }
@@ -2736,7 +2766,7 @@ namespace
                 bn::sound_items::sfx_ko.play(0.85);
                 for(int k = 0; k < WILDLIFE_POOL; ++k) wl_spr[k].reset();
                 for(int k = 0; k < BANDIT_POOL; ++k) bd_spr[k].reset();
-                for(int k = 0; k < DAWN_NPC_COUNT; ++k) npc_spr[k].reset();
+                for(int k = 0; k < DAWN_NPC_COUNT; ++k) { npc_spr[k].reset(); npc_sh[k].reset(); }
                 port_boat_spr.reset();
                 hb_lbl.clear();
                 hunt_hud.clear();
@@ -3755,15 +3785,14 @@ namespace
         }
         else
         {
-            ocean_bg = bn::regular_bg_items::bg_tps_ocean.create_bg(0, 0);
-            ocean_bg->set_priority(1);
+            // Craftpix bg_tps_sky_* already renders the full ocean + clouds sky (no stale bg_tps_ocean overlay)
+            ocean_bg.reset();
         }
 #else
         bn::optional<bn::regular_bg_ptr> red_line_bg = bn::regular_bg_items::bg_red_line.create_bg(0, 56);
         red_line_bg->set_priority(2);
         red_line_bg->set_visible(false);
-        bn::optional<bn::regular_bg_ptr> ocean_bg = bn::regular_bg_items::bg_tps_ocean.create_bg(0, 0);
-        ocean_bg->set_priority(1);
+        bn::optional<bn::regular_bg_ptr> ocean_bg;
 #endif
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_bars.create_bg(0, 0);
@@ -3778,9 +3807,9 @@ namespace
                 (wt == 3) ? bn::regular_bg_items::bg_tps_sky_night :
                 bn::regular_bg_items::bg_tps_sky_day;
 #if SEA_WAVE_SPIKE
-            if(!wave_spike_on) { sky.set_item(item); sky_pal = sky.palette(); }
+            if(!wave_spike_on) { ocean_bg.reset(); sky.set_item(item); sky_pal = sky.palette(); }
 #else
-            sky.set_item(item); sky_pal = sky.palette();
+            ocean_bg.reset(); sky.set_item(item); sky_pal = sky.palette();
 #endif
             auto tint_pal = [&](bn::bg_palette_ptr& pal, bool is_ocean) {
                 if(wt == 0)      pal.set_fade(bn::color(28, 22, 12), bn::fixed(is_ocean ? 0.14 : 0.08));
