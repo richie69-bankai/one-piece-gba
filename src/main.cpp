@@ -1460,10 +1460,35 @@ namespace
         // Full-size 64x64 boat moored cleanly next to the SW pier tip!
         static constexpr const char* TPS_THEME_TAG[4] = {"T0:MORN", "T1:DAY", "T2:SUNSET", "T3:NIGHT"};
         bn::vector<bn::sprite_ptr, 12> tps_dbg_spr;
-        text_gen.set_left_alignment();
-        text_gen.generate(-116, -72, TPS_THEME_TAG[prog.gp.world_time & 3], tps_dbg_spr);
-        text_gen.generate(-52, -72, (prog.ship_tier >= 1) ? "V1:MERRY" : "V0:DINGHY", tps_dbg_spr);
-        for(bn::sprite_ptr& sp : tps_dbg_spr) { sp.set_bg_priority(0); sp.set_z_order(-500); }
+        auto apply_tps_time_theme = [&]() {
+            uint8_t wt = prog.gp.world_time & 3;
+            const bn::regular_bg_item& item =
+                (wt == 2) ? bn::regular_bg_items::bg_tps_sky_sunset :
+                (wt == 3) ? bn::regular_bg_items::bg_tps_sky_night :
+                bn::regular_bg_items::bg_tps_sky_day;
+#if SEA_WAVE_SPIKE
+            if(!wave_spike_on) { sky.set_item(item); sky_pal = sky.palette(); }
+#else
+            sky.set_item(item); sky_pal = sky.palette();
+#endif
+            auto tint_pal = [&](bn::bg_palette_ptr& pal, bool is_ocean) {
+                if(wt == 0)      pal.set_fade(bn::color(28, 22, 12), bn::fixed(is_ocean ? 0.14 : 0.08));
+                else if(wt == 1) pal.set_fade_intensity(0);
+                else if(wt == 2) pal.set_fade(bn::color(30, 11, 3),  bn::fixed(is_ocean ? 0.36 : 0.16));
+                else             pal.set_fade(bn::color(2, 5, 16),   bn::fixed(is_ocean ? 0.48 : 0.28));
+            };
+            tint_pal(sky_pal, false);
+            if(ocean_bg) { bn::bg_palette_ptr op = ocean_bg->palette(); tint_pal(op, true); }
+#if SEA_WAVE_SPIKE
+            if(ocean_pal) tint_pal(*ocean_pal, true);
+#endif
+            tps_dbg_spr.clear();
+            text_gen.set_left_alignment();
+            text_gen.generate(-116, -72, TPS_THEME_TAG[wt], tps_dbg_spr);
+            text_gen.generate(-52, -72, (prog.ship_tier >= 1) ? "V1:MERRY" : "V0:DINGHY", tps_dbg_spr);
+            for(bn::sprite_ptr& sp : tps_dbg_spr) { sp.set_bg_priority(0); sp.set_z_order(-500); }
+        };
+        apply_tps_time_theme();
 
         bn::sprite_ptr boat = (prog.ship_tier >= 1) ? bn::sprite_items::going_merry.create_sprite(-204, 16, 3) : bn::sprite_items::boat_battle.create_sprite(-204, 20, 0);
 
@@ -3883,6 +3908,7 @@ namespace
             else if(reg_id == 2) sky_pal.set_fade(bn::color(24, 19, 8), bn::fixed(0.10));         // Paradise: Golden Tropical
             else if(reg_id == 3) sky_pal.set_fade(bn::color(11, 4, 18), bn::fixed(0.36));         // Florian Triangle: Purple Fog
             else sky_pal.set_fade(bn::color(16, 4, 10), bn::fixed(0.24));                         // New World / Wano: Stormy Indigo
+            if(prog.gp.world_time != 1) apply_tps_time_theme();
         };
 
         bn::fixed speed = 0;
@@ -4195,8 +4221,14 @@ namespace
                 if(cur_wave_phase != last_wave_phase)
                 {
                     last_wave_phase = cur_wave_phase;
-                    animate_sea_ocean_palette(sky_pal, cur_wave_phase);
+                    if(ocean_bg) { bn::bg_palette_ptr op = ocean_bg->palette(); animate_sea_ocean_palette(op, cur_wave_phase); }
                 }
+            }
+
+            if((tick % 1800) == 0 || bn::keypad::select_pressed())
+            {
+                prog.gp.world_time = uint8_t((prog.gp.world_time + 1) & 3);
+                apply_tps_time_theme();
             }
 
             // Smooth lateral boat carving sway across the waves (+-18 px!)
