@@ -2174,13 +2174,8 @@ namespace
                 bn::fixed saved_intensity = bn::blending::intensity_alpha();
                 bn::blending::set_transparency_alpha(0);
                 bn::blending::set_intensity_alpha(0);
-                bg.set_blending_enabled(true);
-                bn::blending::set_fade_color(bn::blending::fade_color_type::BLACK);
-                bn::blending::set_fade_alpha(bn::fixed(0.5));
                 bn::core::update();
                 run_start_menu_overlay(text_gen, prog);
-                bn::blending::set_fade_alpha(0);
-                bg.set_blending_enabled(false);
                 bn::blending::set_transparency_and_intensity_alpha(saved_transparency, saved_intensity);
                 set_hotbar_visible(true);
                 refresh_hotbar();
