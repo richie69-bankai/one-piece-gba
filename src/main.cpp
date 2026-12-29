@@ -1458,38 +1458,6 @@ namespace
         bn::sprite_ptr woop = bn::sprite_items::npc_woop.create_sprite(npc_x[1], npc_y[1], 0);
         bn::sprite_ptr dadan = bn::sprite_items::npc_dadan.create_sprite(npc_x[2], npc_y[2], 0);
         // Full-size 64x64 boat moored cleanly next to the SW pier tip!
-        static constexpr const char* TPS_THEME_TAG[4] = {"T0:MORN", "T1:DAY", "T2:SUNSET", "T3:NIGHT"};
-        bn::vector<bn::sprite_ptr, 12> tps_dbg_spr;
-        auto apply_tps_time_theme = [&]() {
-            uint8_t wt = prog.gp.world_time & 3;
-            const bn::regular_bg_item& item =
-                (wt == 2) ? bn::regular_bg_items::bg_tps_sky_sunset :
-                (wt == 3) ? bn::regular_bg_items::bg_tps_sky_night :
-                bn::regular_bg_items::bg_tps_sky_day;
-#if SEA_WAVE_SPIKE
-            if(!wave_spike_on) { sky.set_item(item); sky_pal = sky.palette(); }
-#else
-            sky.set_item(item); sky_pal = sky.palette();
-#endif
-            auto tint_pal = [&](bn::bg_palette_ptr& pal, bool is_ocean) {
-                if(wt == 0)      pal.set_fade(bn::color(28, 22, 12), bn::fixed(is_ocean ? 0.14 : 0.08));
-                else if(wt == 1) pal.set_fade_intensity(0);
-                else if(wt == 2) pal.set_fade(bn::color(30, 11, 3),  bn::fixed(is_ocean ? 0.36 : 0.16));
-                else             pal.set_fade(bn::color(2, 5, 16),   bn::fixed(is_ocean ? 0.48 : 0.28));
-            };
-            tint_pal(sky_pal, false);
-            if(ocean_bg) { bn::bg_palette_ptr op = ocean_bg->palette(); tint_pal(op, true); }
-#if SEA_WAVE_SPIKE
-            if(ocean_pal) tint_pal(*ocean_pal, true);
-#endif
-            tps_dbg_spr.clear();
-            text_gen.set_left_alignment();
-            text_gen.generate(-116, -72, TPS_THEME_TAG[wt], tps_dbg_spr);
-            text_gen.generate(-52, -72, (prog.ship_tier >= 1) ? "V1:MERRY" : "V0:DINGHY", tps_dbg_spr);
-            for(bn::sprite_ptr& sp : tps_dbg_spr) { sp.set_bg_priority(0); sp.set_z_order(-500); }
-        };
-        apply_tps_time_theme();
-
         bn::sprite_ptr boat = (prog.ship_tier >= 1) ? bn::sprite_items::going_merry.create_sprite(-204, 16, 3) : bn::sprite_items::boat_battle.create_sprite(-204, 20, 0);
 
         bn::sprite_ptr luffy_sh = bn::sprite_items::ui_fx.create_sprite(lx, ly + 13, UI_GROUND_SHADOW);
@@ -3755,6 +3723,39 @@ namespace
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_bars.create_bg(0, 0);
         ui_bg.set_priority(0);
+
+        static constexpr const char* TPS_THEME_TAG[4] = {"T0:MORN", "T1:DAY", "T2:SUNSET", "T3:NIGHT"};
+        bn::vector<bn::sprite_ptr, 12> tps_dbg_spr;
+        auto apply_tps_time_theme = [&]() {
+            uint8_t wt = prog.gp.world_time & 3;
+            const bn::regular_bg_item& item =
+                (wt == 2) ? bn::regular_bg_items::bg_tps_sky_sunset :
+                (wt == 3) ? bn::regular_bg_items::bg_tps_sky_night :
+                bn::regular_bg_items::bg_tps_sky_day;
+#if SEA_WAVE_SPIKE
+            if(!wave_spike_on) { sky.set_item(item); sky_pal = sky.palette(); }
+#else
+            sky.set_item(item); sky_pal = sky.palette();
+#endif
+            auto tint_pal = [&](bn::bg_palette_ptr& pal, bool is_ocean) {
+                if(wt == 0)      pal.set_fade(bn::color(28, 22, 12), bn::fixed(is_ocean ? 0.14 : 0.08));
+                else if(wt == 1) pal.set_fade_intensity(0);
+                else if(wt == 2) pal.set_fade(bn::color(30, 11, 3),  bn::fixed(is_ocean ? 0.36 : 0.16));
+                else             pal.set_fade(bn::color(2, 5, 16),   bn::fixed(is_ocean ? 0.48 : 0.28));
+            };
+            tint_pal(sky_pal, false);
+            if(ocean_bg) { bn::bg_palette_ptr op = ocean_bg->palette(); tint_pal(op, true); }
+#if SEA_WAVE_SPIKE
+            if(ocean_pal) tint_pal(*ocean_pal, true);
+#endif
+            tps_dbg_spr.clear();
+            text_gen.set_left_alignment();
+            text_gen.generate(-116, -72, TPS_THEME_TAG[wt], tps_dbg_spr);
+            text_gen.generate(-52, -72, (prog.ship_tier >= 1) ? "V1:MERRY" : "V0:DINGHY", tps_dbg_spr);
+            for(bn::sprite_ptr& sp : tps_dbg_spr) { sp.set_bg_priority(0); sp.set_z_order(-500); }
+        };
+        apply_tps_time_theme();
+
 
         // All TPS sprites on bg_priority(1) with strictly FIXED sort layers
         bn::sprite_ptr boat = (prog.ship_tier >= 1)
