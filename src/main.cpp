@@ -3864,14 +3864,15 @@ namespace
         }
         else
         {
-            // Craftpix bg_tps_sky_* already renders the full ocean + clouds sky (no stale bg_tps_ocean overlay)
-            ocean_bg.reset();
+            ocean_bg = bn::regular_bg_items::bg_tps_ocean.create_bg(0, 0);
+            ocean_bg->set_priority(1);
         }
 #else
         bn::optional<bn::regular_bg_ptr> red_line_bg = bn::regular_bg_items::bg_red_line.create_bg(0, 56);
         red_line_bg->set_priority(2);
         red_line_bg->set_visible(false);
-        bn::optional<bn::regular_bg_ptr> ocean_bg;
+        bn::optional<bn::regular_bg_ptr> ocean_bg = bn::regular_bg_items::bg_tps_ocean.create_bg(0, 0);
+        ocean_bg->set_priority(1);
 #endif
 
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_bars.create_bg(0, 0);
@@ -3890,9 +3891,9 @@ namespace
                 (wt == 4) ? bn::regular_bg_items::bg_tps_sky_storm :
                 bn::regular_bg_items::bg_tps_sky_day;
 #if SEA_WAVE_SPIKE
-            if(!wave_spike_on) { ocean_bg.reset(); sky.set_item(item); sky_pal = sky.palette(); }
+            if(!wave_spike_on) { sky.set_item(item); sky_pal = sky.palette(); }
 #else
-            ocean_bg.reset(); sky.set_item(item); sky_pal = sky.palette();
+            sky.set_item(item); sky_pal = sky.palette();
 #endif
             auto tint_pal = [&](bn::bg_palette_ptr& pal, bool is_ocean) {
                 if(wt == 0)      pal.set_fade(bn::color(28, 22, 12), bn::fixed(is_ocean ? 0.14 : 0.08));
@@ -4398,7 +4399,7 @@ namespace
                 {
                     last_wave_phase = cur_wave_phase;
                     if(ocean_bg) { bn::bg_palette_ptr op = ocean_bg->palette(); animate_sea_ocean_palette(op, cur_wave_phase); }
-                    else animate_craftpix_ocean_palette(sky_pal, craftpix_base_colors, craftpix_shimmer_mask, cur_wave_phase);
+                    animate_craftpix_ocean_palette(sky_pal, craftpix_base_colors, craftpix_shimmer_mask, cur_wave_phase);
                 }
             }
 
