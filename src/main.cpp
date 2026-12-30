@@ -3909,7 +3909,7 @@ namespace
             {
                 bn::color c = sky_cols[i];
                 craftpix_base_colors[i] = c;
-                if(int(c.blue()) - int(c.red()) >= 4 && int(c.blue()) >= 16)
+                if(int(c.blue()) - int(c.red()) >= 4 && int(c.blue()) >= 10)
                     craftpix_shimmer_mask |= uint16_t(1u << i);
             }
             if(ocean_bg) { bn::bg_palette_ptr op = ocean_bg->palette(); tint_pal(op, true); }

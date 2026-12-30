@@ -119,14 +119,20 @@ def build_fishing():
 
 
 def build_ocean_skies():
+    # Extracted Craftpix packs in raw_maps/dawn_island/port_assets/ocean_packs/:
+    # Ocean_1 (bright day), Ocean_2 (warm sunset/dusk), Ocean_3 (morning clouds),
+    # Ocean_5 (twilight), Ocean_6 (deep night), Ocean_7 (overcast), Ocean_8 (storm).
+    # Keep 4 GBA 4bpp regular_bg themes to stay within GBA VRAM/ROM limits.
+    ocean_root = os.path.join(RAW, "ocean_packs")
     themes = [
         ("Ocean_1", "bg_tps_sky_day"),
-        ("Ocean_4", "bg_tps_sky_sunset"),
-        ("Ocean_7", "bg_tps_sky_night"),
+        ("Ocean_2", "bg_tps_sky_sunset"),
+        ("Ocean_6", "bg_tps_sky_night"),
         ("Ocean_8", "bg_tps_sky_storm"),
     ]
     for folder, out_name in themes:
-        layers = sorted(glob.glob(f"/tmp/oc/{folder}/*.png"))
+        layers = sorted(glob.glob(os.path.join(ocean_root, folder, "*.png")))
+        assert layers, f"Missing Craftpix ocean layers in {os.path.join(ocean_root, folder)}"
         base = Image.new("RGBA", (576, 324), (24, 64, 128, 255))
         for lp in layers:
             ly = Image.open(lp).convert("RGBA")
