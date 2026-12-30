@@ -77,6 +77,7 @@
 #include "bn_sprite_items_vessel_dinghy.h"
 #include "bn_sprite_items_fishing_icons.h"
 #include "bn_sprite_items_luffy_rod.h"
+#include "bn_sprite_items_dawn_chimney_smoke.h"
 #include "bn_regular_bg_items_bg_tps_sky_day.h"
 #include "bn_regular_bg_items_bg_tps_sky_sunset.h"
 #include "bn_regular_bg_items_bg_tps_sky_night.h"
@@ -1964,6 +1965,14 @@ namespace
         // Outdoor Dawn Island NPCs (Makino, Mayor Woop Slap, Curly Dadan) & OBJ Dialogue Textbox
         bn::optional<bn::sprite_ptr> npc_spr[DAWN_NPC_COUNT];
         bn::optional<bn::sprite_ptr> npc_sh[DAWN_NPC_COUNT];
+        // MedievalTownKit bld_house2 animated chimney smoke (camera-culled, 8 tiles/chimney, 0 extra sort layers)
+        constexpr int DAWN_CHIMNEY_COUNT = 3;
+        static constexpr struct { short gx, gy; } DAWN_CHIMNEYS[DAWN_CHIMNEY_COUNT] = {
+            {2423, 1803}, // Makino / Partys Bar roof ridge
+            {2523, 1909}, // Mayor / Village Square roof ridge
+            {2431, 1365}, // Curly Dadan / Mt. Corvo hideout roof ridge
+        };
+        bn::optional<bn::sprite_ptr> chimney_spr[DAWN_CHIMNEY_COUNT];
         int boars_defeated = 0, bandits_defeated = 0, luffy_hurt_cd = 0, spawn_guard_t = 12;
         bool talked_dadan = false, makino_quest_done = false, mayor_quest_done = false;
 
@@ -2198,6 +2207,7 @@ namespace
                 for(int k = 0; k < WILDLIFE_POOL; ++k) wl_spr[k].reset();
                 for(int k = 0; k < BANDIT_POOL; ++k) bd_spr[k].reset();
                 for(int k = 0; k < DAWN_NPC_COUNT; ++k) { npc_spr[k].reset(); npc_sh[k].reset(); }
+                for(int k = 0; k < DAWN_CHIMNEY_COUNT; ++k) chimney_spr[k].reset();
                 port_boat_spr.reset();
                 hb_lbl.clear();
                 hunt_hud.clear();
@@ -2278,10 +2288,10 @@ namespace
 
             if((tick % 14) == 0)
             {
-                // Subtle 3-slot water + lantern/forge shimmer in dawn_pal (idx 6, 10, 61; zero extra sprites/BGs)
-                static constexpr bn::color W6[3]  = {bn::color(3, 13, 19), bn::color(4, 14, 21), bn::color(3, 12, 18)};
-                static constexpr bn::color W10[3] = {bn::color(4, 16, 23), bn::color(6, 18, 25), bn::color(5, 17, 24)};
-                static constexpr bn::color L61[3] = {bn::color(28, 25, 6), bn::color(31, 28, 9), bn::color(26, 22, 5)};
+                // Saturated 3-slot water + hearth/lantern shimmer in dawn_pal (idx 6, 10, 61; zero extra sprites/BGs)
+                static constexpr bn::color W6[3]  = {bn::color(2, 15, 22), bn::color(4, 17, 25), bn::color(2, 14, 21)};
+                static constexpr bn::color W10[3] = {bn::color(4, 19, 27), bn::color(7, 22, 30), bn::color(5, 20, 28)};
+                static constexpr bn::color L61[3] = {bn::color(30, 24, 4), bn::color(31, 28, 7), bn::color(28, 20, 3)};
                 int ph = (tick / 14) % 3;
                 dawn_pal.set_color(6, W6[ph]);
                 dawn_pal.set_color(10, W10[(ph + 1) % 3]);
@@ -2514,10 +2524,34 @@ namespace
                 int dxn = l_gx - nx, dyn = l_gy - ny;
                 if(dxn * dxn + dyn * dyn < 34 * 34) talk_npc = i;
             }
+            // Camera-culled animated chimney smoke (slow ~0.27s frame toggle, 0 extra sort layers)
+            for(int i = 0; i < DAWN_CHIMNEY_COUNT; ++i)
+            {
+                int cx = DAWN_CHIMNEYS[i].gx, cy = DAWN_CHIMNEYS[i].gy;
+                bool cvis = (cx - cam_ix > -136 && cx - cam_ix < 136 && cy - cam_iy > -96 && cy - cam_iy < 96);
+                if(!cvis) { chimney_spr[i].reset(); continue; }
+                int cfr = ((tick >> 4) + i) & 1;
+                int drift_y = -(((tick >> 4) + i) & 3);
+                bool cflip = (((tick >> 5) + i) & 1) != 0;
+                if(!chimney_spr[i])
+                {
+                    chimney_spr[i] = bn::sprite_items::dawn_chimney_smoke.create_sprite(cx, cy + drift_y, cfr);
+                    chimney_spr[i]->set_camera(cam);
+                    chimney_spr[i]->set_bg_priority(2);
+                }
+                else
+                {
+                    chimney_spr[i]->set_position(cx, cy + drift_y);
+                    chimney_spr[i]->set_item(bn::sprite_items::dawn_chimney_smoke, cfr);
+                }
+                chimney_spr[i]->set_horizontal_flip(cflip);
+                chimney_spr[i]->set_z_order(foot_z(cy + 40));
+            }
             if(talk_npc >= 0 && bn::keypad::a_pressed())
             {
                 for(int k = 0; k < WILDLIFE_POOL; ++k) wl_spr[k].reset();
                 for(int k = 0; k < BANDIT_POOL; ++k) bd_spr[k].reset();
+                for(int k = 0; k < DAWN_CHIMNEY_COUNT; ++k) chimney_spr[k].reset();
                 hb_lbl.clear();
                 set_hotbar_visible(false);
                 bn::core::update();
@@ -2846,6 +2880,7 @@ namespace
                 for(int k = 0; k < WILDLIFE_POOL; ++k) wl_spr[k].reset();
                 for(int k = 0; k < BANDIT_POOL; ++k) bd_spr[k].reset();
                 for(int k = 0; k < DAWN_NPC_COUNT; ++k) { npc_spr[k].reset(); npc_sh[k].reset(); }
+                for(int k = 0; k < DAWN_CHIMNEY_COUNT; ++k) chimney_spr[k].reset();
                 port_boat_spr.reset();
                 hb_lbl.clear();
                 hunt_hud.clear();
@@ -4505,29 +4540,38 @@ namespace
             }
             else
             {
-                // 8-directional TPS turning for vessel_dinghy using 4 frames (0:diag-L, 1:vert, 2:diag-R, 3:horiz) + H-flip
-                bool rev = (speed < bn::fixed(-0.15)) || bn::keypad::down_held();
-                int dinghy_fr = 1;
+                // 8-directional TPS orientation for vessel_dinghy using 5 unique frames from boat.png 4x2 grid:
+                //   0: S/front (bow toward viewer)  1: SE (H-flip=SW)  2: E (H-flip=W)
+                //   3: NE (H-flip=NW)               4: N/back (bow away into ocean, stern toward viewer)
+                bool fwd = bn::keypad::up_held() || (speed > bn::fixed(0.15));
+                bool rev = bn::keypad::down_held() || (speed < bn::fixed(-0.15));
+                int dinghy_fr = 0; // Idle facing player (front view)
                 bool dinghy_flip = false;
                 if(turn_vel > bn::fixed(1.05))
                 {
-                    dinghy_fr = 3; dinghy_flip = false;          // Hard Right (E)
+                    dinghy_fr = 2; dinghy_flip = false;             // Hard Right (E)
                 }
                 else if(turn_vel < bn::fixed(-1.05))
                 {
-                    dinghy_fr = 3; dinghy_flip = true;           // Hard Left (W)
+                    dinghy_fr = 2; dinghy_flip = true;              // Hard Left (W)
                 }
                 else if(turn_vel > bn::fixed(0.22))
                 {
-                    dinghy_fr = rev ? 0 : 2; dinghy_flip = rev;  // Diagonal Right (SE / NE)
+                    dinghy_fr = (fwd && !rev) ? 3 : 1;              // NE (away-R) or SE (toward-R)
+                    dinghy_flip = false;
                 }
                 else if(turn_vel < bn::fixed(-0.22))
                 {
-                    dinghy_fr = rev ? 2 : 0; dinghy_flip = rev;  // Diagonal Left (SW / NW)
+                    dinghy_fr = (fwd && !rev) ? 3 : 1;              // NW (away-L) or SW (toward-L)
+                    dinghy_flip = true;
+                }
+                else if(fwd && !rev)
+                {
+                    dinghy_fr = 4; dinghy_flip = false;             // North / forward (back/stern view)
                 }
                 else
                 {
-                    dinghy_fr = 1; dinghy_flip = rev;            // Straight (N / S)
+                    dinghy_fr = 0; dinghy_flip = false;             // South / reverse or idle (front view)
                 }
                 boat.set_item(bn::sprite_items::vessel_dinghy, dinghy_fr);
                 boat.set_horizontal_flip(dinghy_flip);

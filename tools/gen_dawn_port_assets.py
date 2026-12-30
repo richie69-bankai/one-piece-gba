@@ -69,20 +69,32 @@ def save_bg_4bpp(im_rgb, name):
 
 
 def build_vessels():
+    # boat.png is a 384x128 4x2 sheet (96x64 cells) containing all 8 directions:
+    #   row 0: (0,0)=SW, (0,1)=S(front), (0,2)=SE, (0,3)=E
+    #   row 1: (1,0)=NE, (1,1)=N(back),  (1,2)=NW, (1,3)=W
+    # Export 5 unique frames for vessel_dinghy so H-flip covers SW/W/NW cleanly with 0 extra VRAM:
+    #   frame 0: S/front (bow toward viewer)
+    #   frame 1: SE      (H-flip -> SW)
+    #   frame 2: E       (H-flip -> W)
+    #   frame 3: NE      (H-flip -> NW)
+    #   frame 4: N/back  (bow away from viewer, stern toward viewer)
+    dinghy_cells = [(0, 1), (0, 2), (0, 3), (1, 0), (1, 1)]
     for src_fn, out_name in [
         ("boat.png", "vessel_dinghy"),
         ("sailboat.png", "vessel_sailboat"),
         ("sailship.png", "vessel_sailship"),
     ]:
         im = Image.open(os.path.join(RAW, src_fn)).convert("RGBA")
-        # 384x128 sheet -> 4 columns x 2 rows of 96x64 cells, one boat angle per cell.
-        # Slice the top row only so each 64x64 frame holds one clean centered boat.
+        cell_w = im.width / 4.0
+        cell_h = im.height / 2.0
+        cells = dinghy_cells if out_name == "vessel_dinghy" else [(0, i) for i in range(4)]
         frames = []
-        cell_h = im.height // 2
-        for i in range(4):
-            x0 = int(i * im.width / 4)
-            x1 = int((i + 1) * im.width / 4)
-            cell = im.crop((x0, 0, x1, cell_h))
+        for r, i in cells:
+            x0 = int(round(i * cell_w))
+            x1 = int(round((i + 1) * cell_w))
+            y0 = int(round(r * cell_h))
+            y1 = int(round((r + 1) * cell_h))
+            cell = im.crop((x0, y0, x1, y1))
             bbox = cell.getbbox()
             if bbox:
                 cell = cell.crop(bbox)
