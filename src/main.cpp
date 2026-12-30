@@ -3903,9 +3903,11 @@ namespace
             };
             tint_pal(sky_pal, false);
             craftpix_shimmer_mask = 0;
-            for(int i = 1; i < 16; ++i)
+            bn::span<const bn::color> sky_cols = sky_pal.colors();
+            int sky_cols_n = bn::min(16, sky_cols.size());
+            for(int i = 1; i < sky_cols_n; ++i)
             {
-                bn::color c = sky_pal.color(i);
+                bn::color c = sky_cols[i];
                 craftpix_base_colors[i] = c;
                 if(int(c.blue()) - int(c.red()) >= 4 && int(c.blue()) >= 16)
                     craftpix_shimmer_mask |= uint16_t(1u << i);
