@@ -1033,6 +1033,25 @@ namespace
         }
     }
 
+    void animate_craftpix_ocean_palette(bn::bg_palette_ptr& pal, const bn::array<bn::color, 16>& base_colors,
+                                        uint16_t shimmer_mask, int wave_phase)
+    {
+        if(pal.colors_count() < 16) return;
+        int step = wave_phase & 7;
+        for(int i = 1; i < 16; ++i)
+        {
+            if(!(shimmer_mask & (1u << i))) continue;
+            bn::color base = base_colors[i];
+            int phase = (i - step) & 3;
+            int d = (phase == 0) ? 1 : (phase == 2) ? -1 : 0;
+            int g = int(base.green()) + d;
+            int b = int(base.blue()) + d;
+            if(g < 0) g = 0; else if(g > 31) g = 31;
+            if(b < 0) b = 0; else if(b > 31) b = 31;
+            pal.set_color(i, bn::color(int(base.red()), g, b));
+        }
+    }
+
     // VBlank 4bpp Multi-Bank Animation for Captain Morgan's 153rd Marine Base Arena (128-color 8-bank palette):
     //   Bank 5 (91..94): Live flickering iron wall brazier flames
     //   Bank 6 (101..102): Shimmering East Blue harbor sea glints beyond SE seawall
@@ -3858,13 +3877,17 @@ namespace
         bn::regular_bg_ptr ui_bg = bn::regular_bg_items::bg_ui_bars.create_bg(0, 0);
         ui_bg.set_priority(0);
 
-        static constexpr const char* TPS_THEME_TAG[4] = {"T0:MORN", "T1:DAY", "T2:SUNSET", "T3:NIGHT"};
+        static constexpr const char* TPS_THEME_TAG[5] = {"T0:MORN", "T1:DAY", "T2:SUNSET", "T3:NIGHT", "T4:STORM"};
+        bn::array<bn::color, 16> craftpix_base_colors;
+        uint16_t craftpix_shimmer_mask = 0;
         bn::vector<bn::sprite_ptr, 12> tps_dbg_spr;
         auto apply_tps_time_theme = [&]() {
-            uint8_t wt = prog.gp.world_time & 3;
+            uint8_t wt = prog.gp.world_time;
+            if(wt > 4) wt = 0;
             const bn::regular_bg_item& item =
                 (wt == 2) ? bn::regular_bg_items::bg_tps_sky_sunset :
                 (wt == 3) ? bn::regular_bg_items::bg_tps_sky_night :
+                (wt == 4) ? bn::regular_bg_items::bg_tps_sky_storm :
                 bn::regular_bg_items::bg_tps_sky_day;
 #if SEA_WAVE_SPIKE
             if(!wave_spike_on) { ocean_bg.reset(); sky.set_item(item); sky_pal = sky.palette(); }
@@ -3875,9 +3898,18 @@ namespace
                 if(wt == 0)      pal.set_fade(bn::color(28, 22, 12), bn::fixed(is_ocean ? 0.14 : 0.08));
                 else if(wt == 1) pal.set_fade_intensity(0);
                 else if(wt == 2) pal.set_fade(bn::color(30, 11, 3),  bn::fixed(is_ocean ? 0.36 : 0.16));
+                else if(wt == 4) pal.set_fade(bn::color(8, 11, 18),  bn::fixed(is_ocean ? 0.32 : 0.20));
                 else             pal.set_fade(bn::color(2, 5, 16),   bn::fixed(is_ocean ? 0.48 : 0.28));
             };
             tint_pal(sky_pal, false);
+            craftpix_shimmer_mask = 0;
+            for(int i = 1; i < 16; ++i)
+            {
+                bn::color c = sky_pal.color(i);
+                craftpix_base_colors[i] = c;
+                if(int(c.blue()) - int(c.red()) >= 4 && int(c.blue()) >= 16)
+                    craftpix_shimmer_mask |= uint16_t(1u << i);
+            }
             if(ocean_bg) { bn::bg_palette_ptr op = ocean_bg->palette(); tint_pal(op, true); }
 #if SEA_WAVE_SPIKE
             if(ocean_pal) tint_pal(*ocean_pal, true);
@@ -3885,7 +3917,7 @@ namespace
             tps_dbg_spr.clear();
             text_gen.set_left_alignment();
             text_gen.generate(-116, -72, TPS_THEME_TAG[wt], tps_dbg_spr);
-            text_gen.generate(-52, -72, (prog.ship_tier >= 1) ? "V1:MERRY" : "V0:DINGHY", tps_dbg_spr);
+            text_gen.generate(-116, -50, (prog.ship_tier >= 1) ? "V1:MERRY" : "V0:DINGHY", tps_dbg_spr);
             for(bn::sprite_ptr& sp : tps_dbg_spr) { sp.set_bg_priority(0); sp.set_z_order(-500); }
         };
         apply_tps_time_theme();
@@ -3898,33 +3930,33 @@ namespace
         boat.set_bg_priority(1);
         boat.set_z_order(-40);
 
-        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(0, 18, 16);
+        bn::sprite_ptr luffy = bn::sprite_items::luffy_walk.create_sprite(0, boat.y() - bn::fixed(8), 16);
         luffy.set_bg_priority(1);
-        luffy.set_z_order(-45);
+        luffy.set_z_order(boat.z_order() - 1);
 
         bn::sprite_ptr coby_boat = bn::sprite_items::npc_coby.create_sprite(12, 22, 2);
         coby_boat.set_bg_priority(1);
         coby_boat.set_z_order(-44);
         coby_boat.set_scale(bn::fixed(0.85), bn::fixed(0.85));
-        coby_boat.set_visible(prog.coby_rescued && !prog.zoro_joined);
+        coby_boat.set_visible(prog.ship_tier >= 1 && prog.coby_rescued && !prog.zoro_joined);
 
         bn::sprite_ptr zoro_boat = bn::sprite_items::npc_zoro.create_sprite(12, 20, 2);
         zoro_boat.set_bg_priority(1);
         zoro_boat.set_z_order(-44);
         zoro_boat.set_scale(bn::fixed(0.90), bn::fixed(0.90));
-        zoro_boat.set_visible(prog.zoro_joined);
+        zoro_boat.set_visible(prog.ship_tier >= 1 && prog.zoro_joined);
 
         bn::sprite_ptr nami_boat = bn::sprite_items::npc_nami.create_sprite(-14, 21, 2);
         nami_boat.set_bg_priority(1);
         nami_boat.set_z_order(-44);
         nami_boat.set_scale(bn::fixed(0.88), bn::fixed(0.88));
-        nami_boat.set_visible(prog.nami_joined);
+        nami_boat.set_visible(prog.ship_tier >= 1 && prog.nami_joined);
 
         bn::sprite_ptr sanji_boat = bn::sprite_items::npc_sanji.create_sprite(20, 22, 2);
         sanji_boat.set_bg_priority(1);
         sanji_boat.set_z_order(-43);
         sanji_boat.set_scale(bn::fixed(0.88), bn::fixed(0.88));
-        sanji_boat.set_visible(prog.sanji_joined);
+        sanji_boat.set_visible(prog.ship_tier >= 1 && prog.sanji_joined);
 
         bn::sprite_ptr stern_wake = bn::sprite_items::ui_fx.create_sprite(0, 56, UI_STERN_WAKE);
         stern_wake.set_bg_priority(1);
@@ -4154,7 +4186,7 @@ namespace
         {
             char ebuf[40];
             int ep = append_str(ebuf, 0, (prog.ship_tier >= 1) ? "VESSEL:V1 MERRY  " : "VESSEL:V0 DINGHY ");
-            append_str(ebuf, ep, TPS_THEME_TAG[prog.gp.world_time & 3]);
+            append_str(ebuf, ep, TPS_THEME_TAG[(prog.gp.world_time <= 4) ? prog.gp.world_time : 0]);
             set_sea_hud(ebuf, "SELECT:Cycle Theme  UP:Sail");
             msg_timer = 140;
         }
@@ -4364,6 +4396,7 @@ namespace
                 {
                     last_wave_phase = cur_wave_phase;
                     if(ocean_bg) { bn::bg_palette_ptr op = ocean_bg->palette(); animate_sea_ocean_palette(op, cur_wave_phase); }
+                    else animate_craftpix_ocean_palette(sky_pal, craftpix_base_colors, craftpix_shimmer_mask, cur_wave_phase);
                 }
             }
 
@@ -4402,7 +4435,9 @@ namespace
             else
 #endif
             {
-                sky.set_x(-yaw_fx + shake_ox);
+                bn::fixed ripple_x = (last_wave_phase & 1) ? bn::fixed(0.5) : bn::fixed(-0.5);
+                bn::fixed ripple_y = bn::fixed((last_wave_phase & 3) - 1) * bn::fixed(0.5);
+                sky.set_position(-yaw_fx + shake_ox + ripple_x, ripple_y);
                 int ocean_y_roll = (wave_scroll * bn::fixed(0.75)).integer() & 7;
                 if(ocean_bg) ocean_bg->set_position(-(yaw_fx * 2) - (boat_sway / 2) + shake_ox, bn::fixed(ocean_y_roll));
             }
@@ -4471,37 +4506,16 @@ namespace
                 set_tilt(boat, bank_angle);
                 boat.set_scale(bn::fixed(1.0) + (abs_fx(speed) / 60), bn::fixed(1.0) - (bob ? bn::fixed(0.03) : bn::fixed(0)));
 
-                bool has_mate = prog.coby_rescued || prog.zoro_joined;
                 luffy.set_visible(true);
-                luffy.set_position(boat_sway + turn_vel * bn::fixed(1.8) - (has_mate ? 4 : 0), 18 + bob);
+                luffy.set_position(boat_sway + turn_vel * bn::fixed(1.2), boat.y() - bn::fixed(8));
+                luffy.set_z_order(boat.z_order() - 1);
                 set_tilt(luffy, bank_angle * bn::fixed(0.65));
                 apply_breath(luffy, tick, 0);
-                if(prog.zoro_joined)
-                {
-                    coby_boat.set_visible(false);
-                    zoro_boat.set_visible(true);
-                    zoro_boat.set_position(boat_sway + turn_vel * bn::fixed(1.8) + 10, 19 + bob);
-                    set_tilt(zoro_boat, bank_angle * bn::fixed(0.65));
-                }
-                else if(prog.coby_rescued)
-                {
-                    zoro_boat.set_visible(false);
-                    coby_boat.set_visible(true);
-                    coby_boat.set_position(boat_sway + turn_vel * bn::fixed(1.8) + 10, 21 + bob);
-                    set_tilt(coby_boat, bank_angle * bn::fixed(0.65));
-                }
-                if(prog.nami_joined)
-                {
-                    nami_boat.set_visible(true);
-                    nami_boat.set_position(boat_sway + turn_vel * bn::fixed(1.8) - 14, 21 + bob);
-                    set_tilt(nami_boat, bank_angle * bn::fixed(0.65));
-                }
-                if(prog.sanji_joined)
-                {
-                    sanji_boat.set_visible(true);
-                    sanji_boat.set_position(boat_sway + turn_vel * bn::fixed(1.8) + 20, 22 + bob);
-                    set_tilt(sanji_boat, bank_angle * bn::fixed(0.65));
-                }
+
+                coby_boat.set_visible(false);
+                zoro_boat.set_visible(false);
+                nami_boat.set_visible(false);
+                sanji_boat.set_visible(false);
             }
 
 #if SEA_WAVE_SPIKE

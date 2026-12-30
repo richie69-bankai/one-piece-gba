@@ -75,17 +75,19 @@ def build_vessels():
         ("sailship.png", "vessel_sailship"),
     ]:
         im = Image.open(os.path.join(RAW, src_fn)).convert("RGBA")
-        # 384x128 sheet -> slice 4 clean 64x64 frames (downscaled NEAREST from 96x128 cells)
+        # 384x128 sheet -> 4 columns x 2 rows of 96x64 cells, one boat angle per cell.
+        # Slice the top row only so each 64x64 frame holds one clean centered boat.
         frames = []
+        cell_h = im.height // 2
         for i in range(4):
             x0 = int(i * im.width / 4)
             x1 = int((i + 1) * im.width / 4)
-            cell = im.crop((x0, 0, x1, im.height))
+            cell = im.crop((x0, 0, x1, cell_h))
             bbox = cell.getbbox()
             if bbox:
                 cell = cell.crop(bbox)
             w, h = cell.size
-            sc = min(60 / max(1, w), 60 / max(1, h))
+            sc = min(56 / max(1, w), 56 / max(1, h))
             nw, nh = max(8, int(round(w * sc))), max(8, int(round(h * sc)))
             cell = cell.resize((nw, nh), Image.NEAREST)
             c = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
