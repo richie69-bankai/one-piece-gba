@@ -4504,6 +4504,32 @@ namespace
             }
             else
             {
+                // 8-directional TPS turning for vessel_dinghy using 4 frames (0:diag-L, 1:vert, 2:diag-R, 3:horiz) + H-flip
+                bool rev = (speed < bn::fixed(-0.15)) || bn::keypad::down_held();
+                int dinghy_fr = 1;
+                bool dinghy_flip = false;
+                if(turn_vel > bn::fixed(1.05))
+                {
+                    dinghy_fr = 3; dinghy_flip = false;          // Hard Right (E)
+                }
+                else if(turn_vel < bn::fixed(-1.05))
+                {
+                    dinghy_fr = 3; dinghy_flip = true;           // Hard Left (W)
+                }
+                else if(turn_vel > bn::fixed(0.22))
+                {
+                    dinghy_fr = rev ? 0 : 2; dinghy_flip = rev;  // Diagonal Right (SE / NE)
+                }
+                else if(turn_vel < bn::fixed(-0.22))
+                {
+                    dinghy_fr = rev ? 2 : 0; dinghy_flip = rev;  // Diagonal Left (SW / NW)
+                }
+                else
+                {
+                    dinghy_fr = 1; dinghy_flip = rev;            // Straight (N / S)
+                }
+                boat.set_item(bn::sprite_items::vessel_dinghy, dinghy_fr);
+                boat.set_horizontal_flip(dinghy_flip);
                 boat.set_position(boat_sway, 34 + bob);
                 set_tilt(boat, bank_angle);
                 boat.set_scale(bn::fixed(1.0) + (abs_fx(speed) / 60), bn::fixed(1.0) - (bob ? bn::fixed(0.03) : bn::fixed(0)));
