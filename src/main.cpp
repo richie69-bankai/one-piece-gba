@@ -78,6 +78,7 @@
 #include "bn_sprite_items_fishing_icons.h"
 #include "bn_sprite_items_luffy_rod.h"
 #include "bn_sprite_items_dawn_chimney_smoke.h"
+#include "bn_sprite_items_dawn_water_ripple.h"
 #include "bn_regular_bg_items_bg_tps_sky_day.h"
 #include "bn_regular_bg_items_bg_tps_sky_sunset.h"
 #include "bn_regular_bg_items_bg_tps_sky_night.h"
@@ -1968,11 +1969,22 @@ namespace
         // MedievalTownKit bld_house2 animated chimney smoke (camera-culled, 8 tiles/chimney, 0 extra sort layers)
         constexpr int DAWN_CHIMNEY_COUNT = 3;
         static constexpr struct { short gx, gy; } DAWN_CHIMNEYS[DAWN_CHIMNEY_COUNT] = {
-            {2423, 1803}, // Makino / Partys Bar roof ridge
+            {2423, 1812}, // Makino / Partys Bar warm roof ridge (re-anchored off foliage)
             {2523, 1909}, // Mayor / Village Square roof ridge
             {2431, 1365}, // Curly Dadan / Mt. Corvo hideout roof ridge
         };
         bn::optional<bn::sprite_ptr> chimney_spr[DAWN_CHIMNEY_COUNT];
+        // Verified 98-100% blue ocean Foosha harbor ripples (4 tiles/ripple, 0 extra sort layers)
+        constexpr int DAWN_RIPPLE_COUNT = 5;
+        static constexpr struct { short gx, gy; } DAWN_RIPPLES[DAWN_RIPPLE_COUNT] = {
+            {2440, 2116}, // Harbor West open water
+            {2484, 2116}, // Left Pier tip South
+            {2536, 2092}, // Mid bay shallow water
+            {2532, 2124}, // Mid bay deep water
+            {2620, 2112}, // Harbor East open water
+        };
+        bn::optional<bn::sprite_ptr> ripple_spr[DAWN_RIPPLE_COUNT];
+        bn::optional<bn::sprite_ptr> boat_spark_spr;
         int boars_defeated = 0, bandits_defeated = 0, luffy_hurt_cd = 0, spawn_guard_t = 12;
         bool talked_dadan = false, makino_quest_done = false, mayor_quest_done = false;
 
@@ -2208,6 +2220,8 @@ namespace
                 for(int k = 0; k < BANDIT_POOL; ++k) bd_spr[k].reset();
                 for(int k = 0; k < DAWN_NPC_COUNT; ++k) { npc_spr[k].reset(); npc_sh[k].reset(); }
                 for(int k = 0; k < DAWN_CHIMNEY_COUNT; ++k) chimney_spr[k].reset();
+                for(int k = 0; k < DAWN_RIPPLE_COUNT; ++k) ripple_spr[k].reset();
+                boat_spark_spr.reset();
                 port_boat_spr.reset();
                 hb_lbl.clear();
                 hunt_hud.clear();
@@ -2320,6 +2334,17 @@ namespace
                     }
                     else port_boat_spr->set_position(PORT_BOAT_GX, pby);
                     port_boat_spr->set_z_order(foot_z(pby + 10));
+                    int sx = PORT_BOAT_GX + (((tick >> 5) & 1) ? 8 : -8);
+                    int sy = pby - 8 - (((tick >> 3) & 1) ? 2 : 0);
+                    if(!boat_spark_spr)
+                    {
+                        boat_spark_spr = bn::sprite_items::ui_fx.create_sprite(sx, sy, UI_PETAL_SPARK);
+                        boat_spark_spr->set_camera(cam);
+                        boat_spark_spr->set_bg_priority(2);
+                    }
+                    else boat_spark_spr->set_position(sx, sy);
+                    boat_spark_spr->set_visible(((tick >> 4) & 3) != 0);
+                    boat_spark_spr->set_z_order(foot_z(pby + 12));
                     int bdx = l_gx - PORT_BOAT_GX, bdy = l_gy - PORT_BOAT_GY;
                     if(bdx * bdx + bdy * bdy < 44 * 44 && bn::keypad::a_pressed())
                     {
@@ -2333,9 +2358,9 @@ namespace
                         return GameState::EAST_BLUE_SAILING;
                     }
                 }
-                else port_boat_spr.reset();
+                else { port_boat_spr.reset(); boat_spark_spr.reset(); }
             }
-            else port_boat_spr.reset();
+            else { port_boat_spr.reset(); boat_spark_spr.reset(); }
 
             // Port Fishing state machine
             if(fish_state > 0)
@@ -2545,13 +2570,32 @@ namespace
                     chimney_spr[i]->set_item(bn::sprite_items::dawn_chimney_smoke, cfr);
                 }
                 chimney_spr[i]->set_horizontal_flip(cflip);
-                chimney_spr[i]->set_z_order(foot_z(cy + 40));
+                chimney_spr[i]->set_z_order(foot_z(cy + 16)); // stay behind Luffy/NPCs in front of house & behind HUD
+            }
+            // Camera-culled animated Foosha harbor water ripples (behind shadows=10, actors, and HUD)
+            for(int i = 0; i < DAWN_RIPPLE_COUNT; ++i)
+            {
+                int rx = DAWN_RIPPLES[i].gx, ry = DAWN_RIPPLES[i].gy;
+                bool rvis = (rx - cam_ix > -136 && rx - cam_ix < 136 && ry - cam_iy > -96 && ry - cam_iy < 96);
+                if(!rvis) { ripple_spr[i].reset(); continue; }
+                int rfr = ((tick >> 4) + i) & 3;
+                if(!ripple_spr[i])
+                {
+                    ripple_spr[i] = bn::sprite_items::dawn_water_ripple.create_sprite(rx, ry, rfr);
+                    ripple_spr[i]->set_camera(cam);
+                    ripple_spr[i]->set_bg_priority(2);
+                    ripple_spr[i]->set_z_order(12); // shared water-layer z_order (behind shadows=10, 0 extra sort layers)
+                }
+                else ripple_spr[i]->set_item(bn::sprite_items::dawn_water_ripple, rfr);
+                ripple_spr[i]->set_horizontal_flip(((tick >> 6) + i) & 1);
             }
             if(talk_npc >= 0 && bn::keypad::a_pressed())
             {
                 for(int k = 0; k < WILDLIFE_POOL; ++k) wl_spr[k].reset();
                 for(int k = 0; k < BANDIT_POOL; ++k) bd_spr[k].reset();
                 for(int k = 0; k < DAWN_CHIMNEY_COUNT; ++k) chimney_spr[k].reset();
+                for(int k = 0; k < DAWN_RIPPLE_COUNT; ++k) ripple_spr[k].reset();
+                boat_spark_spr.reset();
                 hb_lbl.clear();
                 set_hotbar_visible(false);
                 bn::core::update();
@@ -2881,6 +2925,8 @@ namespace
                 for(int k = 0; k < BANDIT_POOL; ++k) bd_spr[k].reset();
                 for(int k = 0; k < DAWN_NPC_COUNT; ++k) { npc_spr[k].reset(); npc_sh[k].reset(); }
                 for(int k = 0; k < DAWN_CHIMNEY_COUNT; ++k) chimney_spr[k].reset();
+                for(int k = 0; k < DAWN_RIPPLE_COUNT; ++k) ripple_spr[k].reset();
+                boat_spark_spr.reset();
                 port_boat_spr.reset();
                 hb_lbl.clear();
                 hunt_hud.clear();

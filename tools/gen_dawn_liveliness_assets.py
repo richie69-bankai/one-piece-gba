@@ -139,5 +139,34 @@ def main():
     save_sprite_4bpp(house_dark_frames, 64, 64, "dawn_house_dark")
 
 
+def build_water_ripples():
+    # Slice 4 frames (cols 0,2,4,6 of row 0) from existing CoastBeachFishing water sheet
+    # and keep only bright wave crest highlights so baked Dawn Island water shows cleanly underneath.
+    src_path = os.path.join(ROOT, "raw_maps", "dawn_island", "coast_waves", "water_full_tiles_16x16_8f.png")
+    sheet = Image.open(src_path).convert("RGBA")
+    frames = []
+    for c in (0, 2, 4, 6):
+        tile = sheet.crop((c * 16, 0, (c + 1) * 16, 16))
+        arr = np.asarray(tile).copy()
+        lum = 0.299 * arr[:, :, 0] + 0.587 * arr[:, :, 1] + 0.114 * arr[:, :, 2]
+        # Base water tile has flat lum ~161 (238/256 px); keep only crest highlights (>180) & subtle troughs (<140)
+        crest = (lum > 180.0) & (arr[:, :, 3] > 128)
+        trough = (lum < 140.0) & (arr[:, :, 3] > 128)
+        out = np.zeros_like(arr)
+        # Bright aqua/white sea foam crests matching saturated Foosha bay water
+        out[crest, 0] = np.clip(arr[crest, 0].astype(int) + 20, 200, 248)
+        out[crest, 1] = np.clip(arr[crest, 1].astype(int) + 20, 228, 248)
+        out[crest, 2] = 248
+        out[crest, 3] = 255
+        # Soft deep-cyan ripple trough shadows for crisp water depth
+        out[trough, 0] = 24
+        out[trough, 1] = 104
+        out[trough, 2] = 168
+        out[trough, 3] = 255
+        frames.append(Image.fromarray(out, "RGBA"))
+    save_sprite_4bpp(frames, 16, 16, "dawn_water_ripple")
+
+
 if __name__ == "__main__":
     main()
+    build_water_ripples()
