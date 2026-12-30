@@ -1966,12 +1966,12 @@ namespace
         // Outdoor Dawn Island NPCs (Makino, Mayor Woop Slap, Curly Dadan) & OBJ Dialogue Textbox
         bn::optional<bn::sprite_ptr> npc_spr[DAWN_NPC_COUNT];
         bn::optional<bn::sprite_ptr> npc_sh[DAWN_NPC_COUNT];
-        // MedievalTownKit bld_house2 animated chimney smoke (camera-culled, 8 tiles/chimney, 0 extra sort layers)
-        constexpr int DAWN_CHIMNEY_COUNT = 3;
+        // Verified real Foosha red-roof house chimneys (template-matched in chunk BMPs, MAD=0.0 / 4.3).
+        // dawn_chimney_smoke base sits at (-4.5, +13) from sprite center -> add (+5, -13) to cap coords.
+        constexpr int DAWN_CHIMNEY_COUNT = 2;
         static constexpr struct { short gx, gy; } DAWN_CHIMNEYS[DAWN_CHIMNEY_COUNT] = {
-            {2423, 1812}, // Makino / Partys Bar warm roof ridge (re-anchored off foliage)
-            {2523, 1909}, // Mayor / Village Square roof ridge
-            {2431, 1365}, // Curly Dadan / Mt. Corvo hideout roof ridge
+            {2389, 1921}, // House A (SW Foosha red-roof house, top-left 2374,1932; stone cap 2384,1934)
+            {2599, 1767}, // House B (NE Foosha red-roof house, top-left 2584,1778; stone cap 2594,1780)
         };
         bn::optional<bn::sprite_ptr> chimney_spr[DAWN_CHIMNEY_COUNT];
         // Verified 98-100% blue ocean Foosha harbor ripples (4 tiles/ripple, 0 extra sort layers)
@@ -2557,7 +2557,6 @@ namespace
                 if(!cvis) { chimney_spr[i].reset(); continue; }
                 int cfr = ((tick >> 4) + i) & 1;
                 int drift_y = -(((tick >> 4) + i) & 3);
-                bool cflip = (((tick >> 5) + i) & 1) != 0;
                 if(!chimney_spr[i])
                 {
                     chimney_spr[i] = bn::sprite_items::dawn_chimney_smoke.create_sprite(cx, cy + drift_y, cfr);
@@ -2569,7 +2568,7 @@ namespace
                     chimney_spr[i]->set_position(cx, cy + drift_y);
                     chimney_spr[i]->set_item(bn::sprite_items::dawn_chimney_smoke, cfr);
                 }
-                chimney_spr[i]->set_horizontal_flip(cflip);
+                chimney_spr[i]->set_horizontal_flip(false); // keep asymmetric base (-4.5px) locked on stone cap
                 chimney_spr[i]->set_z_order(foot_z(cy + 16)); // stay behind Luffy/NPCs in front of house & behind HUD
             }
             // Camera-culled animated Foosha harbor water ripples (behind shadows=10, actors, and HUD)
